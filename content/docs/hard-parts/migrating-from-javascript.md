@@ -4,7 +4,7 @@ section: docs
 tier: hard-parts
 description: The whole translation from JavaScript to MambaScript, construct by construct and topic by topic, with every place the two languages genuinely behave differently pinned by the test corpora and shown as a runnable before and after.
 sessions: [3.1, 3.2, 3.4, 9.6]
-go-deeper: ["YDKJS: Scope & Closures (2nd ed.) — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/scope-closures/README.md", "YDKJS: Types & Grammar (1st ed.) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/README.md", "MDN: JavaScript reference — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference", "Book: 01 Basics"]
+go-deeper: ["YDKJS: Scope & Closures (2nd ed.) — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/scope-closures/README.md", "YDKJS: Types & Grammar (1st ed.) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/README.md", "MDN: JavaScript reference — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference", "Book: 01 Introduction"]
 ---
 # Migrating from JavaScript
 
@@ -417,6 +417,6 @@ Prints `true`, `dark`, `0 true` and `1`. The fix for the detached method is the 
 - The corpora this page is drawn from: `tdd/course/javascript-*.spec.mamba` and `tdd/ydkjs/*.spec.mamba` in the compiler repository; every `# differs from JavaScript:` comment there is a test that pins one line of this page
 - You Don't Know JS: Scope & Closures, 2nd edition — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/scope-closures/README.md — and Types & Grammar, 1st edition — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/README.md — You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0. The differences above are stated in MambaScript's own words; the books are the deep account of the JavaScript side.
 - MDN: JavaScript reference — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference
-- Smooth MambaScript, chapter 1, Basics — /book/01-basics/
+- Smooth MambaScript, chapter 1, Introduction — /book/01-introduction/
 - Reference: the whole construct-by-construct reference with the JavaScript beside each form — /docs/reference/; [Unsupported features](/docs/reference/unsupported/); [Reading the compiled JavaScript](/docs/hard-parts/reading-the-compiled-javascript/)
 - Related pages: /docs/hard-parts/scope-and-closures/, /docs/hard-parts/types-and-coercion/, /docs/hard-parts/this/, /docs/hard-parts/everything-is-an-expression/, /docs/hard-parts/migrating-from-coffeescript/, /docs/hard-parts/migrating-from-typescript/
