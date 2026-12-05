@@ -1,0 +1,198 @@
+---
+title: Numbers and precision
+section: docs
+tier: hard-parts
+description: Why 0.1 plus 0.2 is not 0.3, where whole numbers stop being exact, how division and rounding really behave, and when to reach for BigInt or integer cents.
+sessions: [3.1, 9.2, 10.2]
+go-deeper: ["YDKJS: Types & Grammar (1st ed.) ch2 Values — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch2.md", "MDN: Number — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number", "Book: 02 Basic MambaScript"]
+---
+# Numbers and precision
+
+There is one kind of number, and it is a *double*: a 64-bit binary fraction with about 15 to 17 significant decimal digits. There is no separate integer type, so `7 / 2` is `3.5`, and whole numbers are exact only up to about nine quadrillion. Because the fraction is binary, tenths and hundredths cannot be stored exactly, which is why `0.1 + 0.2` prints as `0.30000000000000004`. None of this is a bug; it is the same arithmetic every mainstream language uses. What matters is knowing where the edges are and which tool to pick when you reach one: an epsilon test, rounding, integer cents, or a BigInt.
+
+> **If you already know JavaScript:** IEEE 754 doubles, `Number.EPSILON`, `MAX_SAFE_INTEGER`, `NaN`, `-0`, 32-bit bitwise operators and `BigInt` literals are JavaScript's. Two compiler facts: `**` compiles to `Math.pow`, which rejects BigInt (multiply, or put the BigInt power in a backtick literal), and a float needs a digit before the point (`0.5`, never `.5`). `1_000_000` separators and `10n` literals are supported.
+
+## Syntax
+
+| Form | Meaning |
+|---|---|
+| `42`, `3.5`, `2.5e-2` | decimal, float (leading digit required), exponent |
+| `0xFF`, `0b1010`, `0o17` | hexadecimal, binary, octal |
+| `1_000_000`, `0b1010_1010` | digit separators, dropped by the compiler |
+| `10n`, `0xFFn`, `9_007_199_254_740_993n` | BigInt: whole numbers of any size, never mixed with plain numbers |
+| `a ** b`, `a **= b` | power (`Math.pow`); right-associative |
+| `a % b` | remainder, with the sign of `a` |
+| `a \| 0`, `a >> n`, `a >>> n`, `a & b` | 32-bit integer operations |
+| `Number.isNaN v`, `Number.isFinite v`, `Number.isInteger v`, `Number.isSafeInteger v` | tests without conversion |
+| `n.toFixed d`, `n.toPrecision d`, `n.toString radix` | formatting: all return strings |
+
+## Examples
+
+```mamba
+# tenths are not exact in binary; compare with a tolerance
+present 0.1 + 0.2
+present 0.1 + 0.2 is 0.3
+closeEnough = (a, b) -> Math.abs(a - b) < Number.EPSILON
+present closeEnough 0.1 + 0.2, 0.3
+present 0.1 * 3
+present 0.3 / 0.1
+```
+Prints `0.30000000000000004`, `false`, `true`, `0.30000000000000004` and `2.9999999999999996`.
+
+```mamba
+# whole numbers are exact up to 2^53 - 1 and then start to skip
+present Number.MAX_SAFE_INTEGER
+present 9007199254740992 is 9007199254740993
+present Number.isSafeInteger 2 ** 53
+present 2 ** 53 + 1
+```
+Prints `9007199254740991`, `true`, `false` and `9007199254740992`: past the safe limit, adding one does nothing.
+
+```mamba
+# division never truncates; you choose the rounding
+present 7 / 2
+present Math.floor 7 / 2
+present Math.trunc -7 / 2
+present Math.floor -7 / 2
+present -7 % 3
+mod = (a, n) -> ((a % n) + n) % n
+present mod -7, 3
+present 5.5 % 1
+```
+Prints `3.5`, `3`, `-3`, `-4`, `-1`, `2` and `0.5`. `Math.trunc` goes toward zero and `Math.floor` toward minus infinity, which differ for negatives; `%` keeps the dividend's sign, so a positive modulo needs the two-step `mod`.
+
+```mamba
+# rounding and formatting: toFixed returns text, and round goes toward +Infinity at .5
+present (2.5).toFixed 2
+present typeof (2.5).toFixed 2
+present Math.round 2.5
+present Math.round -2.5
+present (1.005).toFixed 2
+round2 = (x) -> Math.round((x + Number.EPSILON) * 100) / 100
+present round2 1.005
+present (255).toString 16
+present (5).toString().padStart 3, '0'
+```
+Prints `2.50`, `string`, `3`, `-2`, `1.00`, `1.01`, `ff` and `005`. `1.005` is really `1.00499999…` in binary, so `toFixed 2` gives `1.00`; nudging by `Number.EPSILON` before rounding fixes the common two-decimal case.
+
+```mamba
+# a realistic one: a shop keeps money in integer cents and divides at the very end
+struct Line
+  name :: String
+  cents :: Int
+  quantity :: Int
+
+subtotal = (lines :: Line[]) :: Int ->
+  total = 0
+  forEvery line in lines
+    total += line.cents * line.quantity
+  total
+
+money = (cents :: Int) :: String -> "$#{(cents / 100).toFixed 2}"
+
+order = [
+  {name: 'coffee', cents: 350, quantity: 3}
+  {name: 'bagel', cents: 275, quantity: 2}
+]
+cents = subtotal order
+tax = Math.round cents * 0.08875
+present money cents
+present money tax
+present money cents + tax
+present 3.50 * 3 + 2.75 * 2
+```
+Prints `$16.00`, `$1.42`, `$17.42` and `16`. The integer path never accumulates binary error; the last line shows the float path happening to land on a whole number here, which is luck, not a guarantee. Round once, at the tax line, and add integers.
+
+## What a double can hold
+
+A double stores a sign, a 52-bit fraction and an exponent. Every whole number from `-(2^53 - 1)` to `2^53 - 1` fits exactly; `Number.MAX_SAFE_INTEGER` is that upper bound, `9007199254740991`. Above it the gaps between representable numbers widen to 2, then 4, and `9007199254740993` cannot be stored at all, which is why it compares equal to its neighbour. When a problem says "up to 10^18" or involves factorials, you have left the safe zone and need BigInt.
+
+Fractions are a different story. A double can hold `0.5`, `0.25`, `0.75` and any other sum of negative powers of two exactly. It cannot hold `0.1`: the binary expansion repeats forever and is cut off, so the stored value is a hair above one tenth. Most of the time the error is invisible, because printing rounds to the shortest decimal that reads back to the same double. It shows up when two inexact values are added and the result is printed, or when you test equality.
+
+Overflow does not throw. `Number.MAX_VALUE * 2` is `Infinity`, `1 / 0` is `Infinity`, `-1 / 0` is `-Infinity`, and `Infinity / Infinity` is `NaN`. `Infinity` is also a useful sentinel: `best = -Infinity` is the right starting value for a running maximum, because `Math.max()` of nothing is `-Infinity` and `Math.min()` of nothing is `Infinity`.
+
+`NaN` ("not a number") is what arithmetic produces when it has no answer: `0 / 0`, `2 / 'two'`, `Number 'abc'`, `+{}`. Its type is `'number'`, it is the only value not equal to itself, and it spreads: any arithmetic with a `NaN` operand is `NaN`. `Number.isNaN v` is the test; the global `isNaN` converts first and reports `isNaN 'text'` as `yes`.
+
+Negative zero exists. `-0` prints as `0`, `-0 is 0` is `yes`, and only `Object.is -0, 0` (which is `no`) or `1 / -0` (which is `-Infinity`) can tell them apart. `Math.round -0.4` is `-0`. It almost never matters, except when a sign is being read off a result.
+
+## Converting text to numbers
+
+`Number text` is strict about the content and lenient about whitespace: `'42'`, `'  42  '`, `'0x1f'`, `'1e3'` convert; `'42px'` is `NaN`; `''` and `'   '` are `0`, a trap when a form field is blank. `parseInt text, 10` reads the longest run of digits and ignores the rest: `'42px'` is `42`, `'abc'` is `NaN`. Always pass the radix. `parseFloat` does the same for decimals (`'3.14 is pi'` is `3.14`). Unary `+` is the same as `Number`.
+
+Two `parseInt` traps: it converts its argument to text first, so `parseInt 0.0000005` is `5` (the number prints as `5e-7`), and `list.map parseInt` passes the index as the radix, so `['1', '7', '11'].map parseInt` is `[1, NaN, 3]`. `list.map Number` is the conversion you meant.
+
+To go the other way, `String n` or interpolation gives the shortest round-tripping decimal; `toFixed d` gives exactly `d` decimals as a string; `toPrecision d` gives `d` significant digits; `toString radix` writes in another base; `toLocaleString 'en-US'` adds thousands separators. Every one of these returns text, so `Number (0.1 + 0.2).toFixed 10` is the way to round a float back to a number.
+
+## BigInt
+
+A whole number with an `n` suffix is a BigInt, a separate type that holds integers of any size exactly. `typeof 1n` is `'bigint'`. Arithmetic between BigInts is exact and `/` is integer division (`7n / 2n` is `3n`). The rules that bite:
+
+- BigInt and plain numbers never mix in arithmetic. `1n + 1` throws a `TypeError` at run time, and the type checker reports it at compile time (MS2007) when both sides are known. Convert explicitly: `BigInt 2` or `Number big`.
+- Comparison across the types works (`1n < 2` is `yes`), and so does the loose equality that MambaScript does not have; `is` across the types is `no`.
+- `**` compiles to `Math.pow`, which cannot take a BigInt. Multiply in a loop, or write the power in embedded JavaScript: `` `2n ** 64n` ``.
+- `Math.*` functions do not accept BigInt, and `JSON.stringify` refuses it.
+
+```mamba
+big = 9_007_199_254_740_993n
+present typeof big
+present String big
+present big + 1n
+present 7n / 2n
+present BigInt(2) * 3n
+present 1n < 2
+present `2n ** 64n`
+attempt
+  `1n + 1`
+onFail e
+  present e.constructor.name
+```
+Prints `bigint`, `9007199254740993` (every digit kept), `9007199254740994n`, `3n`, `6n`, `true`, `18446744073709551616n` and `TypeError`.
+
+## Bitwise operators
+
+`&`, `|`, `^`, `~`, `<<`, `>>` and `>>>` first convert their operands to **32-bit signed integers**, then operate, then convert back. That makes them a fast way to truncate (`(7 / 2) | 0` is `3`) and the standard tools for flags and masks (`n & (n - 1)` is `0` exactly when `n` is a power of two; `n & -n` isolates the lowest set bit). It also means they are wrong above `2^31 - 1`: `2 ** 31 | 0` is `-2147483648`, because the sign bit flips. `>>` keeps the sign (`-8 >> 1` is `-4`); `>>>` is the unsigned shift (`-1 >>> 0` is `4294967295`). Past 32 bits, use `Math.floor` or BigInt.
+
+```mamba
+present 5 & 3, 5 | 3, 5 ^ 3, ~5
+present 1 << 3, -8 >> 1, -1 >>> 0
+present 2 ** 31 | 0
+present (8 & (8 - 1)) is 0
+present 6 & -6
+```
+Prints `1 7 6 -6`, `8 -4 4294967295`, `-2147483648`, `true` and `2`.
+
+## Where it breaks
+
+**Testing floats with `is`.** `0.1 + 0.2 is 0.3` is `no`. Compare with a tolerance (`Math.abs(a - b) < Number.EPSILON` for values near 1; scale the tolerance for larger ones), round both sides to the decimals you care about, or avoid the fraction altogether by working in integer units.
+
+**Money as floats.** Prices in dollars accumulate error across hundreds of additions. Store cents (or the smallest unit) as integers, do every sum and multiplication there, round *once* where a fraction is unavoidable (tax, a percentage discount), and divide by 100 only when formatting. Payment providers take integer minor units for the same reason.
+
+**`toFixed` returns a string.** `(2.5).toFixed(2) + 1` is `'2.501'`. Wrap it in `Number` when you need to keep calculating.
+
+**`Math.round` at exactly `.5` goes up, including for negatives.** `Math.round -2.5` is `-2`, not `-3`. For "round half away from zero" use `Math.sign(x) * Math.round(Math.abs x)`.
+
+**A float literal needs a leading digit.** `.5` is a syntax error in MambaScript; write `0.5`. A method on a number literal needs parentheses or a space: `(255).toString 16`.
+
+**`%` is remainder, not modulo.** `-7 % 3` is `-1`. The positive form is `((a % n) + n) % n`.
+
+**Bitwise results above 32 bits are silently wrong.** `2 ** 31 | 0` is negative, and `1 << 31` is `-2147483648`. Check the range before using `| 0` as a truncation.
+
+**`Number ''` is `0`.** A blank input is a valid zero after conversion. Test for the empty string before converting.
+
+**`JSON` cannot carry `Infinity` or `NaN`.** `JSON.stringify {a: Infinity, b: NaN}` is `'{"a":null,"b":null}'`. Send a string or a flag instead.
+
+**`Math.max()` of an empty list is `-Infinity`.** `Math.max list...` on an empty array gives `-Infinity`, which then compares larger than nothing and smaller than everything; guard the empty case.
+
+## In the course
+
+- 3.1 Mana Basics (Variables, Data Types, Operators, and Control Flow): the number type and its operators — /learn/3-1-mana-basics/
+- 9.2 Trial of Blades (Arrays, Objects, Big O, and Core Data Structures): bit tricks and the 32-bit trap in the bit-manipulation corpus — /learn/9-2-trial-of-blades/
+- 10.2 Sealed Gates (Stripe, Paid APIs, Webhooks, and Rate Limits): amounts in integer cents, the rule every payment API enforces — /learn/10-2-sealed-gates/
+
+## Go deeper
+
+- You Don't Know JS: Types & Grammar, 1st edition, chapter 2 "Values" (numbers, special values, `NaN`, `-0`) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch2.md — You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0. The topics follow its chapter; the explanations and code here are original.
+- MDN: Number, and BigInt — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number, https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/BigInt
+- Smooth MambaScript, chapter 2, Basic MambaScript — /book/02-basic-mambascript/
+- Reference: Numbers — /docs/reference/#numbers
+- Related pages: /docs/basics/numbers/, /docs/hard-parts/types-and-coercion/, /docs/hard-parts/types-in-depth/
