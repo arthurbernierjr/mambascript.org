@@ -1,0 +1,52 @@
+# Small file and string helpers shared by the build and the gates.
+grab fs from 'fs'
+grab path from 'path'
+
+ensureDir = (dir :: String) -> fs.mkdirSync dir, {recursive: yes}
+read = (file :: String) :: String -> fs.readFileSync(file, 'utf8').replace /\r\n/g, '\n'
+readIf = (file :: String) -> if fs.existsSync file then read file else nothing
+write = (file :: String, text) ->
+  ensureDir path.dirname file
+  fs.writeFileSync file, text
+copy = (from :: String, to :: String) ->
+  ensureDir path.dirname to
+  fs.copyFileSync from, to
+copyTree = (from :: String, to :: String) ->
+  return unless fs.existsSync from
+  forEvery entry in fs.readdirSync from, {withFileTypes: yes}
+    source = path.join from, entry.name
+    if entry.isDirectory() then copyTree source, path.join(to, entry.name) else copy source, path.join(to, entry.name)
+  return
+fileExists = (file :: String) :: Boolean -> fs.existsSync file
+rmrf = (file :: String) -> fs.rmSync file, {recursive: yes, force: yes}
+listFiles = (dir :: String, keep = (-> yes)) ->
+  out = []
+  walk = (d) ->
+    forEvery entry in fs.readdirSync d, {withFileTypes: yes}
+      file = path.join d, entry.name
+      if entry.isDirectory() then walk file else out.push file if keep file
+    return
+  walk dir if fs.existsSync dir
+  out
+words = (text) :: Number -> String(text).replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length
+stripTags = (html) :: String ->
+  String(html).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim()
+truncate = (text, n :: Number) :: String ->
+  s = String(text).trim()
+  return s if s.length <= n
+  cut = s.slice 0, n - 1
+  cut.slice(0, Math.max(cut.lastIndexOf(' '), 40)) + '…'
+escapeHtml = (text) :: String -> String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+slugify = (text) :: String -> String(text).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+# "BasicCoffeeScript" -> "basic-coffee-script"; "A1-LanguageExtras" -> "a1-language-extras"
+slugifyCamel = (text) :: String -> slugify String(text).replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+plural = (n :: Number, word :: String) :: String -> "#{n} #{word}#{if n is 1 then '' else 's'}"
+unique = (list) -> Array.from new Set(list)
+sentences = (text, n :: Number) :: String ->
+  parts = String(text).replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+(?=\s|$)/g) ? [String(text)]
+  (p.trim() for p in parts.slice(0, n)).join(' ').trim()
+# Heading ids the way GitHub makes them: lowercase, punctuation dropped, every space a hyphen, so
+# "`blueprint` → `class`" is "blueprint--class" and a link written against docs/reference.md lands.
+githubSlug = (text) :: String -> String(text).toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, '').replace(/ /g, '-')
+
+share {ensureDir, read, readIf, write, copy, copyTree, fileExists, rmrf, listFiles, words, stripTags, truncate, escapeHtml, slugify, slugifyCamel, githubSlug, plural, unique, sentences}

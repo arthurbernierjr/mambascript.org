@@ -1,0 +1,49 @@
+# Gate: the search index (G9). search-index.json has exactly one entry per rendered registry page,
+# every entry has a title, a section, a resolving url, headings and a short snippet; the index
+# builds with the vendored MiniSearch (the file the browser loads) and answers known queries.
+grab fs from 'fs'
+grab path from 'path'
+grab {sources} from '../sources.config'
+grab {parseRegistry} from '../registry'
+grab L from './lib'
+
+g = L.gate 'search'
+reg = parseRegistry()
+file = path.join sources.PUBLIC, 'search-index.json'
+idx = JSON.parse fs.readFileSync(file, 'utf8')
+
+g.check idx.length is reg.available.length, "the index has #{idx.length} entries, the registry renders #{reg.available.length}"
+seen = new Set
+forEvery e in idx
+  g.check typeof e.title is 'string' and e.title.trim().length > 0, "#{e.url}: empty title"
+  g.check typeof e.section is 'string' and e.section.length > 0, "#{e.url}: empty section"
+  g.check reg.byUrl[e.url]?.available, "#{e.url}: not a rendered registry page"
+  g.check not seen.has(e.url), "#{e.url}: duplicate entry"
+  seen.add e.url
+  g.check Array.isArray(e.headings), "#{e.url}: headings missing"
+  g.check typeof e.text is 'string' and e.text.length <= 320, "#{e.url}: snippet missing or longer than 320 chars"
+g.check(seen.has(p.url), "#{p.url} (#{p.id}) is missing from the index") for p in reg.available
+
+miniPath = path.join sources.PUBLIC, 'vendor', 'minisearch.min.js'
+g.check fs.existsSync(miniPath), 'public/vendor/minisearch.min.js is missing (npm install, then build)'
+if fs.existsSync miniPath
+  MiniSearch = require miniPath
+  ms = new MiniSearch {fields: ['title', 'headings', 'say', 'text', 'section', 'group'], storeFields: ['title', 'url', 'section'], idField: 'url', searchOptions: {boost: {title: 4, say: 3, headings: 2, group: 1.5}, prefix: yes, fuzzy: 0.2, combineWith: 'AND'}}
+  ms.addAll (({e..., headings: (e.headings ? []).join ' '}) for e in idx)
+  probes = [
+    ['forEvery', '/docs/basics/forevery/']
+    ['blueprint', '/docs/basics/blueprints/']
+    ['waitForIt', '/docs/basics/waitforit/']
+    ['error messages', '/docs/reference/errors/']
+    ['playground', '/examples/playground/']
+    ['keywords', '/docs/reference/keywords/']
+    ['story', '/story/']
+  ]
+  probed = 0
+  forEvery [q, want] in probes
+    keepGoing unless reg.byUrl[want]?.available
+    probed += 1
+    hits = (h.url for h in ms.search(q).slice(0, 5))
+    g.check want in hits, "query \"#{q}\" top-5 #{JSON.stringify hits} does not include #{want}"
+
+g.done "#{idx.length} entries · #{Math.round fs.statSync(file).size / 1024} KB · #{probed ? 0} probes"

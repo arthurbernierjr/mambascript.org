@@ -1,0 +1,54 @@
+# `npm test`: build, then run every gate in order and summarise. The exit code is non-zero when any
+# gate fails. The build runs first (public/ and build/.manifest.json come from it); when it fails on
+# a code block the other gates still run, so one `npm test` reports everything at once.
+#   mamba build/test/run.mamba --strict      missing registry pages and every warning fail
+#   mamba build/test/run.mamba --external    the links gate fetches external URLs (network)
+#   MAMBA_SITE_SKIP=ui,examples              skip named gates while iterating
+grab path from 'path'
+grab fs from 'fs'
+grab {spawnSync} from 'child_process'
+grab {sources} from '../sources.config'
+grab {MAMBA_BIN} from './lib'
+
+skip = new Set((process.env.MAMBA_SITE_SKIP ? '').split(',').map((s) -> s.trim()).filter(Boolean))
+passthrough = (a for a in process.argv.slice(2) when a in ['--strict', '--external'])
+
+GATES = [
+  {name: 'build', file: path.join(sources.BUILD, 'index.mamba')}
+  {name: 'unit', file: path.join(__dirname, 'unit.mamba')}
+  {name: 'registry', file: path.join(__dirname, 'registry.mamba')}
+  {name: 'links', file: path.join(__dirname, 'links.mamba')}
+  {name: 'codeblocks', file: path.join(__dirname, 'codeblocks.mamba')}
+  {name: 'runblocks', file: path.join(__dirname, 'runblocks.mamba')}
+  {name: 'search', file: path.join(__dirname, 'search.mamba')}
+  {name: 'coverage', file: path.join(__dirname, 'coverage.mamba')}
+  {name: 'ydkjs', file: path.join(__dirname, 'ydkjs.mamba')}
+  {name: 'examples', file: path.join(__dirname, 'examples.mamba')}
+  {name: 'a11y', file: path.join(__dirname, 'a11y.mamba')}
+  {name: 'ui', file: path.join(__dirname, 'ui.mamba')}
+]
+
+results = []
+t0 = Date.now()
+forEvery g in GATES
+  if skip.has g.name
+    results.push {name: g.name, status: 'SKIP', ms: 0}
+    present "\n── #{g.name}: skipped (MAMBA_SITE_SKIP)"
+    keepGoing
+  present "\n── #{g.name}"
+  t = Date.now()
+  r = spawnSync process.execPath, [MAMBA_BIN, g.file, passthrough...], {cwd: sources.SITE, stdio: 'inherit', env: process.env}
+  ms = Date.now() - t
+  status = if r.status is 0 then 'PASS' else 'FAIL'
+  results.push {name: g.name, status, ms}
+  if g.name is 'build' and status is 'FAIL' and not fs.existsSync path.join(sources.PUBLIC, 'index.html')
+    present '\nthe build produced no public/; the remaining gates need it and were not run.'
+    bail
+
+present '\n══ npm test summary'
+forEvery r in results
+  present "  #{r.status.padEnd 4} #{r.name.padEnd 12} #{if r.ms then "#{(r.ms / 1000).toFixed 1}s" else ''}"
+failed = (r for r in results when r.status is 'FAIL')
+notRun = GATES.length - results.length
+present "  #{if failed.length then "#{failed.length} gate(s) failed" else 'all gates green'}#{if notRun then " · #{notRun} not run" else ''} · #{((Date.now() - t0) / 1000).toFixed 1}s total"
+process.exit(if failed.length or notRun then 1 else 0)

@@ -1,0 +1,66 @@
+# A Smooth MambaScript chapter is a program whose prose travels in the comments. This splits a
+# chapter into prose segments (comment runs, rendered as markdown) and code segments, marks the
+# exercise solutions (`present '--- Exercise N ---'` … `present '--- End of Exercise ---'`) so the
+# page can hide them behind a toggle, and reads the expected output next to it.
+grab path from 'path'
+grab {sources} from './../sources.config'
+grab U from '../util'
+
+EXERCISE_START = /^\s*present\s+['"]--- Exercise (\d+) ---['"]/
+EXERCISE_END = /^\s*present\s+['"]--- End of Exercise ---['"]/
+
+# Segments: [{kind: 'prose', text}, {kind: 'code', code, exercise: n?}]. The first comment block
+# is the chapter title (`# Title` + `# ====`): it is returned separately.
+parseChapter = (source :: String) ->
+  lines = source.replace(/\r\n/g, '\n').split '\n'
+  segments = []
+  current = nothing
+  exercise = nothing
+  push = (kind) ->
+    unless current?.kind is kind
+      current = {kind, lines: []}
+      current.exercise = exercise if kind is 'code' and exercise?
+      segments.push current
+    current
+  forEvery line in lines
+    if /^\s*#(?!\{)/.test(line) and not /^\s*###/.test(line) and not exercise?
+      push('prose').lines.push line.replace /^\s*#\s?/, ''
+      keepGoing
+    if EXERCISE_START.test line
+      exercise = Number line.match(EXERCISE_START)[1]
+      current = nothing
+      push('code').lines.push line
+      keepGoing
+    if EXERCISE_END.test line
+      push('code').lines.push line
+      exercise = nothing
+      current = nothing
+      keepGoing
+    if line.trim() is ''
+      current.lines.push line if current?
+      keepGoing
+    push('code').lines.push line
+  out = []
+  forEvery seg in segments
+    text = seg.lines.join('\n').replace(/^\n+|\n+$/g, '')
+    keepGoing unless text.trim()
+    if seg.kind is 'prose'
+      out.push {kind: 'prose', text}
+    else
+      out.push {kind: 'code', code: text + '\n', exercise: seg.exercise}
+  title = nothing
+  if out[0]?.kind is 'prose'
+    m = out[0].text.match /^(.+)\n=+\n?/
+    if m
+      title = m[1].trim()
+      out[0].text = out[0].text.replace(/^.+\n=+\n?/, '').replace /^\n+/, ''
+      out.shift() unless out[0].text.trim()
+  {title, segments: out}
+
+readChapter = (name :: String) ->
+  source = U.read path.join(sources.BOOK_SRC, "#{name}.mamba")
+  expected = U.readIf path.join(sources.BOOK_EXPECTED, "#{name}.txt")
+  parsed = parseChapter source
+  {source, expected, parsed...}
+
+share {parseChapter, readChapter, EXERCISE_START, EXERCISE_END}

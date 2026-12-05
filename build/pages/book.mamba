@@ -1,0 +1,95 @@
+# Smooth MambaScript: /book/ (the README and the chapter list) and T-BOOK (a chapter: the prose
+# from the comments, the code with the JavaScript it compiles to, the exercises behind a solutions
+# toggle, and the expected output).
+grab path from 'path'
+grab {sources} from '../sources.config'
+grab site from '../site.config'
+grab U from '../util'
+grab {renderMarkdown} from '../parsers/markdown'
+grab {readChapter} from '../parsers/book'
+grab {renderMarkdownPage} from './plain'
+grab {renderDoc, sourceCard} from '../render/doc'
+grab {escapeHtml, icon, chip, codePanel, callout} from '../render/components'
+grab {highlightToLines} from '../highlight'
+grab {compileBoth, describeError} from '../compiler'
+
+bookSource = (rel) ->
+  sourceCard {
+    attribution: "#{site.attributions.smooth} The MambaScript 2.0 port is the compiler repository's book/."
+    from: [{label: rel, href: "#{site.links.compiler}/blob/master/#{rel}"}, {label: 'Smooth CoffeeScript', href: 'https://autotelicum.github.io/Smooth-CoffeeScript/'}, {label: 'Eloquent JavaScript', href: 'https://eloquentjavascript.net/'}]
+    license: 'CC BY 3.0 (adapted with attribution)'
+    status: 'the chapter is a program; its prose travels in the comments'
+  }
+
+renderBookIndex = (ctx, page) ->
+  chapters = (p for p in (ctx.reg.bySection[page.section] ? []) when p.template is 'T-BOOK')
+  cards = chapters.map (p) ->
+    c = p.chapter
+    "<li><a href=\"#{p.url}\"><span class=\"num\">#{escapeHtml c.num}</span><b>#{escapeHtml p.title}</b></a></li>"
+  list = "<section class=\"book-chapters\" id=\"chapters\"><h2 id=\"the-chapters\">The chapters</h2><ol class=\"chapter-list\">#{cards.join ''}</ol></section>"
+  renderMarkdownPage ctx, page, {
+    file: sources.BOOK_README
+    keepTitle: yes
+    eyebrow: 'BOOK · SMOOTH MAMBASCRIPT'
+    chips: [chip("#{chapters.length} chapters"), chip('CC BY 3.0', 'yellow')]
+    afterHtml: list
+    source: bookSource('book/README.md')
+  }
+
+renderChapterPage = (ctx, page) ->
+  c = page.chapter
+  chapter = readChapter c.name
+  rel = "book/src/#{c.name}.mamba"
+  # The chapter compiles as one program, strictly, with both parsers.
+  attempt
+    whole = compileBoth chapter.source, {file: rel, modules: 'cjs'}
+  onFail e
+    d = describeError e, chapter.source, rel
+    panic make Error("#{rel}: the chapter does not compile (#{e.parser} parser)\n#{d.text}")
+  jsHtml = waitForIt highlightToLines whole.js, 'javascript'
+  parts = []
+  headings = []
+  exercises = 0
+  codeCount = 0
+  # The chapter's shallowest heading becomes an H2 under the page title, whatever depth the prose uses.
+  depths = []
+  forEvery seg in chapter.segments when seg.kind is 'prose'
+    depths.push m[1].length for m in Array.from seg.text.matchAll(/^(#{1,6})\s+\S/gm)
+    depths.push 1 if /^\S.*\n=+\s*$/m.test seg.text
+    depths.push 2 if /^\S.*\n-+\s*$/m.test seg.text
+  shift = if depths.length then 2 - Math.min(depths...) else 1
+  forEvery seg, i in chapter.segments
+    if seg.kind is 'prose'
+      r = waitForIt renderMarkdown seg.text, {file: rel, dropH1: no, headingShift: shift, compile: no, callouts: no}
+      headings.push h for h in r.headings
+      parts.push r.html
+      keepGoing
+    codeCount += 1
+    html = waitForIt highlightToLines seg.code, 'mamba'
+    panel = codePanel {lang: 'mamba', html, code: seg.code, title: (if seg.exercise? then "exercise #{seg.exercise}: a solution" else nothing)}
+    if seg.exercise?
+      exercises += 1
+      parts.push "<details class=\"solution\" id=\"exercise-#{seg.exercise}\"><summary>#{icon 'chevron'}Show the solution to exercise #{seg.exercise}</summary>#{panel}</details>"
+    else
+      parts.push panel
+  expected = if chapter.expected? then "<section class=\"expected\" id=\"what-it-prints\"><h2 id=\"what-this-chapter-prints\">What this chapter prints<a class=\"h-anchor\" href=\"#what-this-chapter-prints\" aria-label=\"Link to this section\">#</a></h2><p>Run it from the compiler repository: <code>mamba #{escapeHtml rel}</code>. The output is pinned by the book's test suite (<code>book/expected/#{escapeHtml c.name}.txt</code>).</p>#{codePanel {lang: 'text', html: (waitForIt highlightToLines chapter.expected, 'text'), code: chapter.expected, readonly: yes, title: "#{c.name}.txt"}}</section>" else ''
+  compiled = "<section class=\"compiled\" id=\"compiled\"><h2 id=\"the-compiled-javascript\">The compiled JavaScript<a class=\"h-anchor\" href=\"#the-compiled-javascript\" aria-label=\"Link to this section\">#</a></h2><p>The whole chapter, compiled with <code>mamba -c --bare --strict</code>; both parsers produce #{if whole.identical then 'this same' else 'equivalent'} output.</p>#{codePanel {lang: 'javascript', html: jsHtml, code: whole.js, readonly: yes, title: "#{c.name}.js"}}</section>"
+  headings.push {level: 2, text: 'What this chapter prints', id: 'what-this-chapter-prints'} if chapter.expected?
+  headings.push {level: 2, text: 'The compiled JavaScript', id: 'the-compiled-javascript'}
+  toggle = if exercises then "<div class=\"solutions-bar\"><span>#{U.plural exercises, 'exercise'} with a solution.</span><button type=\"button\" class=\"pill ghost small\" data-toggle-solutions aria-pressed=\"false\">Show all solutions</button></div>" else ''
+  intro = "<p class=\"book-intro\">#{escapeHtml site.attributions.smooth}</p>"
+  html = renderDoc ctx, {
+    page
+    eyebrow: "BOOK · #{if /^A/.test(c.num) then 'APPENDIX' else 'CHAPTER'} #{escapeHtml c.num}"
+    lede: ''
+    chips: [chip("#{codeCount} code blocks"), chip(U.plural(exercises, 'exercise')), chip('compiles strict, both parsers', 'green')]
+    meta: ["#{chapter.source.split('\n').length} lines"]
+    body: intro + toggle + parts.join('\n') + expected + compiled
+    headings
+    source: bookSource(rel)
+    description: "#{page.title}: a chapter of Smooth MambaScript, the free book whose chapters are programs."
+    bodyClass: 'book-page'
+  }
+  {html, search: {headings: (h.text for h in headings), text: chapter.segments[0]?.text ? page.title}, facts: {codeBlocks: codeCount, exercises, lines: chapter.source.split('\n').length, identical: whole.identical}, codeBlocks: [{index: 0, lang: 'mamba', code: chapter.source, line: 1, isMamba: yes, js: whole.js}]}
+
+share {renderBookIndex, renderChapterPage}

@@ -1,0 +1,111 @@
+# Shared helpers for the gates (`npm test`). Every gate is a standalone script: it prints
+# `PASS <name>` / `FAIL <name>` and exits non-zero on failure; run.mamba chains them.
+#   --strict / MAMBA_SITE_STRICT=1   every warning (a registry page without a source, a docs block the
+#                                    content has not filled yet) becomes a failure
+#   MAMBA_SITE_VERBOSE=1             list every failure instead of the first 60
+grab fs from 'fs'
+grab path from 'path'
+grab {sources} from '../sources.config'
+
+STRICT = '--strict' in process.argv or process.env.MAMBA_SITE_STRICT is '1'
+VERBOSE = process.env.MAMBA_SITE_VERBOSE is '1'
+MAMBA_BIN = path.join sources.COMPILER, 'bin', 'mamba'
+
+# Every rendered page: [{url, file}] for each index.html under public/ plus /404.html.
+listPages = (root = sources.PUBLIC) ->
+  out = []
+  skip = [path.join(root, 'assets'), path.join(root, 'vendor')]
+  walk = (dir) ->
+    forEvery entry in fs.readdirSync dir, {withFileTypes: yes}
+      abs = path.join dir, entry.name
+      if entry.isDirectory()
+        walk abs unless abs in skip
+      else if entry.name is 'index.html'
+        rel = path.relative(root, dir).split(path.sep).filter(Boolean).join '/'
+        out.push {url: (if rel then "/#{rel}/" else '/'), file: abs}
+      else if entry.name is '404.html' and dir is root
+        out.push {url: '/404.html', file: abs}
+    return
+  walk root
+  out.sort (a, b) -> a.url.localeCompare b.url
+
+decode = (s) :: String ->
+  String(s).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'").replace(/&#x27;/g, "'").replace(/&#x3C;/gi, '<').replace(/&nbsp;/g, ' ')
+text = (html) :: String -> decode(String(html).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()
+norm = (s) :: String -> text(s).replace(/#$/, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim()
+
+titleOf = (html) :: String ->
+  m = html.match /<title>([^<]*)<\/title>/
+  if m then decode(m[1]).trim() else ''
+h1Of = (html) :: String ->
+  m = html.match /<h1[^>]*>([\s\S]*?)<\/h1>/
+  if m then norm(m[1]) else ''
+h1Count = (html) :: Number -> (html.match(/<h1[\s>]/g) ? []).length
+# Only article-body H2s carry an anchor id; chrome (rail titles, footer) does not.
+h2sOf = (html) -> (norm(m[1]) for m in Array.from html.matchAll(/<h2[^>]*\bid="[^"]+"[^>]*>([\s\S]*?)<\/h2>/g))
+chipsOf = (html) -> (norm(m[1]) for m in Array.from html.matchAll(/<span class="chip[^"]*"[^>]*>([\s\S]*?)<\/span>/g))
+# The <main> element's html (the page's own words, without the chrome).
+mainOf = (html) :: String -> (html.match(/<main\b[\s\S]*?<\/main>/) ? [''])[0]
+
+manifest = ->
+  file = sources.MANIFEST
+  panic make Error('build/.manifest.json is missing: run `npm run build` first') unless fs.existsSync file
+  JSON.parse fs.readFileSync(file, 'utf8')
+
+# The minimal reporter every gate uses.
+gate = (name :: String) ->
+  failures = []
+  warnings = []
+  checks = 0
+  {
+    name
+    check: (ok, message) ->
+      checks += 1
+      failures.push message unless ok
+      ok
+    warn: (message) ->
+      if STRICT then failures.push "(strict) #{message}" else warnings.push message
+      return
+    fail: (message) ->
+      checks += 1
+      failures.push message
+      return
+    done: (extra) ->
+      cap = if VERBOSE then Infinity else 60
+      present "  warn: #{w}" for w in warnings.slice(0, cap)
+      present "  … #{warnings.length - cap} more warnings" if warnings.length > cap
+      present "  ✗ #{f}" for f in failures.slice(0, cap)
+      present "  … #{failures.length - cap} more failures (MAMBA_SITE_VERBOSE=1 lists all)" if failures.length > cap
+      status = if failures.length then 'FAIL' else 'PASS'
+      present "#{status} #{name} — #{checks} checks, #{failures.length} failures, #{warnings.length} warnings#{if extra then " · #{extra}" else ''}"
+      process.exit(if failures.length then 1 else 0)
+  }
+
+# A free TCP port on the loopback interface.
+freePort = ->
+  net = require 'net'
+  new Promise (resolve, reject) ->
+    s = net.createServer()
+    s.on 'error', reject
+    s.listen 0, '127.0.0.1', ->
+      {port} = s.address()
+      s.close -> resolve port
+
+# Starts server.mamba on a free port; returns {base, stop}.
+startServer = ->
+  {spawn} = require 'child_process'
+  port = waitForIt freePort()
+  child = spawn process.execPath, [MAMBA_BIN, path.join(sources.SITE, 'server.mamba')], {env: {process.env..., PORT: String(port), NODE_ENV: 'test'}, stdio: 'ignore'}
+  base = "http://127.0.0.1:#{port}"
+  t0 = Date.now()
+  up = no
+  until up or Date.now() - t0 > 20000
+    attempt
+      up = (waitForIt fetch(base + '/')).ok
+    onFail e
+      waitForIt new Promise (r) -> setTimeout r, 150
+  panic make Error("server.mamba did not come up on #{base}") unless up
+  {base, port, stop: -> child.kill()}
+
+share {STRICT, VERBOSE, MAMBA_BIN, listPages, decode, text, norm, titleOf, h1Of, h1Count, h2sOf, chipsOf, mainOf, manifest, gate, freePort, startServer}

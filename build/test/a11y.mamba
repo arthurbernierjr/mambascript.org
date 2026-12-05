@@ -1,0 +1,76 @@
+# Gate: accessibility basics (G8), static, on every page: landmarks, the skip link first, one H1 and
+# no skipped heading levels, alt on images, names on buttons and inputs, decorative svg hidden, no
+# positive tabindex, unique ids, tabs and tree buttons with their ARIA state, the palette a labelled
+# dialog; and in the stylesheet: a visible focus style, prefers-reduced-motion honoured, and the
+# text tokens at ≥ 4.5:1 against every surface (computed from the tokens in styles.css).
+grab fs from 'fs'
+grab path from 'path'
+grab {JSDOM} from 'jsdom'
+grab {sources} from '../sources.config'
+grab L from './lib'
+
+g = L.gate 'a11y'
+pages = L.listPages()
+
+forEvery p in pages
+  html = fs.readFileSync p.file, 'utf8'
+  d = new JSDOM(html).window.document
+  g.check d.documentElement.getAttribute('lang') is 'en', "#{p.url}: <html lang> is not en"
+  g.check d.querySelector('header.nav')? and d.querySelector('main#main')? and d.querySelector('footer')?, "#{p.url}: missing a header, main or footer landmark"
+  g.check d.querySelectorAll('nav:not([aria-label])').length is 0, "#{p.url}: a <nav> without aria-label"
+  firstLink = d.body.querySelector 'a, button, input'
+  g.check firstLink?.classList.contains('skip-link') and firstLink.getAttribute('href') is '#main', "#{p.url}: the skip link is not the first focusable element"
+  g.check d.querySelectorAll('h1').length is 1, "#{p.url}: #{d.querySelectorAll('h1').length} h1 elements"
+  levels = (Number(h.tagName[1]) for h in Array.from d.querySelectorAll('main h1, main h2, main h3, main h4, main h5, main h6'))
+  skipsLevel = no
+  forEvery level, i in levels
+    skipsLevel = yes if i > 0 and level > levels[i - 1] + 1
+  g.check not skipsLevel, "#{p.url}: heading levels skip: #{levels.join(' ')}"
+  g.check d.querySelectorAll('img:not([alt])').length is 0, "#{p.url}: images without alt"
+  unnamed = (b for b in Array.from(d.querySelectorAll('button')) when not (b.textContent.trim() or b.getAttribute('aria-label') or b.getAttribute('title')))
+  g.check unnamed.length is 0, "#{p.url}: #{unnamed.length} button(s) without an accessible name: #{(b.outerHTML.slice(0, 60) for b in unnamed.slice(0, 2)).join ' '}"
+  unlabelled = (i for i in Array.from(d.querySelectorAll('input, textarea, select')) when not (i.getAttribute('aria-label') or i.getAttribute('aria-labelledby') or (i.id and d.querySelector("label[for=\"#{i.id}\"]")) or i.closest('label') or i.type is 'hidden' or i.hidden))
+  g.check unlabelled.length is 0, "#{p.url}: #{unlabelled.length} form control(s) without a label"
+  g.check d.querySelectorAll('svg.ic:not([aria-hidden="true"])').length is 0, "#{p.url}: an icon svg is not aria-hidden"
+  g.check (el for el in Array.from(d.querySelectorAll('[tabindex]')) when Number(el.getAttribute 'tabindex') > 0).length is 0, "#{p.url}: positive tabindex"
+  ids = (el.id for el in Array.from d.querySelectorAll('[id]'))
+  dupes = (id for id in ids when ids.indexOf(id) isnt ids.lastIndexOf(id))
+  g.check dupes.length is 0, "#{p.url}: duplicate ids #{Array.from(new Set dupes).slice(0, 5).join ', '}"
+  g.check d.querySelectorAll('.code-tab:not([role="tab"]), .code-tab:not([aria-selected])').length is 0, "#{p.url}: code tabs without role=tab / aria-selected"
+  g.check d.querySelectorAll('.tree-group > button:not([aria-expanded])').length is 0, "#{p.url}: tree buttons without aria-expanded"
+  pal = d.querySelector '#palette'
+  g.check pal?.getAttribute('role') is 'dialog' and pal.getAttribute('aria-modal') is 'true' and pal.getAttribute('aria-label'), "#{p.url}: the palette is not a labelled modal dialog"
+  g.check d.querySelectorAll('a[target="_blank"]:not([rel~="noopener"])').length is 0, "#{p.url}: a _blank link without rel=noopener"
+  live = d.querySelectorAll('[aria-live]')
+  g.check live.length > 0, "#{p.url}: no live region for the search or runner output" if /data-playground|class="code-out"|id="search-results"/.test html
+
+# ── The stylesheet ────────────────────────────────────────────────────────────────────────────
+css = fs.readFileSync path.join(sources.PUBLIC, 'styles.css'), 'utf8'
+g.check /:focus-visible\s*\{[^}]*outline/.test(css), 'styles.css has no visible :focus-visible outline'
+g.check /@media\s*\(prefers-reduced-motion:\s*reduce\)/.test(css), 'styles.css does not honour prefers-reduced-motion'
+g.check not /#fff\b|#ffffff\b|[:\s,(]white[\s;,)]/i.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'styles.css uses pure white as a colour; the palette tops out at --heading'
+
+# Contrast: the text tokens against the surfaces, WCAG 2 relative luminance.
+tokens = {}
+tokens[m[1]] = m[2] for m in Array.from (css.match(/:root\{([\s\S]*?)\}/) ? ['', ''])[1].matchAll(/--([a-z0-9-]+):(#[0-9a-fA-F]{6})/g)
+luminance = (hex :: String) :: Number ->
+  channel = (c) ->
+    v = parseInt(c, 16) / 255
+    if v <= 0.03928 then v / 12.92 else ((v + 0.055) / 1.055) ** 2.4
+  0.2126 * channel(hex.slice 1, 3) + 0.7152 * channel(hex.slice 3, 5) + 0.0722 * channel(hex.slice 5, 7)
+contrast = (a :: String, b :: String) :: Number ->
+  [l1, l2] = [luminance(a), luminance(b)].sort (x, y) -> y - x
+  (l1 + 0.05) / (l2 + 0.05)
+surfaces = ['bg', 'surface', 'card', 'hover', 'code']
+textTokens = ['text', 'heading', 'soft', 'muted', 'green', 'yellow', 'red', 'blue']
+pairs = 0
+forEvery t in textTokens
+  forEvery s in surfaces
+    keepGoing unless tokens[t]? and tokens[s]?
+    pairs += 1
+    ratio = contrast tokens[t], tokens[s]
+    g.check ratio >= 4.5, "--#{t} on --#{s} is #{ratio.toFixed 2}:1 (needs 4.5:1)"
+g.check contrast(tokens.ink, tokens.green) >= 4.5, "--ink on --green (the primary pill) is #{contrast(tokens.ink, tokens.green).toFixed 2}:1" if tokens.ink? and tokens.green?
+g.check pairs > 0, 'no colour tokens found in styles.css'
+
+g.done "#{pages.length} pages · #{pairs} contrast pairs ≥ 4.5:1 · focus, reduced motion, no pure white"

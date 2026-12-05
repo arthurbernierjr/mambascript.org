@@ -1,0 +1,191 @@
+# T-PLAIN and T-DOC: a markdown file (content/ or a compiler document) rendered in the doc frame.
+# T-DOC pages add the docs template's blocks: "If you already know JavaScript", "Where it breaks",
+# "In the course", "Go deeper", "Readable alternative" (callout H2s), the course banner and the
+# compiled JavaScript next to every example (the markdown parser does that for every page).
+grab path from 'path'
+grab {sources} from '../sources.config'
+grab site from '../site.config'
+grab U from '../util'
+grab {renderMarkdown} from '../parsers/markdown'
+grab {renderDoc, creatorCard, sourceCard} from '../render/doc'
+grab {chip, callout, escapeHtml} from '../render/components'
+grab {sideQuestBanner} from '../render/path'
+
+# Links inside content files: relative markdown links resolve against the registry; a link to a
+# registry page that is not written yet is kept as text (G6: no dead links).
+# A page whose words come from the compiler repository (or a sibling repository) links to files of
+# that repository; those links land on the registry page that reproduces the file, or on GitHub.
+REPO_PAGES =
+  'README.md': 'ECO-COMPILER'
+  'docs/reference.md': 'R-INDEX'
+  'docs/perf.md': 'BENCH'
+  'docs/vs-typescript.md': 'R-VS-TS'
+  'docs/coverage.md': 'R-COVERAGE'
+  'CHANGELOG.md': 'R-BREAKING'
+  'book/README.md': 'BOOK'
+  'book': 'BOOK'
+  'jest.js': 'ECO-JEST'
+  '../mambascript': 'ECO-COMPILER'
+  '../mamba-cookout': 'EX-COOKOUT'
+  '../mamba-goat-cafe': 'EX-CAFE'
+  '../goat-cafe': 'EX-CAFE'
+  '../create-mamba-app': 'ECO-CREATE'
+  '../mamba-loader': 'ECO-LOADER'
+  '../mamba-playground': 'EX-PLAYGROUND'
+  '../mambascript-vscode-extension': 'ECO-EDITORS'
+  '../mamba-sites/kingchrissy': 'EX-KINGCHRISSY'
+  '../mamba-sites/eleven28': 'EX-ELEVEN28'
+  '../mamba-sites/devonie': 'EX-DEVONIE'
+  '../mamba-sites': 'EX'
+
+repoLink = (ctx, file, clean :: String, hash :: String) ->
+  return nothing unless file? and not file.startsWith(sources.CONTENT)
+  # Paths are taken relative to the compiler repository, whichever sibling the file lives in.
+  repoDir = if file.startsWith(sources.COMPILER) then sources.COMPILER else path.dirname(file)
+  abs = path.resolve path.dirname(file), clean
+  rel = path.relative(sources.COMPILER, abs).replace /\\/g, '/'
+  rel = rel.replace /\/(README\.md|index\.md)$/, '' unless REPO_PAGES[rel]?
+  rel = rel.replace /\/$/, ''
+  rel = 'README.md' if rel is ''
+  key = (k for k in Object.keys(REPO_PAGES) when rel is k or rel.startsWith(k + '/'))[0]
+  if key?
+    hit = ctx.reg.byId[REPO_PAGES[key]]
+    return (if hit?.available then hit.url + hash else nothing)
+  # A file of the compiler repository that no page reproduces: link to it on GitHub.
+  return "#{site.links.compiler}/blob/master/#{rel}#{hash}" if not rel.startsWith('..') and U.fileExists(abs)
+  nothing
+
+linkResolver = (ctx, page, file = page.sourceFile) ->
+  (href) ->
+    return href if /^(https?:|mailto:|#)/.test href
+    clean = href.replace /[#?].*$/, ''
+    hash = href.slice clean.length
+    target = clean
+    if file? and not file.startsWith(sources.CONTENT) and not clean.startsWith('/')
+      repo = repoLink ctx, file, clean, hash
+      return repo if repo?
+    if /^\.{1,2}\//.test(clean) or not clean.startsWith('/')
+      base = page.url
+      target = path.posix.normalize(path.posix.join(base, clean))
+      target = target.replace(/(?:\/index)?\.md$/, '/')
+    target += '/' unless target.endsWith('/') or /\.[a-z0-9]+$/i.test(target)
+    hit = ctx.reg.byUrl[target]
+    return (if hit.available then target + hash else nothing) if hit?
+    # A path that is not a registry page: keep only when a file is served there.
+    return target + hash if /\.(png|jpe?g|svg|gif|webp|txt|json|pdf|js|css|mamba)$/i.test(target) or target.startsWith('/assets/')
+    if ctx.strict then ctx.warn "#{page.id}: link #{href} is not a registry page; rendered as text" else ctx.warn "#{page.id}: link #{href} is not a registry page; rendered as text"
+    nothing
+
+imageResolver = (ctx, page, baseDir) ->
+  (href, alt) ->
+    return {src: href, alt} if /^https?:\/\//.test(href) or href.startsWith('/assets/')
+    abs = path.resolve baseDir, href
+    return nothing unless U.fileExists abs
+    sub = page.url.replace(/^\/|\/$/g, '').replace(/\//g, '-') or 'home'
+    out = path.join sources.PUBLIC, 'assets', 'content', sub, path.basename(abs)
+    U.copy abs, out
+    {src: "/assets/content/#{sub}/#{path.basename abs}", alt}
+
+# Front matter the docs template reads: title, description, lede, course: [session ids or urls],
+# deeper: [{title, href}] or ["Title | href"], ydkjs: {title, href} or "Title | href".
+pairOf = (entry) ->
+  return entry if typeof entry is 'object'
+  [title, href] = String(entry).split(/\s*\|\s*/)
+  {title: title?.trim(), href: href?.trim()}
+
+courseBlock = (ctx, page, fm) ->
+  refs = (fm.course ? fm.sessions ? [])
+  listed = []
+  forEvery ref in refs
+    s = ctx.learn.byId[String(ref)] ? ctx.learn.bySlug[String(ref).replace(/^\/learn\/|\/$/g, '')]
+    listed.push s if s?
+  backlinked = ctx.learn.backlinks[page.id] ? []
+  sessions = U.unique listed.concat(backlinked)
+  return '' unless sessions.length
+  rows = sessions.map (s) ->
+    label = "Session #{escapeHtml s.id} · #{escapeHtml s.title}"
+    if s.written then "<li><a href=\"#{s.url}\">#{label}</a><span class=\"muted\"> · #{escapeHtml s.subtitle}</span></li>" else "<li><span>#{label}</span><span class=\"muted\"> · not yet written</span></li>"
+  callout 'course', 'IN THE COURSE', "<ul>#{rows.join ''}</ul>"
+
+deeperBlock = (fm) ->
+  items = (pairOf e for e in (fm.deeper ? []))
+  items.push {ydkjs: yes, (pairOf fm.ydkjs)...} if fm.ydkjs
+  return '' unless items.length
+  rows = items.map (it) ->
+    link = if it.href then "<a href=\"#{escapeHtml it.href}\"#{if /^https?:/.test(it.href) then ' target="_blank" rel="noopener" class="ext"' else ''}>#{escapeHtml it.title}</a>" else escapeHtml(it.title ? '')
+    "<li>#{link}#{if it.ydkjs then " <span class=\"muted\">· You Don't Know JS, cited and linked only</span>" else ''}</li>"
+  callout 'deeper', 'GO DEEPER', "<ul>#{rows.join ''}</ul>"
+
+ydkjsAttribution = (html, fm) ->
+  cites = /You Don.t Know JS|YDKJS/i.test(U.stripTags html) or fm.ydkjs?
+  return '' unless cites
+  "<p class=\"attribution ydkjs\">#{escapeHtml site.attributions.ydkjs} <a href=\"#{site.ydkjsRepo}\" target=\"_blank\" rel=\"noopener\" class=\"ext\">You Don't Know JS on GitHub</a>.</p>"
+
+renderMarkdownPage = (ctx, page, options = {}) ->
+  file = options.file ? page.sourceFile
+  markdown = options.markdown ? U.read(file)
+  r = waitForIt renderMarkdown markdown, {
+    file
+    dropH1: yes
+    callouts: yes
+    storyQuotes: options.storyQuotes ? no
+    resolveLink: linkResolver(ctx, page, file)
+    resolveImage: imageResolver(ctx, page, path.dirname(file))
+    strictBlocks: options.strictBlocks ? no
+    headingShift: options.headingShift ? 0
+    codeExtra: options.codeExtra
+  }
+  fm = r.frontmatter ? {}
+  page.title = fm.title if fm.title and options.titleFromFrontmatter isnt no and page.title isnt fm.title and not options.keepTitle
+  html = r.html
+  isDoc = page.template is 'T-DOC'
+  before = ''
+  after = ''
+  if isDoc
+    after += courseBlock(ctx, page, fm) + deeperBlock(fm)
+    after += ydkjsAttribution(html, fm)
+    if page.section is 'Docs: Fancy Stuff' and not /readable alternative/i.test(html)
+      ctx.warn "#{page.id}: a Fancy page without a \"Readable alternative\" section (G12)"
+  else
+    after += ydkjsAttribution(html, fm)
+  banner = if ctx.learn.backlinks[page.id]?.length then sideQuestBanner(ctx.learn.backlinks[page.id]) else ''
+  lede = fm.lede ? fm.description ? ''
+  chips = (options.chips ? []).slice()
+  chips.push chip('editorial', 'yellow') if fm.editorial
+  mambaBlocks = (b for b in r.codeBlocks when b.isMamba)
+  meta = ["#{r.words} words"]
+  meta.push U.plural(mambaBlocks.length, 'example') if mambaBlocks.length
+  meta.push "#{r.compiled.length} compiled" if r.compiled.length and r.compiled.length isnt mambaBlocks.length
+  source = options.source ? creatorCard({license: fm.license})
+  description = fm.description ? r.firstParagraph ? ''
+  description = "#{page.title}: #{page.navTitle} · #{page.group}. #{U.truncate(U.stripTags(html), 140)}" if description.length < 20
+  htmlOut = renderDoc ctx, {
+    page
+    eyebrow: options.eyebrow ? "#{page.navTitle} · #{page.group}"
+    lede: escapeHtml(lede)
+    chips
+    meta
+    body: (options.beforeBody ? '') + html + after + (options.afterHtml ? '')
+    headings: r.headings
+    banner
+    source
+    description
+    wide: options.wide
+    bodyClass: options.bodyClass
+    extraScripts: options.extraScripts
+    pager: options.pager
+    railActions: options.railActions
+  }
+  {
+    html: htmlOut
+    search: {headings: (h.text for h in r.headings), text: description}
+    facts: {words: r.words, h2s: (h.text for h in r.headings when h.level is 2), codeBlocks: r.codeBlocks.length, mambaBlocks: mambaBlocks.length, compiled: r.compiled.length, fragments: (b for b in mambaBlocks when b.fragment).length}
+    codeBlocks: r.codeBlocks
+    frontmatter: fm
+    rendered: r
+  }
+
+renderPlainPage = (ctx, page) -> renderMarkdownPage ctx, page, {}
+renderDocPage = (ctx, page) -> renderMarkdownPage ctx, page, {}
+
+share {renderPlainPage, renderDocPage, renderMarkdownPage, linkResolver, imageResolver, courseBlock, deeperBlock, ydkjsAttribution}

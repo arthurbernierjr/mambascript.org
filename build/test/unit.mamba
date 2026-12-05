@@ -1,0 +1,113 @@
+# Gate: unit tests for the build's own parts (no public/ needed): front matter, section outlines,
+# the book chapter parser, the registry, fence line numbers (front matter counted in), the fragment
+# wrapper cascade, the diagnostic shape, language normalisation and the slug helpers.
+grab path from 'path'
+grab assert from 'assert'
+grab {sources} from '../sources.config'
+grab {parseFrontmatter} from '../parsers/frontmatter'
+grab {outline, section, shiftHeadings, tables} from '../parsers/sections'
+grab {parseChapter} from '../parsers/book'
+grab {fenceLines, parseInfo, renderMarkdown} from '../parsers/markdown'
+grab {parseRegistry, groupRedirects} from '../registry'
+grab {compileBlock, describeError, WRAPPERS, compileBoth} from '../compiler'
+grab {normalizeLang, langLabel} from '../highlight'
+grab U from '../util'
+grab L from './lib'
+
+g = L.gate 'unit'
+test = (name :: String, body) ->
+  attempt
+    body()
+    g.check yes, name
+  onFail e
+    g.fail "#{name}: #{e.message.split('\n')[0]}"
+  return
+
+test 'front matter: scalars, lists, booleans, quoted strings', ->
+  {data, body} = parseFrontmatter '---\ntitle: "Hello"\neditorial: true\ncourse: [1.1, 2.3]\ndeeper:\n  - A | /a/\n  - B | https://b\n---\n# H\n'
+  assert.deepEqual data, {title: 'Hello', editorial: yes, course: ['1.1', '2.3'], deeper: ['A | /a/', 'B | https://b']}
+  assert.equal body, '# H\n'
+  assert.deepEqual parseFrontmatter('# no front matter').data, {}
+
+test 'sections: outline carries ### children, section is case-insensitive, fences are ignored', ->
+  md = '# T\n\n## Values\n\nbody\n\n### Numbers\n\nn\n\n```mamba\n## not a heading\n```\n\n## Operators\n\no\n'
+  heads = outline md
+  assert.deepEqual (h.text for h in heads), ['T', 'Values', 'Numbers', 'Operators']
+  assert.ok section(md, 'values').body.includes('### Numbers')
+  assert.equal section(md, 'nope', {optional: yes}), nothing
+  assert.throws (-> section md, 'nope'), /not found/
+  assert.equal shiftHeadings('## A\n```\n## B\n```\n', -1), '# A\n```\n## B\n```\n'
+  assert.deepEqual tables('| a | b |\n|---|---|\n| 1 | 2 |\n'), [{header: ['a', 'b'], rows: [['1', '2']]}]
+
+test 'book: prose from comments, code segments, exercise solutions marked, title split off', ->
+  src = '# Title\n# =====\n# Prose one.\nx = 1\npresent x\n\n# More prose.\npresent \'--- Exercise 1 ---\'\n# inside the solution this is a comment, not prose\ny = 2\npresent \'--- End of Exercise ---\'\n'
+  {title, segments} = parseChapter src
+  assert.equal title, 'Title'
+  assert.deepEqual (s.kind for s in segments), ['prose', 'code', 'prose', 'code']
+  assert.equal segments[0].text, 'Prose one.'
+  assert.equal segments[3].exercise, 1
+  assert.ok segments[3].code.includes('y = 2')
+
+test 'markdown: fence lines are file lines even after front matter; info strings parse', ->
+  md = '---\ntitle: x\n---\n\n```mamba fragment\na = 1\n```\n\ntext\n\n```js\n1\n```\n'
+  assert.deepEqual fenceLines(md.replace(/^---[\s\S]*?---\n/, '')), [2, 8]
+  assert.deepEqual parseInfo('mamba fragment run=x'), {language: 'mamba', meta: 'fragment run=x', fragment: yes, nocompile: no, isMamba: yes}
+  r = waitForIt renderMarkdown md, {file: 'x.md'}
+  assert.deepEqual (b.line for b in r.codeBlocks), [5, 11]
+  assert.equal r.codeBlocks[0].wrapper, 'inside a function body'
+  assert.ok r.html.includes('class="code has-tabs"')
+
+test 'markdown: a failing block is reported with the fence line, and throws under strictBlocks', ->
+  md = 'p\n\n```mamba\nx = (\n```\n'
+  r = waitForIt renderMarkdown md, {file: 'f.md', strictBlocks: no}
+  assert.equal r.failures.length, 1
+  assert.equal r.failures[0].line, 3
+  assert.ok r.failures[0].explanation.includes('f.md:3')
+  assert.ok r.html.includes('DID NOT COMPILE')
+  waitForIt assert.rejects (-> renderMarkdown md, {file: 'f.md'}), /f\.md:3/
+
+test 'compiler: both parsers agree, the fragment cascade wraps, diagnostics have the CLI shape', ->
+  whole = compileBoth 'present 1\n', {file: 't.mamba'}
+  assert.ok whole.identical
+  assert.ok whole.js.includes('console.log')
+  r = compileBlock 'greet: -> "hi"\n', {file: 't.mamba', fragment: yes}
+  assert.ok r.ok
+  assert.ok r.wrapper in (w.name for w in WRAPPERS)
+  bad = compileBlock 'x = (\n', {file: 't.mamba'}
+  assert.equal bad.ok, no
+  e = bad.failures[0].e
+  assert.equal typeof e.json.kind, 'string'
+  assert.ok e.json.headline
+  assert.ok e.text.includes('t.mamba')
+  assert.ok e.text.includes('See https://mambascript.org/docs/reference/errors#ms')
+
+test 'registry: every row has an id, url and template; totals agree; redirects map prefixes', ->
+  reg = parseRegistry()
+  assert.ok reg.total > 100
+  assert.equal reg.declaredTotal, reg.total
+  assert.ok (p for p in reg.pages when not p.id or not /^\/$|^\/.*\/$|^\/404\.html$/.test(p.url) or not /^T-/.test(p.template)).length is 0
+  assert.equal reg.byId['HOME'].url, '/'
+  assert.equal reg.byId['B-FOREVERY'].template, 'T-DOC'
+  assert.ok reg.byId['BOOK-02']?.url is '/book/02-basic-mambascript/'
+  assert.ok (p for p in reg.pages when /^LEARN-\d/.test p.id).length >= 60
+  redirects = groupRedirects reg
+  assert.ok Object.keys(redirects).every((k) -> not reg.byUrl[k]? and reg.byUrl[redirects[k]]?)
+
+test 'highlight: language aliases and labels', ->
+  assert.equal normalizeLang('coffee'), 'mamba'
+  assert.equal normalizeLang('JS'), 'javascript'
+  assert.equal normalizeLang('nonsense'), 'text'
+  assert.equal langLabel('mamba'), 'MAMBA'
+
+test 'util: slugs, truncation, sentences', ->
+  assert.equal U.slugify('Strings, ranges & regular expressions'), 'strings-ranges-regular-expressions'
+  assert.equal U.slugifyCamel('BasicCoffeeScript'), 'basic-coffee-script'
+  assert.equal U.githubSlug('`blueprint` → `class`'), 'blueprint--class'
+  assert.equal U.githubSlug('`@` → `this`'), '--this'
+  assert.equal U.githubSlug('Strings, ranges and regular expressions'), 'strings-ranges-and-regular-expressions'
+  assert.equal U.truncate('a b c d e f g h i j k l m n o p q r s t u v w x y z aa bb cc dd ee ff gg hh ii jj kk ll mm nn', 50).length <= 50, yes
+  assert.equal U.sentences('One. Two. Three.', 2), 'One. Two.'
+  assert.equal U.plural(1, 'page'), '1 page'
+  assert.equal U.plural(2, 'page'), '2 pages'
+
+g.done 'parsers · compiler · registry · helpers'

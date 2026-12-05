@@ -1,0 +1,163 @@
+# Gate: the UI at 1440 / 834 / 390 (G7, G8). With a Playwright Chromium: server.mamba is started
+# on a free port with its real CSP, a page of every template is opened at the three widths (HTTP
+# 200, no horizontal overflow, no broken images, tap targets ≥ 44 px, no page or CSP errors), the
+# ⌘K palette is driven by keyboard, the mobile menu opens and closes with focus restored, the
+# MambaScript | JavaScript tabs switch, the playground compiles and runs in the browser
+# (`ok: playground`), every live stage is pressed, reduced motion disables the reveal, and the 404
+# and redirect routes answer. Without Chromium the gate falls back to a DOM-level check with jsdom
+# and says so.
+grab fs from 'fs'
+grab path from 'path'
+grab {sources} from '../sources.config'
+grab {parseRegistry} from '../registry'
+grab L from './lib'
+
+g = L.gate 'ui'
+reg = parseRegistry()
+man = L.manifest()
+WIDTHS = [1440, 834, 390]
+
+firstOf = (template :: String) -> (p for p in reg.available when p.template is template)[0]?.url
+targets = []
+add = (u) -> targets.push u if u? and u not in targets
+add '/'
+add firstOf('T-DOC')
+add reg.byId['R-ERRORS']?.url
+add firstOf('T-BOOK')
+add firstOf('T-EXAMPLE')
+add firstOf('T-SESSION')
+add reg.byId['LEARN']?.url
+add reg.byId['EX-PLAYGROUND']?.url
+add '/search/?q=forEvery' if reg.byId['SEARCH']?.available
+add reg.byId['STORY']?.url
+redirects = JSON.parse fs.readFileSync(path.join(sources.PUBLIC, 'redirects.json'), 'utf8')
+someRedirect = Object.keys(redirects)[0]
+
+# ── Fallback: jsdom ───────────────────────────────────────────────────────────────────────────
+domLevel = (why :: String) ->
+  {JSDOM} = require 'jsdom'
+  g.warn "Chromium is not available (#{why}): the responsive check is DOM-level only (jsdom). Run `npx playwright install chromium` for the browser gate."
+  css = fs.readFileSync path.join(sources.PUBLIC, 'styles.css'), 'utf8'
+  g.check /@media\s*\(max-width:\s*9\d\dpx\)/.test(css) and /@media\s*\(max-width:\s*(5|6)\d\dpx\)/.test(css), 'styles.css has no tablet and phone breakpoints'
+  g.check /prefers-reduced-motion:\s*reduce/.test(css), 'styles.css does not honour prefers-reduced-motion'
+  forEvery url in targets
+    rel = url.replace(/\?.*$/, '').replace(/^\//, '')
+    file = path.join sources.PUBLIC, rel, 'index.html'
+    keepGoing unless fs.existsSync file
+    dom = new JSDOM fs.readFileSync(file, 'utf8')
+    d = dom.window.document
+    g.check d.querySelector('meta[name="viewport"]')?.getAttribute('content')?.includes('width=device-width'), "#{url}: no responsive viewport meta"
+    g.check d.querySelector('.hamburger[data-open="nav-drawer"]')?, "#{url}: no hamburger for the phone layout"
+    g.check d.querySelector('#nav-drawer')? and d.querySelector('#palette')?, "#{url}: drawer or palette missing"
+    g.check d.querySelectorAll('img:not([alt])').length is 0, "#{url}: images without alt"
+    g.check d.querySelectorAll('pre > code').length is d.querySelectorAll('pre.shiki').length, "#{url}: code panels are not the scrollable .shiki blocks (horizontal overflow risk)"
+    g.check d.querySelectorAll('.table-wrap > table').length is d.querySelectorAll('table').length, "#{url}: a table is not wrapped in .table-wrap (horizontal overflow risk)"
+  g.done "#{targets.length} pages checked at the DOM level (no browser)"
+
+# ── Browser ───────────────────────────────────────────────────────────────────────────────────
+main = ->
+  chromium = nothing
+  attempt
+    {chromium} = require 'playwright'
+  onFail e
+    return domLevel 'playwright is not installed'
+  browser = nothing
+  attempt
+    browser = waitForIt chromium.launch()
+  onFail e
+    return domLevel String(e.message).split('\n')[0].slice(0, 120)
+  server = waitForIt L.startServer()
+  base = server.base
+  attempt
+    forEvery width in WIDTHS
+      context = waitForIt browser.newContext({viewport: {width, height: 900}, reducedMotion: 'reduce', colorScheme: 'dark'})
+      page = waitForIt context.newPage()
+      errors = []
+      page.on 'pageerror', (e) -> errors.push e.message
+      page.on 'console', (m) -> errors.push m.text() if m.type() is 'error' and /Content Security Policy|Refused to/i.test(m.text())
+      forEvery url in targets
+        response = waitForIt page.goto(base + url, {waitUntil: 'networkidle'})
+        waitForIt page.evaluate(-> document.fonts.ready)
+        g.check response.status() is 200, "#{width} #{url}: HTTP #{response.status()}"
+        g.check (waitForIt page.evaluate(-> document.documentElement.scrollWidth <= innerWidth + 1)), "#{width} #{url}: the document overflows horizontally"
+        broken = waitForIt page.evaluate(-> (i.src for i in Array.from(document.images) when i.complete and not i.naturalWidth))
+        g.check broken.length is 0, "#{width} #{url}: broken images #{broken.join ', '}"
+        if width is 390
+          small = waitForIt page.evaluate ->
+            out = []
+            forEvery el in Array.from(document.querySelectorAll('.nav button, .bottom-bar button, .nav a.brand, .pill, .run-btn, .copy-btn'))
+              r = el.getBoundingClientRect()
+              out.push "#{el.className or el.tagName} #{Math.round r.width}×#{Math.round r.height}" if r.width > 0 and r.height > 0 and (r.height < 44 or r.width < 44) and not /copy-btn|run-btn/.test(el.className)
+            out
+          g.check small.length is 0, "#{width} #{url}: tap targets under 44 px: #{small.slice(0, 4).join ', '}"
+        if url is '/'
+          g.check (waitForIt page.evaluate(-> document.querySelectorAll('.reveal:not(.in)').length is 0)), "#{width}: reduced motion must show every .reveal block at once"
+        if url is firstOf('T-DOC')
+          tab = page.locator('.code.has-tabs .code-tab[data-tab="1"]').first()
+          if (waitForIt tab.count()) > 0
+            waitForIt tab.click()
+            g.check (waitForIt page.locator('.code.has-tabs .code-pane[data-pane="1"].is-active').first().isVisible()), "#{width}: the JavaScript tab does not switch the pane"
+        if url is reg.byId['EX-PLAYGROUND']?.url
+          waitForIt page.waitForFunction((-> /compiled in/.test document.querySelector('#pg-status').textContent), nothing, {timeout: 20000})
+          waitForIt page.locator('#pg-run').click()
+          waitForIt page.waitForFunction((-> document.querySelector('#pg-output').textContent.includes 'ok: playground'), nothing, {timeout: 30000})
+          g.check (waitForIt page.evaluate(-> document.querySelector('#pg-js').textContent.includes 'Greeter')), "#{width}: the playground shows no compiled JavaScript"
+          # A diagnostic renders the way the CLI prints it.
+          waitForIt page.locator('#pg-input').fill('x = (1')
+          waitForIt page.waitForFunction((-> not document.querySelector('#pg-diag-pane').hidden and /SyntaxError|Fix:/.test document.querySelector('#pg-diag').textContent), nothing, {timeout: 10000})
+          g.check yes, "#{width}: playground diagnostics render"
+        if width is 1440 and url is firstOf('T-SESSION')
+          forEvery live in (man.lives ? []) when live.url is url
+            btn = page.locator(".run-btn[data-live][data-stage=\"#{live.name}\"]")
+            waitForIt btn.click()
+            waitForIt page.locator(".stage[data-stage=\"#{live.name}\"].is-live").waitFor({timeout: 20000})
+            g.check yes, "live stage #{live.name} runs"
+          forEvery run in (man.runnables ? []) when run.url is url
+            btn = page.locator(".run-btn[data-run=\"/assets/src/#{run.rel}\"]")
+            waitForIt btn.click()
+            waitForIt page.waitForFunction(((ok) -> Array.from(document.querySelectorAll('.code-out-body')).some((e) -> e.textContent.includes ok)), "ok: #{run.ok}", {timeout: 30000})
+            g.check yes, "run block #{run.ok} prints its ok line in the browser"
+      # Keyboard search.
+      waitForIt page.goto(base + '/')
+      waitForIt page.keyboard.press('Control+k')
+      waitForIt page.locator('#palette-input').waitFor({state: 'visible'})
+      docTarget = reg.byId['B-FOREVERY']?.url ? firstOf('T-DOC')
+      if docTarget?
+        waitForIt page.locator('#palette-input').fill(reg.byUrl[docTarget].title)
+        waitForIt page.locator("#palette-results a[href=\"#{docTarget}\"]").first().waitFor({timeout: 15000})
+        waitForIt page.keyboard.press('Enter')
+        waitForIt page.waitForURL(base + docTarget)
+        g.check yes, "#{width}: keyboard search opens #{docTarget}"
+      waitForIt page.keyboard.press('Control+k')
+      waitForIt page.locator('#palette-input').waitFor({state: 'visible'})
+      waitForIt page.keyboard.press('Escape')
+      g.check (waitForIt page.locator('#palette').isHidden()), "#{width}: Escape closes the palette"
+      if width is 390
+        waitForIt page.locator('.hamburger').click()
+        g.check (waitForIt page.locator('#nav-drawer').isVisible()), 'the mobile menu opens'
+        waitForIt page.keyboard.press('Escape')
+        g.check (waitForIt page.locator('#nav-drawer').isHidden()), 'Escape closes the mobile menu'
+        g.check (waitForIt page.locator('.hamburger').evaluate((e) -> e is document.activeElement)), 'the mobile menu restores focus'
+      g.check errors.length is 0, "#{width}: browser errors: #{errors.join ' | '}"
+      waitForIt context.close()
+    # With motion allowed the reveal blocks start hidden and come in; the stylesheet decides.
+    context = waitForIt browser.newContext({viewport: {width: 1440, height: 900}, reducedMotion: 'no-preference'})
+    page = waitForIt context.newPage()
+    waitForIt page.goto(base + '/')
+    g.check (waitForIt page.evaluate(-> getComputedStyle(document.querySelector('.reveal') or document.body).transitionDuration isnt '0s' or not document.querySelector('.reveal'))), 'reveal motion is on when motion is allowed'
+    waitForIt context.close()
+    notFound = waitForIt fetch(base + '/does-not-exist/')
+    g.check notFound.status is 404, 'unknown routes answer HTTP 404'
+    sandbox = waitForIt fetch(base + '/sandbox/runner')
+    g.check /sandbox allow-scripts/.test(sandbox.headers.get('content-security-policy') ? ''), 'the sandbox runner document is not sandboxed by its CSP'
+    if someRedirect?
+      r = waitForIt fetch(base + someRedirect, {redirect: 'manual'})
+      g.check r.status is 301 and r.headers.get('location') is redirects[someRedirect], "#{someRedirect} should redirect (301) to #{redirects[someRedirect]}"
+  regardless
+    waitForIt browser.close()
+    server.stop()
+  g.done "#{targets.length} pages × #{WIDTHS.length} widths in Chromium · keyboard search · mobile menu · tabs · playground · #{(man.lives ? []).length} live stages · motion · routes"
+
+main().catch (e) ->
+  g.fail e.stack ? e.message
+  g.done 'crashed'

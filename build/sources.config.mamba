@@ -1,0 +1,42 @@
+# Where everything lives. The compiler repository is read only; nothing here is ever written
+# outside this site's own public/ directory.
+grab path from 'path'
+grab fs from 'fs'
+
+SITE = path.resolve __dirname, '..'
+COMPILER = process.env.MAMBA_COMPILER_REPO ? path.resolve SITE, '..', 'mambascript'
+OBELISK = path.resolve SITE, '..'
+
+sources =
+  SITE: SITE
+  OBELISK: OBELISK
+  COMPILER: COMPILER
+  PUBLIC: path.join SITE, 'public'
+  CONTENT: path.join SITE, 'content'
+  BUILD: path.join SITE, 'build'
+  ASSETS: path.join SITE, 'build', 'assets'
+  REGISTRY: path.join SITE, 'SITEMAP-AND-USER-STORIES.md'
+  MANIFEST: path.join SITE, 'build', '.manifest.json'
+  # Compiler repository material the reference pages are generated from.
+  COMPILER_DOCS: path.join COMPILER, 'docs'
+  COMPILER_LIB: path.join COMPILER, 'lib'
+  COMPILER_SRC: path.join COMPILER, 'src'
+  BOOK_SRC: path.join COMPILER, 'book', 'src'
+  BOOK_EXPECTED: path.join COMPILER, 'book', 'expected'
+  BOOK_README: path.join COMPILER, 'book', 'README.md'
+  # Sibling repositories the Examples and Ecosystem pages describe (read when present).
+  EXAMPLES:
+    'EX-CAFE': path.join OBELISK, 'mamba-goat-cafe'
+    'EX-COOKOUT': path.join OBELISK, 'mamba-cookout'
+    'EX-KINGCHRISSY': path.join OBELISK, 'mamba-sites', 'kingchrissy'
+    'EX-ELEVEN28': path.join OBELISK, 'mamba-sites', 'eleven28'
+    'EX-DEVONIE': path.join OBELISK, 'mamba-sites', 'devonie'
+  ECOSYSTEM:
+    'ECO-CREATE': path.join OBELISK, 'create-mamba-app', 'README.md'
+    'ECO-LOADER': path.join OBELISK, 'mamba-loader', 'README.md'
+  AUTHOR: 'Arthur Bernier Jr'
+  AUTHOR_LINE: 'Arthur Bernier Jr (Big Poppa Code)'
+
+compilerPresent = -> fs.existsSync path.join(COMPILER, 'lib', 'module.js')
+
+share {sources, compilerPresent}

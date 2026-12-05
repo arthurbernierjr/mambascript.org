@@ -1,0 +1,70 @@
+# Pulls named sections out of a markdown document: `## Heading` (with its ### children) or one
+# `### Heading`. The reference pages are generated from docs/reference.md this way.
+grab U from '../util'
+
+normalizeHeading = (text) :: String -> String(text).replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
+
+# Every heading with its level, text, line and the body up to the next heading of the same or a
+# higher level (so a ## section carries its ### subsections).
+outline = (markdown :: String) ->
+  lines = markdown.split '\n'
+  heads = []
+  inFence = no
+  forEvery line, i in lines
+    inFence = not inFence if /^\s*(```|~~~)/.test line
+    keepGoing if inFence
+    m = line.match /^(#{1,6})\s+(.+?)\s*#*\s*$/
+    heads.push {level: m[1].length, text: m[2].trim(), line: i} if m
+  heads.forEach (h, idx) ->
+    end = lines.length
+    forEvery other in heads.slice idx + 1
+      if other.level <= h.level
+        end = other.line
+        bail
+    h.body = lines.slice(h.line + 1, end).join('\n').replace(/\n+$/, '') + '\n'
+    h.full = lines.slice(h.line, end).join('\n').replace(/\n+$/, '') + '\n'
+  heads
+
+# The section whose heading matches `title` (case-insensitive, backticks ignored). Throws when the
+# document has no such heading: a generated page can never silently go empty.
+section = (markdown :: String, title :: String, options = {}) ->
+  want = normalizeHeading title
+  heads = outline markdown
+  hit = (h for h in heads when normalizeHeading(h.text) is want)[0]
+  unless hit?
+    return nothing if options.optional
+    panic make Error "section \"#{title}\" not found (headings: #{(h.text for h in heads when h.level <= 2).slice(0, 12).join ' · '} …)"
+  hit
+
+# Shifts every heading in a markdown fragment so a ## becomes a # (the page renders the title).
+shiftHeadings = (markdown :: String, delta :: Number) :: String ->
+  inFence = no
+  out = []
+  forEvery line in markdown.split '\n'
+    inFence = not inFence if /^\s*(```|~~~)/.test line
+    m = if inFence then nothing else line.match(/^(#{1,6})(\s+.*)$/)
+    if m
+      level = Math.min 6, Math.max(1, m[1].length + delta)
+      out.push '#'.repeat(level) + m[2]
+    else
+      out.push line
+  out.join '\n'
+
+# A table in a markdown fragment -> [{header: [...], rows: [[...]]}].
+tables = (markdown :: String) ->
+  out = []
+  current = nothing
+  forEvery line in markdown.split '\n'
+    if /^\|/.test line
+      cells = (c.trim() for c in line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|'))
+      keepGoing if cells.every (c) -> /^:?-+:?$/.test c
+      unless current?
+        current = {header: cells, rows: []}
+        out.push current
+      else
+        current.rows.push cells
+    else
+      current = nothing
+  out
+
+share {outline, section, shiftHeadings, tables, normalizeHeading}

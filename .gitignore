@@ -1,3 +1,5 @@
 node_modules/
-.env
-junk
+public/
+build/.manifest.json
+screenshots/
+.DS_Store

@@ -1,0 +1,159 @@
+# Build: SITEMAP-AND-USER-STORIES.md (the registry) -> public/. Every registry page whose source
+# exists is rendered; nothing else is. Pages whose source is not written yet are reported as a
+# list (a warning); `--strict` turns that list, and every other warning, into a failure.
+#
+#   mamba build/index.mamba            # build, warn about missing pages
+#   mamba build/index.mamba --strict   # fail when any registry page is missing or any warning fires
+grab fs from 'fs'
+grab path from 'path'
+grab {sources, compilerPresent} from './sources.config'
+grab site from './site.config'
+grab U from './util'
+grab {parseRegistry, groupRedirects, GENERATED} from './registry'
+grab {loadLearn} from './learn'
+grab {buildBrowserBundle, version} from './compiler'
+grab {renderHomePage} from './pages/home'
+grab {renderPlainPage, renderDocPage} from './pages/plain'
+grab {renderGeneratedPage, GENERATORS} from './pages/ref'
+grab {renderLearnIndex, renderSessionPage} from './pages/learn'
+grab {renderBookIndex, renderChapterPage} from './pages/book'
+grab {renderExamplePage, renderPlaygroundPage} from './pages/examples'
+grab {renderSearchPage, render404Page, renderListPage} from './pages/global'
+
+STRICT = '--strict' in process.argv or process.env.MAMBA_SITE_STRICT is '1'
+
+outPathFor = (url :: String) :: String ->
+  return path.join(sources.PUBLIC, '404.html') if url is '/404.html'
+  path.join sources.PUBLIC, url.replace(/^\//, ''), 'index.html'
+
+rendererFor = (page) ->
+  switch page.id
+    when 'HOME' then renderHomePage
+    when 'SEARCH' then renderSearchPage
+    when 'NOT-FOUND' then render404Page
+    when 'LEARN' then renderLearnIndex
+    when 'BOOK' then renderBookIndex
+    when 'EX', 'ECO' then renderListPage
+    when 'EX-PLAYGROUND' then renderPlaygroundPage
+    otherwise
+      return renderGeneratedPage if GENERATORS[page.id]?
+      switch page.template
+        when 'T-SESSION' then renderSessionPage
+        when 'T-BOOK' then renderChapterPage
+        when 'T-EXAMPLE' then renderExamplePage
+        when 'T-DOC' then renderDocPage
+        otherwise renderPlainPage
+
+# public/ is generated from scratch on every build.
+cleanPublic = ->
+  U.rmrf sources.PUBLIC
+  U.ensureDir sources.PUBLIC
+
+copyClient = ->
+  client = path.join sources.BUILD, 'client'
+  forEvery f in fs.readdirSync client
+    source = path.join client, f
+    U.copy source, path.join(sources.PUBLIC, f) if fs.statSync(source).isFile()
+  mini = path.join sources.SITE, 'node_modules', 'minisearch', 'dist', 'umd', 'index.js'
+  if U.fileExists mini then U.copy mini, path.join(sources.PUBLIC, 'vendor', 'minisearch.min.js') else complain 'warn: minisearch UMD not found; run npm install'
+  U.copyTree path.join(sources.ASSETS, 'fonts'), path.join(sources.PUBLIC, 'assets', 'fonts')
+  U.copyTree path.join(sources.ASSETS, 'brand'), path.join(sources.PUBLIC, 'assets', 'brand')
+  U.copy path.join(sources.ASSETS, 'brand', 'favicon.svg'), path.join(sources.PUBLIC, 'favicon.svg')
+  U.copy path.join(sources.ASSETS, 'brand', 'apple-touch-icon.svg'), path.join(sources.PUBLIC, 'apple-touch-icon.svg')
+  return
+
+sitemapXml = (reg) :: String ->
+  urls = (("  <url><loc>#{site.origin}#{p.url}</loc></url>") for p in reg.available when p.url isnt '/404.html').join '\n'
+  "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n#{urls}\n</urlset>\n"
+
+main = ->
+  t0 = Date.now()
+  panic make Error("the compiler repository was not found at #{sources.COMPILER} (set MAMBA_COMPILER_REPO)") unless compilerPresent()
+  reg = parseRegistry()
+  learn = loadLearn reg
+  buildId = new Date().toISOString().replace(/[-:T]/g, '').slice 0, 12
+  warnings = []
+  ctx = {reg, learn, buildId, version: version(), strict: STRICT, warn: (message) -> warnings.push message}
+  cleanPublic()
+  copyClient()
+  bundleBytes = waitForIt buildBrowserBundle path.join(sources.PUBLIC, 'assets', 'mamba-browser.js')
+  present "  compiler bundled for the browser: #{(bundleBytes / 1024).toFixed 0} KB"
+
+  searchIndex = []
+  manifest = {}
+  codeBlocks = []
+  runnables = []
+  lives = []
+  terms = []
+  rendered = 0
+  # The home page renders last: it quotes the totals.
+  order = (p for p in reg.pages when p.available and p.id isnt 'HOME')
+  order.push reg.byId['HOME'] if reg.byId['HOME']?
+  ctx.codeBlockTotal = 0
+  forEvery page in order
+    render = rendererFor page
+    attempt
+      out = waitForIt render ctx, page
+    onFail e
+      # marked appends a "please report this" line to anything a renderer throws; it is ours.
+      e.message = "#{page.id} #{page.url}: #{e.message.replace /\n?Please report this to https:\/\/github\.com\/markedjs\/marked\.\s*$/, ''}"
+      panic e
+    U.write outPathFor(page.url), out.html
+    manifest[page.url] = {id: page.id, template: page.template, section: page.section, nav: page.nav?.id, group: page.group, title: page.title, facts: out.facts ? {}}
+    if out.search isnt nothing
+      searchIndex.push {
+        id: page.id, url: page.url, title: page.title, section: page.navTitle, group: page.group, template: page.template
+        headings: out.search?.headings ? []
+        say: out.search?.say ? ''
+        text: U.truncate(out.search?.text ? '', 300)
+      }
+    if out.codeBlocks
+      forEvery cb in out.codeBlocks
+        codeBlocks.push {url: page.url, cb..., file: (cb.file ? page.sourceFile)}
+        ctx.codeBlockTotal += 1 if cb.isMamba and cb.js?
+    runnables.push {url: page.url, r...} for r in (out.runnables ? [])
+    lives.push {url: page.url, l...} for l in (out.lives ? [])
+    terms.push {url: page.url, t...} for t in (out.terms ? [])
+    rendered += 1
+    process.stdout.write "  …#{rendered}/#{order.length}\n" if rendered % 25 is 0
+
+  lessons = ({id: s.id, url: s.url, title: s.title, unit: s.unit, act: s.act.id, color: s.color, week: s.week, position: s.position, read: s.read, hook: s.hook} for s in learn.written)
+  U.write path.join(sources.PUBLIC, 'save-sessions.json'), JSON.stringify(lessons)
+  runnerSources = {}
+  runnerSources["/assets/src/#{r.rel}"] = 'worker' for r in runnables
+  runnerSources[l.src] = 'live' for l in lives
+  U.write path.join(sources.PUBLIC, 'runner-sources.json'), JSON.stringify(runnerSources)
+  U.write path.join(sources.PUBLIC, 'search-index.json'), JSON.stringify(searchIndex)
+  U.write path.join(sources.PUBLIC, 'sitemap.xml'), sitemapXml(reg)
+  U.write path.join(sources.PUBLIC, 'redirects.json'), JSON.stringify(groupRedirects(reg), nothing, 2)
+  U.write path.join(sources.PUBLIC, 'robots.txt'), "User-agent: *\nAllow: /\nSitemap: #{site.origin}/sitemap.xml\n"
+  absent = ({id: p.id, url: p.url, template: p.template, section: p.section, source: p.source} for p in reg.absent)
+  U.write sources.MANIFEST, JSON.stringify({buildId, version: ctx.version, total: reg.total, rendered, pages: manifest, codeBlocks, runnables, lives, terms, absent, warnings, strict: STRICT}, nothing, 1)
+
+  # A MambaScript block that does not compile fails the build, with the file and the fence line,
+  # after every page has rendered (the page shows the failure in a "did not compile" callout).
+  blockFailures = (cb for cb in codeBlocks when cb.error?)
+  secs = ((Date.now() - t0) / 1000).toFixed 1
+  present "built #{rendered}/#{reg.total} registry pages in #{secs}s -> public/ (build #{buildId}, MambaScript #{ctx.version})"
+  present "  #{ctx.codeBlockTotal} MambaScript blocks compiled under --strict with both parsers"
+  if warnings.length
+    present "  #{warnings.length} warning(s):"
+    present "    #{w}" for w in warnings
+  if absent.length
+    present "  #{absent.length} registry page(s) have no source yet (the registry gate lists them; --strict fails):"
+    bySection = {}
+    (bySection[p.section] ?= []).push p for p in absent
+    forEvery name, list of bySection
+      present "    #{name} (#{list.length}): #{(p.id for p in list).join ' '}"
+  if blockFailures.length
+    complain "error: #{blockFailures.length} MambaScript block(s) did not compile (the page shows each one in a callout):"
+    complain "\n#{cb.error}\n" for cb in blockFailures
+    process.exit 1
+  if STRICT and (absent.length or warnings.length)
+    present 'error: --strict and the registry is not fully rendered (or warnings fired)'
+    process.exit 2
+  return
+
+main().catch (e) ->
+  complain e.stack ? e.message
+  process.exit 1
