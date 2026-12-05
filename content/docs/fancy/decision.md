@@ -176,7 +176,7 @@ c` puts the condition inside the object (see [postfix forms](/docs/fancy/postfix
 
 ## In the course
 
-- 4.10 The Illusionist's Primer ([/learn/4-10-the-illusionists-primer/](/learn/4-10-the-illusionists-primer/)):
+- 4.10 The Illusionist's Primer ([/learn/4-10-the-illusionist-s-primer/](/learn/4-10-the-illusionist-s-primer/)):
   React as a description of the screen from state, built with Decision instead of JSX.
 - 4.11 The Second Circle ([/learn/4-11-the-second-circle/](/learn/4-11-the-second-circle/)): effects, forms and
   shared state in the same element trees.
