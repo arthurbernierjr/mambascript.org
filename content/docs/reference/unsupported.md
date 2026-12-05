@@ -59,8 +59,9 @@ hand = ['A', 'K', 'Q', 'J']
 hand.splice 1, 2, 'X'
 present [greet('Ada'), total, label, first, third, hand, join 'a', 'b']
 ```
-It prints `[ 'hello Ada', 0, 'has items', 1, 3, [ 'A', 'X', 'J' ], 'a/b' ]`: the MambaScript spelling of
-seven rows of the table in one program.
+It prints `[ 'hello Ada', 0, 'empty', 1, 3, [ 'A', 'X', 'J' ], 'a/b' ]`: the MambaScript spelling of
+seven rows of the table in one program (`total ?= 10` leaves `0` alone, because `0` is neither `nothing`
+nor `missing`).
 
 ## Compiles, but means something else
 
@@ -88,7 +89,7 @@ compact = (text) -> text.replace /\s+/g, ' '
 decorated = (fn) ->
   (args...) ->
     present "calling with #{args.length} arguments"
-    fn args...
+    fn.apply this, args
 
 blueprint Report
   constructor: (@lines) ->
@@ -101,11 +102,11 @@ r = make Report ['a  b', 'c']
 present r.render ' | '
 present r.size
 present 'size' of r
-present ['a  b', 'c'] has 'c'
+present 'c' in ['a  b', 'c']
 ```
 It prints `calling with 1 arguments`, `a b | c`, `2`, `true` and `true`: a wrapped method instead of a
-decorator, a descriptor instead of a getter, `_cache` instead of a private field, and `of`/`has` instead of
-`in` for key membership.
+decorator, a descriptor instead of a getter, `_cache` instead of a private field, `of` for key membership
+and `in` for list membership.
 
 ## Not in the language, on purpose
 
