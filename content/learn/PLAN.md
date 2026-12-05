@@ -87,7 +87,7 @@ the site) fails when a language feature has no session.
 Each session is accepted when its `run=` blocks print `ok:`, its code blocks compile strictly under
 both parsers, its docs links resolve both ways, and the voice review passes.
 
-## 7. Session map (the 66 sessions as they stand; the Unit 3 additions above are inserted after 3.6 and renumbered 3.7–3.13)
+## 7. Session map (the 66 sessions plus the thirteen Unit 3 additions, 3.7–3.19, after 3.6)
 
 | Session | Week | Title | Subtitle | Hook |
 |---|---|---|---|---|
@@ -110,6 +110,19 @@ both parsers, its docs links resolve both ways, and the voice review passes.
 | 3.4 | 5 | Objects and Orcs | Object-Oriented Programming in JavaScript | One blueprint, five hundred knights, and the word that keeps losing its character. |
 | 3.5 | 5 | Casting on the World | The DOM, Events, and Dynamic Interfaces | Your JavaScript leaves the training dungeon: select a corner of the page, change it, and make it answer when someone clicks. |
 | 3.6 | 6 | The Arena | Build and Deploy Your Browser Game | Project day. Everything from Unit 3 becomes one playable, deployed game with a URL you can hand to anyone. |
+| 3.7 | 6 | Words Instead of Symbols | is, isnt, and, or, not, has, yes, no, nothing, missing, make, areYouA | The symbols you learned to squint at become words you can say out loud; every comparison is strict and the program reads like a sentence. |
+| 3.8 | 6 | Everything Is an Expression | if, consider and attempt as values; loops that collect; implicit return | A branch has a value, a loop hands back a list, and the last line of a function is what it returns: the rule that removes half the plumbing. |
+| 3.9 | 6 | Comprehensions, Ranges and Slices | (x for x in xs when ...), [1..n], by, list[1..3] | One sentence that builds a list, counts a range in either direction, or copies a stretch of a list without touching the original. |
+| 3.10 | 7 | Blueprints and @ | blueprint, constructor: (@x) ->, inheritsFrom, super, statics | Five hundred knights from one blueprint, with @ for the knight in hand and inheritsFrom for the kind of knight it is. |
+| 3.11 | 7 | Structs and Types | struct, :: annotations, nullable, arrays, function types, --strict and the warnings | Say what shape a value has and let the compiler tell you, in a sentence with a fix, where you broke the promise. |
+| 3.12 | 7 | waitForIt | async without the keyword, waitForAll, errors in async code | The function that waits becomes async by itself; one word in the right place and the callbacks are gone. |
+| 3.13 | 7 | Scope and Closures | how MambaScript declares variables, hoisting as compiled, do, closures in loops | Where a name lives, why a loop's closures share it, and the one-word fix (do) when they should not. |
+| 3.14 | 8 | The @ Rules | the four call-site rules, detached methods, => | What @ means depends on who called the function; four rules, one arrow, and no more lost @. |
+| 3.15 | 8 | Types and Coercion | is is strict, truthiness, NaN, why there is no == | Every comparison is strict, the falsy values fit on one hand, and the one trap (NaN) has a name. |
+| 3.16 | 8 | Generators and Iterators | yield, yield from, forEvery x from, async generators | A function that pauses and hands out values one at a time, and the loop that walks anything that can be walked. |
+| 3.17 | 8 | Modules | grab, share, CommonJS and ES modules, the loader, import() | grab what you need, share what you made; the same file runs as a CommonJS module or an ES module. |
+| 3.18 | 9 | Reading Your Compiled JavaScript | mamba -c -p, var hoisting, cache$, accum$, this$, the helpers | Open the JavaScript your program became and read it line by line; nothing in it is magic. |
+| 3.19 | 9 | Regular Expressions | /re/g, heregex with comments and interpolation | Patterns that read like a paragraph: a heregex with comments beside each piece, interpolating the words you already have. |
 | **Unit 4** | | **I Built a Party of Four: Mongo, Express, React, Node** | Node.js, Express, REST and MVC, MongoDB, Mongoose, server-rendered INDUCES, JSON APIs, bcrypt and JWT, React, many-to-many, a guild hall with an inbox and an inventory | Artifact: A guild hall: accounts, an inbox, and an inventory, built with MongoDB, Express, React, and Node |
 | 4.1 | 6 | The Runtime Beyond the Browser | What Node.js is, and what Express is | JavaScript leaves the page. Node is the runtime that runs it on a machine, and Express is the small library that turns that machine into a server. |
 | 4.2 | 6 | The Waiting Room | Promises, await, and the three ways a request ends | A request leaves your process and nothing comes back for a while. Today you learn what a promise is, how await waits on one, and how to tell a server that said no from a server that never answered. |
