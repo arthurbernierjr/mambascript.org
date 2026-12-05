@@ -148,6 +148,6 @@ Prints `[ 'tea', 'soup', 'pie' ] 4`. The original is untouched; `kept` is the an
 
 - You Don't Know JS: ES6 & Beyond, chapter 3 "Organization" (iterators) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch3.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: for...of — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for...of
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-coffeescript/)
+- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
 - Fancy Stuff: Comprehensions (/docs/fancy/comprehensions/); Labeled loops (/docs/fancy/labeled-loops/); The Hard Parts: Iterators and generators (/docs/hard-parts/iterators-and-generators/)
 - Reference: Loops (/docs/reference/#loops)

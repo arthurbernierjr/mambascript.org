@@ -124,6 +124,6 @@ Prints `[ 0, 2, 4, 6, 8, 10 ]`.
 
 - You Don't Know JS: Get Started, chapter 2 "Surveying JS" — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/get-started/ch2.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: for — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-coffeescript/)
+- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
 - Fancy Stuff: Slices (/docs/fancy/slices/); Comprehensions (/docs/fancy/comprehensions/)
 - Reference: `by` → step (/docs/reference/#by-step); Strings, ranges and regular expressions (/docs/reference/#strings-ranges-and-regular-expressions)

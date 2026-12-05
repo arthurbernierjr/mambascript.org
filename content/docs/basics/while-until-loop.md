@@ -147,6 +147,6 @@ Prints `2`. The body always runs at least once.
 
 - You Don't Know JS: Get Started, chapter 2 "Surveying JS" — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/get-started/ch2.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: while — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/while
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-coffeescript/)
+- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
 - Fancy Stuff: Labeled loops (/docs/fancy/labeled-loops/); Postfix forms (/docs/fancy/postfix-forms/)
 - Reference: `until`, `loop` (/docs/reference/#until-while-loop-while-true); `keepGoing`, `bail` (/docs/reference/#keepgoing-continue-bail-break)

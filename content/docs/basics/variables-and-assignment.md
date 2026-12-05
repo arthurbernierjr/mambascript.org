@@ -151,6 +151,6 @@ Prints `[ 3, 3, 3 ]` and then `[ 1, 2, 3 ]`. `do (n) ->` calls a function at onc
 
 - You Don't Know JS: Scope & Closures, chapter 1 "What's the Scope?" — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/scope-closures/ch1.md; chapter 5 "The (Not So) Secret Lifecycle of Variables" — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/scope-closures/ch5.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: var — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/var
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-coffeescript/)
+- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
 - The Hard Parts: Scope and closures (/docs/hard-parts/scope-and-closures/)
 - Reference: Program structure (/docs/reference/#program-structure)

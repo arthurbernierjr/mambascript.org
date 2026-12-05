@@ -164,6 +164,6 @@ Prints `hurt`.
 
 - You Don't Know JS: Types & Grammar, chapter 5 "Grammar" (the switch statement) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch5.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: switch — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/switch
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-coffeescript/)
+- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
 - Fancy Stuff: consider without a subject (/docs/fancy/consider-without-subject/); when lists (/docs/fancy/when-lists/); Labeled loops (/docs/fancy/labeled-loops/)
 - Reference: `consider` → `switch` (/docs/reference/#consider-switch-when-case-otherwise-default)

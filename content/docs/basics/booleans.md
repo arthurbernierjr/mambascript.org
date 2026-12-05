@@ -132,6 +132,6 @@ Prints `false true` and `false true`. Compare booleans to booleans, and write `i
 
 - You Don't Know JS: Types & Grammar, chapter 4 "Coercion" (truthy and falsy) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch4.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: Truthy — https://developer.mozilla.org/en-US/docs/Glossary/Truthy; Boolean — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Boolean
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-coffeescript/)
+- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
 - The Hard Parts: Types and coercion (/docs/hard-parts/types-and-coercion/)
 - Reference: Values (/docs/reference/#values); Operators (/docs/reference/#operators)

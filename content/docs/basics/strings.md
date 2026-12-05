@@ -129,6 +129,6 @@ Prints `mamba`, `MAMBA`, `M undefined A`. Assign the result back to keep it, and
 
 - You Don't Know JS: ES6 & Beyond, chapter 2 "Syntax" (template literals) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch2.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: String — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-coffeescript/)
+- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
 - Fancy Stuff: Tagged templates (/docs/fancy/tagged-templates/); Heregex (/docs/fancy/heregex/)
 - Reference: Strings, ranges and regular expressions (/docs/reference/#strings-ranges-and-regular-expressions)

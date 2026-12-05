@@ -132,6 +132,6 @@ Prints `false`, `true`, `true`. To compare contents, compare item by item, or us
 
 - You Don't Know JS: Get Started, chapter 2 "Surveying JS" — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/get-started/ch2.md; Types & Grammar, chapter 1 "Types" — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch1.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: JavaScript data types and data structures — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-coffeescript/)
+- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
 - The Hard Parts: Types and coercion (/docs/hard-parts/types-and-coercion/)
 - Reference: Values (/docs/reference/#values)
