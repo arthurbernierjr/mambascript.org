@@ -170,7 +170,7 @@ Ecosystem · Prompts · Benchmarks · Resources
 | F-HARDCODE | /docs/fancy/mambaview-hardcode/ | T-DOC | "MambaView" |
 | F-DECISION | /docs/fancy/decision/ | T-DOC | "Decision" |
 
-### Docs: Reference (12)
+### Docs: Reference (13)
 | ID | URL | Template | Source |
 |---|---|---|---|
 | R-INDEX | /docs/reference/ | T-REF | docs/reference.md (whole, as the long page) |
