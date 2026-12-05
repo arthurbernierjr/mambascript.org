@@ -160,6 +160,6 @@ Prints `found 42`.
 
 - You Don't Know JS: Get Started, chapter 2 "Surveying JS" — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/get-started/ch2.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: if...else — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/if...else
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-coffeescript/)
+- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
 - Fancy Stuff: Postfix forms (/docs/fancy/postfix-forms/); The Hard Parts: Everything is an expression (/docs/hard-parts/everything-is-an-expression/)
 - Reference: Conditionals (/docs/reference/#conditionals)

@@ -128,6 +128,6 @@ Prints `the if body above is only the present line`. An `if` with only a comment
 
 - You Don't Know JS: Get Started, chapter 2 "Surveying JS" — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/get-started/ch2.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: Lexical grammar, comments — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Lexical_grammar
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-coffeescript/)
+- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
 - Fancy Stuff: Embedded JavaScript (/docs/fancy/embedded-javascript/); Macros (/docs/fancy/macros/); Style guide (/docs/reference/style-guide/)
 - Reference: Comments, embedded JavaScript and macros (/docs/reference/#comments-embedded-javascript-and-macros)

@@ -141,6 +141,6 @@ Prints `-1` then `2`.
 
 - You Don't Know JS: Types & Grammar, chapter 2 "Values" — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch2.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: Number — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number; BigInt — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/BigInt
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-coffeescript/)
+- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
 - The Hard Parts: Numbers and precision (/docs/hard-parts/numbers-and-precision/)
 - Reference: Numbers (/docs/reference/#numbers)
