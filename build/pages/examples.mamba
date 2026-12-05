@@ -50,11 +50,12 @@ renderPlaygroundPage = (ctx, page) ->
   sample = """
   # Edit me, then press Run (⌘↵). The compiler runs in your browser.
   blueprint Greeter
-    constructor: (@name :: String) ->
+    constructor: (name :: String) ->
+      @name = name
     greet: :: String -> "Hello, \#{@name}!"
 
   forEvery name in ['Mamba', 'world']
-    present make(Greeter name).greet()
+    present (make Greeter name).greet()
 
   total = (n * n for n in [1..5] when n % 2 is 1).reduce ((sum, n) -> sum + n), 0
   present "odd squares add up to \#{total}"

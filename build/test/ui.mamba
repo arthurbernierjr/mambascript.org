@@ -30,6 +30,9 @@ add reg.byId['LEARN']?.url
 add reg.byId['EX-PLAYGROUND']?.url
 add '/search/?q=forEvery' if reg.byId['SEARCH']?.available
 add reg.byId['STORY']?.url
+# MAMBA_SITE_UI_ONLY=/examples/playground/,/learn/ restricts the pages while debugging one of them.
+only = (u.trim() for u in (process.env.MAMBA_SITE_UI_ONLY ? '').split(',') when u.trim())
+targets = (t for t in targets when t in only) if only.length
 redirects = JSON.parse fs.readFileSync(path.join(sources.PUBLIC, 'redirects.json'), 'utf8')
 someRedirect = Object.keys(redirects)[0]
 
@@ -159,5 +162,5 @@ main = ->
   g.done "#{targets.length} pages × #{WIDTHS.length} widths in Chromium · keyboard search · mobile menu · tabs · playground · #{(man.lives ? []).length} live stages · motion · routes"
 
 main().catch (e) ->
-  g.fail e.stack ? e.message
+  g.fail "the gate crashed: #{e?.stack or e?.message or String(e)}"
   g.done 'crashed'

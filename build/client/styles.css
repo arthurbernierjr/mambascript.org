@@ -84,7 +84,7 @@ code,kbd,pre,samp{font-family:var(--font-mono);font-variant-ligatures:none}
 /* ── §0 Nav ───────────────────────────────────────────────────────────── */
 .nav{position:fixed;top:0;left:0;right:0;height:var(--nav-h);z-index:100;display:flex;align-items:center;gap:32px;padding:0 48px;border-bottom:1px solid transparent;transition:background .3s,border-color .3s}
 .nav.scrolled{background:rgb(11 14 18 / .88);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-color:var(--border)}
-.brand{display:inline-flex;align-items:center;gap:12px;color:var(--heading)}
+.brand{display:inline-flex;align-items:center;gap:12px;min-height:44px;padding:7px 0;color:var(--heading)}
 .brand:hover{color:var(--heading)}
 .brand-name{font:600 15px/1 var(--font-display);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
 .brand-sep{color:var(--faint);font-weight:300}
@@ -127,7 +127,7 @@ code,kbd,pre,samp{font-family:var(--font-mono);font-variant-ligatures:none}
 .signature::before{content:'';width:48px;height:1px;background:var(--red)}
 .tagline{margin:24px 0 0;font:400 14px/1.6 var(--font-mono);letter-spacing:.25em;text-transform:uppercase;color:var(--muted)}
 .hero-ctas{display:flex;gap:14px;margin-top:32px;flex-wrap:wrap}
-.hero-side{position:relative;display:grid;place-items:center;min-height:480px}
+.hero-side{position:relative;display:grid;grid-template-columns:minmax(0,100%);place-items:center;min-height:480px}
 /* §R4 save-point card */
 .respawn-card{position:relative;width:min(440px,100%);padding:28px;border-radius:var(--r-l);background:var(--card);box-shadow:0 0 0 1px var(--border),0 30px 80px rgb(0 0 0 / .45);overflow:hidden;animation:float 7s ease-in-out infinite}
 .respawn-card::before{content:'';position:absolute;inset:0 0 auto 0;height:3px;background:var(--unit,var(--green))}
@@ -1187,7 +1187,7 @@ body:has(.nav-tiers) .sidebar,body:has(.nav-tiers) .rail{top:calc(var(--nav-h) +
 .story-lede a{font:400 14px/1 var(--font-mono);letter-spacing:.06em;color:var(--green);margin-left:8px;white-space:nowrap}
 .story-lede a .pill-icon{width:14px;height:14px;vertical-align:-2px}
 /* home: the proof card and the ways */
-.proof-card{width:min(560px,100%);padding:18px 18px 14px;border-radius:var(--r-l);background:var(--card);box-shadow:0 0 0 1px var(--border),0 30px 80px rgb(0 0 0 / .45)}
+.proof-card{width:min(560px,100%);min-width:0;max-width:100%;padding:18px 18px 14px;border-radius:var(--r-l);background:var(--card);box-shadow:0 0 0 1px var(--border),0 30px 80px rgb(0 0 0 / .45)}
 .proof-card .eyebrow{margin-bottom:12px}
 .proof-card .code{margin:0}
 .proof-card .code pre[data-tall]{max-height:420px}
@@ -1259,7 +1259,7 @@ details.solution .code{margin:0 12px 12px}
 /* playground */
 .playground{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
 .pg-pane{display:grid;grid-template-rows:auto 1fr;min-height:260px;border-radius:var(--r-m);background:var(--code);box-shadow:0 0 0 1px var(--border);overflow:hidden}
-.pg-head{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 10px 0 14px;border-bottom:1px solid var(--border);background:rgb(232 236 239 / .02)}
+.pg-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:40px;padding:0 10px 0 14px;border-bottom:1px solid var(--border);background:rgb(232 236 239 / .02)}
 .pg-title{font:400 12px/1 var(--font-mono);color:var(--soft)}
 .pg-status{margin-left:auto;font:400 11px/1.3 var(--font-mono);color:var(--faint)}
 .pg-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
@@ -1278,6 +1278,8 @@ details.solution .code{margin:0 12px 12px}
 .pg-output{grid-column:1 / -1;min-height:160px}
 /* route strip: the week count is a variable */
 .route{grid-template-columns:repeat(var(--weeks,18),1fr)}
+/* In the doc frame (the course page) the strip is wider than the article: it scrolls sideways. */
+.article .route{display:flex;overflow-x:auto;gap:8px;padding-bottom:8px;scrollbar-width:thin}.article .route-cell{flex:0 0 58px}
 .landing-foot{height:96px}
 .footer-bottom span:nth-child(2){max-width:720px;line-height:1.6}
 @media (max-width:1199px){.ways{grid-template-columns:1fr 1fr}.week-cards{grid-template-columns:1fr 1fr}.playground{grid-template-columns:1fr}.pg-diag,.pg-output{grid-column:auto}.route{grid-template-columns:repeat(11,1fr)}.nav-tiers{justify-content:flex-start;overflow-x:auto;scrollbar-width:none}}
