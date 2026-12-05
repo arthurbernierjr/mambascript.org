@@ -122,6 +122,9 @@ buildBrowserBundle = (outFile :: String, options = {}) ->
     globalName: 'MambaScript'
     outfile: outFile
     minify: options.minify ? yes
+    # The compiler switches on node class names (node.constructor.name) in the optimiser and the
+    # type checker; minification must not rename them.
+    keepNames: yes
     logLevel: 'silent'
     alias: {path: shimFiles.path, util: shimFiles.util, fs: shimFiles.empty, module: shimFiles.empty, url: shimFiles.empty, child_process: shimFiles.empty}
     define: {
