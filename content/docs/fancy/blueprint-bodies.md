@@ -180,9 +180,9 @@ It prints `defining Loud`, `before`, `making one`, `making one`.
 
 - 3.4 Objects and Orcs ([/learn/3-4-objects-and-orcs/](/learn/3-4-objects-and-orcs/)): the first blueprint
   and the first static.
-- 3.10 Blueprints and @ ([/learn/3-10-blueprints-and-at/](/learn/3-10-blueprints-and-at/)): what `@` means
+- 3.10 Blueprints and @ ([/learn/3-10-blueprints-and/](/learn/3-10-blueprints-and/)): what `@` means
   in the body as against inside a method.
-- 3.14 The @ rules ([/learn/3-14-the-at-rules/](/learn/3-14-the-at-rules/)): why `@constructor.count`
+- 3.14 The @ rules ([/learn/3-14-the-rules/](/learn/3-14-the-rules/)): why `@constructor.count`
   works from an instance method.
 
 ## Go deeper

@@ -142,9 +142,9 @@ a later patch from outside is a different scope and must be given what it needs 
 
 - 3.4 Objects and Orcs ([/learn/3-4-objects-and-orcs/](/learn/3-4-objects-and-orcs/)): one blueprint, five
   hundred knights, and where the methods actually live.
-- 3.10 Blueprints and `@` ([/learn/3-10-blueprints-and-at/](/learn/3-10-blueprints-and-at/)): the body form
+- 3.10 Blueprints and `@` ([/learn/3-10-blueprints-and/](/learn/3-10-blueprints-and/)): the body form
   this page is the alternative to.
-- 3.14 The `@` rules ([/learn/3-14-the-at-rules/](/learn/3-14-the-at-rules/)): why `Animal::speak.call this`
+- 3.14 The `@` rules ([/learn/3-14-the-rules/](/learn/3-14-the-rules/)): why `Animal::speak.call this`
   needs the `call`.
 
 ## Go deeper
