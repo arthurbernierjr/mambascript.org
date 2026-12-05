@@ -15,8 +15,9 @@ skill. `mamba lint` is on the roadmap; until then the guide is enforced by revie
 ## Words over symbols
 
 Write `is`, `isnt`, `and`, `or`, `not`, `has`, `areYouA`, `yes`, `no`, `nothing`, `missing`, `make`.
-The symbols (`===`, `&&`, `||`, `!`, `true`, `null`, `new`) compile to the same JavaScript; the words
-are what let someone who learned the basics read the program out loud.
+The two-character symbols (`==`, `!=`, `&&`, `||`, `!`, and `true`, `null`, `new`) compile to the
+same strict JavaScript (`===` and `!==` themselves are errors with a hint); the words are what let
+someone who learned the basics read the program out loud.
 
 ```mamba
 # yes
@@ -24,7 +25,7 @@ if user exists and user.role is 'admin'
   grantAccess user
 
 # no
-if user? && user.role === 'admin'
+if user? && user.role == 'admin'
   grantAccess user
 ```
 

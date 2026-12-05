@@ -77,6 +77,14 @@ Ecosystem · Prompts · Benchmarks · Resources
 | LEARN | /learn/ | T-PLAIN | content/learn/PLAN.md (the PRD and session map until the sessions exist, then the path page) |
 | LEARN-n.m | /learn/n-m-slug/ | T-SESSION | content/learn/sessions/n-m-slug.md (66, written next round; the registry lists them from content/learn/PLAN.md's table) |
 
+### Docs: landing pages (4)
+| ID | URL | Template | Source |
+|---|---|---|---|
+| D-INDEX | /docs/ | T-PLAIN | content/docs/index.md |
+| D-BASICS | /docs/basics/ | T-PLAIN | content/docs/basics/index.md |
+| D-HARD | /docs/hard-parts/ | T-PLAIN | content/docs/hard-parts/index.md |
+| D-FANCY | /docs/fancy/ | T-PLAIN | content/docs/fancy/index.md |
+
 ### Docs: Language Basics (31)
 | ID | URL | Template | Source (compiler repo unless noted) |
 |---|---|---|---|
@@ -224,7 +232,7 @@ Ecosystem · Prompts · Benchmarks · Resources
 | BENCH-TS | /benchmarks/vs-typescript/ | T-PLAIN | docs/vs-typescript.md "Speed" + bench-ts output |
 
 ## Counts
-Global 7 · Learn 67 (80) · Basics 31 · Hard Parts 20 · Fancy 22 · Reference 13 · Book 16 · Examples 7 · Ecosystem 10 · Prompts 10 · Benchmarks 2 · **Total 205 (218 after the Unit 3 sessions)**.
+Global 7 · Learn 67 (80) · Docs landing 4 · Basics 31 · Hard Parts 20 · Fancy 22 · Reference 13 · Book 16 · Examples 7 · Ecosystem 10 · Prompts 10 · Benchmarks 2 · **Total 209 (222 after the Unit 3 sessions)**.
 
 ## Gates (ported from the course site's build and extended)
 registry contract both directions · links · every code block compiles `--strict` under both parsers ·
