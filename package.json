@@ -1,0 +1,38 @@
+{
+  "name": "mambascript.org",
+  "version": "2.0.0",
+  "description": "mambascript.org: the registry-driven static site for MambaScript 2.0, built with MambaScript.",
+  "private": true,
+  "main": "server.mamba",
+  "scripts": {
+    "build": "mamba build/index.mamba",
+    "build:strict": "mamba build/index.mamba --strict",
+    "start": "mamba server.mamba",
+    "test": "mamba build/test/run.mamba",
+    "test:registry": "mamba build/test/registry.mamba",
+    "test:links": "mamba build/test/links.mamba",
+    "test:code": "mamba build/test/codeblocks.mamba",
+    "test:run": "mamba build/test/runblocks.mamba",
+    "test:search": "mamba build/test/search.mamba",
+    "test:ui": "mamba build/test/ui.mamba",
+    "test:a11y": "mamba build/test/a11y.mamba",
+    "test:coverage": "mamba build/test/coverage.mamba",
+    "test:ydkjs": "mamba build/test/ydkjs.mamba",
+    "test:examples": "mamba build/test/examples.mamba",
+    "test:unit": "mamba build/test/unit.mamba",
+    "screenshots": "mamba scripts/screenshots.mamba"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "express": "^5.2.1",
+    "mambascript": "file:../mambascript"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "jsdom": "^26.0.0",
+    "marked": "^15.0.0",
+    "minisearch": "^7.2.0",
+    "playwright": "^1.50.0",
+    "shiki": "^3.0.0"
+  }
+}

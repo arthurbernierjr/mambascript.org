@@ -1,0 +1,112 @@
+# Serves public/ with Express 5 on port 31999: the same security headers the course site had,
+# the sandboxed runner document for the in-browser examples, the group redirects, clean URLs, and
+# the registry's 404 page with a real 404 status.
+grab express from 'express'
+grab path from 'path'
+grab fs from 'fs'
+grab crypto from 'crypto'
+
+PORT = Number(process.env.PORT ? 31999)
+PUBLIC = path.join __dirname, 'public'
+RAW_SRC = path.join(PUBLIC, 'assets', 'src') + path.sep
+
+readJson = (file :: String) ->
+  attempt
+    JSON.parse fs.readFileSync(file, 'utf8')
+  onFail e
+    {}
+
+groupRedirects = readJson path.join(PUBLIC, 'redirects.json')
+
+# The one inline script every page carries, hashed so the policy can say script-src 'self'.
+INLINE_BOOT = "document.documentElement.classList.add('js')"
+sha = (text :: String) :: String -> "'sha256-#{crypto.createHash('sha256').update(text).digest 'base64'}'"
+PAGE_CSP = [
+  "default-src 'self'"
+  "script-src 'self' #{sha INLINE_BOOT}"
+  "style-src 'self'"
+  "style-src-attr 'unsafe-inline'"
+  "img-src 'self' data:"
+  "font-src 'self'"
+  "connect-src 'self'"
+  "worker-src 'self' blob:"
+  "frame-src 'self'"
+  "frame-ancestors 'none'"
+  "base-uri 'self'"
+  "form-action 'self'"
+  "object-src 'none'"
+].join '; '
+# A dedicated worker takes its policy from its own response; the runner evaluates compiled code.
+WORKER_CSP = "default-src 'none'; script-src 'unsafe-eval'; connect-src 'none'"
+
+app = express()
+app.disable 'x-powered-by'
+
+app.use (req, res, next) ->
+  res.setHeader 'Content-Security-Policy', (if req.path is '/worker.js' then WORKER_CSP else PAGE_CSP)
+  res.setHeader 'X-Content-Type-Options', 'nosniff'
+  res.setHeader 'X-Frame-Options', 'DENY'
+  res.setHeader 'Referrer-Policy', 'strict-origin-when-cross-origin'
+  res.setHeader 'Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()'
+  res.setHeader 'Cross-Origin-Opener-Policy', 'same-origin'
+  res.setHeader 'Cross-Origin-Resource-Policy', 'same-origin'
+  next()
+
+# The opaque-origin runner document: compiled examples execute here, never in the page.
+app.get '/sandbox/runner', (req, res) ->
+  runtime = fs.readFileSync path.join(PUBLIC, 'sandbox-runtime.js'), 'utf8'
+  css = fs.readFileSync path.join(PUBLIC, 'sandbox.css'), 'utf8'
+  res.setHeader 'Content-Security-Policy', [
+    "default-src 'none'", "script-src #{sha runtime} blob: 'unsafe-eval'"
+    "style-src #{sha css}", "style-src-attr 'unsafe-inline'", "img-src data:"
+    "connect-src 'none'", "worker-src blob:", "frame-src 'none'"
+    "object-src 'none'", "base-uri 'none'", "form-action 'none'"
+    "frame-ancestors 'self'", "sandbox allow-scripts"
+  ].join('; ')
+  res.setHeader 'X-Frame-Options', 'SAMEORIGIN'
+  res.setHeader 'Referrer-Policy', 'no-referrer'
+  res.setHeader 'Cache-Control', 'no-store'
+  res.type('html').send "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Isolated example</title><style>#{css}</style></head><body><script>#{runtime}</script></body></html>"
+
+app.use (req, res, next) ->
+  clean = if req.path.length > 1 and req.path.endsWith('/') then req.path else req.path + '/'
+  return res.redirect(301, groupRedirects[clean]) if groupRedirects[clean]?
+  next()
+
+app.use express.static PUBLIC, {
+  maxAge: '1h'
+  setHeaders: (res, filePath) ->
+    res.setHeader 'Cache-Control', 'public, max-age=86400' if /\.(png|jpe?g|webp|svg|ttf|woff2|gif)$/i.test filePath
+    res.setHeader 'Cache-Control', 'public, max-age=300' if /\.html$/i.test filePath
+    res.setHeader 'Content-Type', 'text/plain; charset=utf-8' if /\.(txt|mamba)$/i.test filePath
+    # Source copies are text to read and fetch, never documents to render.
+    res.setHeader 'Content-Type', 'text/plain; charset=utf-8' if filePath.startsWith(RAW_SRC) or filePath is path.join(PUBLIC, 'worker.js')
+    return
+}
+
+# Clean URL without a trailing slash -> the canonical form.
+app.use (req, res, next) ->
+  return next() unless req.method is 'GET'
+  return next() if path.extname(req.path) or req.path.endsWith('/')
+  candidate = path.join PUBLIC, req.path, 'index.html'
+  query = if req.url.includes('?') then req.url.slice(req.url.indexOf '?') else ''
+  return res.redirect(301, req.path + '/' + query) if fs.existsSync candidate
+  next()
+
+# 404: the registry's page, a real status code.
+app.use (req, res) ->
+  res.status 404
+  ext = path.extname req.path
+  return res.end() if ext and ext isnt '.html'
+  res.sendFile path.join(PUBLIC, '404.html')
+
+app.use (err, req, res, next) ->
+  complain "#{new Date().toISOString()} error on #{req.method} #{req.path}: #{err?.stack ? err}"
+  return res.end() if res.headersSent
+  res.status(if err?.status >= 400 and err.status < 600 then err.status else 500)
+  res.sendFile path.join(PUBLIC, '404.html'), (e) -> res.end() if e
+
+unless module.parent
+  app.listen PORT, -> present "mambascript.org running on http://localhost:#{PORT}"
+
+share {app, PAGE_CSP, INLINE_BOOT}

@@ -1,0 +1,110 @@
+# Gate: links (G6). Every internal href/src on every page resolves to a file in public/ (or a
+# group redirect); every #anchor exists on its target, including the compiler's `See` links
+# (https://mambascript.org/docs/reference/errors#msNNNN) and one anchor per diagnostic code;
+# every <img> has alt; canonical and og:url name the page. External links are counted and not
+# fetched unless `--external` is given (then each distinct URL must answer below 400).
+grab fs from 'fs'
+grab path from 'path'
+grab {sources} from '../sources.config'
+grab site from '../site.config'
+grab L from './lib'
+
+g = L.gate 'links'
+pages = L.listPages()
+redirects = JSON.parse fs.readFileSync(path.join(sources.PUBLIC, 'redirects.json'), 'utf8')
+EXTERNAL = '--external' in process.argv or process.env.MAMBA_SITE_EXTERNAL is '1'
+ext = new Set
+internal = 0
+anchorsChecked = 0
+
+resolves = (url :: String) :: Boolean ->
+  clean = url.split('#')[0].split('?')[0]
+  return yes unless clean
+  return yes if redirects[clean]?
+  rel = decodeURIComponent(clean).replace /^\//, ''
+  abs = path.join sources.PUBLIC, rel
+  return fs.existsSync(path.join abs, 'index.html') if clean.endsWith '/'
+  return yes if fs.existsSync abs
+  fs.existsSync path.join(abs, 'index.html')
+
+escapeRe = (s :: String) :: String -> s.replace /[-\/\\^$*+?.()|[\]{}]/g, '\\$&'
+anchorOn = (target :: String, frag :: String) ->
+  tp = target.split('#')[0]
+  tfile = if tp.endsWith('/') then path.join(sources.PUBLIC, tp, 'index.html') else path.join(sources.PUBLIC, tp)
+  return nothing unless fs.existsSync(tfile) and tfile.endsWith('.html')
+  new RegExp("\\bid=\"#{escapeRe frag}\"").test fs.readFileSync(tfile, 'utf8')
+
+forEvery p in pages
+  html = fs.readFileSync p.file, 'utf8'
+  ids = new Set(m[1] for m in Array.from html.matchAll(/\bid="([^"]+)"/g))
+  forEvery m in Array.from html.matchAll(/<(a|img|script|link|source|video|iframe|use)\b[^>]*?\b(?:href|src|data-src|poster)="([^"]*)"/g)
+    [_, tag, raw] = m
+    u = L.decode(raw).trim()
+    keepGoing if not u or /^(mailto:|tel:|data:)/.test u
+    g.fail "#{p.url} javascript: url in <#{tag}>" if /^javascript:/i.test u
+    # The site's own absolute URLs (the compiler's See links) are internal.
+    u = u.slice(site.origin.length) if u.startsWith site.origin + '/'
+    if /^https?:\/\//i.test u
+      ext.add u
+      keepGoing
+    if u.startsWith '#'
+      id = u.slice 1
+      if id
+        anchorsChecked += 1
+        g.check ids.has(id), "#{p.url} anchor ##{id} has no element on the page"
+      keepGoing
+    if u.startsWith '//'
+      g.fail "#{p.url} protocol-relative url #{u}"
+      keepGoing
+    internal += 1
+    target = if u.startsWith('/') then u else path.posix.join(p.url, u)
+    g.check resolves(target), "#{p.url} → #{u} does not resolve"
+    if target.includes('#') and target.startsWith('/')
+      frag = target.split('#')[1]
+      found = anchorOn target, frag
+      if frag and found?
+        anchorsChecked += 1
+        g.check found, "#{p.url} → #{target}: the anchor is missing on the target"
+  g.check(/\balt="/.test(m[0]), "#{p.url} <img> without alt: #{m[0].slice 0, 80}") for m in Array.from html.matchAll(/<img\b[^>]*>/g)
+  canon = (html.match(/<link rel="canonical" href="([^"]+)"/) ? [])[1]
+  g.check canon? and canon is site.origin + p.url, "#{p.url} canonical is #{canon}"
+  og = (html.match(/<meta property="og:url" content="([^"]+)"/) ? [])[1]
+  g.check og is site.origin + p.url, "#{p.url} og:url is #{og}"
+
+# The error reference carries one anchor per catalogue code: the compiler's See links land there.
+errorsPage = path.join sources.PUBLIC, 'docs', 'reference', 'errors', 'index.html'
+if fs.existsSync errorsPage
+  D = require path.join(sources.COMPILER_LIB, 'diagnostics.js')
+  eh = fs.readFileSync errorsPage, 'utf8'
+  codes = Object.keys D.CATALOGUE
+  forEvery code in codes
+    g.check eh.includes("id=\"#{code.toLowerCase()}\""), "/docs/reference/errors/ has no anchor ##{code.toLowerCase()} for the catalogue code #{code}"
+  anchorsChecked += codes.length
+
+# Known-dead hosts never appear.
+DEAD = /(repl\.it|herokuapp\.com|generalassemb\.ly)/i
+g.check(not DEAD.test(u), "external link to a dead or retired host: #{u}") for u in ext
+
+fetched = 0
+if EXTERNAL
+  urls = Array.from ext
+  probe = (u) ->
+    attempt
+      res = waitForIt fetch(u, {method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(10000), headers: {'user-agent': 'mambascript.org links gate'}})
+      res = waitForIt fetch(u, {method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(10000), headers: {'user-agent': 'mambascript.org links gate'}}) if res.status is 405 or res.status is 403
+      {status: res.status}
+    onFail e
+      {error: e.message}
+  i = 0
+  worker = ->
+    while i < urls.length
+      u = urls[i]
+      i += 1
+      r = waitForIt probe(u)
+      fetched += 1
+      if r.error? then g.warn "#{u}: #{r.error}" else g.check r.status < 400, "#{u} answered #{r.status}"
+    return
+  waitForIt Promise.all(worker() for n in [1..6] by 1)
+
+note = if EXTERNAL then "#{fetched} external urls fetched" else "#{ext.size} distinct external urls (not fetched; pass --external to fetch them)"
+g.done "#{pages.length} pages · #{internal} internal urls · #{anchorsChecked} anchors · #{note}"

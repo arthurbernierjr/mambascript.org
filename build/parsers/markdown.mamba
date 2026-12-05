@@ -1,0 +1,238 @@
+# Markdown -> HTML with Shiki code panels, heading ids, callouts, table wrappers and link
+# rewriting. Every ```mamba fence is compiled (both parsers, --strict) and rendered as a two-tab
+# panel: MambaScript next to the JavaScript it becomes. `fragment` blocks go through the wrapper
+# cascade; `run=<name>` blocks become runnable in the browser.
+grab path from 'path'
+grab {highlightToLines, escapeHtml, normalizeLang} from '../highlight'
+grab C from '../render/components'
+grab {slugify, githubSlug} from '../util'
+grab {parseFrontmatter} from './frontmatter'
+grab {compileBlock, explainFailure, allowedReason} from '../compiler'
+
+markedPromise = nothing
+getMarked = ->
+  markedPromise ?= import('marked')
+  markedPromise
+
+MAMBA_LANGS = ['mamba', 'mambascript', 'coffee', 'coffeescript']
+
+# H2s that become callouts (the Super Coder template's "Say this", plus the docs template's blocks).
+CALLOUT_H2 = [
+  {re: /^(say this|say|what to say|in the interview|interview answer|how to say it out loud|how to say it)$/i, kind: 'say', label: 'SAY THIS'}
+  {re: /^(watch out|gotchas?|common mistakes|don'?t|anti-?patterns?|pitfalls?|where it breaks)$/i, kind: 'dont', label: 'WHERE IT BREAKS'}
+  {re: /^if you already know javascript$/i, kind: 'js', label: 'IF YOU ALREADY KNOW JAVASCRIPT'}
+  {re: /^in the course$/i, kind: 'course', label: 'IN THE COURSE'}
+  {re: /^go deeper$/i, kind: 'deeper', label: 'GO DEEPER'}
+  {re: /^readable alternative$/i, kind: 'readable', label: 'READABLE ALTERNATIVE'}
+]
+
+# Line numbers of the fences, in order, so a compile failure names the file and line.
+fenceLines = (body :: String) ->
+  out = []
+  inside = no
+  forEvery line, i in body.split '\n'
+    if /^\s*(```|~~~)/.test line
+      out.push i + 1 unless inside
+      inside = not inside
+  out
+
+parseInfo = (info) ->
+  parts = String(info ? '').trim().split /\s+/
+  language = parts[0] ? ''
+  meta = parts.slice(1).join ' '
+  {language, meta, fragment: /\bfragment\b/.test(meta), nocompile: /\bnocompile\b/.test(meta), isMamba: language.toLowerCase() in MAMBA_LANGS}
+
+###
+Options:
+  resolveImage(src, alt) -> {src, alt, caption} | {html} | nothing
+  resolveLink(href) -> href | nothing (drop the link, keep the text)
+  stripFrontmatter (yes), dropH1 (yes), headingShift (0), callouts (yes), storyQuotes (no)
+  idPrefix, dropHeadings (Set)
+  codeExtra(index, code, language, meta) -> extra code-panel options (title, run, after)
+  file: the source file (for diagnostics); compile (yes): compile mamba fences; strictBlocks (yes): a
+  mamba fence that does not compile throws
+###
+renderMarkdown = (markdown :: String, opts = {}) ->
+  {Marked, Renderer} = waitForIt getMarked()
+  o = {stripFrontmatter: yes, dropH1: yes, callouts: yes, headingShift: 0, compile: yes, strictBlocks: yes, opts...}
+  body = markdown
+  frontmatter = {}
+  if o.stripFrontmatter
+    fm = parseFrontmatter markdown
+    frontmatter = fm.data
+    body = fm.body
+  body = body.replace /\r\n/g, '\n'
+  # Fence lines are file lines: the stripped front matter is counted back in.
+  frontmatterLines = markdown.replace(/\r\n/g, '\n').slice(0, markdown.replace(/\r\n/g, '\n').length - body.length).split('\n').length - 1
+  lines = (n + frontmatterLines for n in fenceLines body)
+  headings = []
+  usedIds = new Set
+  codeBlocks = []
+  images = []
+  links = []
+  compiled = []
+  failures = []
+  h1 = nothing
+  dropDepth = nothing
+  file = o.file ? '<markdown>'
+
+  marked = new Marked {gfm: yes, breaks: no}
+  renderer = new Renderer
+
+  # Pre-highlight (and pre-compile) every code token.
+  marked.use {
+    async: yes
+    walkTokens: (token) ->
+      return unless token.type is 'code'
+      info = parseInfo token.lang
+      token.__html = waitForIt highlightToLines token.text + '\n', info.language
+      if info.isMamba and o.compile and not info.nocompile
+        result = compileBlock token.text + '\n', {file, fragment: info.fragment}
+        token.__compiled = result
+        token.__jsHtml = (waitForIt highlightToLines result.js, 'javascript') if result.ok
+      return
+  }
+
+  renderer.heading = ({tokens, depth, text}) ->
+    inner = @parser.parseInline(tokens).replace /:\s*$/, ''
+    plain = text.replace(/<[^>]+>/g, '').replace(/[`*_]/g, '').replace(/:\s*$/, '').trim()
+    level = Math.min 6, Math.max(1, depth + o.headingShift)
+    if level is 1 and o.dropH1 and not h1?
+      h1 = plain
+      return ''
+    if o.dropHeadings?.has plain
+      dropDepth = level
+      return "<!--drop-start:#{level}-->"
+    dropDepth = nothing if dropDepth? and level <= dropDepth
+    id = (o.idPrefix ? '') + (githubSlug(plain) or 'section')
+    base = id
+    n = 2
+    while usedIds.has id
+      id = "#{base}-#{n}"
+      n += 1
+    usedIds.add id
+    # The collapsed spelling (one hyphen for any run of punctuation) is an alias, so a link written
+    # either way lands: #blueprint--class (GitHub) and #blueprint-class.
+    alias = slugify plain
+    aliasHtml = ''
+    if alias and alias isnt id and not usedIds.has(alias)
+      usedIds.add alias
+      aliasHtml = "<span class=\"h-alias\" id=\"#{alias}\"></span>"
+    headings.push {level, text: plain, id}
+    calloutAttr = ''
+    if o.callouts and level is 2
+      c = (x for x in CALLOUT_H2 when x.re.test plain)[0]
+      calloutAttr = " data-callout=\"#{c.kind}\" data-callout-label=\"#{c.label}\"" if c
+    "<h#{level} id=\"#{id}\"#{calloutAttr}>#{aliasHtml}#{inner}<a class=\"h-anchor\" href=\"##{id}\" aria-label=\"Link to this section\">#</a></h#{level}>\n"
+
+  renderer.code = ({text, lang, __html, __compiled, __jsHtml}) ->
+    code = text
+    info = parseInfo lang
+    index = codeBlocks.length
+    line = lines[index]
+    block = {index, lang: info.language, code, meta: info.meta, line, file: o.file, fragment: info.fragment, isMamba: info.isMamba, nocompile: info.nocompile}
+    codeBlocks.push block
+    extraRaw = if o.codeExtra then (o.codeExtra(index, code, info.language, info.meta) ? {}) else {}
+    {after = '', extra...} = extraRaw
+    if info.isMamba and o.compile and info.nocompile
+      block.skipped = 'nocompile'
+      return C.codePanel({lang: 'mamba', html: __html, code, note: 'not compiled: shown as a counter-example', extra...}) + after + '\n'
+    if info.isMamba and o.compile
+      result = __compiled
+      if result?.ok
+        block.js = result.js
+        block.wrapper = result.wrapper
+        compiled.push {index, line, fragment: info.fragment, wrapper: result.wrapper, identical: result.identical}
+        tabs = [
+          {label: 'MambaScript', html: __html, code, lang: 'mamba'}
+          {label: 'JavaScript', html: __jsHtml, code: result.js, lang: 'javascript'}
+        ]
+        note = if info.fragment and result.wrapper isnt 'as written' then "fragment, compiled #{result.wrapper}" else nothing
+        return C.codePanel({lang: 'mamba', tabs, code, note, extra...}) + after + '\n'
+      where = "#{file}:#{line ? '?'}"
+      explanation = explainFailure result, where
+      reason = allowedReason file, line
+      if reason?
+        block.skipped = reason
+        return C.codePanel({lang: 'mamba', html: __html, code, note: "not compiled: #{reason}", extra...}) + after + '\n'
+      block.error = explanation
+      failures.push {line, explanation}
+      return C.codePanel({lang: info.language, html: __html, code, extra...}) + C.callout('dont', 'DID NOT COMPILE', "<pre>#{escapeHtml explanation}</pre>") + after + '\n'
+    C.codePanel({lang: info.language, html: __html ? escapeHtml(code), code, extra...}) + after + '\n'
+
+  renderer.codespan = ({text}) -> "<code>#{escapeHtml text}</code>"
+
+  # GitHub task lists render as marks, not as form controls.
+  renderer.checkbox = ({checked}) -> "<span class=\"task#{if checked then ' done' else ''}\" aria-hidden=\"true\">#{if checked then '☑' else '☐'}</span> "
+
+  renderer.image = ({href, title, text}) ->
+    resolved = if o.resolveImage then o.resolveImage(href, text) else {src: href, alt: text}
+    return '' unless resolved?
+    if resolved.html
+      images.push resolved.src ? href
+      return resolved.html
+    images.push resolved.src
+    caption = resolved.caption ? title
+    captionHtml = if caption then "<figcaption>#{escapeHtml caption}</figcaption>" else ''
+    "<figure class=\"img\"><img src=\"#{escapeHtml resolved.src}\" alt=\"#{escapeHtml(resolved.alt ? text ? '')}\" loading=\"lazy\">#{captionHtml}</figure>"
+
+  renderer.link = ({href, title, tokens}) ->
+    inner = @parser.parseInline tokens
+    h = if o.resolveLink then o.resolveLink(href) else href
+    return inner unless h?
+    scheme = (String(h).match(/^\s*([a-zA-Z][a-zA-Z0-9+.-]*):/) ? [])[1]
+    return inner if scheme and not /^(https?|mailto)$/i.test(scheme)
+    links.push h
+    external = /^https?:\/\//.test h
+    attrs = if external then ' target="_blank" rel="noopener" class="ext"' else ''
+    titleAttr = if title then " title=\"#{escapeHtml title}\"" else ''
+    "<a href=\"#{escapeHtml h}\"#{titleAttr}#{attrs}>#{inner}</a>"
+
+  renderer.table = ({header, rows}) ->
+    cell = (c, tag) =>
+      inner = @parser.parseInline c.tokens
+      align = if c.align then " style=\"text-align:#{c.align}\"" else ''
+      "<#{tag}#{align}>#{inner}</#{tag}>"
+    thead = "<thead><tr>#{(cell(c, 'th') for c in header).join ''}</tr></thead>"
+    tbody = "<tbody>#{("<tr>#{(cell(c, 'td') for c in row).join ''}</tr>" for row in rows).join ''}</tbody>"
+    "<div class=\"table-wrap\"><table>#{thead}#{tbody}</table></div>\n"
+
+  renderer.blockquote = ({tokens}) ->
+    inner = @parser.parse tokens
+    return "<blockquote class=\"story\">#{inner}</blockquote>\n" if o.storyQuotes and /^\s*<p><em>[\s\S]*<\/em><\/p>\s*$/.test(inner)
+    m = inner.match /^<p><strong>(Say|Say this|Don'?t|Do|Note|Tip|Warning|Watch out|Fancy|Differs from JavaScript)[:：]?<\/strong>\s*/i
+    if m
+      key = m[1].toLowerCase()
+      kind = switch
+        when /say/.test(key) then 'say'
+        when /don|warn|watch/.test(key) then 'dont'
+        when /^do$/.test(key) then 'do'
+        when /fancy/.test(key) then 'fancy'
+        when /differs/.test(key) then 'js'
+        otherwise 'note'
+      label = {say: 'SAY THIS', dont: "DON'T", do: 'DO', fancy: 'FANCY', js: 'DIFFERS FROM JAVASCRIPT', note: 'NOTE'}[kind]
+      return C.callout kind, label, inner.replace(m[0], '<p>')
+    C.callout 'note', 'NOTE', inner
+
+  renderer.html = ({text}) -> text
+
+  marked.use {renderer}
+  html = waitForIt marked.parse body
+  # With strictBlocks the first page that has a failing block throws (every failure of the page in
+  # one message); the build itself collects the failures across pages and fails at the end.
+  panic make Error((f.explanation for f in failures).join '\n\n') if o.strictBlocks and failures.length
+
+  # Dropped heading sections.
+  html = html.replace /<!--drop-start:(\d)-->([\s\S]*?)(?=<h[1-6] |$)/g, ''
+  # Callout H2 sections: <h2 data-callout="x"> ... until the next <h2.
+  if o.callouts
+    html = html.replace /<h2 id="([^"]+)" data-callout="(\w+)" data-callout-label="([^"]+)">([\s\S]*?)<\/h2>\n([\s\S]*?)(?=<h2 |$)/g, (m, id, kind, label, inner, section) ->
+      "<h2 id=\"#{id}\" class=\"h-callout\">#{inner}</h2>\n<aside class=\"callout #{kind}\"><span class=\"callout-label\">#{label}</span><div class=\"callout-body\">#{section}</div></aside>\n"
+
+  plainText = (s) -> s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim()
+  blocks = (plainText m[2] for m in Array.from html.matchAll(/<(p|li)>([\s\S]*?)<\/\1>/g))
+  firstParagraph = (t for t in blocks when t.length >= 40)[0] ? blocks[0] ? ''
+  wordCount = body.replace(/```[\s\S]*?```/g, '').split(/\s+/).filter(Boolean).length
+  {html, headings, h1, frontmatter, codeBlocks, compiled, failures, images, links, firstParagraph, words: wordCount}
+
+share {renderMarkdown, parseFrontmatter, getMarked, parseInfo, fenceLines, CALLOUT_H2}

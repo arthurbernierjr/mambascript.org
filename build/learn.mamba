@@ -1,0 +1,110 @@
+# The course schedule: content/learn/PLAN.md's session map (session · week · title · subtitle ·
+# hook, with a bold unit row before each unit) joined to the registry. A session is "written" when
+# content/learn/sessions/<slug>.md exists; the registry lists every session either way.
+grab fs from 'fs'
+grab path from 'path'
+grab {sources} from './sources.config'
+grab site from './site.config'
+grab U from './util'
+grab {parseFrontmatter} from './parsers/frontmatter'
+
+PLAN = path.join sources.CONTENT, 'learn', 'PLAN.md'
+SESSIONS_DIR = path.join sources.CONTENT, 'learn', 'sessions'
+
+cells = (line :: String) -> (cell.trim() for cell in line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|'))
+
+# Reads the "Session map" table: [{id, week, title, subtitle, hook, unit, slug}] and the units.
+readSchedule = ->
+  text = U.readIf PLAN
+  return {sessions: [], units: []} unless text?
+  sessions = []
+  units = []
+  current = nothing
+  started = no
+  forEvery line in text.split '\n'
+    started = yes if /^## \d+\. Session map/.test line
+    keepGoing unless started and /^\|/.test line
+    row = cells line
+    keepGoing if row.length < 3
+    unitHead = row[0].match /^\*\*Unit (\d+)\*\*$/
+    if unitHead
+      current = {n: Number(unitHead[1]), title: row[2].replace(/^\*\*|\*\*$/g, ''), topics: row[3], artifact: row[4].replace(/^Artifact:\s*/, '')}
+      units.push current
+      keepGoing
+    sessionId = row[0].match /^(\d+)\.(\d+)$/
+    keepGoing unless sessionId
+    title = row[2]
+    slug = "#{sessionId[1]}-#{sessionId[2]}-#{U.slugify title}"
+    sessions.push {id: row[0], unit: Number(sessionId[1]), week: Number(row[1]), title, subtitle: row[3], hook: row[4], slug}
+  {sessions, units}
+
+actOf = (unit :: Number) -> (act for act in site.acts when unit in act.units)[0] ? site.acts[site.acts.length - 1]
+
+# Joins the schedule to the registry (byUrl / byId) and reads the written sessions' front matter.
+loadLearn = (reg) ->
+  {sessions: rows, units} = readSchedule()
+  perWeek = site.sessionsPerWeek
+  sessions = rows.map (row, index) ->
+    url = "/learn/#{row.slug}/"
+    file = path.join SESSIONS_DIR, "#{row.slug}.md"
+    hasFile = fs.existsSync file
+    page = reg?.byUrl?[url] ? nothing
+    meta = if hasFile then parseFrontmatter(U.read file).data else {}
+    act = actOf row.unit
+    unitInfo = (u for u in units when u.n is row.unit)[0] ? {n: row.unit, title: "Unit #{row.unit}", topics: '', artifact: ''}
+    # Side quests: the docs pages the session's front matter lists (site paths in `docs:`, or
+    # registry ids / urls in `sideQuests:`).
+    quests = []
+    forEvery ref in (meta.sideQuests ? []).concat(meta.docs ? [])
+      keepGoing unless typeof ref is 'string'
+      target = reg?.byId?[ref] ? reg?.byUrl?[ref.replace(/[#?].*$/, '')] ? nothing
+      quests.push target if target? and target not in quests
+    {
+      row...
+      url, file, page
+      written: hasFile
+      read: if hasFile and Number(meta.read) > 0 then Number(meta.read) else 45
+      hook: meta.hook ? row.hook
+      diagramCount: if Array.isArray meta.diagrams then meta.diagrams.length else 0
+      position: index + 1
+      unitInfo, act
+      color: act.color
+      sideQuestPages: quests
+      sideQuestWhy: meta.sideQuestWhy ? []
+      meta
+    }
+  weekCount = Math.ceil sessions.length / perWeek
+  weeks = []
+  forEvery n in [1..weekCount] by 1
+    list = (s for s in sessions when Math.ceil(s.position / perWeek) is n)
+    unitNumbers = U.unique (s.unit for s in list)
+    weeks.push {
+      n
+      sessions: list
+      units: unitNumbers
+      unitInfos: ((u for u in units when u.n is number)[0] for number in unitNumbers).filter Boolean
+      act: if list.length then list[0].act else site.acts[0]
+    }
+  written = (s for s in sessions when s.written)
+  latest = if written.length then written[written.length - 1] else nothing
+  backlinks = {}
+  forEvery s in written
+    forEvery p in s.sideQuestPages
+      (backlinks[p.id] ?= []).push s
+  byId = {}
+  bySlug = {}
+  forEvery s in sessions
+    byId[s.id] = s
+    bySlug[s.slug] = s
+  prevWritten = (s) ->
+    i = written.indexOf s
+    if i > 0 then written[i - 1] else nothing
+  nextWritten = (s) ->
+    i = written.indexOf s
+    if i >= 0 and i < written.length - 1 then written[i + 1] else nothing
+  neighbours = (s) ->
+    i = sessions.indexOf s
+    {before: (if i > 0 then sessions[i - 1] else nothing), after: (if i < sessions.length - 1 then sessions[i + 1] else nothing)}
+  {sessions, units, weeks, written, latest, backlinks, byId, bySlug, prevWritten, nextWritten, neighbours, actOf, acts: site.acts, sessionsPerWeek: perWeek, SESSIONS_DIR}
+
+share {readSchedule, loadLearn, actOf, SESSIONS_DIR, PLAN}

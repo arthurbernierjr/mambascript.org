@@ -1,0 +1,36 @@
+# Gate: run= blocks print `ok:` where they claim to (G4). Every `mamba run=<name>` / `js run=<name>`
+# file the build wrote under public/assets/src/ is executed under Node (`mamba file.mamba`, or
+# `node file.js`) with a time limit, and its output must carry `ok: <name>`. Live stages (`live=`)
+# need a browser and are pressed by the ui gate.
+grab fs from 'fs'
+grab path from 'path'
+grab {spawnSync} from 'child_process'
+grab {sources} from '../sources.config'
+grab L from './lib'
+
+g = L.gate 'runblocks'
+man = L.manifest()
+runnables = man.runnables ? []
+
+ran = 0
+forEvery r in runnables
+  file = path.join sources.PUBLIC, 'assets', 'src', r.rel
+  unless fs.existsSync file
+    g.fail "#{r.url} run=#{r.ok}: #{r.rel} is not in public/assets/src/"
+    keepGoing
+  args = if r.lang is 'mamba' then [L.MAMBA_BIN, file] else [file]
+  res = spawnSync process.execPath, args, {cwd: path.dirname(file), encoding: 'utf8', timeout: 20000, env: {process.env..., NODE_DISABLE_COLORS: '1'}}
+  ran += 1
+  out = "#{res.stdout ? ''}#{res.stderr ? ''}"
+  if res.error?
+    g.fail "#{r.url} run=#{r.ok}: #{res.error.message}"
+    keepGoing
+  g.check res.status is 0, "#{r.url} run=#{r.ok} exited #{res.status}: #{out.trim().split('\n').slice(-6).join ' | '}"
+  g.check out.includes("ok: #{r.ok}"), "#{r.url} run=#{r.ok} did not print \"ok: #{r.ok}\": #{out.trim().split('\n').slice(-4).join ' | '}"
+
+# The runner's approved list names exactly these sources (app.js refuses anything else).
+approved = JSON.parse fs.readFileSync(path.join(sources.PUBLIC, 'runner-sources.json'), 'utf8')
+g.check(approved["/assets/src/#{r.rel}"] is 'worker', "#{r.rel} is not in runner-sources.json") for r in runnables
+g.check(approved[l.src] is 'live', "#{l.src} is not in runner-sources.json") for l in (man.lives ? [])
+
+g.done "#{ran} run= blocks executed under Node · #{(man.lives ? []).length} live stages left to the ui gate"

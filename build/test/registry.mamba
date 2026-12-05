@@ -1,0 +1,189 @@
+# Gate: the registry. SITEMAP-AND-USER-STORIES.md is the contract: public/ holds exactly the
+# registry pages whose source exists (both directions); pages without a source are listed (a
+# warning; --strict fails); every page carries the registry's title and one H1, the global
+# acceptance criteria that are checkable statically (G1 G2 G3 G5 G11 G12), the template's parts, and
+# the active-content policy that mirrors server.mamba's CSP. The home page's numbers are computed.
+grab fs from 'fs'
+grab path from 'path'
+grab {sources} from '../sources.config'
+grab site from '../site.config'
+grab {parseRegistry} from '../registry'
+grab {loadLearn} from '../learn'
+grab {H2_ORDER} from '../pages/learn'
+grab L from './lib'
+
+g = L.gate 'registry'
+reg = parseRegistry()
+learn = loadLearn reg
+man = L.manifest()
+pages = L.listPages()
+registryText = fs.readFileSync sources.REGISTRY, 'utf8'
+
+# ── The registry's own arithmetic ─────────────────────────────────────────────────────────────
+g.check reg.declaredTotal?, 'the registry has no "**Total N" line in its Counts'
+g.check reg.declaredTotal is reg.total, "the registry declares #{reg.declaredTotal} pages, its tables list #{reg.total}"
+forEvery m in Array.from registryText.matchAll(/^### (.+?) \((\d+)[^)]*\)\s*$/gm)
+  [_, name, n] = m
+  keepGoing if /^(Learn|Prompts|Book)/.test name
+  listed = (reg.bySection[name] ? []).length
+  g.warn "the registry header \"#{name} (#{n})\" differs from its #{listed} rows" unless listed is Number(n)
+
+# ── Both directions ───────────────────────────────────────────────────────────────────────────
+regUrls = new Set(p.url for p in reg.available)
+pubUrls = new Set(p.url for p in pages)
+g.check(pubUrls.has(u), "missing from public/: #{u}") for u in regUrls
+g.check(regUrls.has(u), "extra page in public/ that is not in the registry: #{u}") for u in pubUrls
+g.check Object.keys(man.pages).length is reg.available.length, "the manifest has #{Object.keys(man.pages).length} pages, the registry has #{reg.available.length} with a source"
+if reg.absent.length
+  bySection = {}
+  (bySection[p.section] ?= []).push p for p in reg.absent
+  forEvery name, list of bySection
+    g.warn "#{name}: #{list.length} registry page(s) have no source yet: #{(p.id for p in list).join ' '}"
+
+# ── Every rendered page ───────────────────────────────────────────────────────────────────────
+serverSrc = fs.readFileSync path.join(sources.SITE, 'server.mamba'), 'utf8'
+bootMatch = serverSrc.match /INLINE_BOOT = "(.*?)"/
+g.check bootMatch?, 'server.mamba no longer defines INLINE_BOOT: the CSP hash and the page bootstrap must stay in step'
+INLINE_BOOT = bootMatch?[1] ? ''
+ACTIVE = [
+  [/<(frame|iframe|object|embed|applet|base)\b/i, 'frame/embed/base element (the sandbox frame is created at run time, never shipped in HTML)']
+  [/<style[\s>]/i, '<style> element (blocked by style-src; put it in styles.css)']
+  [/<[a-zA-Z][^>]*\s(on[a-z]+)\s*=/i, 'inline event handler']
+  [/\b(href|src|action|formaction|xlink:href)\s*=\s*["']?\s*(javascript\s*:|vbscript\s*:|data\s*:\s*text\/html)/i, 'javascript:/vbscript:/data:text/html URL']
+  [/\bsrcdoc\s*=/i, 'srcdoc attribute']
+  [/<meta[^>]+http-equiv/i, 'http-equiv meta']
+  [/<form\b[^>]*\baction\s*=\s*["']?(?:[a-z]+:)?\/\//i, 'form posting off-site']
+]
+navTitles = (nav.title for nav in site.navSections)
+docsSections = ['Docs: Language Basics', 'Docs: The Hard Parts', 'Docs: Fancy Stuff', 'Docs: Reference']
+
+expectedTitle = (p) ->
+  return site.homeTitle if p.id is 'HOME'
+  return "#{p.title} · MambaScript" if p.id in ['SEARCH', 'NOT-FOUND']
+  return "#{p.session.id} #{p.title} · Learn · MambaScript" if p.template is 'T-SESSION'
+  "#{p.title} · #{p.navTitle} · MambaScript"
+
+blocksByUrl = {}
+(blocksByUrl[cb.url] ?= []).push cb for cb in (man.codeBlocks ? [])
+
+forEvery p in reg.available
+  pub = (x for x in pages when x.url is p.url)[0]
+  keepGoing unless pub?
+  html = fs.readFileSync pub.file, 'utf8'
+  main = L.mainOf html
+  facts = man.pages[p.url]?.facts ? {}
+  title = L.titleOf html
+  h1 = L.h1Of html
+  want = L.norm p.title
+  # G2 / G3
+  g.check title is expectedTitle(p), "#{p.id} <title> is \"#{title}\", expected \"#{expectedTitle p}\""
+  g.check L.h1Count(html) is 1, "#{p.id} has #{L.h1Count html} <h1> elements, expected one"
+  if p.id is 'HOME' then g.check(/MambaScript/.test(h1), "#{p.id} home H1 is not the lockup: \"#{h1}\"") else g.check(h1 is want, "#{p.id} H1 \"#{h1}\" ≠ \"#{want}\"")
+  g.check /<html lang="en">/.test(html), "#{p.id} missing <html lang=\"en\">"
+  g.check /<meta name="description" content="[^"]{20,}"/.test(html), "#{p.id} missing a meta description (≥ 20 chars)"
+  g.check /<link rel="canonical" href="https:\/\/mambascript\.org[^"]*">/.test(html), "#{p.id} missing the canonical link"
+  h2s = Array.from main.matchAll(/<h2\b([^>]*)>/g)
+  g.check (h for h in h2s when not /\bid="/.test h[1]).length is 0, "#{p.id} has an H2 without an id"
+  h3s = Array.from main.matchAll(/<h3\b([^>]*)>/g)
+  g.check (h for h in h3s when not /\bid="/.test(h[1]) and /class="h-|<\/h3>/.test('x')).length is 0, "#{p.id} H3 ids"
+  # Chrome every page carries: skip link, the sprite, the nine sections in order, the palette, the scripts.
+  g.check html.includes('<a class="skip-link" href="#main">'), "#{p.id} missing the skip link"
+  g.check /<main\b[^>]*\bid="main"/.test(html), "#{p.id} missing <main id=\"main\">"
+  links = (L.norm(m[1]) for m in Array.from (html.match(/<nav class="nav-links"[^>]*>([\s\S]*?)<\/nav>/) ? ['', ''])[1].matchAll(/<a [^>]*>([\s\S]*?)<\/a>/g))
+  g.check JSON.stringify(links) is JSON.stringify(navTitles), "#{p.id} top navigation is [#{links.join ' · '}], the registry order is [#{navTitles.join ' · '}]"
+  g.check html.includes('id="palette"') and html.includes('id="palette-input"'), "#{p.id} missing the ⌘K palette"
+  g.check html.includes('id="nav-drawer"'), "#{p.id} missing the menu drawer"
+  g.check /<script src="\/app\.js\?v=[0-9]+" defer><\/script>/.test(html) and /<script src="\/search\.js\?v=[0-9]+" defer><\/script>/.test(html), "#{p.id} does not load app.js and search.js with a build version"
+  g.check /href="\/credits\/"/.test(html), "#{p.id} has no link to /credits/" if reg.byId['CREDITS']?.available
+  g.check /<footer class="footer"/.test(html), "#{p.id} has no footer"
+  # The right rail (G3) on every doc-frame page with sections.
+  if /class="doc-page/.test html
+    g.check html.includes('aria-label="On this page"'), "#{p.id} doc page without the right rail"
+    g.check html.includes('class="pager"'), "#{p.id} doc page without the prev/next pager"
+    g.check html.includes('class="tree"') or html.includes('class="tree path-tree"'), "#{p.id} doc page without the sidebar tree"
+    g.check (if h2s.length then html.includes('<ul class="toc') else yes), "#{p.id} has sections but no \"On this page\" list"
+  # G5: every compiled MambaScript block shows the JavaScript next to it (a two-tab panel).
+  blocks = blocksByUrl[p.url] ? []
+  compiledBlocks = (b for b in blocks when b.isMamba and b.js?)
+  tabbed = (html.match(/<figure class="code has-tabs/g) ? []).length
+  g.check tabbed >= compiledBlocks.length, "#{p.id} shows #{tabbed} MambaScript/JavaScript panels for #{compiledBlocks.length} compiled blocks (G5)" unless p.template is 'T-BOOK'
+  g.check (b for b in blocks when b.error?).length is 0, "#{p.id} has a MambaScript block that did not compile (see the codeblocks gate)"
+  # T-DOC: the template's blocks (G11, G12).
+  if p.template is 'T-DOC'
+    g.warn "#{p.id} docs page without an \"In the course\" block (G11): list sessions in the front matter (course:) or from a session's docs:" unless html.includes 'class="callout course"'
+    g.warn "#{p.id} docs page without a \"Go deeper\" block (G11): add deeper: / ydkjs: to the front matter" unless html.includes 'class="callout deeper"'
+    if p.section is 'Docs: Fancy Stuff'
+      g.warn "#{p.id} Fancy page without a \"Readable alternative\" section (G12)" unless /readable alternative/i.test main
+    g.check p.section in docsSections, "#{p.id} T-DOC page outside the docs sections"
+  # T-SESSION: the Super Coder template.
+  if p.template is 'T-SESSION'
+    got = L.h2sOf(main).slice 0, H2_ORDER.length
+    g.check JSON.stringify(got) is JSON.stringify(H2_ORDER), "#{p.id} H2 order is [#{got.join ' · '}], expected [#{H2_ORDER.join ' · '}]"
+    g.check /class="chapter-opener"/.test(html), "#{p.id} missing the chapter opener"
+    g.check /class="tree path-tree"/.test(html), "#{p.id} sidebar is not the path tree"
+    g.check /class="save-panel"/.test(html) and /src="\/save-point\.js/.test(html), "#{p.id} missing the save point panel"
+    box = (html.match(/<section class="side-quests"[\s\S]*?<\/section>/) ? [''])[0]
+    forEvery m in Array.from box.matchAll(/<a href="([^"]+)"/g)
+      u = m[1]
+      g.check regUrls.has(u), "#{p.id} docs link #{u} is not a rendered registry page"
+      target = (x for x in pages when x.url is u)[0]
+      if target?
+        th = fs.readFileSync target.file, 'utf8'
+        g.check th.includes('class="sq-banner"') and th.includes("href=\"#{p.url}#docs\""), "#{u} lacks the \"In the course\" banner back to #{p.url} (G11)"
+    forEvery [name, cls, key] in [['live stages', 'run-btn is-live', 'live'], ['terminals', 'run-btn is-term', 'terminals'], ['runnable blocks', 'run-btn" type="button" data-run=', 'runnable']]
+      n = (html.match(new RegExp("class=\"#{cls}", 'g')) ? []).length
+      g.check n is (facts[key] ? 0), "#{p.id} has #{n} #{name} in HTML, the manifest says #{facts[key] ? 0}"
+    g.check html.includes('src="/term.js') is ((facts.terminals ? 0) > 0), "#{p.id} term.js should be loaded exactly when the page has terminals"
+    g.check (html.match(/<div class="stage" data-stage="/g) ? []).length is (facts.live ? 0), "#{p.id} stage boxes differ from the live stages"
+    forEvery m in Array.from html.matchAll(/data-(?:live|run)="([^"]+)"/g)
+      g.check fs.existsSync(path.join(sources.PUBLIC, m[1])), "#{p.id} runner source #{m[1]} is not in public/"
+  # T-BOOK: the chapter is a program, the solutions toggle, the expected output.
+  if p.template is 'T-BOOK'
+    g.check html.includes('id="the-compiled-javascript"'), "#{p.id} chapter without \"The compiled JavaScript\""
+    g.check html.includes('id="what-this-chapter-prints"') is fs.existsSync(path.join(sources.BOOK_EXPECTED, "#{p.chapter.name}.txt")), "#{p.id} expected-output section does not match book/expected/"
+    g.check (if (facts.exercises ? 0) > 0 then html.includes('data-toggle-solutions') else yes), "#{p.id} has exercises but no solutions toggle"
+    g.check (html.match(/<details class="solution"/g) ? []).length is (facts.exercises ? 0), "#{p.id} solution blocks differ from the exercise count"
+  if p.id is 'EX-PLAYGROUND'
+    g.check html.includes('data-playground') and /src="\/assets\/mamba-browser\.js\?v=/.test(html) and /src="\/playground\.js\?v=/.test(html), 'the playground page lacks the editor or the compiler bundle'
+  if p.template is 'T-EXAMPLE'
+    g.check html.includes('id="the-parity-proof-today"') and html.includes('class="code-tour"'), "#{p.id} example page without the parity proof and the code tour"
+  # The active-content policy (mirrors server.mamba's CSP).
+  forEvery m in Array.from html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)
+    attrs = m[1]
+    body = m[2].trim()
+    src = (attrs.match(/\bsrc\s*=\s*["']([^"']*)["']/i) ? [])[1]
+    if src?
+      g.check /^\/(?!\/)/.test(src), "#{p.id} loads a script from outside this origin: #{src}"
+      g.check body is '', "#{p.id} has a <script src> with an inline body"
+    else
+      g.check body is INLINE_BOOT, "#{p.id} has an inline script that is not the hash-listed bootstrap: \"#{body.slice 0, 80}\""
+  forEvery [re, what] in ACTIVE
+    hit = html.match re
+    if hit
+      i = html.indexOf hit[0]
+      g.fail "#{p.id} contains #{what}: \"#{html.slice(Math.max(0, i - 40), i + 80).replace /\s+/g, ' '}\""
+
+# ── The home page's numbers are computed from the registry, never typed in ────────────────────
+stats = man.pages['/']?.facts?.stats
+if stats?
+  g.check stats.pages is reg.available.length, "home stat pages=#{stats.pages}, the registry renders #{reg.available.length}"
+  g.check stats.sessions is learn.sessions.length, "home stat sessions=#{stats.sessions}, the course has #{learn.sessions.length}"
+  g.check stats['book chapters'] is (p for p in reg.pages when p.template is 'T-BOOK').length, "home stat book chapters differs from the registry"
+  g.check stats['docs pages'] is (p for p in reg.available when /^Docs: /.test p.section).length, "home stat docs pages differs from the registry"
+  homeHtml = fs.readFileSync path.join(sources.PUBLIC, 'index.html'), 'utf8'
+  g.check (homeHtml.match(/class="route-cell/g) ? []).length is learn.weeks.length, "the home route strip has #{(homeHtml.match(/class="route-cell/g) ? []).length} week cells, expected #{learn.weeks.length}"
+else g.fail 'the home manifest has no stats'
+
+# ── sitemap, redirects, the save-point catalogue ──────────────────────────────────────────────
+sm = fs.readFileSync path.join(sources.PUBLIC, 'sitemap.xml'), 'utf8'
+smCount = (sm.match(/<loc>/g) ? []).length
+g.check smCount is reg.available.length - 1, "sitemap.xml has #{smCount} urls, expected #{reg.available.length - 1} (every rendered page but 404)"
+redirects = JSON.parse fs.readFileSync(path.join(sources.PUBLIC, 'redirects.json'), 'utf8')
+forEvery from, to of redirects
+  g.check not regUrls.has(from), "redirect source #{from} is also a page"
+  g.check regUrls.has(to.split('#')[0]), "redirect #{from} → #{to} points at a page that is not rendered"
+catalogue = JSON.parse fs.readFileSync(path.join(sources.PUBLIC, 'save-sessions.json'), 'utf8')
+g.check catalogue.length is learn.written.length, "save-sessions.json lists #{catalogue.length} sessions, #{learn.written.length} are written"
+g.check catalogue.every((s) -> typeof s.id is 'string' and /^\/learn\/[a-z0-9-]+\/$/.test(s.url) and s.color in ['green', 'yellow', 'red']), 'save-sessions.json entries are not what save-point.js accepts'
+
+g.done "#{pages.length} pages · #{reg.available.length}/#{reg.total} registry pages rendered · #{reg.absent.length} without a source"

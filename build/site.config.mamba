@@ -1,0 +1,69 @@
+# One place to name the site. The top navigation order is the registry's: Start Here · Learn ·
+# Docs (Basics / Hard Parts / Fancy Stuff / Reference) · Book · Examples · Ecosystem · Prompts ·
+# Benchmarks · Resources.
+site =
+  name: 'MambaScript'
+  tagline: 'code that reads like a sentence'
+  homeTitle: 'MambaScript — code that reads like a sentence'
+  origin: 'https://mambascript.org'
+  themeColor: '#0B0E12'
+  author: 'Arthur Bernier Jr'
+  authorLine: 'Arthur Bernier Jr (Big Poppa Code)'
+  authorBio: 'Arthur Bernier Jr (Big Poppa Code) is a software engineer, educator and entrepreneur: a former CTO at VC-backed startups and engineering lead at a billion-dollar company, mentor to 800+ engineers, and the host of the Deeper Than Code podcast. MambaScript is his language.'
+  links:
+    home: 'https://bigpoppacode.io/'
+    compiler: 'https://github.com/arthurbernierjr/mambascript'
+    npm: 'https://www.npmjs.com/package/mambascript'
+  # Registry section name -> navigation section. Pages keep the registry section for the gates;
+  # the navigation, the sidebar tree and the <title> use these labels.
+  navSections: [
+    {id: 'start', title: 'Start Here', url: '/start/', icon: 'flag', registry: ['Global:START'], blurb: 'Install, write a first program, pick the way you want to learn.'}
+    {id: 'learn', title: 'Learn', url: '/learn/', icon: 'sword', registry: ['Learn'], blurb: 'The Super Coder course, rebased on MambaScript: 66 sessions, three acts.'}
+    {id: 'docs', title: 'Docs', url: '/docs/basics/start-here/', icon: 'book', registry: ['Docs: landing pages', 'Docs: Language Basics', 'Docs: The Hard Parts', 'Docs: Fancy Stuff', 'Docs: Reference'], blurb: 'Language Basics, The Hard Parts, Fancy Stuff, and the Reference tables.', sub: [
+      {title: 'Basics', group: 'Docs: Language Basics'}
+      {title: 'Hard Parts', group: 'Docs: The Hard Parts'}
+      {title: 'Fancy Stuff', group: 'Docs: Fancy Stuff'}
+      {title: 'Reference', group: 'Docs: Reference', url: '/docs/reference/'}
+    ]}
+    {id: 'book', title: 'Book', url: '/book/', icon: 'book', registry: ['Book: Smooth MambaScript'], blurb: 'Smooth MambaScript: a free book whose chapters are programs.'}
+    {id: 'examples', title: 'Examples', url: '/examples/', icon: 'play', registry: ['Examples'], blurb: 'Real applications, how they were built, and the playground.'}
+    {id: 'ecosystem', title: 'Ecosystem', url: '/ecosystem/', icon: 'layers', registry: ['Ecosystem'], blurb: 'The compiler, the generators, the loaders, jest, MambaView, Decision, KofuJS.'}
+    {id: 'prompts', title: 'Prompts', url: '/prompts/', icon: 'code', registry: ['Prompts'], blurb: 'RTTPOC packets for Claude Code, Cursor and other editors.'}
+    {id: 'benchmarks', title: 'Benchmarks', url: '/benchmarks/', icon: 'hash', registry: ['Benchmarks'], blurb: 'Compiler speed, and MambaScript against TypeScript.'}
+    {id: 'resources', title: 'Resources', url: '/resources/', icon: 'globe', registry: ['Global:RESOURCES'], blurb: 'YDKJS, coffeescript.org, MDN, Eloquent JavaScript, Smooth CoffeeScript.'}
+  ]
+  # Pages of the Global section that are not in the top navigation.
+  globalTitles:
+    HOME: 'MambaScript'
+    STORY: 'Story'
+    SEARCH: 'Search'
+    CREDITS: 'Credits'
+    'NOT-FOUND': 'MambaScript'
+  footerLinks: [
+    {id: 'STORY', label: 'The story'}
+    {id: 'CREDITS', label: 'Credits'}
+    {id: 'RESOURCES', label: 'Resources'}
+    {id: 'SEARCH', label: 'Search'}
+  ]
+  # The three learning tiers, in the order the home page and the docs tree show them.
+  tiers: [
+    {section: 'Docs: Language Basics', title: 'Language Basics', short: 'Basics', slug: 'basics', blurb: 'Super readable. Learn these first, no JavaScript assumed.'}
+    {section: 'Docs: The Hard Parts', title: 'The Hard Parts', short: 'Hard Parts', slug: 'hard-parts', blurb: 'What a sentence has to slow down for: scope, this, coercion, async.'}
+    {section: 'Docs: Fancy Stuff', title: 'Fancy Stuff', short: 'Fancy Stuff', slug: 'fancy', blurb: 'Powerful and harder to read. Every page shows the readable alternative.'}
+    {section: 'Docs: Reference', title: 'Reference', short: 'Reference', slug: 'reference', blurb: 'Keywords, operators, errors, the CLI, the API, the tables.'}
+  ]
+  # The course acts (the Super Coder template): each act owns one accent.
+  acts: [
+    {id: 'I', name: 'Foundation', units: [1, 2, 3, 4], color: 'green'}
+    {id: 'II', name: 'The cheat skill', units: [5, 6, 7, 8], color: 'yellow'}
+    {id: 'III', name: 'The kingdom', units: [9, 10, 11, 12], color: 'red'}
+  ]
+  sessionsPerWeek: 3
+  # Licensing lines the pages carry (the registry's Principles).
+  attributions:
+    ydkjs: 'You Don\'t Know JS by Kyle Simpson is cited and linked only (CC BY-NC-ND 4.0); its text and code are never reproduced here.'
+    smooth: 'Adapted from Smooth CoffeeScript by E. Hoigaard, itself based on Eloquent JavaScript by Marijn Haverbeke (CC BY 3.0).'
+    coffeescript: 'Parts of the reference are adapted from coffeescript.org (MIT).'
+  ydkjsRepo: 'https://github.com/getify/You-Dont-Know-JS'
+
+share site

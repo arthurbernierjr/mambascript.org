@@ -1,0 +1,70 @@
+# Search and 404 (rendered whatever content exists), plus the list pages (Examples, Ecosystem).
+grab path from 'path'
+grab {sources} from '../sources.config'
+grab site from '../site.config'
+grab U from '../util'
+grab {renderMarkdown} from '../parsers/markdown'
+grab {renderLanding, sectionCards, groupCards} from '../render/landing'
+grab {escapeHtml, icon, pill} from '../render/components'
+grab {docTitle} from '../render/layout'
+
+renderSearchPage = (ctx, page) ->
+  total = ctx.reg.available.length
+  body = """
+  <form class="inline-search" action="/search/" method="get" role="search">
+    #{icon 'search'}<label class="sr-only" for="search-q">Search</label><input type="search" name="q" id="search-q" placeholder="Search #{total} pages… try “forEvery”, “waitForIt”, “blueprint”" autocomplete="off">
+    <button class="pill primary" type="submit">Search</button>
+  </form>
+  <p class="intro" id="search-status">Searches titles, headings and the first paragraph of every page. Press <kbd class="kbd">⌘K</kbd> anywhere for the palette.</p>
+  <div class="results" id="search-results" aria-live="polite"></div>
+  <section class="section-cards" id="search-empty"><h2 class="eyebrow" id="browse-a-section">Or browse a section</h2>#{sectionCards ctx}</section>
+  """
+  html = renderLanding ctx, {page, eyebrow: 'SEARCH', intro: '', body, description: "Search all #{total} pages of mambascript.org.", docTitle: docTitle('Search', nothing), mainClass: 'search-page-main', bodyClass: 'search-page'}
+  {html, search: {headings: [], text: 'search'}, facts: {}}
+
+render404Page = (ctx, page) ->
+  file = page.sourceFile
+  intro = if file? then (waitForIt renderMarkdown U.read(file), {file, dropH1: yes}).html else '<p>That page is not in the registry. Every page of this site is listed in SITEMAP-AND-USER-STORIES.md; if it is not there, it does not exist. Search, or pick a section.</p>'
+  body = """
+  <form class="inline-search" action="/search/" method="get" role="search">
+    #{icon 'search'}<label class="sr-only" for="q404">Search</label><input type="search" name="q" id="q404" placeholder="Search the site…" autocomplete="off">
+    <button class="pill primary" type="submit">Search</button>
+  </form>
+  <section class="section-cards"><h2 class="eyebrow" id="pick-a-section">Or pick a section</h2>#{sectionCards ctx}</section>
+  """
+  html = renderLanding ctx, {page, eyebrow: '404', intro, body, description: 'That page is not on mambascript.org. Search the site, or pick a section.', docTitle: docTitle('Page not found', nothing), mainClass: 'notfound', bodyClass: 'notfound-page'}
+  {html, search: {headings: [], text: 'page not found 404 missing moved'}, facts: {}}
+
+# The Examples and Ecosystem index pages: the registry's list, with what exists linked.
+LIST_INTROS =
+  EX: 'Real applications written in MambaScript 2.0, each with how it was built and the parity proof (every file compiles strictly under both parsers to identical JavaScript), plus the playground: the compiler running in your browser.'
+  ECO: 'Everything around the compiler: the generators, the bundler loaders, the jest transform, the editor packages, MambaView, Decision, the standard library, and KofuJS, the framework MambaScript deserves.'
+
+LIST_DESCRIPTIONS =
+  'EX-CAFE': 'The full-stack reference application (mamba-goat-cafe) and its nine-chapter build guide.'
+  'EX-COOKOUT': 'The Express 5 API reference application (mamba-cookout).'
+  'EX-KINGCHRISSY': 'A styled static site from mamba-sites.'
+  'EX-ELEVEN28': 'A styled static site from mamba-sites.'
+  'EX-DEVONIE': 'A styled static site from mamba-sites.'
+  'EX-PLAYGROUND': 'Write MambaScript, see the JavaScript, run it, read the diagnostics: the compiler in your browser.'
+  'ECO-COMPILER': 'The compiler README: install, the 60-second tour, keywords, types, the command line.'
+  'ECO-CREATE': 'create-mamba-app: the static, full-stack and API templates.'
+  'ECO-LOADER': 'mamba-loader for webpack and the Vite plugin.'
+  'ECO-JEST': 'Testing with jest: the mambascript/jest transform.'
+  'ECO-EDITORS': 'Atom and VS Code packages; diagnostics as JSON with --json.'
+  'ECO-MAMBAVIEW': 'HTML templates as MambaScript functions.'
+  'ECO-DECISION': 'React components as blueprints.'
+  'ECO-STDLIB': 'The standard library: the underscore functions behind `_`.'
+  'ECO-KOFU': 'KofuJS: the specification of the MambaScript-first framework.'
+
+renderListPage = (ctx, page) ->
+  pages = (p for p in (ctx.reg.bySection[page.section] ? []) when p isnt page)
+  available = (p for p in pages when p.available)
+  body = "<div class=\"groups\">#{groupCards ctx, pages, {describe: (p) -> LIST_DESCRIPTIONS[p.id] ? ''}}</div>"
+  intro = "<p>#{escapeHtml(LIST_INTROS[page.id] ? '')}</p>"
+  first = available[0]
+  ctas = if first? then pill("Start with #{first.title}", first.url) + "<span class=\"chip\">#{available.length} of #{pages.length} pages written</span>" else ''
+  html = renderLanding ctx, {page, eyebrow: page.navTitle.toUpperCase(), intro, ctas, body, description: LIST_INTROS[page.id]}
+  {html, search: {headings: (p.title for p in pages), text: LIST_INTROS[page.id] ? ''}, facts: {children: pages.length, available: available.length}}
+
+share {renderSearchPage, render404Page, renderListPage, LIST_DESCRIPTIONS}

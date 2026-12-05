@@ -1,0 +1,101 @@
+# Gate: code blocks (G4). Every MambaScript block the build collected compiles under --strict with
+# both parsers to the same JavaScript (re-compiled here, independently of the build); fragments are
+# counted; a block may only be skipped when codeblock-allow.txt names its file and fence line; every
+# JavaScript block parses (vm.Script, with an ES-module fallback).
+grab fs from 'fs'
+grab os from 'os'
+grab path from 'path'
+grab vm from 'vm'
+grab {spawnSync} from 'child_process'
+grab {sources} from '../sources.config'
+grab {compileBlock, explainFailure, allowedReason, ALLOW_FILE} from '../compiler'
+grab L from './lib'
+
+g = L.gate 'codeblocks'
+man = L.manifest()
+blocks = man.codeBlocks ? []
+JS = ['js', 'javascript', 'mjs', 'cjs', 'node']
+
+# ── MambaScript ───────────────────────────────────────────────────────────────────────────────
+mamba = (b for b in blocks when b.isMamba)
+compiled = 0
+fragments = 0
+skipped = 0
+differing = 0
+usedAllow = new Set
+forEvery b in mamba
+  where = "#{b.url} block ##{b.index + 1} (#{path.relative(sources.SITE, b.file ? '?')}:#{b.line ? '?'})"
+  if b.error?
+    g.fail "#{where} did not compile:\n#{b.error}"
+    keepGoing
+  if b.skipped?
+    skipped += 1
+    reason = allowedReason(b.file, b.line) if b.file?
+    usedAllow.add "#{path.relative(sources.SITE, b.file).replace /\\/g, '/'}:#{b.line}" if reason?
+    g.check b.skipped is 'nocompile' or reason?, "#{where} was skipped without a codeblock-allow.txt entry"
+    keepGoing
+  fragments += 1 if b.fragment
+  result = compileBlock b.code, {file: b.file ? '<block>', fragment: b.fragment}
+  g.check result.ok, "#{where}: #{if result.ok then '' else explainFailure(result, where)}"
+  keepGoing unless result.ok
+  compiled += 1
+  # A block that stamps the compile time cannot compile twice to the same text.
+  stamps = /__(TIME|DATE|DATETIMEMS)__/.test b.code
+  g.check stamps or result.js is b.js, "#{where}: the gate's compile differs from the build's (the compiler changed under the build?)"
+  unless result.identical or stamps
+    differing += 1
+    g.warn "#{where}: the fast and the PEG parser compile to different JavaScript; the page shows the fast parser's. A compiler parity bug: report it with this block"
+
+# Stale allow-list entries point at a line that moved: say so.
+allowText = if fs.existsSync(ALLOW_FILE) then fs.readFileSync(ALLOW_FILE, 'utf8') else ''
+forEvery row in allowText.split '\n'
+  m = row.match /^(\S+?):(\d+)\s+/
+  keepGoing unless m
+  key = "#{m[1]}:#{m[2]}"
+  g.warn "codeblock-allow.txt entry #{key} matched no skipped block (the fence moved, or the block compiles now)" unless usedAllow.has key
+
+# ── JavaScript ────────────────────────────────────────────────────────────────────────────────
+isFragment = (code :: String) :: Boolean ->
+  t = code.trim()
+  return yes unless t
+  return yes if /^\/\/\s*fragment/i.test t
+  return yes if /^\s*(\.\.\.|…)\s*$/m.test t
+  return yes if /\{\s*\.\.\.\s*\}/.test t
+  return yes if /\.\.\.\s*$/m.test(t) and not /\.\.\.\w|\.\.\.\[|\.\.\.\(/.test(t)
+  no
+looksLikeJsx = (code :: String) :: Boolean ->
+  /^\s*<[A-Za-z!/]/m.test(code) or /(return|=>|\()\s*\n?\s*<[A-Za-z]/.test(code) or /<\/[A-Za-z][\w.]*>/.test(code) or /<[A-Z][\w.]*(\s[^>]*)?\/>/.test(code)
+parses = (code :: String) ->
+  attempt
+    new vm.Script code, {filename: 'block.js'}
+    return {ok: yes}
+  onFail e
+    msg = String e.message
+    # A script that fails may still be a module (import/export) or use top-level await: check it as one.
+    if yes
+      tmp = path.join os.tmpdir(), "mamba-site-block-#{process.pid}-#{Math.random().toString(36).slice 2}.mjs"
+      fs.writeFileSync tmp, code
+      r = spawnSync process.execPath, ['--check', tmp], {encoding: 'utf8'}
+      fs.unlinkSync tmp
+      return {ok: yes} if r.status is 0
+      return {ok: no, msg: ((r.stderr ? '').split('\n').filter((l) -> /Error/.test l)[0] ? 'module check failed')}
+    {ok: no, msg}
+
+jsBlocks = (b for b in blocks when String(b.lang ? '').toLowerCase() in JS)
+jsChecked = 0
+jsFragments = 0
+jsx = 0
+forEvery b in jsBlocks
+  if isFragment b.code
+    jsFragments += 1
+    keepGoing
+  r = parses b.code
+  if not r.ok and looksLikeJsx(b.code)
+    jsx += 1
+    keepGoing
+  jsChecked += 1
+  g.check r.ok, "#{b.url} block ##{b.index + 1} (js): #{r.msg} — \"#{b.code.trim().split('\n')[0].slice 0, 70}\""
+
+langs = {}
+langs[b.lang or '(none)'] = (langs[b.lang or '(none)'] ? 0) + 1 for b in blocks
+g.done "#{compiled} MambaScript blocks compiled strict with both parsers (#{fragments} fragments, #{skipped} allowed to skip, #{differing} parser mismatches) · #{jsChecked} JS blocks parsed (#{jsFragments} fragments, #{jsx} jsx skipped) · #{blocks.length} blocks in #{Object.keys(langs).length} languages"

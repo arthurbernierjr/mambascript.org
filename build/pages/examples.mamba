@@ -1,0 +1,102 @@
+# Examples: T-EXAMPLE (an application: what it is, how it was built, the parity proof, the code
+# tour) and the playground (the compiler in the browser).
+grab path from 'path'
+grab fs from 'fs'
+grab {sources} from '../sources.config'
+grab site from '../site.config'
+grab U from '../util'
+grab {renderMarkdownPage} from './plain'
+grab {renderDoc, sourceCard} from '../render/doc'
+grab {escapeHtml, icon, chip, codePanel, callout} from '../render/components'
+grab {highlightToLines} from '../highlight'
+
+# The .mamba files of a repository, with line counts: the code tour.
+codeTour = (repo :: String) ->
+  files = U.listFiles repo, (f) -> /\.mamba$/.test(f) and not /node_modules|\/lib\/|\/public\//.test(f)
+  files.sort()
+  rows = files.map (f) ->
+    rel = path.relative repo, f
+    lines = U.read(f).split('\n').length
+    "<li><code>#{escapeHtml rel}</code><span class=\"muted\"> · #{lines} lines</span></li>"
+  {html: "<ul class=\"code-tour\">#{rows.join ''}</ul>", count: files.length, lines: files.reduce(((sum, f) -> sum + U.read(f).split('\n').length), 0)}
+
+renderExamplePage = (ctx, page) ->
+  repo = page.repo
+  tour = codeTour repo
+  hasCheck = U.fileExists path.join(repo, 'check.js')
+  pkg = if U.fileExists path.join(repo, 'package.json') then JSON.parse U.read(path.join repo, 'package.json') else {}
+  parity = """
+  <section id="site-parity-proof">
+    <h2 id="the-parity-proof-today">The parity proof, today<a class="h-anchor" href="#the-parity-proof-today" aria-label="Link to this section">#</a></h2>
+    <p>#{if hasCheck then "The repository ships <code>check.js</code>: every <code>.mamba</code> file compiles under <code>--strict</code> with both parsers (the hand-written one and the PEG fallback) to byte-identical JavaScript. The site's <code>examples</code> gate re-runs it." else 'The repository has no check.js yet; the examples gate compiles every file with both parsers instead.'}</p>
+    #{codePanel {lang: 'bash', html: (waitForIt highlightToLines "cd #{path.basename repo}\nnpm install\nnode check.js   # every file, both parsers, identical JavaScript\nnpm test\n", 'bash'), code: "cd #{path.basename repo}\nnpm install\nnode check.js\nnpm test\n", readonly: yes}}
+  </section>
+  <section id="site-code-tour">
+    <h2 id="the-code-tour-today">The code tour, today<a class="h-anchor" href="#the-code-tour-today" aria-label="Link to this section">#</a></h2>
+    <p>#{tour.count} MambaScript files, #{tour.lines.toLocaleString()} lines#{if pkg.description then ": #{escapeHtml pkg.description}" else ''}.</p>
+    #{tour.html}
+  </section>
+  """
+  renderMarkdownPage ctx, page, {
+    file: page.sourceFile
+    keepTitle: yes
+    eyebrow: 'EXAMPLES · APPLICATION'
+    chips: [chip("#{tour.count} files"), chip((if hasCheck then 'parity: check.js' else 'parity: gate'), 'green')]
+    afterHtml: parity
+    source: sourceCard({attribution: "The README of #{escapeHtml path.basename(repo)}, reproduced; the parity proof and the code tour are computed from the repository at build time.", from: [{label: "#{path.basename repo}/README.md"}], license: pkg.license ? 'the author\'s', status: 'reproduced from the repository'})
+  }
+
+renderPlaygroundPage = (ctx, page) ->
+  sample = """
+  # Edit me, then press Run (⌘↵). The compiler runs in your browser.
+  blueprint Greeter
+    constructor: (@name :: String) ->
+    greet: :: String -> "Hello, \#{@name}!"
+
+  forEvery name in ['Mamba', 'world']
+    present make(Greeter name).greet()
+
+  total = (n * n for n in [1..5] when n % 2 is 1).reduce ((sum, n) -> sum + n), 0
+  present "odd squares add up to \#{total}"
+  present 'ok: playground'
+  """.replace /\\#/g, '#'
+  body = """
+  <p>Write MambaScript on the left. The compiler (the same <code>lib/</code> that runs under Node, bundled for the browser) compiles it with the hand-written parser as you go; <strong>Run</strong> executes the JavaScript in an isolated sandbox and shows what it prints. Compile errors are rendered exactly as the <code>mamba</code> command prints them: the frame, the why, the fix and the <code>See</code> link into the <a href="/docs/reference/errors/">error reference</a>.</p>
+  <div class="playground" id="playground" data-playground>
+    <div class="pg-pane pg-source">
+      <div class="pg-head"><span class="code-lang">MAMBA</span><span class="pg-title">source.mamba</span><span class="pg-actions"><label class="pg-opt"><input type="checkbox" id="pg-strict" checked> strict types</label><label class="pg-opt"><input type="checkbox" id="pg-peg"> PEG parser</label><button type="button" class="run-btn" id="pg-run">#{icon 'play'}<span>Run</span></button></span></div>
+      <label class="sr-only" for="pg-input">MambaScript source</label>
+      <textarea id="pg-input" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18">#{escapeHtml sample}</textarea>
+    </div>
+    <div class="pg-pane pg-js">
+      <div class="pg-head"><span class="code-lang">JS</span><span class="pg-title">compiled JavaScript</span><span class="pg-status" id="pg-status" aria-live="polite">waiting for the compiler…</span></div>
+      <pre class="pg-out" id="pg-js" tabindex="0"></pre>
+    </div>
+    <div class="pg-pane pg-diag" id="pg-diag-pane" hidden>
+      <div class="pg-head"><span class="code-lang">DIAGNOSTICS</span><span class="pg-title">as <code>mamba</code> prints them</span></div>
+      <pre class="pg-out pg-diagnostics" id="pg-diag" aria-live="polite"></pre>
+    </div>
+    <div class="pg-pane pg-output">
+      <div class="pg-head"><span class="code-lang">OUTPUT</span><span class="pg-title">what the program prints</span><span class="pg-actions"><button type="button" class="code-out-clear" id="pg-clear">Clear</button></span></div>
+      <pre class="pg-out code-out-body" id="pg-output" aria-live="polite"></pre>
+    </div>
+  </div>
+  <p class="muted">Keyboard: <kbd class="kbd">⌘↵</kbd> / <kbd class="kbd">Ctrl+↵</kbd> runs. Everything runs in your browser; nothing is sent anywhere. The sandbox has no network and no storage.</p>
+  """
+  headings = [{level: 2, text: 'Write, compile, run', id: 'write-compile-run'}]
+  html = renderDoc ctx, {
+    page
+    eyebrow: 'EXAMPLES · PLAYGROUND'
+    lede: 'The MambaScript compiler, running in your browser.'
+    chips: [chip('in-browser compiler', 'green'), chip("MambaScript #{ctx.version}")]
+    meta: ['no network', 'sandboxed runner']
+    body: "<h2 id=\"write-compile-run\">Write, compile, run<a class=\"h-anchor\" href=\"#write-compile-run\" aria-label=\"Link to this section\">#</a></h2>" + body
+    headings
+    wide: yes
+    bodyClass: 'playground-page'
+    description: 'Write MambaScript, see the JavaScript it compiles to, run it, and read the compiler\'s diagnostics, all in the browser.'
+    extraScripts: "<script src=\"/assets/mamba-browser.js?v=#{ctx.buildId}\" defer></script><script src=\"/playground.js?v=#{ctx.buildId}\" defer></script>"
+  }
+  {html, search: {headings: (h.text for h in headings), text: 'playground compile run MambaScript in the browser diagnostics'}, facts: {}}
+
+share {renderExamplePage, renderPlaygroundPage, codeTour}

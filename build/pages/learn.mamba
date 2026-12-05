@@ -1,0 +1,213 @@
+# The course: /learn/ (the PRD and session map, with the week blocks of the Super Coder path) and
+# T-SESSION (a session: eight fixed H2s, `say` lines, docs links, run= checkpoints, live stages and
+# terminals, the save point).
+grab path from 'path'
+grab {sources} from '../sources.config'
+grab site from '../site.config'
+grab U from '../util'
+grab {renderMarkdown} from '../parsers/markdown'
+grab {renderMarkdownPage} from './plain'
+grab {renderDoc, creatorCard, glanceCard} from '../render/doc'
+grab {escapeHtml, icon, chip, callout} from '../render/components'
+grab {routeStrip, weekBlocks, pathTree, docsBox, stageBox, termBox, stamp, unitVars} from '../render/path'
+grab {compileBlock, explainFailure} from '../compiler'
+
+H2_ORDER = ['The hook', 'The idea', 'The demonstration', 'Where it breaks', 'Your turn', 'The quest', 'Side quests', 'Before next session']
+
+saveControls = (id :: String) :: String ->
+  "<aside class=\"save-panel\" aria-label=\"Save your place\"><div><p class=\"save-eyebrow\">YOUR SAVE POINT</p><p class=\"save-status\" data-save-status role=\"status\" aria-live=\"polite\">Save a bookmark on this browser. No account needed.</p></div><div class=\"save-actions\"><button type=\"button\" class=\"save-button\" data-save-session=\"#{escapeHtml id}\" hidden>Save my place</button><button type=\"button\" class=\"save-clear\" data-clear-save hidden>Clear save point</button></div><noscript>Saving needs JavaScript. You can still bookmark this page in your browser.</noscript></aside>"
+
+renderLearnIndex = (ctx, page) ->
+  P = ctx.learn
+  first = P.written[0]
+  ctas = if first? then "<a class=\"pill primary\" href=\"#{first.url}\">Start with Session #{escapeHtml first.id} #{icon 'arrow-right', 'pill-icon'}</a>" else ''
+  unitsList = (("<li><span class=\"u-num\" style=\"--unit:var(--#{P.actOf(u.n).color})\">U#{u.n}</span><div><b>#{escapeHtml u.title}</b><span>#{escapeHtml u.topics}</span></div><span class=\"u-art\">#{escapeHtml u.artifact}</span></li>") for u in P.units).join ''
+  # The save card (save-point.js fills it from /save-sessions.json and the browser's one bookmark).
+  saveCard = if first? then """
+  <aside class="save-card card" data-save-card aria-label="Your save point" style="--unit:var(--#{first.color});--unit-rgb:var(--#{first.color}-rgb)">
+    #{stamp first, 'md'}
+    <div class="rc-body">
+      <p class="rc-label eyebrow bare">Your adventure begins</p>
+      <p class="rc-when">Session 1 of #{P.sessions.length} · #{first.read} min read</p>
+      <p class="rc-title"><a href="#{first.url}">#{escapeHtml first.title}</a> <span class="chip unit">Unit #{first.unit} · Act #{first.act.id}</span></p>
+      <p class="rc-hook">Start at session #{escapeHtml first.id}. When you pause, choose Save my place on a session to return here later.</p>
+      <p class="rc-actions"><a class="pill primary" data-resume href="#{first.url}">Begin session →</a><button type="button" class="save-clear" data-clear-save hidden>Clear save point</button></p>
+      <p class="save-status" data-save-status role="status" aria-live="polite">No save point yet · this browser only</p>
+    </div>
+  </aside>
+  """ else ''
+  pathHtml = """
+  <section class="course-map" id="course-map">
+    #{saveCard}
+    <h2 id="the-route">The route<a class="h-anchor" href="#the-route" aria-label="Link to this section">#</a></h2>
+    <p>#{P.sessions.length} self-paced sessions, three acts, #{P.units.length} units; three sessions a week suggests #{P.weeks.length} weeks. Week numbers group the route; they are not deadlines. #{P.written.length} of #{P.sessions.length} sessions are written so far: the rest respawn here as they land.</p>
+    #{routeStrip P}
+    <h2 id="units">#{P.units.length} units</h2>
+    <ol class="unit-list">#{unitsList}</ol>
+    <div class="weeks">#{weekBlocks P}</div>
+  </section>
+  """
+  renderMarkdownPage ctx, page, {
+    keepTitle: yes
+    wide: yes
+    eyebrow: 'LEARN · THE COURSE'
+    chips: [chip("#{P.written.length}/#{P.sessions.length} sessions", 'green'), chip("#{P.weeks.length} weeks"), chip('product requirements', 'yellow')]
+    beforeBody: ''
+    afterHtml: pathHtml
+    extraScripts: "<script src=\"/save-point.js?v=#{ctx.buildId}\" defer></script>"
+  }
+
+# A session page. Content lives in content/learn/sessions/<slug>.md; the schedule is PLAN.md's table.
+renderSessionPage = (ctx, page) ->
+  P = ctx.learn
+  s = P.bySlug[page.url.replace(/^\/learn\/|\/$/g, '')]
+  panic make Error("no schedule row for #{page.url}") unless s?
+  md = U.read s.file
+  srcDir = path.join sources.PUBLIC, 'assets', 'src', 'learn', s.slug
+  liveDir = path.join sources.PUBLIC, 'assets', 'live', 'learn', s.slug
+  stages = new Map
+  liveFiles = []
+  runFiles = []
+  terms = []
+  usedDiagrams = []
+  r = waitForIt renderMarkdown md, {
+    file: s.file
+    dropH1: yes
+    callouts: yes
+    storyQuotes: yes
+    resolveImage: (href, alt) ->
+      usedDiagrams.push href
+      return {src: href, alt} if /^https?:\/\//.test(href) or href.startsWith('/assets/')
+      abs = path.resolve path.dirname(s.file), href
+      return nothing unless U.fileExists abs
+      U.copy abs, path.join(sources.PUBLIC, 'assets', 'learn', s.slug, path.basename(abs))
+      {src: "/assets/learn/#{s.slug}/#{path.basename abs}", alt}
+    resolveLink: (href) -> href
+    # ```html stage=<name>``` renders as real DOM under its panel; ```mamba live=<name>``` compiles to a
+    # module served from /assets/live/ and runs against that stage; ```bash term=<name>``` replays in
+    # the lesson terminal; ```mamba run=<name>``` runs in the browser worker and must print `ok: <name>`.
+    codeExtra: (index, code, lang, meta) ->
+      return nothing unless meta
+      stage = meta.match /\bstage=([a-z0-9-]+)/
+      if stage
+        name = stage[1]
+        panic make Error("session #{s.id}: stage= is only for html fences (block #{index + 1})") unless lang is 'html'
+        panic make Error("session #{s.id}: stage \"#{name}\" is declared twice") if stages.has name
+        panic make Error("session #{s.id}: stage \"#{name}\" markup may not contain scripts, inline handlers, <style>, frames or an <h1>") if /<script\b|\bon[a-z]+\s*=|javascript:|<style\b|<iframe\b|<h1\b/i.test code
+        stages.set name, code
+        return {title: "#{name}.html", readonly: yes, after: stageBox(name, code)}
+      term = meta.match /\bterm=([a-z0-9-]+)/
+      if term
+        name = term[1]
+        panic make Error("session #{s.id}: term= is only for bash fences (block #{index + 1})") unless lang in ['bash', 'sh', 'shell', 'zsh', 'console']
+        panic make Error("session #{s.id}: terminal \"#{name}\" is declared twice") if (t for t in terms when t.name is name).length
+        lines = (l for l in code.split('\n') when l.trim() and not l.trim().startsWith('#'))
+        panic make Error("session #{s.id}: terminal \"#{name}\" has no commands") unless lines.length
+        panic make Error("session #{s.id}: terminal \"#{name}\": write the commands without a leading \"$ \"") if (l for l in lines when /^\s*\$ /.test l).length
+        terms.push {name, lines: lines.length, mayFail: /\bmay-fail\b/.test(meta)}
+        return {title: 'you type', run: {mode: 'term', name}, after: termBox(name, code)}
+      live = meta.match /\blive=([a-z0-9-]+)/
+      isMamba = lang in ['mamba', 'mambascript', 'coffee']
+      isJs = lang in ['js', 'javascript']
+      if live
+        name = live[1]
+        panic make Error("session #{s.id}: live= is only for mamba or js fences (block #{index + 1})") unless isMamba or isJs
+        panic make Error("session #{s.id}: live=#{name} has no html stage=#{name} fence above it") unless stages.has name
+        panic make Error("session #{s.id}: live=#{name} is declared twice") if (f for f in liveFiles when f.name is name).length
+        okLine = "ok: #{name}"
+        panic make Error("session #{s.id}: live=#{name} block must print \"#{okLine}\"") unless code.includes okLine
+        file = "#{name}.js"
+        abs = path.join liveDir, file
+        if isMamba
+          header = "{document, console, setTimeout, setInterval, clearTimeout, clearInterval} = globalThis.__mambaStage #{JSON.stringify name}\n\n"
+          result = compileBlock header + code, {file: s.file}
+          panic make Error(explainFailure(result, "#{s.file} live=#{name}")) unless result.ok
+          U.write abs, "// #{file}: live demo from #{page.url}, compiled from MambaScript. On the lesson page `document` is the stage named\n// \"#{name}\" and `console` is the panel under the code.\n" + result.js
+        else
+          U.write abs, "// #{file}: live demo from #{page.url}.\nconst { document, console, setTimeout, setInterval, clearTimeout, clearInterval } = globalThis.__mambaStage(#{JSON.stringify name});\n\n" + code
+        src = "/assets/live/learn/#{s.slug}/#{file}"
+        liveFiles.push {name, src, abs, ok: name, stage: "#stage-#{name}"}
+        return {title: file, run: {src, ok: okLine, mode: 'live', stage: name}}
+      run = meta.match /\brun=([a-z0-9-]+)/
+      return nothing unless run
+      panic make Error("session #{s.id}: run= is only for mamba or js fences (block #{index + 1})") unless isMamba or isJs
+      name = run[1]
+      okLine = "ok: #{name}"
+      panic make Error("session #{s.id}: run=#{name} block must print \"#{okLine}\"") unless code.includes okLine
+      ext = if isMamba then 'mamba' else 'js'
+      file = "#{name}.#{ext}"
+      abs = path.join srcDir, file
+      U.write abs, (if code.endsWith('\n') then code else code + '\n')
+      if isMamba
+        result = compileBlock code + '\n', {file: s.file}
+        panic make Error(explainFailure(result, "#{s.file} run=#{name}")) unless result.ok
+        U.write path.join(srcDir, "#{name}.js"), result.js
+      runFiles.push {rel: "learn/#{s.slug}/#{file}", abs, ok: name, file, lang: ext}
+      {title: file, run: {src: "/assets/src/learn/#{s.slug}/#{file}", ok: okLine, mode: 'worker', lang: ext}}
+  }
+  fm = r.frontmatter ? {}
+  panic make Error("session #{s.id}: frontmatter needs title, subtitle and hook") unless fm.title and fm.subtitle and fm.hook
+  panic make Error("session #{s.id}: frontmatter title \"#{fm.title}\" differs from the session map's \"#{page.title}\"") if fm.title isnt page.title
+  h2s = (h.text for h in r.headings when h.level is 2)
+  panic make Error("session #{s.id}: H2 order is [#{h2s.join ' · '}], expected [#{H2_ORDER.join ' · '}]") unless JSON.stringify(h2s) is JSON.stringify(H2_ORDER)
+  forEvery name in Array.from stages.keys()
+    panic make Error("session #{s.id}: stage \"#{name}\" has no live=#{name} block") unless (f for f in liveFiles when f.name is name).length
+  minWords = Number(fm.minWords ? 2400)
+  ctx.warn "#{page.id}: #{r.words} words, the studio-script floor is #{minWords}" if r.words < minWords
+  readMin = s.read ? Math.max(20, Math.round(r.words / 170 + r.codeBlocks.length * 1.2))
+  body = r.html.replace /(<h2 id="side-quests"[^>]*>[\s\S]*?<\/h2>)([\s\S]*?)(?=<h2 |$)/, (m, h, rest) -> "#{h}#{rest}#{docsBox s}"
+  body = body.replace /(<h2 id="where-it-breaks"[^>]*>[\s\S]*?<\/h2>)([\s\S]*?)(?=<h2 |$)/, (m, h, rest) -> "#{h}#{callout 'dont', 'Where it breaks', rest}"
+  body = body.replace /(<h2 id="your-turn"[^>]*>[\s\S]*?<\/h2>)([\s\S]*?)(?=<h2 |$)/, (m, h, rest) -> "#{h}#{callout 'turn', 'Your turn', rest}"
+  {before, after} = P.neighbours s
+  glance = glanceCard [
+    {key: 'PACE', value: "Session #{s.position} of #{P.sessions.length} · suggested week #{s.week}. Continue when you are ready."}
+    {key: 'UNIT', value: "Unit #{s.unit} · #{s.unitInfo.title}"}
+    {key: 'ACT', value: "Act #{s.act.id} · #{s.act.name}"}
+    {key: 'BEFORE', value: (if before? then "#{before.id} #{before.title}" else 'Nothing. This is the first session.')}
+    {key: 'AFTER', value: (if after? then "#{after.id} #{after.title}" else 'Nothing. This is the last session.')}
+    {key: 'ARTIFACT', value: fm.artifact ? s.unitInfo.artifact}
+    {key: 'READ', value: "#{readMin} min · #{r.codeBlocks.length} code blocks"}
+  ]
+  opener = "<p class=\"chapter-opener\">#{stamp s, 'lg'}<span class=\"opener-text\">I respawned as a super coder, chapter <b>#{escapeHtml s.id}</b>.</span></p>"
+  prevW = P.prevWritten s
+  nextW = P.nextWritten s
+  pager =
+    prev: if prevW? then {url: prevW.url, title: prevW.title, sub: "Session #{prevW.id} · Week #{prevW.week}"} else {url: '/learn/', title: 'The course', sub: "All #{P.sessions.length} sessions", label: 'Back to'}
+    next: if nextW? then {url: nextW.url, title: nextW.title, sub: "Session #{nextW.id} · Week #{nextW.week}"} else {url: "/learn/#week-#{s.week}", title: 'Back to the course', sub: (if after? then "Next up: #{after.id} #{after.title}, not yet written" else 'The end of the course'), label: 'Respawn'}
+  chips = [chip("#{readMin} min read"), chip("#{s.sideQuestPages.length} docs pages", 'green')]
+  chips.push chip("#{runFiles.length} runnable", 'yellow') if runFiles.length
+  chips.push chip(U.plural(liveFiles.length, 'live stage'), 'yellow') if liveFiles.length
+  chips.push chip(U.plural(terms.length, 'terminal'), 'yellow') if terms.length
+  html = renderDoc ctx, {
+    page
+    eyebrow: "THE COURSE · SESSION #{s.position} OF #{P.sessions.length} · UNIT #{s.unit} · ACT #{s.act.id}"
+    lede: escapeHtml(fm.subtitle)
+    chips
+    meta: ["#{r.words.toLocaleString()} words", "#{r.codeBlocks.length} code blocks"]
+    glance
+    body
+    headings: r.headings
+    tree: pathTree(P, page)
+    banner: ''
+    opener
+    pager
+    bodyClass: 'session-page'
+    beforeBody: saveControls(s.id)
+    source: creatorCard({})
+    railActions: "<a href=\"/learn/#week-#{s.week}\">#{icon 'flag'}Week #{s.week} on the route</a><a href=\"#docs\">#{icon 'book'}Docs for this session</a>"
+    description: fm.hook
+    docTitle: "#{s.id} #{page.title} · Learn · MambaScript"
+    extraScripts: (if terms.length then "<script src=\"/term.js?v=#{ctx.buildId}\" defer></script><script src=\"/git.js?v=#{ctx.buildId}\" defer></script>" else '') + "<script src=\"/save-point.js?v=#{ctx.buildId}\" defer></script>"
+  }
+  {
+    html
+    search: {headings: h2s, text: "#{fm.subtitle} #{fm.hook}", say: (fm.say ? []).join(' · ')}
+    facts: {session: s.id, week: s.week, unit: s.unit, h2s, docs: s.sideQuestPages.length, words: r.words, codeBlocks: r.codeBlocks.length, runnable: runFiles.length, live: liveFiles.length, terminals: terms.length}
+    codeBlocks: r.codeBlocks
+    runnables: runFiles
+    lives: liveFiles
+    terms
+    session: s
+  }
+
+share {renderLearnIndex, renderSessionPage, H2_ORDER, saveControls}

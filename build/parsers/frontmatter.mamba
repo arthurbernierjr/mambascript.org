@@ -1,0 +1,32 @@
+# YAML-lite front matter: `key: value`, `key: [a, b]`, `key:` followed by `  - item` lines,
+# true/false, quoted strings. Enough for every content file on the site.
+unquote = (value :: String) :: String -> value.replace /^"|"$/g, ''
+
+parseFrontmatter = (markdown :: String) ->
+  match = markdown.match /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/
+  return {data: {}, body: markdown} unless match
+  data = {}
+  currentKey = nothing
+  forEvery line in match[1].split /\r?\n/
+    item = line.match /^\s+- (.+)$/
+    if item and currentKey?
+      data[currentKey] = [] unless Array.isArray data[currentKey]
+      data[currentKey].push unquote item[1].trim()
+      keepGoing
+    pair = line.match /^([A-Za-z0-9_-]+):\s*(.*)$/
+    keepGoing unless pair
+    currentKey = pair[1]
+    value = pair[2].trim()
+    if value is ''
+      data[currentKey] = []
+    else if /^\[.*\]$/.test value
+      data[currentKey] = (unquote part.trim() for part in value.slice(1, -1).split(',') when part.trim())
+    else if value is 'true'
+      data[currentKey] = yes
+    else if value is 'false'
+      data[currentKey] = no
+    else
+      data[currentKey] = unquote value
+  {data, body: markdown.slice match[0].length}
+
+share {parseFrontmatter}

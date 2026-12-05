@@ -1,0 +1,56 @@
+# Gate: the example applications. For every rendered T-EXAMPLE page the repository is re-checked:
+# its own `check.js` (every .mamba file, both parsers, byte-identical JavaScript) is run when the
+# repository can resolve the compiler; otherwise every .mamba file is compiled here with the site's
+# compiler, both parsers, --strict. The page's code tour must name the files the repository has today.
+grab fs from 'fs'
+grab path from 'path'
+grab {spawnSync} from 'child_process'
+grab {sources} from '../sources.config'
+grab {parseRegistry} from '../registry'
+grab {compileBoth, describeError} from '../compiler'
+grab U from '../util'
+grab L from './lib'
+
+g = L.gate 'examples'
+reg = parseRegistry()
+examples = (p for p in reg.available when p.template is 'T-EXAMPLE')
+checked = 0
+files = 0
+
+forEvery p in examples
+  repo = p.repo
+  unless repo? and fs.existsSync repo
+    g.fail "#{p.id}: repository #{repo} not found"
+    keepGoing
+  mambaFiles = U.listFiles repo, (f) -> /\.mamba$/.test(f) and not /node_modules|\/lib\/|\/public\//.test(f)
+  # The page's code tour names today's files.
+  html = fs.readFileSync path.join(sources.PUBLIC, p.url.replace(/^\//, ''), 'index.html'), 'utf8'
+  tour = (L.decode(m[1]) for m in Array.from html.matchAll(/<ul class="code-tour">[\s\S]*?<\/ul>/g)).join ''
+  listed = (L.decode(m[1]) for m in Array.from (html.match(/<ul class="code-tour">([\s\S]*?)<\/ul>/) ? ['', ''])[1].matchAll(/<code>([^<]+)<\/code>/g))
+  now = (path.relative(repo, f) for f in mambaFiles).sort()
+  g.check JSON.stringify(listed.sort()) is JSON.stringify(now), "#{p.id}: the code tour lists #{listed.length} files, the repository has #{now.length} (rebuild)"
+  checkJs = path.join repo, 'check.js'
+  resolvable = no
+  attempt
+    require.resolve 'mambascript', {paths: [repo]}
+    resolvable = yes
+  onFail e
+    resolvable = no
+  if fs.existsSync(checkJs) and resolvable
+    r = spawnSync process.execPath, [checkJs], {cwd: repo, encoding: 'utf8', timeout: 180000}
+    checked += 1
+    files += mambaFiles.length
+    g.check r.status is 0, "#{p.id}: #{path.basename repo}/check.js failed:\n#{(r.stdout ? '').trim().split('\n').slice(-8).join '\n'}\n#{(r.stderr ? '').trim().split('\n').slice(-8).join '\n'}"
+  else
+    g.warn "#{p.id}: #{path.basename repo} cannot resolve the compiler (no node_modules); compiling its files with the site's compiler instead" if fs.existsSync checkJs
+    checked += 1
+    forEvery f in mambaFiles
+      files += 1
+      rel = path.relative repo, f
+      attempt
+        result = compileBoth U.read(f), {file: rel, modules: 'cjs'}
+        g.check result.identical, "#{p.id}: #{rel} compiles differently under the two parsers"
+      onFail e
+        g.fail "#{p.id}: #{rel} does not compile (#{e.parser} parser): #{describeError(e, U.read(f), rel).headline}"
+
+g.done "#{checked} example repositories re-checked · #{files} MambaScript files"

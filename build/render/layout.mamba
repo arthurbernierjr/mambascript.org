@@ -1,0 +1,193 @@
+# Page shell: head, nav, sprite, footer, palette, drawers.
+grab site from '../site.config'
+grab {escapeHtml, icon} from './components'
+
+SPRITE = '''
+<svg hidden xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5m-7 7 7-7 7 7"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5m7 7-7-7 7-7"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-9 9M18 13v6H5V6h6"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h14"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4M14 4l-4 16"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+<symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-3 4 3 4H5"/></symbol>
+<symbol id="i-sword" viewBox="0 0 24 24"><path d="m4 20 10-10"/><path d="m13 6 5 5 3-8z"/><path d="m3 17 4 4"/><path d="m6 14 4 4"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24"><path d="m5 7 5 5-5 5M12 17h7"/></symbol>
+</svg>
+'''
+
+# The brand lockup: the mark (an M on the accent), the name and the version.
+brandLockup = (version = '2.0') :: String ->
+  "<a class=\"brand\" href=\"/\" aria-label=\"MambaScript, home\"><span class=\"brand-mark\" aria-hidden=\"true\">M</span><span class=\"brand-name\" aria-hidden=\"true\">MambaScript</span><span class=\"brand-sep\" aria-hidden=\"true\">/</span><span class=\"brand-guide\" aria-hidden=\"true\">#{escapeHtml version}</span></a>"
+
+navTarget = (ctx, nav) ->
+  # A nav entry points at its first rendered page (the registry says what exists).
+  page = ctx.reg.byUrl[nav.url]
+  return nav.url if page?.available
+  first = (p for p in (ctx.reg.byNav[nav.id] ? []) when p.available)[0]
+  first?.url ? nothing
+
+navLinks = (ctx, page) ->
+  out = []
+  forEvery nav in site.navSections
+    href = navTarget ctx, nav
+    keepGoing unless href?
+    current = if page?.nav?.id is nav.id then ' class="is-current" aria-current="true"' else ''
+    out.push "<a href=\"#{href}\"#{current}>#{escapeHtml nav.title}</a>"
+  out.join ''
+
+# The Docs entry carries its four tiers as a second row (desktop) / as sub-items (drawer).
+tierLinks = (ctx) ->
+  docs = (nav for nav in site.navSections when nav.id is 'docs')[0]
+  out = []
+  forEvery sub in docs.sub
+    first = sub.url ? (p for p in (ctx.reg.bySection[sub.group] ? []) when p.available)[0]?.url
+    keepGoing unless first? and ctx.reg.byUrl[first]?.available
+    out.push {title: sub.title, href: first, group: sub.group}
+  out
+
+siteNav = (ctx, page) ->
+  tiers = (("<a href=\"#{t.href}\"#{if page?.section is t.group then ' class="is-current"' else ''}>#{escapeHtml t.title}</a>") for t in tierLinks(ctx)).join ''
+  tierRow = if tiers and page?.nav?.id is 'docs' then "<nav class=\"nav-tiers\" aria-label=\"Docs tiers\">#{tiers}</nav>" else ''
+  """
+  <header class="nav" id="nav">
+    <button class="hamburger" type="button" aria-label="Open menu" data-open="nav-drawer"><span></span><span></span></button>
+    #{brandLockup ctx.version}
+    <nav class="nav-links" aria-label="Sections">#{navLinks ctx, page}</nav>
+    <button class="search-pill" type="button" data-open="palette" aria-label="Search the site">#{icon 'search'}<span class="label">Search</span><span class="kbd">⌘K</span></button>
+    <button class="nav-icon" type="button" data-open="palette" aria-label="Search">#{icon 'search'}</button>
+  </header>#{tierRow}
+  """
+
+footer = (ctx) ->
+  sections = navLinks ctx, nothing
+  extra = []
+  forEvery link in site.footerLinks
+    p = ctx.reg.byId[link.id]
+    extra.push "<a href=\"#{p.url}\">#{escapeHtml link.label}</a>" if p?.available
+  extra.push "<a href=\"#{site.links.compiler}\" target=\"_blank\" rel=\"noopener\">Compiler on GitHub #{icon 'external'}</a>"
+  extra.push "<a href=\"#{site.links.npm}\" target=\"_blank\" rel=\"noopener\">npm</a>"
+  """
+  <footer class="footer" id="footer">
+    <div class="container">
+      <div class="footer-top">
+        #{brandLockup ctx.version}
+        <nav class="footer-sections" aria-label="Sections">#{sections}</nav>
+        <div class="footer-links">#{extra.join ''}</div>
+      </div>
+      <div class="footer-bottom">
+        <span>MambaScript #{escapeHtml ctx.version} · built by <b>#{escapeHtml site.authorLine}</b></span>
+        <span>#{escapeHtml site.attributions.ydkjs} #{escapeHtml site.attributions.smooth} #{escapeHtml site.attributions.coffeescript}</span>
+        <span>#{ctx.reg.available.length} of #{ctx.reg.total} registry pages rendered · build #{escapeHtml ctx.buildId}</span>
+      </div>
+    </div>
+  </footer>
+  """.replace />\s+</g, '><'
+
+palette = (ctx) ->
+  chips = (("<a class=\"chip\" href=\"#{navTarget ctx, nav}\">#{escapeHtml nav.title}</a>") for nav in site.navSections when navTarget(ctx, nav)?).join ''
+  total = ctx.reg.available.length
+  """
+  <div class="palette-scrim" id="palette" role="dialog" aria-modal="true" aria-label="Search" hidden>
+    <div class="palette">
+      <div class="palette-input">#{icon 'search'}<label class="sr-only" for="palette-input">Search</label><input type="search" id="palette-input" placeholder="Search #{total} pages" autocomplete="off" spellcheck="false"><span class="kbd">esc</span></div>
+      <div class="palette-results" id="palette-results" role="listbox"><div class="palette-empty"><span>Type to search #{total} pages</span><div class="chips">#{chips}</div></div></div>
+      <div class="palette-foot"><span>↑↓ navigate</span><span>↵ open</span><span>⌘↵ new tab</span><span>esc close</span></div>
+    </div>
+  </div>
+  """
+
+navDrawer = (ctx, page) ->
+  items = []
+  forEvery nav in site.navSections
+    href = navTarget ctx, nav
+    keepGoing unless href?
+    count = (p for p in (ctx.reg.byNav[nav.id] ? []) when p.available).length
+    current = if page?.nav?.id is nav.id then ' class="is-current"' else ''
+    sub = ''
+    if nav.id is 'docs'
+      sub = "<ul class=\"sub\">#{(("<li><a href=\"#{t.href}\">#{escapeHtml t.title}</a></li>") for t in tierLinks(ctx)).join ''}</ul>"
+    items.push "<li><a href=\"#{href}\"#{current}>#{escapeHtml nav.title}<span class=\"count\">#{count}</span></a>#{sub}</li>"
+  """
+  <div class="drawer-scrim" data-close></div>
+  <aside class="drawer" id="nav-drawer" aria-label="Menu" hidden>
+    <div class="drawer-head">#{brandLockup ctx.version}<button class="close" type="button" data-close aria-label="Close">#{icon 'close'}</button></div>
+    <button class="search-pill" type="button" data-open="palette">#{icon 'search'}<span class="label">Search</span></button>
+    <ul class="sections">#{items.join ''}</ul>
+    <div class="drawer-tree"></div>
+  </aside>
+  """
+
+head = (ctx, model) ->
+  title = model.docTitle
+  desc = (model.description ? site.homeTitle).replace(/\s+/g, ' ').slice 0, 160
+  url = site.origin + model.page.url
+  """
+  <!doctype html>
+  <html lang="en">
+  <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>#{escapeHtml title}</title>
+  <meta name="description" content="#{escapeHtml desc}">
+  <link rel="canonical" href="#{escapeHtml url}">
+  <meta name="theme-color" content="#{site.themeColor}">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="#{if model.page.url is '/' then 'website' else 'article'}">
+  <meta property="og:site_name" content="MambaScript">
+  <meta property="og:title" content="#{escapeHtml title}">
+  <meta property="og:description" content="#{escapeHtml desc}">
+  <meta property="og:url" content="#{escapeHtml url}">
+  <meta property="og:image" content="#{site.origin}/assets/brand/og-image.svg">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.svg">
+  <link rel="preload" href="/assets/fonts/clash-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/clash-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=#{ctx.buildId}">
+  <script>document.documentElement.classList.add('js')</script>
+  </head>
+  """
+
+# <title> for any page: "{Title} · {Section} · MambaScript" (G2); the home page has its own.
+docTitle = (title, section) :: String -> ((part for part in [title, section, 'MambaScript'] when part)).join ' · '
+
+shell = (ctx, model, bodyHtml :: String, options = {}) :: String ->
+  page = model.page
+  bodyClass = options.bodyClass ? ''
+  extraScripts = options.extraScripts ? ''
+  """
+  #{head ctx, model}
+  <body class="#{bodyClass}" data-url="#{escapeHtml page.url}" data-section="#{escapeHtml page.section}">
+  <a class="skip-link" href="#main">Skip to content</a>
+  #{SPRITE}
+  #{siteNav ctx, page}
+  <div class="progress" id="progress" aria-hidden="true"></div>
+  #{bodyHtml}
+  #{footer ctx}
+  <button class="back-top" id="back-top" type="button" aria-label="Back to top">#{icon 'arrow-up'}</button>
+  #{palette ctx}
+  #{navDrawer ctx, page}
+  <div class="film-grain" aria-hidden="true"></div>
+  <script src="/app.js?v=#{ctx.buildId}" defer></script>
+  <script src="/search.js?v=#{ctx.buildId}" defer></script>
+  #{extraScripts}
+  </body>
+  </html>
+  """
+
+share {shell, docTitle, brandLockup, navTarget, tierLinks, icon, SPRITE}

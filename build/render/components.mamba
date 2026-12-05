@@ -1,0 +1,63 @@
+# Shared HTML fragments. Class names match the stylesheet (build/client/styles.css).
+grab {escapeHtml, langLabel, normalizeLang} from '../highlight'
+
+icon = (name :: String, cls = '') :: String -> "<svg class=\"ic #{cls}\" aria-hidden=\"true\"><use href=\"#i-#{name}\"></use></svg>"
+
+chip = (text, variant = '') :: String -> "<span class=\"chip #{variant}\">#{escapeHtml text}</span>"
+
+callout = (kind :: String, label :: String, innerHtml :: String) :: String ->
+  "<aside class=\"callout #{kind}\"><span class=\"callout-label\">#{escapeHtml label}</span><div class=\"callout-body\">#{innerHtml}</div></aside>"
+
+pill = (text, href :: String, variant = 'primary', extra = '') :: String ->
+  arrow = if variant is 'primary' then icon('arrow-right', 'pill-icon') else ''
+  "<a class=\"pill #{variant}\" href=\"#{escapeHtml href}\" #{extra}>#{escapeHtml text}#{arrow}</a>"
+
+###
+Code panel.
+  o.lang      raw language tag
+  o.html      highlighted lines html (from highlightToLines)
+  o.code      raw code (for copy)
+  o.title     optional title in the header
+  o.tabs      [{label, html, code, lang}]: when present the body is tabbed (MambaScript | JavaScript)
+  o.run       {src, ok, mode: 'worker'|'live'|'term'|'node', stage, name, reason}
+  o.note      a short note in the header (e.g. "fragment, compiled inside a function body")
+  o.readonly, o.cls
+###
+codePanel = (o) :: String ->
+  tabs = if o.tabs?.length then o.tabs else nothing
+  lang = if tabs then tabs[0].lang else o.lang
+  label = o.label ? langLabel lang
+  firstCode = if tabs then tabs[0].code else (o.code ? '')
+  lineCount = firstCode.split('\n').length
+  tall = lineCount > 32
+  header = "<div class=\"code-head\"><span class=\"code-lang\" data-lang=\"#{escapeHtml normalizeLang(lang)}\">#{escapeHtml label}</span>"
+  header += "<span class=\"code-title\">#{escapeHtml o.title}</span>" if o.title
+  if tabs
+    buttons = ("<button class=\"code-tab#{if i is 0 then ' is-active' else ''}\" type=\"button\" role=\"tab\" aria-selected=\"#{i is 0}\" data-tab=\"#{i}\">#{escapeHtml t.label}</button>" for t, i in tabs).join ''
+    header += "<div class=\"code-tabs\" role=\"tablist\" aria-label=\"MambaScript or the compiled JavaScript\">#{buttons}</div>"
+  header += "<span class=\"code-note\">#{escapeHtml o.note}</span>" if o.note
+  header += '<span class="code-actions">'
+  if o.run
+    run = o.run
+    header += switch run.mode
+      when 'worker' then "<button class=\"run-btn\" type=\"button\" data-run=\"#{escapeHtml run.src}\" data-ok=\"#{escapeHtml(run.ok ? '')}\" data-lang=\"#{escapeHtml(run.lang ? 'mamba')}\">#{icon 'play'}<span>Run</span></button>"
+      when 'live' then "<button class=\"run-btn is-live\" type=\"button\" data-live=\"#{escapeHtml run.src}\" data-stage=\"#{escapeHtml run.stage}\" data-ok=\"#{escapeHtml(run.ok ? '')}\">#{icon 'play'}<span>Run live</span></button>"
+      when 'term' then "<button class=\"run-btn is-term\" type=\"button\" data-term=\"#{escapeHtml run.name}\">#{icon 'play'}<span>Run in terminal</span></button>"
+      otherwise "<button class=\"run-btn is-node\" type=\"button\" data-node=\"#{escapeHtml run.src}\" title=\"#{escapeHtml(run.reason ? 'needs Node')}\">#{icon 'copy'}<span>Copy node command</span></button>"
+  header += "<button class=\"copy-btn\" type=\"button\" aria-label=\"Copy code\">#{icon 'copy'}<span class=\"copy-text\">Copy</span></button></span></div>"
+  pane = (t, i) ->
+    "<div class=\"code-pane#{if i is 0 then ' is-active' else ''}\" data-pane=\"#{i}\" data-lang=\"#{escapeHtml normalizeLang(t.lang)}\" role=\"tabpanel\"><pre class=\"shiki\"#{if tall then ' data-tall' else ''}><code>#{t.html}</code></pre><textarea class=\"code-raw\" hidden readonly aria-hidden=\"true\">#{escapeHtml t.code}</textarea></div>"
+  body = if tabs then (pane(t, i) for t, i in tabs).join('') else pane({html: o.html, code: o.code, lang}, 0)
+  classes = ['code']
+  classes.push 'has-tabs' if tabs
+  classes.push 'is-readonly' if o.readonly
+  classes.push o.cls if o.cls
+  out = "<figure class=\"#{classes.join ' '}\">#{header}<div class=\"code-body\">#{body}</div>"
+  out += "<button class=\"code-expand\" type=\"button\">Expand #{lineCount} lines</button>" if tall
+  if o.run and o.run.mode isnt 'term'
+    out += '<div class="code-out" hidden><div class="code-out-head"><span>Output</span><button class="code-out-clear" type="button">Clear</button></div><pre class="code-out-body" aria-live="polite"></pre></div>'
+  if o.run and o.run.mode is 'node'
+    out += "<p class=\"code-footnote\">#{icon 'info'} Not run in the browser: #{escapeHtml(o.run.reason ? 'this file needs Node built-ins')}. Copy the <code>node</code> command and run it locally.</p>"
+  out + '</figure>'
+
+share {icon, chip, callout, codePanel, pill, escapeHtml}

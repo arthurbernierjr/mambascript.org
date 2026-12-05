@@ -1,0 +1,33 @@
+# Gate: You Don't Know JS attribution (G10). Every page that cites YDKJS (the words in its main
+# content, or `ydkjs:` in the content file's front matter) carries the attribution line and a link to
+# the book's repository or a chapter of it; a page may link it, never reproduce it, so no code panel
+# on a citing page may be labelled as the book's.
+grab fs from 'fs'
+grab path from 'path'
+grab {sources} from '../sources.config'
+grab site from '../site.config'
+grab {parseRegistry} from '../registry'
+grab {parseFrontmatter} from '../parsers/frontmatter'
+grab L from './lib'
+
+g = L.gate 'ydkjs'
+reg = parseRegistry()
+pages = L.listPages()
+citing = 0
+CITES = /You Don.t Know JS|YDKJS/i
+
+forEvery p in pages
+  html = fs.readFileSync p.file, 'utf8'
+  main = L.mainOf html
+  page = reg.byUrl[p.url]
+  fm = if page?.sourceFile? and page.sourceFile.startsWith(sources.CONTENT) then parseFrontmatter(fs.readFileSync page.sourceFile, 'utf8').data else {}
+  prose = (m[0] for m in Array.from main.matchAll(/<div class="prose">[\s\S]*?<\/div>\s*(?=<aside|<nav|<section|<\/main)|<aside class="callout[\s\S]*?<\/aside>/g)).join ' '
+  cites = CITES.test(L.text prose.replace(/<p class="attribution ydkjs">[\s\S]*?<\/p>/, '')) or fm.ydkjs?
+  keepGoing unless cites
+  citing += 1
+  g.check /<p class="attribution ydkjs">/.test(main), "#{p.url} cites You Don't Know JS without the attribution line"
+  g.check /href="https:\/\/github\.com\/getify\/You-Dont-Know-JS[^"]*"/.test(main), "#{p.url} cites You Don't Know JS without a link to the book"
+  g.check not /<span class="code-title">[^<]*(YDKJS|You Don.t Know JS)/i.test(main), "#{p.url} labels a code panel as You Don't Know JS's (its code is never reproduced)"
+  g.check main.includes(L.decode(site.attributions.ydkjs).slice(0, 40)) or main.includes(site.attributions.ydkjs.slice(0, 40)), "#{p.url} attribution text differs from site.config"
+
+g.done "#{citing} citing pages of #{pages.length} carry the attribution and the link"

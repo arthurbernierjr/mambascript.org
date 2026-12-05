@@ -1,0 +1,2 @@
+var inspect = function (v) { try { return typeof v === 'string' ? v : JSON.stringify(v); } catch (e) { return String(v); } };
+module.exports = { inspect: inspect, format: function () { return Array.prototype.map.call(arguments, inspect).join(' '); }, inherits: function (c, s) { Object.setPrototypeOf(c.prototype, s.prototype); } };

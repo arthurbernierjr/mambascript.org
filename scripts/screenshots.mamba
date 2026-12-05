@@ -1,0 +1,85 @@
+# Screenshots of the built site at the three reference viewports (1440 / 834 / 390) into screenshots/.
+#
+#   npm run screenshots                               serves public/ on a free port, shoots, exits
+#   BASE_URL=http://localhost:31999 npm run screenshots   shoot a running server instead
+#   npm run screenshots -- --only=home,doc            a subset by key
+#   npm run screenshots -- --full                     full-page captures
+#
+# One page of every template is captured (PAGES). Files are <key>-<width>.png, so a second run can
+# be diffed against the previous one. Needs the Playwright Chromium: `npx playwright install chromium`.
+grab path from 'path'
+grab fs from 'fs'
+grab {sources} from '../build/sources.config'
+grab {parseRegistry} from '../build/registry'
+grab L from '../build/test/lib'
+
+OUT = path.join sources.SITE, 'screenshots'
+VIEWPORTS = [{width: 1440, height: 900}, {width: 834, height: 1112}, {width: 390, height: 844}]
+PAGES = [
+  {key: 'home', url: '/'}
+  {key: 'start', id: 'START'}
+  {key: 'learn', id: 'LEARN'}
+  {key: 'session', template: 'T-SESSION'}
+  {key: 'doc', template: 'T-DOC'}
+  {key: 'ref', id: 'R-ERRORS'}
+  {key: 'book', id: 'BOOK'}
+  {key: 'chapter', template: 'T-BOOK'}
+  {key: 'example', template: 'T-EXAMPLE'}
+  {key: 'playground', id: 'EX-PLAYGROUND'}
+  {key: 'prompts', id: 'PR'}
+  {key: 'search', url: '/search/?q=forEvery'}
+  {key: 'story', id: 'STORY'}
+  {key: '404', url: '/this-page-does-not-exist/'}
+]
+
+args = process.argv.slice 2
+only = ((a for a in args when a.startsWith '--only=')[0] ? '').replace('--only=', '').split(',').filter(Boolean)
+fullPage = '--full' in args
+
+main = ->
+  unless fs.existsSync path.join(sources.PUBLIC, 'index.html')
+    complain 'public/index.html is missing: run `npm run build` first.'
+    process.exit 1
+  chromium = nothing
+  attempt
+    {chromium} = require 'playwright'
+  onFail e
+    complain 'playwright is not installed: `npm install`, then `npx playwright install chromium`.'
+    process.exit 1
+  reg = parseRegistry()
+  targets = []
+  forEvery p in PAGES
+    keepGoing if only.length and p.key not in only
+    url = p.url ? (if p.id? then reg.byId[p.id]?.url else (x for x in reg.available when x.template is p.template)[0]?.url)
+    if url? then targets.push {p..., url} else present "  #{p.key}: no rendered page yet, skipped"
+  base = process.env.BASE_URL
+  server = nothing
+  unless base
+    server = waitForIt L.startServer()
+    base = server.base
+  fs.mkdirSync OUT, {recursive: yes}
+  browser = waitForIt chromium.launch()
+  manifest = []
+  attempt
+    forEvery vp in VIEWPORTS
+      context = waitForIt browser.newContext({viewport: vp, deviceScaleFactor: 1, reducedMotion: 'no-preference', colorScheme: 'dark'})
+      page = waitForIt context.newPage()
+      forEvery t in targets
+        res = waitForIt page.goto(base + t.url, {waitUntil: 'networkidle'})
+        waitForIt page.evaluate(-> document.fonts and document.fonts.ready)
+        waitForIt page.waitForTimeout(250)
+        file = "#{t.key}-#{vp.width}.png"
+        waitForIt page.screenshot({path: path.join(OUT, file), fullPage})
+        manifest.push {file, url: t.url, viewport: "#{vp.width}x#{vp.height}", status: res?.status() ? nothing}
+        process.stdout.write "  #{file.padEnd 22} #{String(res?.status() ? '-').padEnd 4} #{t.url}\n"
+      waitForIt context.close()
+  regardless
+    waitForIt browser.close()
+    server?.stop()
+  fs.writeFileSync path.join(OUT, 'manifest.json'), JSON.stringify({takenAt: new Date().toISOString(), base, fullPage, shots: manifest}, nothing, 2) + '\n'
+  present "\n#{manifest.length} screenshots -> #{path.relative process.cwd(), OUT}/ (manifest.json lists url · viewport · status)"
+  return
+
+main().catch (e) ->
+  complain e.stack ? e.message
+  process.exit 1

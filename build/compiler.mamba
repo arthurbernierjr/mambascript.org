@@ -1,0 +1,156 @@
+# The MambaScript compiler at build time: every ```mamba block compiles with both parsers under
+# --strict; fragments are wrapped first; diagnostics are rendered in the CLI's shape. Also builds
+# public/assets/mamba-browser.js (the compiler core bundled for the browser) with esbuild.
+grab fs from 'fs'
+grab path from 'path'
+grab {sources} from './sources.config'
+grab U from './util'
+
+MambaScript = require path.join(sources.COMPILER_LIB, 'module.js')
+Diagnostics = MambaScript.Diagnostics
+PARSERS = ['fast', 'peg']
+
+# The fragment wrappers, tried in order: a fragment is a snippet of a program, so it is compiled
+# inside the smallest construct that makes it whole.
+indent = (code :: String) :: String -> (('  ' + line) for line in code.replace(/\n$/, '').split('\n')).join '\n'
+WRAPPERS = [
+  {name: 'as written', wrap: (code) -> code}
+  {name: 'inside a function body', wrap: (code) -> "fragment = ->\n#{indent code}\n"}
+  {name: 'inside a loop body', wrap: (code) -> "fragment = ->\n  loop\n#{indent indent code}\n"}
+  {name: 'inside a blueprint body', wrap: (code) -> "blueprint Fragment\n#{indent code}\n"}
+  {name: 'as an object literal', wrap: (code) -> "fragment =\n#{indent code}\n"}
+]
+
+# One diagnostic -> the shape `mamba --json` prints, with the CLI text rendering next to it.
+describeError = (error, source :: String, file :: String) ->
+  d = error.diagnostic ? (if error.errors?.length then {error.errors[0]..., kind: 'TypeError', file} else nothing)
+  if d?
+    d = {d..., file: (d.file ? file), source: (d.source ? source), headline: (d.headline ? d.text ? error.message)}
+    json = Diagnostics.toJSON d
+    return {json, text: Diagnostics.render(d), line: d.line, column: d.column, headline: (d.headline ? d.text ? error.message)}
+  {json: {kind: error.name ? 'Error', headline: error.message}, text: "#{file}:?:?  #{error.name ? 'Error'}  #{error.message}", line: nothing, column: nothing, headline: error.message}
+
+compileOnce = (code :: String, parser :: String, options = {}) :: String ->
+  MambaScript.cs2js code, {
+    bare: yes
+    optimise: yes
+    parser
+    typeCheck: 'error'
+    filename: options.file ? '<block>'
+    inputSource: options.file ? '<block>'
+    warn: (-> return)
+    modules: options.modules ? 'cjs'
+  }
+
+# Compiles with both parsers. Returns {js, parsers: {fast, peg}, identical} or throws the first error.
+compileBoth = (code :: String, options = {}) ->
+  out = {}
+  forEvery parser in PARSERS
+    attempt
+      out[parser] = compileOnce code, parser, options
+    onFail e
+      e.parser = parser
+      panic e
+  {js: out.fast, parsers: out, identical: out.fast is out.peg}
+
+# Compiles a page's block; a fragment goes through the wrapper cascade. Never throws: the result
+# carries `ok` and, on failure, the diagnostic for every parser that rejected it.
+compileBlock = (code :: String, options = {}) ->
+  file = options.file ? '<block>'
+  wrappers = if options.fragment then WRAPPERS else WRAPPERS.slice 0, 1
+  failures = []
+  forEvery wrapper in wrappers
+    wrapped = wrapper.wrap code
+    attempt
+      result = compileBoth wrapped, {file, modules: options.modules}
+      return {ok: yes, js: result.js, identical: result.identical, wrapper: wrapper.name, wrapped: wrapped}
+    onFail e
+      failures.push {wrapper: wrapper.name, parser: e.parser, e: describeError(e, wrapped, file)}
+  {ok: no, failures}
+
+# Plain-text rendering of a failure the build prints: the file and line of the fence, then the
+# compiler's own frame.
+explainFailure = (result, where) ->
+  first = failures[0] if (failures = result.failures)?.length
+  return "#{where}: did not compile" unless first
+  lineNote = if first.e.line? then " (block line #{first.e.line})" else ''
+  "#{where}#{lineNote}, #{first.parser} parser, compiled #{first.wrapper}:\n#{first.e.text}"
+
+# The browser bundle: src/browser.mamba compiled with `mamba -c --bare`, rewired to the compiler
+# core (lib/light-module.js plus the standard library), bundled by esbuild with tiny shims for the
+# Node modules the core mentions but never uses in a browser.
+SHIMS =
+  path: """
+    function normalize(p) { var out = []; String(p).split('/').forEach(function (part) { if (!part || part === '.') return; if (part === '..') out.pop(); else out.push(part); }); return (String(p).charAt(0) === '/' ? '/' : '') + out.join('/'); }
+    module.exports = {
+      sep: '/',
+      join: function () { return normalize(Array.prototype.filter.call(arguments, Boolean).join('/')); },
+      resolve: function () { return normalize('/' + Array.prototype.filter.call(arguments, Boolean).join('/')); },
+      basename: function (p, ext) { var b = String(p).split('/').pop(); if (ext && b.slice(-ext.length) === ext) b = b.slice(0, -ext.length); return b; },
+      dirname: function (p) { var i = String(p).lastIndexOf('/'); return i <= 0 ? (i === 0 ? '/' : '.') : String(p).slice(0, i); },
+      extname: function (p) { var b = String(p).split('/').pop(); var i = b.lastIndexOf('.'); return i > 0 ? b.slice(i) : ''; },
+      relative: function (from, to) { return to; },
+      isAbsolute: function (p) { return String(p).charAt(0) === '/'; }
+    };
+    """
+  util: """
+    var inspect = function (v) { try { return typeof v === 'string' ? v : JSON.stringify(v); } catch (e) { return String(v); } };
+    module.exports = { inspect: inspect, format: function () { return Array.prototype.map.call(arguments, inspect).join(' '); }, inherits: function (c, s) { Object.setPrototypeOf(c.prototype, s.prototype); } };
+    """
+  empty: 'module.exports = {};\n'
+
+buildBrowserBundle = (outFile :: String, options = {}) ->
+  esbuild = require 'esbuild'
+  work = path.join sources.BUILD, '.browser'
+  U.ensureDir work
+  shimFiles = {}
+  forEvery name, text of SHIMS
+    shimFiles[name] = path.join work, "shim-#{name}.js"
+    U.write shimFiles[name], text
+  entrySource = MambaScript.cs2js U.read(path.join sources.COMPILER_SRC, 'browser.mamba'), {bare: yes, typeCheck: 'off', filename: 'browser.mamba'}
+  core = path.join(sources.COMPILER_LIB, 'light-module.js').replace /\\/g, '/'
+  stdlib = path.join(sources.COMPILER_LIB, 'underscore.js').replace /\\/g, '/'
+  entrySource = entrySource.replace /require\(['"]\.\/module['"]\)/, "require('#{core}')"
+  entrySource += "\nMambaScript.stdlib = require('#{stdlib}');\n"
+  entry = path.join work, 'entry.js'
+  U.write entry, entrySource
+  waitForIt esbuild.build {
+    entryPoints: [entry]
+    bundle: yes
+    platform: 'browser'
+    format: 'iife'
+    globalName: 'MambaScript'
+    outfile: outFile
+    minify: options.minify ? yes
+    logLevel: 'silent'
+    alias: {path: shimFiles.path, util: shimFiles.util, fs: shimFiles.empty, module: shimFiles.empty, url: shimFiles.empty, child_process: shimFiles.empty}
+    define: {
+      'process.env.MAMBA_PARSER': 'undefined'
+      'process.env.MAMBA_TYPECHECK': 'undefined'
+      'process.env.NODE_DISABLE_COLORS': '"1"'
+      'process.env.NODE_ENV': '"production"'
+      '__dirname': '"/mambascript/lib"'
+      '__filename': '"/mambascript/lib/browser.js"'
+      'global': 'globalThis'
+    }
+  }
+  fs.statSync(outFile).size
+
+# Blocks allowed not to compile, one per line: `<path relative to the site>:<fence line> <reason>`.
+# A block is listed only when it shows a wrong spelling on purpose (a style guide's "# no").
+ALLOW_FILE = path.join sources.BUILD, 'codeblock-allow.txt'
+allowList = nothing
+allowedReason = (file :: String, line) ->
+  allowList ?= do ->
+    out = {}
+    text = U.readIf ALLOW_FILE
+    forEvery row in (text ? '').split '\n'
+      m = row.match /^(\S+?):(\d+)\s+(.*)$/
+      out["#{m[1]}:#{m[2]}"] = m[3] if m
+    out
+  rel = path.relative(sources.SITE, file).replace /\\/g, '/'
+  allowList["#{rel}:#{line}"] ? nothing
+
+version = -> MambaScript.VERSION
+
+share {MambaScript, Diagnostics, PARSERS, WRAPPERS, compileOnce, compileBoth, compileBlock, describeError, explainFailure, buildBrowserBundle, version, allowedReason, ALLOW_FILE}

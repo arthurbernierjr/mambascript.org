@@ -1,0 +1,244 @@
+# Parses SITEMAP-AND-USER-STORIES.md into the page registry. The document is the contract: the
+# build renders exactly these pages (those whose source exists) and the registry gate compares
+# public/ against them in both directions. Pattern rows (LEARN-n.m, BOOK-nn, PR-* (8)) expand from
+# the course schedule, the book sources and the prompt packets.
+grab fs from 'fs'
+grab path from 'path'
+grab {sources} from './sources.config'
+grab site from './site.config'
+grab U from './util'
+grab {readSchedule} from './learn'
+grab {parseFrontmatter} from './parsers/frontmatter'
+
+# Pages the build generates from the compiler repository or from the registry itself (no content
+# file of their own). Everything else needs a content file.
+GENERATED = [
+  'HOME', 'SEARCH', 'NOT-FOUND', 'LEARN', 'BOOK', 'EX', 'EX-PLAYGROUND', 'ECO'
+  'ECO-COMPILER', 'ECO-JEST', 'ECO-MAMBAVIEW', 'ECO-DECISION', 'ECO-STDLIB', 'BENCH', 'BENCH-TS'
+  'R-INDEX', 'R-KEYWORDS', 'R-OPERATORS', 'R-ERRORS', 'R-CLI', 'R-API', 'R-ENV', 'R-RESERVED'
+  'R-UNSUPPORTED', 'R-BREAKING', 'R-VS-TS', 'R-COVERAGE'
+]
+
+BOOK_CHAPTERS = /^(\d\d|A\d)-[A-Za-z]+\.mamba$/
+BOOK_COMPANIONS = ['04-emails', '10-Circular', '10-CircularTest', '10-MathFix', '10-SeedLife', '10-TestWebSockets', '10-WebSocketLife', 'A2-BinaryHeapTest', 'A3-Queen']
+
+cells = (line :: String) -> (cell.trim() for cell in line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|'))
+humanize = (slug :: String) :: String ->
+  text = slug.replace(/-/g, ' ').trim()
+  text.charAt(0).toUpperCase() + text.slice 1
+
+bookChapters = ->
+  return [] unless fs.existsSync sources.BOOK_SRC
+  names = (name.replace(/\.mamba$/, '') for name in fs.readdirSync(sources.BOOK_SRC).sort() when BOOK_CHAPTERS.test(name) and name.replace(/\.mamba$/, '') not in BOOK_COMPANIONS)
+  for name in names
+    [_, num, rest] = name.match /^([^-]+)-(.+)$/
+    # The chapter's title is its first comment line (`# Basic MambaScript`); the file name may still
+    # carry the CoffeeScript original's name.
+    firstLine = U.read(path.join(sources.BOOK_SRC, name + '.mamba')).split('\n')[0]
+    title = (firstLine.match(/^#\s*(.+?)\s*$/)?[1]) ? rest.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    # The slug follows the file name (the registry's /book/nn-slug/), CoffeeScript -> MambaScript kept as one word.
+    slug = "#{num.toLowerCase()}-#{U.slugifyCamel rest.replace(/(Coffee|Mamba)Script/, '-mambascript')}"
+    {name, num, slug, title}
+
+promptPackets = ->
+  dir = path.join sources.CONTENT, 'prompts'
+  return [] unless fs.existsSync dir
+  (name for name in fs.readdirSync(dir).sort() when name isnt 'why-mambascript' and fs.existsSync path.join(dir, name, 'index.md'))
+
+navSectionFor = (section :: String, id :: String) ->
+  forEvery nav in site.navSections
+    forEvery key in nav.registry
+      return nav if key is section or key is "#{section}:#{id}"
+  nothing
+
+# The source column names a content file (content/...), a compiler document (docs/..., README.md,
+# src/..., lib/..., book/...) or a sibling repository. Only content paths are resolved here.
+contentFileFor = (page) ->
+  m = page.source.match /content\/[A-Za-z0-9_./-]+\.md/
+  candidates = []
+  candidates.push path.join(sources.SITE, m[0]) if m
+  rel = page.url.replace(/^\/|\/$/g, '')
+  if rel
+    candidates.push path.join(sources.CONTENT, "#{rel}.md")
+    candidates.push path.join(sources.CONTENT, rel, 'index.md')
+  for file in candidates when fs.existsSync file
+    return file
+  nothing
+
+resolveSource = (page) ->
+  file = contentFileFor page
+  if page.template is 'T-SESSION'
+    return {kind: 'session', file: (if page.session?.file and fs.existsSync(page.session.file) then page.session.file else nothing)}
+  if page.template is 'T-BOOK'
+    return {kind: 'book', file: path.join(sources.BOOK_SRC, "#{page.chapter.name}.mamba")}
+  if page.template is 'T-EXAMPLE'
+    repo = sources.EXAMPLES[page.id]
+    readme = if repo? and fs.existsSync path.join(repo, 'README.md') then path.join(repo, 'README.md') else nothing
+    return {kind: 'example', file: readme, repo}
+  if sources.ECOSYSTEM[page.id]?
+    readme = sources.ECOSYSTEM[page.id]
+    return {kind: 'content', file: (if fs.existsSync readme then readme else nothing)}
+  return {kind: 'content', file} if file?
+  return {kind: 'generated', file: nothing} if page.id in GENERATED
+  {kind: 'content', file: nothing}
+
+# Titles come from the content files' front matter (or the first H1), so the trees, pagers, search
+# entries and the gates agree with the pages.
+resolveTitles = (pages) ->
+  forEvery p in pages
+    keepGoing unless p.kind is 'content' and p.sourceFile?
+    {data, body} = parseFrontmatter U.read(p.sourceFile)
+    h1 = body.match(/^#\s+(.+?)\s*$/m)?[1]
+    title = data.title ? h1
+    p.title = title.replace(/[`*_]/g, '').trim() if title and p.id isnt 'STORY' and p.id isnt 'LEARN'
+    p.description = data.description
+  return
+
+parseRegistry = (file = sources.REGISTRY) ->
+  md = U.read file
+  totalMatch = md.match /\*\*Total (\d+)/
+  declaredTotal = if totalMatch then Number(totalMatch[1]) else nothing
+  pages = []
+  section = nothing
+  schedule = nothing
+  forEvery line in md.split '\n'
+    bail if /^## Counts/.test line
+    head = line.match /^### (.+?)(?: \((.*)\))?\s*$/
+    if head
+      section = head[1].trim()
+      keepGoing
+    keepGoing unless section? and /^\|/.test line
+    row = cells line
+    keepGoing if row.length < 4 or row[0] is 'ID' or /^-+$/.test row[0]
+    [id, url, template, source] = row
+    base = {section, template, source}
+    if /^LEARN-n\.m$/.test id
+      schedule ?= readSchedule()
+      forEvery s in schedule.sessions
+        pages.push {base..., id: "LEARN-#{s.id}", url: "/learn/#{s.slug}/", title: s.title, session: s, group: "Unit #{s.unit}"}
+      keepGoing
+    if /^BOOK-nn$/.test id
+      forEvery chapter in bookChapters()
+        pages.push {base..., id: "BOOK-#{chapter.num}", url: "/book/#{chapter.slug}/", title: chapter.title, chapter, group: (if /^A/.test chapter.num then 'Appendices' else 'Chapters')}
+      keepGoing
+    if /^PR-\*/.test id
+      forEvery slug in promptPackets()
+        pages.push {base..., id: "PR-#{slug.toUpperCase()}", url: "/prompts/#{slug}/", title: humanize(slug), group: 'Packets'}
+      keepGoing
+    slug = url.replace(/^\/|\/$/g, '').split('/').pop()
+    pages.push {base..., id, url, title: humanize(slug.replace(/\.html$/, '')), group: nothing}
+  # Titles the registry text fixes.
+  forEvery p in pages
+    p.title = 'MambaScript' if p.id is 'HOME'
+    p.title = 'Page not found' if p.id is 'NOT-FOUND'
+    p.title = 'Search' if p.id is 'SEARCH'
+    p.title = 'Smooth MambaScript' if p.id is 'BOOK'
+    p.title = 'The MambaScript story' if p.id is 'STORY'
+    p.title = 'Why MambaScript' if p.id is 'PR-WHY'
+    p.title = 'Prompts for AI editors' if p.id is 'PR'
+    p.title = 'The course' if p.id is 'LEARN'
+    p.title = 'Reference' if p.id is 'R-INDEX'
+    p.title = 'Examples' if p.id is 'EX'
+    p.title = 'Ecosystem' if p.id is 'ECO'
+    p.title = 'Benchmarks' if p.id is 'BENCH'
+    p.title = 'MambaScript against TypeScript' if p.id is 'BENCH-TS'
+    p.title = 'Playground' if p.id is 'EX-PLAYGROUND'
+    p.title = 'Start here' if p.id is 'START'
+    p.title = 'Credits' if p.id is 'CREDITS'
+    p.title = 'Resources' if p.id is 'RESOURCES'
+    p.title = 'The compiler' if p.id is 'ECO-COMPILER'
+    p.title = 'KofuJS' if p.id is 'ECO-KOFU'
+    p.title = 'Jest' if p.id is 'ECO-JEST'
+    p.title = 'MambaView' if p.id is 'ECO-MAMBAVIEW'
+    p.title = 'Decision' if p.id is 'ECO-DECISION'
+    p.title = 'Standard library' if p.id is 'ECO-STDLIB'
+    p.title = 'Bundlers' if p.id is 'ECO-LOADER'
+    p.title = 'create-mamba-app' if p.id is 'ECO-CREATE'
+    p.title = 'Editors' if p.id is 'ECO-EDITORS'
+    p.title = 'Cookout API' if p.id is 'EX-COOKOUT'
+    p.title = 'MambaScript Cafe' if p.id is 'EX-CAFE'
+    p.title = 'Keywords' if p.id is 'R-KEYWORDS'
+    p.title = 'Operators' if p.id is 'R-OPERATORS'
+    p.title = 'Error messages' if p.id is 'R-ERRORS'
+    p.title = 'Command line' if p.id is 'R-CLI'
+    p.title = 'API' if p.id is 'R-API'
+    p.title = 'Environment variables' if p.id is 'R-ENV'
+    p.title = 'Reserved words' if p.id is 'R-RESERVED'
+    p.title = 'Unsupported and roadmap' if p.id is 'R-UNSUPPORTED'
+    p.title = 'Breaking changes' if p.id is 'R-BREAKING'
+    p.title = 'Style guide' if p.id is 'R-STYLE'
+    p.title = 'MambaScript vs TypeScript' if p.id is 'R-VS-TS'
+    p.title = 'Coverage matrix' if p.id is 'R-COVERAGE'
+    p.title = 'Start here' if p.id is 'B-START'
+    nav = navSectionFor p.section, p.id
+    p.nav = nav
+    p.navTitle = nav?.title ? site.globalTitles[p.id] ? p.section
+    p.sectionSlug = U.slugify p.section
+    unless p.group?
+      p.group = switch
+        when p.section is 'Docs: landing pages' then 'Overview'
+        when /^Docs: /.test(p.section) then p.section.replace 'Docs: ', ''
+        when p.section is 'Prompts' then (if p.id is 'PR' then 'Prompts' else 'Packets')
+        when p.section is 'Book: Smooth MambaScript' then 'Book'
+        otherwise p.section
+    resolved = resolveSource p
+    p.kind = resolved.kind
+    p.sourceFile = resolved.file
+    p.repo = resolved.repo
+    p.available = resolved.file? or resolved.kind is 'generated'
+  pages.forEach (p, i) -> p.order = i
+  resolveTitles pages
+  byUrl = {}
+  byId = {}
+  bySection = {}
+  byNav = {}
+  forEvery p in pages
+    panic "Registry: duplicate url #{p.url}" if byUrl[p.url]?
+    byUrl[p.url] = p
+    byId[p.id] = p
+    (bySection[p.section] ?= []).push p
+    (byNav[p.nav?.id ? 'global'] ?= []).push p
+  # Prev / next: within the navigation section, over the pages that render.
+  forEvery key, list of byNav
+    rendered = (p for p in list when p.available and p.template isnt 'T-SESSION')
+    rendered.forEach (p, i) ->
+      p.prev = if i > 0 then rendered[i - 1] else nothing
+      p.next = if i < rendered.length - 1 then rendered[i + 1] else nothing
+  groupsBySection = {}
+  forEvery name, list of bySection
+    groups = []
+    forEvery p in list
+      g = (x for x in groups when x.name is p.group)[0]
+      unless g
+        g = {name: p.group, slug: U.slugify(p.group), pages: []}
+        groups.push g
+      g.pages.push p
+    groupsBySection[name] = groups
+  sectionOrder = U.unique (p.section for p in pages)
+  available = (p for p in pages when p.available)
+  absent = (p for p in pages when not p.available)
+  {pages, byUrl, byId, bySection, byNav, groupsBySection, sectionOrder, total: pages.length, declaredTotal, available, absent, GENERATED}
+
+# Segments that are not pages but prefixes of pages redirect to the first page under them.
+groupRedirects = (reg) ->
+  redirects = {}
+  rendered = (p for p in reg.pages when p.available)
+  forEvery p in rendered
+    parts = p.url.split('/').filter Boolean
+    forEvery depth in [1...parts.length] by 1
+      seg = '/' + parts.slice(0, depth).join('/') + '/'
+      keepGoing if reg.byUrl[seg]? or redirects[seg]?
+      first = (q for q in rendered when q.url.startsWith seg)[0]
+      redirects[seg] = first.url if first?
+  redirects
+
+share {parseRegistry, groupRedirects, humanize, bookChapters, promptPackets, GENERATED, navSectionFor, resolveTitles}
+
+if require.main is module
+  reg = parseRegistry()
+  present "pages #{reg.total}, declared #{reg.declaredTotal}, available #{reg.available.length}, absent #{reg.absent.length}"
+  forEvery name in reg.sectionOrder
+    list = reg.bySection[name]
+    present "  #{name}: #{list.length} (#{(p for p in list when p.available).length} available)"
+  present (p.id for p in reg.absent).join ' '
+  present JSON.stringify groupRedirects(reg), nothing, 1

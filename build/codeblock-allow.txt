@@ -1,0 +1,5 @@
+# MambaScript code blocks allowed not to compile, one per line: <path from the site root>:<fence line> <reason>.
+# A block belongs here only when it shows a wrong spelling on purpose or elides a body with `...`.
+# The build names the file and fence line of every block that fails; move the line here when it is intended.
+content/docs/reference/style-guide.md:74 the function body is elided with `...` to show the signature shape
+../mambascript/README.md:372 the MambaView example continues a call on a new line with `, {name: 'mamba'}` after an indented callback, which the 2.0 parsers reject (reported to the compiler)

@@ -1,0 +1,278 @@
+# Pages generated from the compiler repository: the reference tables (T-REF), the benchmarks and the
+# ecosystem pages that reproduce a compiler document. Keywords, operators, reserved words and error
+# codes come from the built tables (lib/syntax-tables.js, lib/diagnostics.js), so they can never
+# drift from the compiler that is installed.
+grab path from 'path'
+grab {sources} from '../sources.config'
+grab site from '../site.config'
+grab U from '../util'
+grab {section, outline, shiftHeadings, tables, normalizeHeading} from '../parsers/sections'
+grab {renderMarkdownPage} from './plain'
+grab {sourceCard} from '../render/doc'
+grab {escapeHtml} from '../render/components'
+
+syntaxTables = -> require path.join(sources.COMPILER_LIB, 'syntax-tables.js')
+diagnostics = -> require path.join(sources.COMPILER_LIB, 'diagnostics.js')
+
+docFile = (name :: String) :: String -> path.join sources.COMPILER_DOCS, name
+readDoc = (name :: String) :: String -> U.read docFile(name)
+readme = -> U.read path.join(sources.COMPILER, 'README.md')
+repoLink = (rel :: String) :: String -> "#{site.links.compiler}/blob/master/#{rel}"
+
+compilerSource = (rel :: String, extra = {}) ->
+  sourceCard {
+    attribution: 'Generated from the compiler repository at build time; the text is the compiler\'s own documentation.'
+    from: [{label: rel, href: repoLink(rel)}]
+    license: extra.license ? 'MIT (the compiler and its documentation)'
+    status: extra.status ? 'reproduced verbatim'
+  }
+
+# The shallowest heading of a document (after a leading H1, which becomes the page title) renders as
+# an H2, whatever depth the source uses: a "### child" section pulled out of docs/reference.md
+# starts at H2 on its own page.
+naturalShift = (markdown :: String) :: Number ->
+  levels = (h.level for h in outline(markdown))
+  levels.shift() if levels[0] is 1
+  return 0 unless levels.length
+  2 - Math.min(levels...)
+
+# A page that is a compiler document (or a section of one) rendered in the doc frame.
+compilerDocPage = (ctx, page, markdown :: String, rel :: String, options = {}) ->
+  renderMarkdownPage ctx, page, {
+    markdown
+    file: path.join(sources.COMPILER, rel)
+    keepTitle: yes
+    source: compilerSource(rel, options)
+    eyebrow: options.eyebrow ? "#{page.navTitle} · #{page.group}"
+    wide: options.wide
+    headingShift: options.headingShift ? naturalShift(markdown)
+    chips: options.chips
+  }
+
+cell = (text) :: String -> String(text ? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')
+mdTable = (header, rows) :: String ->
+  lines = ["| #{(cell(h) for h in header).join ' | '} |", "|#{('---|' for h in header).join ''}"]
+  lines.push "| #{(cell(c) for c in row).join ' | '} |" for row in rows
+  lines.join('\n') + '\n'
+code = (text) :: String -> "`#{String(text).replace(/`/g, '\\`')}`"
+
+GROUPS =
+  shared: 'Shared with JavaScript'
+  classic: 'Classic (CoffeeScript heritage)'
+  modern: 'New in 2.0'
+  js: 'JavaScript word, reserved'
+
+keywordRows = ->
+  T = syntaxTables()
+  names = T.KIND_NAMES
+  byKind = {}
+  forEvery word, kind of T.KEYWORD_KIND
+    (byKind[kind] ?= []).push word
+  modern = ['waitForIt', 'waitForAll', 'panic', 'attempt', 'onFail', 'regardless', 'otherwise', 'keepGoing', 'bail', 'consider', 'exists', 'orElse', 'aint', 'nothing', 'missing', 'has', 'grab', 'share', 'make']
+  classic = ['and', 'also', 'or', 'is', 'isnt', 'not', 'yes', 'no', 'on', 'off', 'of', 'in', 'unless', 'until', 'loop', 'then', 'when', 'by', 'do', 'typeof', 'thanos', 'areYouA', 'struct', 'inheritsFrom', 'forEvery', 'blueprint', 'implements', 'super', 'own', 'from', 'module']
+  rows = []
+  forEvery word, kind of T.KEYWORD_KIND
+    group = switch
+      when word in modern then GROUPS.modern
+      when word in classic then GROUPS.classic
+      when kind is 76 then GROUPS.js
+      otherwise GROUPS.shared
+    sameAs = (w for w in byKind[kind] when w isnt word and kind isnt 76)
+    rows.push [code(word), names[kind], (if sameAs.length then (code(w) for w in sameAs).join(' ') else ''), group]
+  rows.sort (a, b) -> a[3].localeCompare(b[3]) or a[0].localeCompare(b[0])
+  rows
+
+keywordsMarkdown = ->
+  T = syntaxTables()
+  intro = """
+  Every word the lexer reserves, generated from the compiler's syntax tables (`src/syntax-tables.mamba`,
+  compiled into `lib/syntax-tables.js`). Two words that share a token kind compile identically:
+  `bail` is `break`, `otherwise` is `else`, `nothing` is `null`. JavaScript's own reserved words are
+  usable only as member names and object keys.
+
+  ## Reserved words (#{Object.keys(T.KEYWORD_KIND).length})
+
+  #{mdTable ['Word', 'Token', 'Same as', 'Group'], keywordRows()}
+  ## Contextual words
+
+  These stay identifiers; the parser reads them where the grammar uses them.
+
+  #{mdTable ['Word', 'Used in'], [[code('own'), 'forEvery own key of object'], [code('from'), 'grab … from, share … from, forEvery x from iterable, yield from'], [code('module'), 'module Name (a namespace)']]}
+  ## Compile-time macros
+
+  Any identifier that starts with one of these names is a macro.
+
+  #{mdTable ['Macro', 'Becomes'], [[code('__LINE__'), 'the line number'], [code('__FILENAME__'), 'the file name'], [code('__DATE__'), 'the compile date'], [code('__TIME__'), 'the compile time'], [code('__DATETIMEMS__'), 'the compile time in milliseconds'], [code('__MAMBA_VERSION__'), 'the compiler version']]}
+  """
+  readmeKeywords = section(readme(), 'Keywords', {optional: yes})
+  intro += "\n## In words\n\nFrom the compiler README.\n\n" + shiftHeadings(readmeKeywords.body, -1) if readmeKeywords?
+  intro
+
+operatorsMarkdown = ->
+  T = syntaxTables()
+  ref = section readDoc('reference.md'), 'Operators'
+  rows = T.PRECEDENCE_HIERARCHY.map (ops, i) ->
+    cls = T.BINARY_OP_CLASS[ops[0]]
+    notes = []
+    notes.push 'right associative' if (op for op in ops when op in T.RIGHT_ASSOC_OPS).length
+    notes.push 'chainable' if (op for op in ops when op in T.CHAINABLE_COMPARISON_OPS).length
+    notes.push "negatable with `not`" if (op for op in ops when op in T.NEGATABLE_OPS).length
+    notes.push 'operands swapped (`o has k` is `k of o`)' if (op for op in ops when op in T.SWAPPED_OPS).length
+    [i + 1, (code(op) for op in ops).join(' '), cls.replace(/Op$/, ''), notes.join(', ')]
+  compound = (code("#{op}=") for op in T.COMPOUND_ASSIGN_OPS).join ' '
+  """
+  #{shiftHeadings ref.body, -1}
+
+  ## Precedence
+
+  Lowest first, generated from the compiler's tables (`PRECEDENCE_HIERARCHY`). Operators on one row
+  bind equally; word and symbol spellings on the same row compile to the same JavaScript.
+
+  #{mdTable ['Level', 'Operators', 'Node', 'Notes'], rows}
+  ## Compound assignment
+
+  #{compound}
+
+  `?=` assigns only when the left side is `nothing` or `missing`; `or=` and `and=` follow `||=` and `&&=`.
+  """
+
+reservedMarkdown = ->
+  T = syntaxTables()
+  ref = section readDoc('reference.md'), 'Reserved words'
+  words = T.RESERVED_WORDS.slice().sort()
+  """
+  #{ref.body}
+
+  ## The complete list (#{words.length})
+
+  Generated from `lib/syntax-tables.js` (`RESERVED_WORDS`).
+
+  #{(code(w) for w in words).join ' '}
+
+  Contextual, usable as a name elsewhere: #{(code(w) for w in T.CONTEXTUAL_WORDS).join ' '}.
+  """
+
+errorsMarkdown = ->
+  D = diagnostics()
+  ref = section readDoc('reference.md'), 'Error messages'
+  codes = Object.keys(D.CATALOGUE).sort()
+  entries = codes.map (c) -> "### #{c}\n\n#{escapeHtml D.CATALOGUE[c]}\n"
+  """
+  #{ref.body}
+
+  ## Every code
+
+  One entry per code in the compiler's catalogue (`lib/diagnostics.js`, #{codes.length} codes). The
+  compiler's `See` links land on these anchors: `https://mambascript.org/docs/reference/errors#ms1107`.
+
+  #{entries.join '\n'}
+  """
+
+breakingMarkdown = ->
+  changelog = U.read path.join(sources.COMPILER, 'CHANGELOG.md')
+  heads = outline changelog
+  parts = []
+  forEvery h, i in heads when /^breaking/i.test(h.text)
+    parent = (x for x in heads.slice(0, i) when x.level < h.level).pop()
+    parts.push "## #{parent?.text ? 'Release'}\n\n#{h.body}"
+  parts.push 'No release has a "Breaking" section in CHANGELOG.md yet.' unless parts.length
+  "Every \"Breaking\" section of the compiler's CHANGELOG.md, newest first.\n\n" + parts.join('\n')
+
+unsupportedMarkdown = ->
+  parts = []
+  roadmap = section readme(), 'Roadmap', {optional: yes}
+  parts.push "## Roadmap\n\n#{roadmap.body}" if roadmap?
+  todos = U.readIf path.join(sources.COMPILER, 'todos.md')
+  if todos?
+    output = section todos, 'Output target', {optional: yes}
+    parts.push "## Output target\n\n#{output.body}" if output?
+    principle = (h for h in outline(todos) when /^Principle/.test h.text)[0]
+    parts.push "## #{principle.text}\n\n#{principle.body}" if principle?
+  gaps = section todos, 'Type checker regressions found by the resurrected 0.x suites (2026-12-05)', {optional: yes} if todos?
+  parts.push "## Type checker gaps\n\nFrom todos.md, \"#{gaps.text}\".\n\n#{gaps.body}" if gaps?
+  legacy = """
+  ## Not supported, on purpose or not yet
+
+  | JavaScript | MambaScript today |
+  |---|---|
+  | `get x()` / `set x(v)` in a class | a method (`x: ->`), or `Object.defineProperty` |
+  | `#private` fields | `_name` properties by convention |
+  | decorators | not supported |
+  | `let` / `const` output | every variable is a hoisted `var`, declared once at the top of its scope |
+  | `==` / `!=` (loose equality) | there is no loose equality: `is` and `isnt` are always strict |
+  | `a[1..2] = x` (splice assignment) | `a.splice 1, 2, x...` |
+  | BigInt `**` | unsupported (`**` compiles to `Math.pow`) |
+  """
+  parts.push legacy
+  "What the compiler does not do, where it is going, and how to spell the JavaScript idioms it leaves out.\n\n" + parts.join('\n\n')
+
+# A registry page documents a reference heading when its Source column quotes the heading, or a
+# prefix of it ("`consider` → `switch`" for "`consider` → `switch`, `when` → `case`, …").
+quotesHeading = (page, heading :: String) :: Boolean ->
+  want = normalizeHeading heading
+  (q for q in Array.from(page.source.matchAll(/"([^"]+)"/g)) when want is normalizeHeading(q[1]) or want.startsWith(normalizeHeading(q[1]))).length > 0
+
+# docs/coverage.md extended with the site's pages: a Site column with the registry pages whose
+# source names the reference heading.
+coverageMarkdown = (ctx) ->
+  md = readDoc 'coverage.md'
+  out = []
+  forEvery line in md.split '\n'
+    if /^\| Feature \| Tier/.test line
+      out.push line.replace(/\|\s*$/, '| Site |')
+      keepGoing
+    if /^\|---/.test line
+      out.push line + '---|'
+      keepGoing
+    if /^\|/.test(line) and not /^\| Feature/.test(line)
+      cells = (c.trim() for c in line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|'))
+      heading = cells[2]?.replace(/`/g, '') ? ''
+      hits = (p for p in ctx.reg.pages when /^Docs: /.test(p.section) and heading and quotesHeading(p, heading))
+      links = (("#{if p.available then "[#{p.title}](#{p.url})" else "#{p.title} (coming)"}") for p in hits).join ', '
+      out.push "#{line.replace(/\|\s*$/, '')} | #{links or '—'} |"
+      keepGoing
+    out.push line
+  out.join '\n'
+
+jestMarkdown = ->
+  s = section readme(), 'Using with Node and Jest'
+  transform = U.readIf path.join(sources.COMPILER, 'jest.js')
+  "#{s.body}\n\n## The transform\n\n`mambascript/jest`, as shipped:\n\n```js\n#{transform ? ''}```\n"
+
+benchTsMarkdown = ->
+  s = section readDoc('vs-typescript.md'), 'Speed'
+  extra = ''
+  benchDir = path.join sources.COMPILER, 'lib.bench-ts'
+  if U.fileExists benchDir
+    files = U.listFiles(benchDir, (f) -> /\.(txt|md|json)$/.test f).slice 0, 3
+    extra = "\n\n## Output of `npm run bench:ts`\n\n" + (("### #{path.basename f}\n\n```text\n#{U.read(f).slice(0, 4000)}\n```\n") for f in files).join('\n') if files.length
+  "#{s.body}#{extra}"
+
+GENERATORS =
+  'R-INDEX': (ctx) -> {markdown: readDoc('reference.md'), rel: 'docs/reference.md', wide: yes}
+  'R-KEYWORDS': (ctx) -> {markdown: keywordsMarkdown(), rel: 'src/syntax-tables.mamba', status: 'generated from the built tables'}
+  'R-OPERATORS': (ctx) -> {markdown: operatorsMarkdown(), rel: 'docs/reference.md', status: 'the "Operators" section plus the precedence tables'}
+  'R-ERRORS': (ctx) -> {markdown: errorsMarkdown(), rel: 'lib/diagnostics.js', status: 'the "Error messages" section plus every code in the catalogue'}
+  'R-CLI': (ctx) -> {markdown: section(readDoc('reference.md'), 'Command line').body, rel: 'docs/reference.md', status: 'the "Command line" section'}
+  'R-API': (ctx) -> {markdown: shiftHeadings(section(readDoc('reference.md'), 'API').body, -1), rel: 'docs/reference.md', status: 'the "API" section'}
+  'R-ENV': (ctx) -> {markdown: section(readDoc('reference.md'), 'Environment variables').body, rel: 'docs/reference.md', status: 'the "Environment variables" section'}
+  'R-RESERVED': (ctx) -> {markdown: reservedMarkdown(), rel: 'src/syntax-tables.mamba', status: 'the "Reserved words" section plus the built table'}
+  'R-UNSUPPORTED': (ctx) -> {markdown: unsupportedMarkdown(), rel: 'todos.md', status: 'the README roadmap, the todos, and the legacy triage'}
+  'R-BREAKING': (ctx) -> {markdown: breakingMarkdown(), rel: 'CHANGELOG.md', status: 'the "Breaking" sections'}
+  'R-VS-TS': (ctx) -> {markdown: readDoc('vs-typescript.md'), rel: 'docs/vs-typescript.md'}
+  'R-COVERAGE': (ctx) -> {markdown: coverageMarkdown(ctx), rel: 'docs/coverage.md', status: 'extended with a Site column: the registry pages that document each feature', wide: yes}
+  'BENCH': (ctx) -> {markdown: readDoc('perf.md'), rel: 'docs/perf.md'}
+  'BENCH-TS': (ctx) -> {markdown: benchTsMarkdown(), rel: 'docs/vs-typescript.md', status: 'the "Speed" section'}
+  'ECO-COMPILER': (ctx) -> {markdown: readme(), rel: 'README.md', wide: yes}
+  'ECO-JEST': (ctx) -> {markdown: jestMarkdown(), rel: 'README.md', status: 'the "Using with Node and Jest" section plus jest.js'}
+  'ECO-MAMBAVIEW': (ctx) -> {markdown: section(readDoc('reference.md'), 'MambaView').body, rel: 'docs/reference.md', status: 'the "MambaView" section'}
+  'ECO-DECISION': (ctx) -> {markdown: section(readDoc('reference.md'), 'Decision').body, rel: 'docs/reference.md', status: 'the "Decision" section'}
+  'ECO-STDLIB': (ctx) -> {markdown: section(readDoc('reference.md'), 'Standard library').body, rel: 'docs/reference.md', status: 'the "Standard library" section'}
+
+renderGeneratedPage = (ctx, page) ->
+  make$ = GENERATORS[page.id]
+  panic make Error("no generator for #{page.id}") unless make$?
+  spec = make$ ctx
+  compilerDocPage ctx, page, spec.markdown, spec.rel, {status: spec.status, wide: spec.wide, headingShift: spec.headingShift}
+
+share {renderGeneratedPage, GENERATORS, keywordRows, coverageMarkdown, errorsMarkdown, quotesHeading}

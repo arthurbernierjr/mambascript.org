@@ -1,0 +1,137 @@
+# Shiki at build time only. The `mamba-dark` theme uses the site's tokens; the MambaScript grammar is
+# generated from the compiler's syntax tables (lib/syntax-tables.js) so a new keyword is highlighted
+# the day it lands.
+grab path from 'path'
+grab {sources} from './sources.config'
+
+tables = require path.join(sources.COMPILER_LIB, 'syntax-tables.js')
+
+MAMBA_DARK =
+  name: 'mamba-dark'
+  type: 'dark'
+  colors: {'editor.background': '#0C1015', 'editor.foreground': '#E8ECEF'}
+  tokenColors: [
+    {scope: ['comment', 'punctuation.definition.comment'], settings: {foreground: '#6B7784', fontStyle: 'italic'}}
+    {scope: ['string', 'string.quoted', 'string.template', 'punctuation.definition.string'], settings: {foreground: '#FFD166'}}
+    {scope: ['string.interpolated', 'meta.embedded.line', 'punctuation.section.embedded'], settings: {foreground: '#E8ECEF'}}
+    {scope: ['string.regexp'], settings: {foreground: '#F4A261'}}
+    {scope: ['constant.numeric', 'constant.language', 'constant.character', 'constant.other'], settings: {foreground: '#FF8FA3'}}
+    {scope: ['keyword', 'storage', 'storage.type', 'storage.modifier', 'keyword.control', 'keyword.operator.new', 'keyword.operator.expression', 'keyword.operator.word', 'variable.language'], settings: {foreground: '#5EEAA0'}}
+    {scope: ['keyword.operator'], settings: {foreground: '#B7C0CA'}}
+    {scope: ['entity.name.function', 'support.function', 'meta.function-call entity.name.function', 'variable.function'], settings: {foreground: '#F7F9FA'}}
+    {scope: ['entity.name.type', 'entity.name.class', 'support.class', 'support.type', 'entity.other.inherited-class', 'meta.type.annotation', 'storage.type.annotation'], settings: {foreground: '#7FD9FF'}}
+    {scope: ['variable', 'variable.other', 'variable.parameter', 'meta.object-literal.key'], settings: {foreground: '#E8ECEF'}}
+    {scope: ['variable.other.readwrite.instance', 'variable.other.property.this'], settings: {foreground: '#C4B5FD'}}
+    {scope: ['entity.name.tag', 'punctuation.definition.tag'], settings: {foreground: '#5EEAA0'}}
+    {scope: ['entity.other.attribute-name'], settings: {foreground: '#FFD166'}}
+    {scope: ['support.type.property-name', 'entity.other.attribute-name.css', 'support.constant.property-value'], settings: {foreground: '#E8ECEF'}}
+    {scope: ['punctuation', 'meta.brace'], settings: {foreground: '#9AA5B1'}}
+    {scope: ['markup.heading', 'markup.bold'], settings: {foreground: '#F7F9FA', fontStyle: 'bold'}}
+    {scope: ['markup.italic'], settings: {fontStyle: 'italic'}}
+    {scope: ['invalid', 'invalid.illegal'], settings: {foreground: '#FF6B6B'}}
+  ]
+
+escapeRe = (word :: String) :: String -> word.replace /[.*+?^${}()|[\]\\]/g, '\\$&'
+alternation = (words) :: String -> (escapeRe w for w in words.slice().sort((a, b) -> b.length - a.length)).join '|'
+
+# The MambaScript grammar, built from the compiler's tables.
+PATTERN_NAMES = [
+  'comment-block', 'comment', 'heregex', 'heredoc-double', 'heredoc-single', 'string-double'
+  'string-single', 'jsliteral', 'regex', 'function-definition', 'type-annotation', 'declaration', 'constant'
+  'number', 'keyword', 'word-operator', 'macro', 'this', 'builtin', 'class-name', 'operator', 'punctuation'
+]
+
+BUILTINS = ['present', 'complain', 'require', 'module', 'exports', 'console', 'Math', 'JSON', 'Object', 'Array', 'String', 'Number', 'Boolean', 'Promise', 'Symbol', 'Map', 'Set', 'Date', 'RegExp', 'Error', 'process', 'setTimeout', 'setInterval', 'clearTimeout', 'parseInt', 'parseFloat', 'isNaN', '_']
+
+mambaGrammar = ->
+  kinds = tables.KIND_NAMES
+  kindOf = (word) -> kinds[tables.KEYWORD_KIND[word]]
+  words = Object.keys tables.KEYWORD_KIND
+  constants = (w for w in words when kindOf(w) in ['TRUE', 'FALSE', 'NULL', 'UNDEFINED'])
+  wordOperators = (w for w in words when /^[a-zA-Z]+$/.test(w) and kindOf(w) in ['AND', 'ALSO', 'OR', 'NOT', 'IS', 'ISNT', 'AINT', 'IN', 'OF', 'HAS', 'INSTANCEOF', 'AREYOUA', 'ORELSE', 'EXISTS', 'TYPEOF', 'DELETE', 'NEW'])
+  declarations = (w for w in words when kindOf(w) in ['CLASS', 'BLUEPRINT', 'STRUCT', 'IMPLEMENTS', 'EXTENDS', 'INHERITSFROM', 'GRAB', 'SHARE'])
+  reserved = (w for w in words when tables.KEYWORD_KIND[w] is 76)
+  control = (w for w in words when w not in constants and w not in wordOperators and w not in declarations and w not in reserved and w isnt 'this')
+  rule = (name, body) -> {name, body...}
+  repo = {}
+  repo['comment-block'] = {name: 'comment.block.mamba', begin: '###(?!#)', end: '###'}
+  repo['comment'] = {name: 'comment.line.number-sign.mamba', match: '#(?!\\{).*$'}
+  repo['heregex'] = {name: 'string.regexp.heregex.mamba', begin: '///', end: '///[gimsuyd]*', patterns: [{include: '#interpolation'}, {name: 'comment.line.number-sign.mamba', match: '\\s#(?!\\{).*$'}]}
+  repo['heredoc-double'] = {name: 'string.quoted.double.heredoc.mamba', begin: '"""', end: '"""', patterns: [{include: '#interpolation'}, {include: '#escape'}]}
+  repo['heredoc-single'] = {name: 'string.quoted.single.heredoc.mamba', begin: ", end: ", patterns: [{include: '#escape'}]}
+  repo['string-double'] = {name: 'string.quoted.double.mamba', begin: '"', end: '"', patterns: [{include: '#interpolation'}, {include: '#escape'}]}
+  repo['string-single'] = {name: 'string.quoted.single.mamba', begin: "'", end: "'", patterns: [{include: '#escape'}]}
+  repo['escape'] = {name: 'constant.character.escape.mamba', match: '\\.'}
+  repo['interpolation'] = {name: 'string.interpolated.mamba', begin: '#\\{', end: '\\}', beginCaptures: {'0': {name: 'punctuation.section.embedded.begin.mamba'}}, endCaptures: {'0': {name: 'punctuation.section.embedded.end.mamba'}}, patterns: [{include: '$self'}]}
+  repo['jsliteral'] = {name: 'string.quoted.other.jsliteral.mamba', begin: '`', end: '`'}
+  repo['regex'] = {name: 'string.regexp.mamba', match: '/(?![/*\\s])(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\\\n])*\\]|[^/\\\\\\n\\[])+/[gimsuyd]*(?![\\w$])'}
+  repo['function-definition'] = {match: '([A-Za-z_$][\\w$]*)\\s*(?=[:=]\\s*(?:\\([^)]*\\))?\\s*(?:::\\s*[^-=]+?)?\\s*[-=]>)', captures: {'1': {name: 'entity.name.function.mamba'}}}
+  repo['type-annotation'] = {match: '(::)\\s*([A-Za-z_$][\\w$<>,\\s\\[\\]|?()-]*?)(?=\\s*(?:[=,)\\n]|->|=>|$))', captures: {'1': {name: 'keyword.operator.type.mamba'}, '2': {name: 'entity.name.type.annotation.mamba'}}}
+  repo['declaration'] = {match: '\\b(' + alternation(declarations) + ')\\b(?:\\s+([A-Za-z_$][\\w$.]*))?', captures: {'1': {name: 'storage.type.mamba'}, '2': {name: 'entity.name.type.class.mamba'}}}
+  repo['constant'] = {name: 'constant.language.mamba', match: '\\b(' + alternation(constants) + ')\\b'}
+  repo['number'] = {name: 'constant.numeric.mamba', match: '\\b(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\\d[\\d_]*n|\\d[\\d_]*(?:\\.\\d[\\d_]*)?(?:[eE][+-]?\\d+)?)\\b'}
+  repo['keyword'] = {name: 'keyword.control.mamba', match: '\\b(' + alternation(control.concat(tables.CONTEXTUAL_WORDS)) + ')\\b'}
+  repo['word-operator'] = {name: 'keyword.operator.word.mamba', match: '\\b(' + alternation(wordOperators) + ')\\b'}
+  repo['macro'] = {name: 'constant.other.macro.mamba', match: '\\b(?:' + alternation(tables.MACRO_NAMES) + ')\\w*'}
+  repo['this'] = {name: 'variable.language.this.mamba', match: '@[A-Za-z_$][\\w$]*|@|\\bthis\\b'}
+  repo['builtin'] = {name: 'support.function.mamba', match: '\\b(?:' + alternation(BUILTINS) + ')\\b'}
+  repo['class-name'] = {name: 'entity.name.type.class.mamba', match: '\\b[A-Z][A-Za-z0-9_$]*\\b'}
+  repo['operator'] = {name: 'keyword.operator.mamba', match: '->|=>|\\.\\.\\.|\\.\\.|\\?\\.|\\?\\[|\\?=|\\?|\\*\\*=?|[-+*/%<>=!&|^~]=?|::'}
+  repo['punctuation'] = {name: 'punctuation.mamba', match: '[()\\[\\]{},;:.]'}
+  grammar = {name: 'mamba', scopeName: 'source.mamba', aliases: ['mambascript', 'coffee', 'coffeescript']}
+  grammar.patterns = ({include: "##{name}"} for name in PATTERN_NAMES)
+  grammar.repository = repo
+  grammar
+
+LANG_ALIASES =
+  js: 'javascript', javascript: 'javascript', mjs: 'javascript', cjs: 'javascript', node: 'javascript'
+  jsx: 'jsx', ts: 'typescript', typescript: 'typescript', tsx: 'tsx'
+  mamba: 'mamba', mambascript: 'mamba', coffee: 'mamba', coffeescript: 'mamba', kofu: 'mamba'
+  py: 'python', python: 'python', python3: 'python'
+  rb: 'ruby', ruby: 'ruby', go: 'go', java: 'java', cs: 'csharp', csharp: 'csharp', php: 'php', rs: 'rust', rust: 'rust', cpp: 'cpp', 'c++': 'cpp'
+  html: 'html', xml: 'xml', vue: 'vue', svelte: 'svelte', css: 'css', scss: 'scss'
+  json: 'json', jsonc: 'jsonc', yaml: 'yaml', yml: 'yaml', toml: 'toml'
+  sh: 'bash', bash: 'bash', shell: 'bash', zsh: 'bash', console: 'bash', shellsession: 'bash', cmd: 'bash', powershell: 'powershell'
+  sql: 'sql', dockerfile: 'dockerfile', docker: 'dockerfile', nginx: 'nginx', ini: 'ini', env: 'dotenv', dotenv: 'dotenv'
+  md: 'markdown', markdown: 'markdown', diff: 'diff', text: 'text', txt: 'text', plain: 'text', output: 'text', '': 'text'
+  graphql: 'graphql', http: 'http', csv: 'text', makefile: 'makefile', mermaid: 'text'
+
+LANG_LABELS =
+  mamba: 'MAMBA', javascript: 'JS', jsx: 'JSX', typescript: 'TS', tsx: 'TSX', python: 'PY', ruby: 'RB', go: 'GO', java: 'JAVA', csharp: 'C#', php: 'PHP', rust: 'RS', cpp: 'C++'
+  html: 'HTML', xml: 'XML', vue: 'VUE', svelte: 'SVELTE', css: 'CSS', scss: 'SCSS', json: 'JSON', jsonc: 'JSON', yaml: 'YAML', toml: 'TOML', bash: 'SH', powershell: 'PS'
+  sql: 'SQL', dockerfile: 'DOCKER', nginx: 'NGINX', ini: 'INI', dotenv: 'ENV', markdown: 'MD', diff: 'DIFF', text: 'TEXT', graphql: 'GQL', http: 'HTTP', makefile: 'MAKE'
+
+normalizeLang = (lang) :: String ->
+  key = String(lang ? '').trim().toLowerCase().split(/[\s{]/)[0]
+  LANG_ALIASES[key] ? (if LANG_LABELS[key]? then key else 'text')
+
+langLabel = (lang) :: String -> LANG_LABELS[normalizeLang lang] ? String(lang ? 'TEXT').toUpperCase()
+
+escapeHtml = (text) :: String -> String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+highlighterPromise = nothing
+getHighlighter = ->
+  highlighterPromise ?= do ->
+    {createHighlighter} = waitForIt import('shiki')
+    langs = (l for l in Array.from(new Set(Object.values LANG_ALIASES)) when l isnt 'text' and l isnt 'mamba')
+    waitForIt createHighlighter {themes: [MAMBA_DARK], langs: langs.concat [mambaGrammar()]}
+  highlighterPromise
+
+# The inner <code> html: lines wrapped in <span class="line"> (display:block in CSS, so no "\n"
+# separators). Empty lines get a non-breaking space so they keep their height.
+plainLines = (code :: String) :: String ->
+  ("<span class=\"line\">#{if line then escapeHtml(line) else '&nbsp;'}</span>" for line in code.replace(/\n$/, '').split('\n')).join ''
+
+highlightToLines = (code :: String, lang) ->
+  hl = waitForIt getHighlighter()
+  l = normalizeLang lang
+  return plainLines code if l is 'text'
+  attempt
+    html = hl.codeToHtml code.replace(/\n$/, ''), {lang: l, theme: 'mamba-dark'}
+    m = html.match /<code[^>]*>([\s\S]*)<\/code>/
+    return plainLines code unless m
+    m[1].replace(/<\/span>\n<span class="line">/g, '</span><span class="line">').replace /<span class="line"><\/span>/g, '<span class="line">&nbsp;</span>'
+  onFail e
+    plainLines code
+
+share {getHighlighter, highlightToLines, normalizeLang, langLabel, escapeHtml, MAMBA_DARK, mambaGrammar, LANG_ALIASES}

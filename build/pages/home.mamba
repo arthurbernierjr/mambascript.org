@@ -1,0 +1,133 @@
+# T-HOME: hero with the story's lede, the one-program proof (the why-mambascript program next to
+# the JavaScript it compiles to), the three tiers, Start Here, the course, the book, the examples.
+grab path from 'path'
+grab {sources} from '../sources.config'
+grab site from '../site.config'
+grab U from '../util'
+grab {parseFrontmatter} from '../parsers/frontmatter'
+grab {renderMarkdown, parseInfo} from '../parsers/markdown'
+grab {shell} from '../render/layout'
+grab {escapeHtml, icon, pill, chip, codePanel} from '../render/components'
+grab {highlightToLines} from '../highlight'
+grab {compileBlock} from '../compiler'
+grab {sectionCards} from '../render/landing'
+grab {routeStrip} from '../render/path'
+
+firstMambaBlock = (markdown :: String) ->
+  m = markdown.match /```(mamba|coffee)[^\n]*\n([\s\S]*?)```/
+  if m then m[2] else nothing
+
+storyLede = (ctx) ->
+  story = ctx.reg.byId['STORY']
+  return nothing unless story?.available
+  {body} = parseFrontmatter U.read(story.sourceFile)
+  paragraph = (p.trim() for p in body.replace(/^#.*$/m, '').split(/\n\s*\n/) when p.trim() and not /^#/.test(p.trim()))[0] ? ''
+  {text: U.sentences(paragraph.replace(/\*\*/g, ''), 2), url: story.url}
+
+proof = (ctx) ->
+  why = ctx.reg.byId['PR-WHY']
+  return nothing unless why?.available
+  code = firstMambaBlock U.read(why.sourceFile)
+  return nothing unless code?
+  result = compileBlock code, {file: why.sourceFile}
+  panic make Error("home: the why-mambascript program does not compile: #{result.failures[0]?.e.text}") unless result.ok
+  tabs = [
+    {label: 'MambaScript', html: (waitForIt highlightToLines code, 'mamba'), code, lang: 'mamba'}
+    {label: 'JavaScript', html: (waitForIt highlightToLines result.js, 'javascript'), code: result.js, lang: 'javascript'}
+  ]
+  {panel: codePanel({lang: 'mamba', tabs, code, readonly: yes}), url: why.url, lines: code.split('\n').length, jsLines: result.js.split('\n').length}
+
+tierCards = (ctx) ->
+  site.tiers.map (tier) ->
+    pages = ctx.reg.bySection[tier.section] ? []
+    written = (p for p in pages when p.available)
+    links = (("<a href=\"#{p.url}\">#{escapeHtml p.title}</a>") for p in written.slice(0, 3)).join '<span>·</span>'
+    first = written[0]
+    head = if first? then "<a href=\"#{first.url}\">#{escapeHtml tier.title}</a>" else escapeHtml(tier.title)
+    "<article class=\"card track-card reveal\"><span class=\"track-top\">#{icon 'book'}<span class=\"chip\">#{written.length}/#{pages.length} pages</span></span><h3>#{head}</h3><p>#{escapeHtml tier.blurb}</p><span class=\"track-links\">#{links or '<span>being written</span>'}</span></article>"
+
+wayCard = (ctx, id, fallbackUrl, eyebrow, title, blurb, iconName) ->
+  p = ctx.reg.byId[id]
+  href = if p?.available then p.url else fallbackUrl
+  inner = "<span class=\"eyebrow bare\">#{escapeHtml eyebrow}</span><h3>#{escapeHtml title}</h3><p>#{escapeHtml blurb}</p>"
+  if href? then "<a class=\"card way-card reveal\" href=\"#{href}\">#{icon iconName}#{inner}<span class=\"way-go\">#{icon 'arrow-right'}</span></a>" else "<article class=\"card way-card is-empty\">#{icon iconName}#{inner}<span class=\"chip\">coming</span></article>"
+
+renderHomePage = (ctx, page) ->
+  home = ctx.reg.byUrl['/']
+  fm = {}
+  editorial = ''
+  if page.sourceFile? and U.fileExists page.sourceFile
+    parsed = parseFrontmatter U.read(page.sourceFile)
+    fm = parsed.data
+    editorial = (waitForIt renderMarkdown parsed.body, {file: page.sourceFile, dropH1: yes}).html if parsed.body.trim()
+  lede = storyLede ctx
+  pr = waitForIt proof ctx
+  P = ctx.learn
+  docsPages = (p for p in ctx.reg.pages when /^Docs: /.test(p.section))
+  docsWritten = (p for p in docsPages when p.available)
+  chapters = (p for p in ctx.reg.pages when p.template is 'T-BOOK')
+  examples = (p for p in ctx.reg.pages when p.template is 'T-EXAMPLE' and p.available)
+  stats = [
+    {label: 'pages', value: ctx.reg.available.length}
+    {label: 'docs pages', value: docsWritten.length}
+    {label: 'sessions', value: P.sessions.length}
+    {label: 'book chapters', value: chapters.length}
+    {label: 'examples compiled strict', value: (ctx.codeBlockTotal ? 0)}
+  ]
+  statHtml = (("#{if i then '<span class="stat-sep" aria-hidden="true"></span>' else ''}<div class=\"stat\"><b>#{s.value}</b><span>#{escapeHtml s.label}</span></div>") for s, i in stats.slice(0, 4)).join ''
+  startTarget = ctx.reg.byId['START']?.url ? ctx.reg.byId['B-START']?.url ? (p for p in docsWritten)[0]?.url ? '/docs/reference/'
+  ledeHtml = if lede? then "<p class=\"story-lede\">#{escapeHtml lede.text} <a href=\"#{lede.url}\">Read the story #{icon 'arrow-right', 'pill-icon'}</a></p>" else ''
+  hero = """
+  <header class="hero" id="top">
+    <div class="hero-lift" aria-hidden="true"></div>
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">MAMBASCRIPT #{escapeHtml ctx.version} · ZERO RUNTIME DEPENDENCIES · COMPILES TO PLAIN JAVASCRIPT</p>
+        <h1 class="lockup">MambaScript<span class="lk-tag">code that reads like a sentence</span></h1>
+        #{ledeHtml}
+        <div class="hero-ctas">
+          #{pill 'Start here', startTarget}
+          <a class="pill ghost" href="#{ctx.reg.byId['EX-PLAYGROUND']?.url ? '/examples/playground/'}">Open the playground</a>
+        </div>
+        <div class="stats">#{statHtml}</div>
+      </div>
+      <div class="hero-side">#{if pr? then "<div class=\"proof-card\"><p class=\"eyebrow\">THE ONE-PROGRAM PROOF</p>#{pr.panel}<p class=\"proof-foot\">#{pr.lines} lines of MambaScript, #{pr.jsLines} of JavaScript. <a href=\"#{pr.url}\">Why MambaScript #{icon 'arrow-right', 'pill-icon'}</a></p></div>" else ''}</div>
+    </div>
+  </header>
+  """
+  tiers = """
+  <section class="section band" id="tiers">
+    <div class="container">
+      <div class="section-head"><p class="eyebrow">01 / THE THREE TIERS</p><h2 id="the-three-tiers">Basics. Hard Parts. Fancy Stuff.</h2><p class="lede">The docs assume no JavaScript. Every example shows the JavaScript it compiles to.</p></div>
+      <div class="tracks">#{tierCards(ctx).join ''}</div>
+    </div>
+  </section>
+  """
+  ways = """
+  <section class="section" id="ways">
+    <div class="container">
+      <div class="section-head"><p class="eyebrow">02 / THREE WAYS TO LEARN</p><h2 id="three-ways-to-learn">The course, the docs, the book.</h2><p class="lede">Pick the one that fits the hour you have.</p></div>
+      <div class="ways">
+        #{wayCard ctx, 'START', startTarget, 'START HERE', 'Install and write a first program', 'mamba init, a first file, and the three ways to learn.', 'flag'}
+        #{wayCard ctx, 'LEARN', nothing, 'THE COURSE', 'I Respawned As A Super Coder', "#{P.written.length} of #{P.sessions.length} sessions written. Three acts, twelve units, every session a studio script.", 'sword'}
+        #{wayCard ctx, 'BOOK', nothing, 'THE BOOK', 'Smooth MambaScript', "#{chapters.length} chapters that are programs: every code sample runs and prints what the prose says.", 'book'}
+        #{wayCard ctx, 'EX', nothing, 'THE EXAMPLES', 'Real applications', "#{examples.length} applications with how they were built, and the playground.", 'play'}
+      </div>
+    </div>
+  </section>
+  """
+  course = if P.sessions.length then """
+  <section class="section band" id="course">
+    <div class="container">
+      <div class="section-head"><p class="eyebrow">03 / THE COURSE</p><h2 id="the-course">#{P.sessions.length} sessions. Your pace.</h2><p class="lede">Three sessions a week suggests #{P.weeks.length} weeks. Choose your own days.</p></div>
+      #{routeStrip P}
+    </div>
+  </section>
+  """ else ''
+  editorialHtml = if editorial then "<section class=\"section\" id=\"editorial\"><div class=\"container\"><div class=\"prose editorial\">#{editorial}</div></div></section>" else ''
+  body = "<main id=\"main\" class=\"home\">#{hero}#{tiers}#{ways}#{course}#{editorialHtml}</main>"
+  description = fm.description ? (lede?.text ? site.homeTitle)
+  html = shell ctx, {page, docTitle: site.homeTitle, description}, body, {bodyClass: 'home-page'}
+  {html, search: {headings: ['The three tiers', 'Three ways to learn', 'The course'], text: description}, facts: {stats: Object.fromEntries((([s.label, s.value]) for s in stats)), proof: pr?}}
+
+share {renderHomePage, firstMambaBlock}

@@ -1,0 +1,62 @@
+# Landing shells: a wide header + container (the home sections, the list pages, search, 404).
+grab site from '../site.config'
+grab {shell, docTitle, navTarget} from './layout'
+grab {escapeHtml, icon, pill} from './components'
+grab {slugify} from '../util'
+
+# The navigation sections as cards (search, 404, the home "where to go" band).
+sectionCards = (ctx) :: String ->
+  cards = []
+  forEvery nav in site.navSections
+    href = navTarget ctx, nav
+    keepGoing unless href?
+    pages = (p for p in (ctx.reg.byNav[nav.id] ? []) when p.available)
+    cards.push "<article class=\"card track-card\"><span class=\"track-top\">#{icon nav.icon}<span class=\"chip\">#{pages.length} pages</span></span><h3><a href=\"#{href}\">#{escapeHtml nav.title}</a></h3><p>#{escapeHtml nav.blurb}</p></article>"
+  "<div class=\"tracks\">#{cards.join ''}</div>"
+
+# A list page: one card per group with the pages (written ones linked, the rest named).
+groupCards = (ctx, pages, options = {}) :: String ->
+  groups = []
+  forEvery p in pages
+    g = (x for x in groups when x.name is p.group)[0]
+    unless g
+      g = {name: p.group, pages: []}
+      groups.push g
+    g.pages.push p
+  groups.map((g) ->
+    items = g.pages.map (p) ->
+      desc = if options.describe then options.describe(p) else ''
+      descHtml = if desc then "<span class=\"li-desc\">#{escapeHtml desc}</span>" else ''
+      if p.available then "<li><a href=\"#{p.url}\">#{escapeHtml p.title}</a>#{descHtml}</li>" else "<li><span class=\"tree-empty\">#{escapeHtml p.title}</span><span class=\"chip\">coming</span></li>"
+    written = (p for p in g.pages when p.available).length
+    "<article class=\"group-card card\" id=\"#{slugify g.name}\"><div class=\"group-head\"><h2 id=\"group-#{slugify g.name}\">#{escapeHtml g.name}</h2><span class=\"chip\">#{written}/#{g.pages.length} pages</span></div><ol>#{items.join ''}</ol></article>"
+  ).join ''
+
+###
+model: {page, eyebrow, intro (html), ctas (html), context (html band), body (html), description, bodyClass}
+###
+renderLanding = (ctx, model) :: String ->
+  page = model.page
+  body = """
+  <main id="main" class="landing #{model.mainClass ? ''}">
+    <header class="landing-head">
+      <div class="dotgrid tr" aria-hidden="true"></div>
+      <div class="container">
+        #{model.banner ? ''}
+        <p class="eyebrow">#{escapeHtml(model.eyebrow ? page.navTitle.toUpperCase())}</p>
+        <h1>#{escapeHtml page.title}</h1>
+        <div class="intro">#{model.intro ? ''}</div>
+        #{if model.ctas then "<div class=\"landing-ctas\">#{model.ctas}</div>" else ''}
+      </div>
+    </header>
+    #{if model.context then "<section class=\"context\"><div class=\"container\">#{model.context}</div></section>" else ''}
+    <div class="container">
+      #{model.body ? ''}
+      <div class="landing-foot"></div>
+    </div>
+  </main>
+  """
+  navId = page.nav?.id ? 'global'
+  shell ctx, {page, docTitle: (model.docTitle ? docTitle(page.title, page.navTitle)), description: model.description}, body, {bodyClass: "landing-page sec-#{navId} #{model.bodyClass ? ''}", extraScripts: model.extraScripts ? ''}
+
+share {renderLanding, sectionCards, groupCards}
