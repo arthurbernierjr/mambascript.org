@@ -16,6 +16,9 @@ diagnostics = -> require path.join(sources.COMPILER_LIB, 'diagnostics.js')
 
 docFile = (name :: String) :: String -> path.join sources.COMPILER_DOCS, name
 readDoc = (name :: String) :: String -> U.read docFile(name)
+# a compiler doc that may not be written yet renders a note instead of failing the build
+docOrNote = (name :: String) :: String ->
+  if U.fileExists docFile(name) then readDoc name else "# Coming\n\nThis page is generated from `docs/#{name}` in the compiler repository, which is being written.\n"
 readme = -> U.read path.join(sources.COMPILER, 'README.md')
 repoLink = (rel :: String) :: String -> "#{site.links.compiler}/blob/master/#{rel}"
 
@@ -260,6 +263,16 @@ GENERATORS =
   'R-UNSUPPORTED': (ctx) -> {markdown: unsupportedMarkdown(), rel: 'todos.md', status: 'the README roadmap, the todos, and the legacy triage'}
   'R-BREAKING': (ctx) -> {markdown: breakingMarkdown(), rel: 'CHANGELOG.md', status: 'the "Breaking" sections'}
   'R-VS-TS': (ctx) -> {markdown: readDoc('vs-typescript.md'), rel: 'docs/vs-typescript.md'}
+  'R-FEATURES': (ctx) -> {markdown: docOrNote('features.md'), rel: 'docs/features.md', wide: yes}
+  'R-VS-CS': (ctx) -> {markdown: docOrNote('vs-coffeescript.md'), rel: 'docs/vs-coffeescript.md'}
+  'R-VS-ICED': (ctx) -> {markdown: docOrNote('vs-iced-coffeescript.md'), rel: 'docs/vs-iced-coffeescript.md'}
+  'R-TESTS': (ctx) -> {markdown: docOrNote('tests/README.md'), rel: 'docs/tests/README.md'}
+  'R-TESTS-LEGACY': (ctx) -> {markdown: docOrNote('tests/legacy-language.md'), rel: 'docs/tests/legacy-language.md'}
+  'R-TESTS-LEGACY-TYPES': (ctx) -> {markdown: docOrNote('tests/legacy-types-and-repl.md'), rel: 'docs/tests/legacy-types-and-repl.md'}
+  'R-TESTS-CLASSIC': (ctx) -> {markdown: docOrNote('tests/classic.md'), rel: 'docs/tests/classic.md'}
+  'R-TESTS-LANG': (ctx) -> {markdown: docOrNote('tests/lang.md'), rel: 'docs/tests/lang.md'}
+  'R-TESTS-CORPORA': (ctx) -> {markdown: docOrNote('tests/corpora.md'), rel: 'docs/tests/corpora.md'}
+  'R-TESTS-GATES': (ctx) -> {markdown: docOrNote('tests/gates.md'), rel: 'docs/tests/gates.md'}
   'R-COVERAGE': (ctx) -> {markdown: coverageMarkdown(ctx), rel: 'docs/coverage.md', status: 'extended with a Site column: the registry pages that document each feature', wide: yes}
   'BENCH': (ctx) -> {markdown: readDoc('perf.md'), rel: 'docs/perf.md'}
   'BENCH-TS': (ctx) -> {markdown: benchTsMarkdown(), rel: 'docs/vs-typescript.md', status: 'the "Speed" section'}
