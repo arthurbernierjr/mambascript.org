@@ -6,6 +6,11 @@ site surfaces, ecosystem documentation) is implemented locally. The author chose
 - `DESIGN.md` records the design. `design/README.md` records asset provenance and reproduction.
   `scripts/brand.mamba` exports the SVG, favicon/touch PNGs and 1200×630 social card.
 - The homepage lockup, page/social titles, social card and Start Here explicitly identify MambaScript 2.0.
+- Follow-up: Goat Cafe now uses KingChrissy’s near-black/champagne-gold palette, Clash/DM Sans
+  typography and rounded controls; the Examples image is refreshed from its real ordering screen.
+  Learn’s unit/session map now teaches MambaScript 2.0, Decision, waitForIt and strict types, with
+  JavaScript/TypeScript retained for compiled-output and comparison lessons. Its 79 sessions have
+  consistent week labels across the 27-week route.
 - Home has the corrected display lockup, responsive phrase labels, green light, keyword strip and
   working proof card. Learn now shows the course cover and route rather than the production PRD.
 - Docs have calm reading surfaces and tier rules. Start Here has a persistent four-step checklist;
@@ -30,8 +35,7 @@ site surfaces, ecosystem documentation) is implemented locally. The author chose
   No Mack Man image was supplied in the local Story assets. No real session exists yet to capture
   its complete template; inspect it with the first authored lesson.
 
-**Next work package:** reconcile the course map's older JavaScript-era titles and week descriptions,
-then write Unit 3's 19 full-depth sessions, followed by Units 1–2, Unit 4, Units 5–8 and Units 9–12.
+**Next work package:** write Unit 3's 19 full-depth sessions, followed by Units 1–2, Unit 4, Units 5–8 and Units 9–12.
 Keep all eight teaching sections, learner-state continuity, strict runnable examples and reciprocal
 links. The PRD is `content/learn/PLAN.md`. Publishing, pushing and hosting remain separate decisions.
 

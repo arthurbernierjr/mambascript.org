@@ -19,7 +19,7 @@ site =
   # the navigation, the sidebar tree and the <title> use these labels.
   navSections: [
     {id: 'start', title: 'Start Here', url: '/start/', icon: 'flag', registry: ['Global:START'], blurb: 'Install, write a first program, pick the way you want to learn.'}
-    {id: 'learn', title: 'Learn', url: '/learn/', icon: 'sword', registry: ['Learn'], blurb: 'The Super Coder course, rebased on MambaScript: 66 sessions, three acts.'}
+    {id: 'learn', title: 'Learn', url: '/learn/', icon: 'sword', registry: ['Learn'], blurb: 'The Super Coder course: 79 MambaScript 2.0 sessions, three acts.'}
     {id: 'docs', title: 'Docs', url: '/docs/basics/start-here/', icon: 'book', registry: ['Docs: landing pages', 'Docs: Language Basics', 'Docs: The Hard Parts', 'Docs: Fancy Stuff', 'Docs: Reference'], blurb: 'Language Basics, The Hard Parts, Fancy Stuff, and the Reference tables.', sub: [
       {title: 'Basics', group: 'Docs: Language Basics'}
       {title: 'Hard Parts', group: 'Docs: The Hard Parts'}
