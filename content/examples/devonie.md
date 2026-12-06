@@ -5,8 +5,6 @@ description: An interactive travel-planning concept with an itinerary, checklist
 
 # Devonie’s Trip
 
-An interactive travel-planning concept with an itinerary, checklist, and visual timeline.
-
 ## The project
 
 This travel-planning concept brings a multi-day itinerary into one easy-to-browse page. It demonstrates how a themed website can make a plan easier to understand and use.

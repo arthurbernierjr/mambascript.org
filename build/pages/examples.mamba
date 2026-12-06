@@ -9,6 +9,7 @@ renderExamplePage = (ctx, page) ->
   renderMarkdownPage ctx, page, {
     file: page.sourceFile
     keepTitle: yes
+    source: ''
     eyebrow: 'EXAMPLES · APPLICATION'
     chips: [chip('MambaScript 2.0')]
   }

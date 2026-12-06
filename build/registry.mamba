@@ -84,7 +84,7 @@ resolveSource = (page) ->
 # entries and the gates agree with the pages.
 resolveTitles = (pages) ->
   forEvery p in pages
-    keepGoing unless p.kind is 'content' and p.sourceFile?
+    keepGoing unless p.kind in ['content', 'example'] and p.sourceFile?
     {data, body} = parseFrontmatter U.read(p.sourceFile)
     h1 = body.match(/^#\s+(.+?)\s*$/m)?[1]
     title = data.title ? h1

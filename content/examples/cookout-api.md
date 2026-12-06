@@ -5,8 +5,6 @@ description: A community API example with accounts, conversations, contacts, and
 
 # Cookout API
 
-A community API example with accounts, conversations, contacts, and shared resources.
-
 ## The project
 
 Cookout API demonstrates a community application written in MambaScript 2.0. Members can create accounts, manage profiles, exchange messages, and organize shared resources.
