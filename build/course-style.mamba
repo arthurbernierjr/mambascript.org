@@ -1,0 +1,36 @@
+# Small regression guard for translation artifacts. Compilation and editorial review
+# still decide whether parentheses, early returns or object braces are necessary.
+grab {keywordReplacements, builtinBindingIssues, outputCallIssues, codeForStylePatterns} from '../../mambascript/scripts/qa-native'
+
+courseStyleIssues = (code :: String) ->
+  issues = []
+  rules = [
+    {pattern: /^\s*(present|complain)\(/m, message: 'use a space before output arguments'}
+    {pattern: /^\s*if\s+\(not\s+[A-Za-z_$][\w$]*\)\s*$/m, message: 'use unless for a single negative guard'}
+    {pattern: /\(\(\([^()\n]*\)\s*(?:->|=>)/, message: 'remove mechanically nested callback parentheses'}
+  ]
+  attempt
+    visible = codeForStylePatterns code
+    forEvery rule in rules
+      issues.push rule.message if rule.pattern.test visible
+    forEvery item in keywordReplacements code
+      issues.push "line #{item.line}: use #{item.replacement} instead of #{item.old}"
+  onFail error
+    issues.push 'unable to tokenize source for style analysis'
+    return issues
+
+  indent = (text) -> (('  ' + line) forEvery line in text.split '\n').join '\n'
+  candidates = [code, "fragment = ->\n#{indent code}", "fragment = ->\n  loop\n#{indent indent code}", "blueprint Fragment\n#{indent code}", "fragment =\n#{indent code}"]
+  forEvery candidate in candidates
+    attempt
+      bindings = builtinBindingIssues candidate
+      output = outputCallIssues candidate
+      forEvery item in bindings.concat output
+        issues.push "line #{item.line}: #{item.message}"
+      return issues
+    onFail error
+      keepGoing
+  issues.push 'unable to analyze source bindings in any supported fragment context'
+  issues
+
+share {courseStyleIssues}

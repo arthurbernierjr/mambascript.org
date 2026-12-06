@@ -35,7 +35,7 @@ A `forEvery` with a body beats a comprehension unless the comprehension reads as
 
 ```mamba
 # reads as a sentence: keep it
-names = (user.name for user in users when user.active)
+names = (user.name forEvery user in users when user.active)
 
 # does not: spell it out
 totals = {}
@@ -43,6 +43,32 @@ forEvery order in orders
   totals[order.customer] ?= 0
   totals[order.customer] += order.total
 ```
+
+## Space-separated calls and implicit results
+
+Use `present firstItem, secondItem, thirdItem` for output and `complain message` for a warning.
+Calls with arguments normally use a space: `names = getSpellNames spells`. Keep parentheses when
+they make a nested call or method chain unambiguous, and keep `()` to invoke a function with no
+arguments. Function parameter lists still use parentheses: `(condition, message) ->`.
+
+A function returns its final expression. Do not add `return` to that expression just because the
+generated JavaScript has one. Keep explicit early returns when they stop the rest of a function.
+Use `->` for ordinary callbacks; choose `=>` when the callback needs the surrounding `@`.
+
+```mamba
+check = (condition, message) ->
+  panic make Error "FAIL: #{message}" unless condition
+  present 'PASS:', message
+
+countKey = (counts, key) ->
+  counts[key] = (counts[key] or 0) + 1
+  counts
+```
+
+The counter finishes with `counts` so the next reducer step receives the accumulator object.
+Finishing with the assignment instead would return the assigned number. Write multiline records
+with indented properties; reserve braces for destructuring, empty objects, short inline records,
+spreads, computed keys and call arguments where they clarify the boundary.
 
 ## Braces around an object you pass to a call
 
@@ -72,11 +98,11 @@ city = user?.address?.city?.name
 ## Name every function, annotate public signatures
 
 ```mamba
-loadMenu = (file :: String) :: Menu ->
-  ...
+formatTotal = (amount :: Number) :: String ->
+  "$#{amount.toFixed 2}"
 ```
 
-Anonymous callbacks are fine where they are short and local (`.map((item) -> item.price)`).
+Anonymous callbacks are fine where they are short and local (`items.map (item) -> item.price`).
 
 ## Prefer the sentence form of control flow
 

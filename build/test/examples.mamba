@@ -13,7 +13,7 @@ grab L from './lib'
 
 g = L.gate 'examples'
 reg = parseRegistry()
-examples = (p for p in reg.available when p.template is 'T-EXAMPLE')
+examples = (p forEvery p in reg.available when p.template is 'T-EXAMPLE')
 checked = 0
 files = 0
 
@@ -38,7 +38,7 @@ forEvery p in examples
     checked += 1
     files += mambaFiles.length
     g.check r.status is 0, "#{p.id}: #{path.basename repo}/check.js failed:\n#{(r.stdout ? '').trim().split('\n').slice(-8).join '\n'}\n#{(r.stderr ? '').trim().split('\n').slice(-8).join '\n'}"
-  else
+  otherwise
     g.warn "#{p.id}: #{path.basename repo} cannot resolve the compiler (no node_modules); compiling its files with the site's compiler instead" if fs.existsSync checkJs
     checked += 1
     forEvery f in mambaFiles

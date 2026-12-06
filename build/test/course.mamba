@@ -1,0 +1,59 @@
+# Course acceptance: every scheduled lesson is real, navigable and backed by executable work.
+grab fs from 'fs'
+grab path from 'path'
+grab {sources} from '../sources.config'
+grab {parseRegistry} from '../registry'
+grab {loadLearn} from '../learn'
+grab {courseStyleIssues} from '../course-style'
+grab L from './lib'
+
+g = L.gate 'course'
+reg = parseRegistry()
+course = loadLearn reg
+man = L.manifest()
+g.check course.written.length is course.sessions.length, "#{course.written.length}/#{course.sessions.length} lessons have sources"
+g.check course.sessions.length is 79, 'the course contract requires 79 sessions'
+
+forEvery session in course.written
+  page = man.pages[session.url]
+  g.check page?, "#{session.id}: missing rendered page"
+  keepGoing unless page?
+  facts = page.facts ? {}
+  g.check facts.words >= 2400, "#{session.id}: #{facts.words} prose words; the lesson floor is 2400"
+  g.check (facts.runnable ? 0) + (facts.live ? 0) + (facts.terminals ? 0) > 0, "#{session.id}: no executable checkpoint, live exercise or terminal"
+  g.check session.meta.say?.length >= 2, "#{session.id}: missing teaching cues"
+  g.check session.meta.docs?.length > 0, "#{session.id}: no documentation side quests"
+  forEvery ref in session.meta.docs ? []
+    target = reg.byUrl[ref.replace /[#?].*$/, '']
+    g.check target?.available, "#{session.id}: unresolved docs reference #{ref}"
+  md = fs.readFileSync session.file, 'utf8'
+  html = fs.readFileSync(path.join(sources.PUBLIC, session.url, 'index.html'), 'utf8')
+  figures = (md.match(/!\[[^\]]*\]\(diagram:[^)]+\)/g) ? []).length
+  rendered = (html.match(/<figure class="course-figure /g) ? []).length
+  g.check figures is rendered, "#{session.id}: #{figures} diagrams requested but #{rendered} rendered"
+  g.check not /(?:href|src)="diagram:/.test(html), "#{session.id}: unresolved diagram URL"
+  g.check not /\bnode\s+(?:--env-file(?:-if-exists)?=\S+\s+)?(?:src\/)?server\.mamba\b/.test(md), "#{session.id}: Node command omitted the MambaScript require hook"
+
+# Keep the reported 3.3 regressions detectable even though they compile successfully.
+reported = 'check = (condition, message) ->\n  if (not condition)\n    panic make Error(("FAIL: " + message))\n  console.log("PASS:", message)\n  return'
+g.check courseStyleIssues(reported).length is 2, 'style guard catches the reported output and negative-guard regressions'
+idiomatic = 'check = (condition, message) ->\n  panic make Error "FAIL: #{message}" unless condition\n  present "PASS:", message'
+g.check courseStyleIssues(idiomatic).length is 0, 'style guard accepts native calls and negative guards'
+g.check courseStyleIssues('getBest = (list) ->\n  return nothing unless list.length\n  list.reduce (best, item) -> if item.cost > best.cost then item otherwise best').length is 0, 'style guard permits meaningful early returns and function parameters'
+g.check courseStyleIssues('rows.filter(((row) -> row.active))').length is 1, 'style guard catches mechanically wrapped callbacks'
+g.check courseStyleIssues('[_, _, thirdItem] = loot').some((issue) -> issue.includes 'builtin _'), 'style guard catches the reported destructuring collision'
+g.check courseStyleIssues('read = (rows) ->\n  rows.map (_) -> _.name').some((issue) -> issue.includes 'builtin _'), 'style guard catches nested callback collisions'
+g.check courseStyleIssues("record = {class: 'else', _: 1}\npresent record.class").length is 0, 'style guard preserves external property names and string data'
+g.check courseStyleIssues("grab present from 'mambascript/stdlib'").some((issue) -> issue.includes 'builtin present'), 'library imports cannot replace present'
+g.check courseStyleIssues('_++').some((issue) -> issue.includes 'builtin _'), 'style guard catches builtin updates'
+g.check courseStyleIssues('if yes then console.log "inline"').length is 1, 'style guard catches inline space console calls'
+g.check courseStyleIssues('message = """\nconsole.log(value)\npresent(value)\n"""\npresent message').length is 0, 'style guard ignores code-shaped multiline string data'
+forEvery fragment in ['return (_) -> 1', 'bail\n_ = 1', '@x: (_) -> 1']
+  g.check courseStyleIssues(fragment).some((issue) -> issue.includes 'builtin _'), 'style guard inspects bindings after wrapping valid fragments'
+g.check courseStyleIssues('f = (_) ->\n  yield from').some((issue) -> issue.includes 'unable to analyze'), 'failed analysis is not a clean style result'
+nativeBlocks = (block forEvery block in man.codeBlocks when block.isMamba and /^\/learn\/\d+-/.test block.url)
+forEvery block in nativeBlocks
+  forEvery issue in courseStyleIssues block.code
+    g.fail "#{block.url} block ##{block.index + 1}: #{issue}"
+
+g.done "#{course.written.length} lessons checked for substance, exercises, documentation and figures; #{nativeBlocks.length} MambaScript blocks checked for translation artifacts"

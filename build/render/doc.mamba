@@ -13,22 +13,22 @@ tree = (ctx, page) ->
   groups = []
   forEvery p in list
     keepGoing if p.template is 'T-SESSION'
-    g = (x for x in groups when x.name is p.group)[0]
+    g = (x forEvery x in groups when x.name is p.group)[0]
     unless g
       g = {name: p.group, slug: slugify(p.group), pages: []}
       groups.push g
     g.pages.push p
-  total = (p for p in list when p.available).length
+  total = (p forEvery p in list when p.available).length
   items = groups.map (g) ->
     open = g.name is page.group
     rows = g.pages.map (p) ->
       if p.available
-        current = if p.url is page.url then ' class="is-current" aria-current="page"' else ''
+        current = if p.url is page.url then ' class="is-current" aria-current="page"' otherwise ''
         "<li><a href=\"#{p.url}\"#{current}>#{escapeHtml p.title}</a></li>"
-      else
+      otherwise
         "<li><span class=\"tree-empty\" title=\"Not yet written\">#{escapeHtml p.title}</span></li>"
-    written = (p for p in g.pages when p.available).length
-    "<li class=\"tree-group#{if open then ' open' else ''}\" data-group=\"#{escapeHtml g.slug}\"><button type=\"button\" aria-expanded=\"#{open}\">#{icon 'chevron'}<span>#{escapeHtml g.name}</span><span class=\"count\">#{written}/#{g.pages.length}</span></button><ul>#{rows.join ''}</ul></li>"
+    written = (p forEvery p in g.pages when p.available).length
+    "<li class=\"tree-group#{if open then ' open' otherwise ''}\" data-group=\"#{escapeHtml g.slug}\"><button type=\"button\" aria-expanded=\"#{open}\">#{icon 'chevron'}<span>#{escapeHtml g.name}</span><span class=\"count\">#{written}/#{g.pages.length}</span></button><ul>#{rows.join ''}</ul></li>"
   sectionUrl = page.nav?.url ? '/'
   "<p class=\"tree-title\"><a href=\"#{sectionUrl}\">#{escapeHtml page.navTitle}</a><span>#{total} PAGES</span></p><ul class=\"tree\" id=\"tree\">#{items.join ''}</ul>"
 
@@ -36,28 +36,28 @@ crumbs = (ctx, page) ->
   parts = ['<a href="/">Home</a>']
   if page.nav? and page.nav.url isnt page.url
     target = ctx.reg.byUrl[page.nav.url]
-    parts.push(if target?.available then "<a href=\"#{page.nav.url}\">#{escapeHtml page.navTitle}</a>" else "<span>#{escapeHtml page.navTitle}</span>")
+    parts.push(if target?.available then "<a href=\"#{page.nav.url}\">#{escapeHtml page.navTitle}</a>" otherwise "<span>#{escapeHtml page.navTitle}</span>")
   parts.push "<span>#{escapeHtml page.group}</span>" if page.group and page.group isnt page.navTitle and page.group isnt page.title
   parts.push "<span class=\"cur\">#{escapeHtml page.title}</span>"
-  back = if page.nav? and ctx.reg.byUrl[page.nav.url]?.available then {href: page.nav.url, label: page.navTitle} else {href: '/', label: 'Home'}
+  back = if page.nav? and ctx.reg.byUrl[page.nav.url]?.available then {href: page.nav.url, label: page.navTitle} otherwise {href: '/', label: 'Home'}
   "<nav class=\"crumbs\" aria-label=\"Breadcrumb\"><span class=\"crumb-full\">#{parts.join '<span class="sep">/</span>'}</span><a class=\"crumb-back\" href=\"#{back.href}\">#{icon 'arrow-left'}#{escapeHtml back.label}</a></nav>"
 
 tocList = (headings, options = {}) ->
-  hs = (h for h in headings when h.level is 2 or h.level is 3)
+  hs = (h forEvery h in headings when h.level is 2 or h.level is 3)
   return '' unless hs.length
   items = hs.map (h) ->
     if options.steps and h.level is 2
       m = h.text.match /^(\d+)[.)]\s*(.*)$/
       return "<li class=\"l2\"><a href=\"##{h.id}\"><span class=\"n\">#{m[1]}</span><span>#{escapeHtml m[2]}</span></a></li>" if m
     "<li class=\"l#{h.level}\"><a href=\"##{h.id}\">#{escapeHtml h.text}</a></li>"
-  "<ul class=\"toc#{if options.steps then ' steps-rail' else ''}#{if hs.length <= 8 then ' short' else ''} #{options.cls ? ''}\">#{items.join ''}</ul>"
+  "<ul class=\"toc#{if options.steps then ' steps-rail' otherwise ''}#{if hs.length <= 8 then ' short' otherwise ''} #{options.cls ? ''}\">#{items.join ''}</ul>"
 
 pager = (page, over = nothing) ->
-  prev = if over? then over.prev else page.prev
-  next = if over? then over.next else page.next
+  prev = if over? then over.prev otherwise page.prev
+  next = if over? then over.next otherwise page.next
   card = (p, dir) ->
     return '<span class="card empty"></span>' unless p?
-    lbl = if dir is 'prev' then "#{icon 'arrow-left'}#{p.label ? 'Previous'}" else "#{p.label ? 'Next'}#{icon 'arrow-right'}"
+    lbl = if dir is 'prev' then "#{icon 'arrow-left'}#{p.label ? 'Previous'}" otherwise "#{p.label ? 'Next'}#{icon 'arrow-right'}"
     sub = p.sub ? p.group ? ''
     "<a class=\"card #{dir}\" href=\"#{p.url}\" rel=\"#{dir}\"><span class=\"lbl\">#{lbl}</span><b>#{escapeHtml p.title}</b><span>#{escapeHtml sub}</span></a>"
   "<nav class=\"pager\" aria-label=\"Previous and next\">#{card prev, 'prev'}#{card next, 'next'}</nav>"
@@ -65,11 +65,11 @@ pager = (page, over = nothing) ->
 seeAlso = (ctx, page, related) ->
   list = related ? []
   unless list.length
-    siblings = (p for p in (ctx.reg.bySection[page.section] ? []) when p.available and p isnt page)
+    siblings = (p forEvery p in (ctx.reg.bySection[page.section] ? []) when p.available and p isnt page)
     idx = (ctx.reg.bySection[page.section] ? []).indexOf page
-    list = (p for p in siblings when Math.abs(p.order - page.order) <= 3).slice 0, 4
+    list = (p forEvery p in siblings when Math.abs(p.order - page.order) <= 3).slice 0, 4
   return '' unless list.length
-  "<section class=\"see-also\"><p class=\"rail-title\">See also</p><div class=\"chips\">#{(("<a class=\"chip\" href=\"#{p.url}\">#{escapeHtml p.title}</a>") for p in list).join ''}</div></section>"
+  "<section class=\"see-also\"><p class=\"rail-title\">See also</p><div class=\"chips\">#{(("<a class=\"chip\" href=\"#{p.url}\">#{escapeHtml p.title}</a>") forEvery p in list).join ''}</div></section>"
 
 # Source card: where the page's words come from (a content file, a compiler document, a repository).
 sourceCard = (o) ->
@@ -77,18 +77,18 @@ sourceCard = (o) ->
   rows.push "<p class=\"attrib\">#{o.attribution}</p>" if o.attribution
   dl = []
   if o.from
-    links = o.from.map (f) -> if f.href then "<a href=\"#{escapeHtml f.href}\"#{if /^https?:/.test(f.href) then ' target="_blank" rel="noopener"' else ''}>#{escapeHtml f.label}</a>" else escapeHtml f.label
+    links = o.from.map (f) -> if f.href then "<a href=\"#{escapeHtml f.href}\"#{if /^https?:/.test(f.href) then ' target="_blank" rel="noopener"' otherwise ''}>#{escapeHtml f.label}</a>" otherwise escapeHtml f.label
     dl.push "<div class=\"source-row\"><dt>From</dt><dd>#{links.join ' · '}</dd></div>"
   dl.push "<div class=\"source-row\"><dt>License</dt><dd>#{escapeHtml o.license}</dd></div>" if o.license
   dl.push "<div class=\"source-row\"><dt>Status</dt><dd>#{escapeHtml o.status}</dd></div>" if o.status
   if o.verified
     v = o.verified
-    docs = ((("<a href=\"#{escapeHtml d}\" target=\"_blank\" rel=\"noopener\">#{escapeHtml d.replace(/^https?:\/\//, '').replace(/\/$/, '')}#{icon 'external'}</a>") for d in (v.docs ? []))).join ''
-    dl.push "<div class=\"source-row\"><dt>Verified</dt><dd>Checked #{escapeHtml v.date}#{if docs then " against <span class=\"docs\">#{docs}</span>" else ''}#{if v.exec then " · exec: #{escapeHtml v.exec}" else ''}</dd></div>"
+    docs = ((("<a href=\"#{escapeHtml d}\" target=\"_blank\" rel=\"noopener\">#{escapeHtml d.replace(/^https?:\/\//, '').replace(/\/$/, '')}#{icon 'external'}</a>") forEvery d in (v.docs ? []))).join ''
+    dl.push "<div class=\"source-row\"><dt>Verified</dt><dd>Checked #{escapeHtml v.date}#{if docs then " against <span class=\"docs\">#{docs}</span>" otherwise ''}#{if v.exec then " · exec: #{escapeHtml v.exec}" otherwise ''}</dd></div>"
   "<aside class=\"source card\" id=\"source\"><p class=\"rail-title\">Source</p>#{rows.join ''}<dl>#{dl.join ''}</dl></aside>"
 
 creatorCard = (o = {}) ->
-  verified = if o.verified then "<div class=\"source-row\"><dt>Verified</dt><dd>Checked #{escapeHtml o.verified.date}#{if o.verified.exec then " · exec: #{escapeHtml o.verified.exec}" else ''}</dd></div>" else ''
+  verified = if o.verified then "<div class=\"source-row\"><dt>Verified</dt><dd>Checked #{escapeHtml o.verified.date}#{if o.verified.exec then " · exec: #{escapeHtml o.verified.exec}" otherwise ''}</dd></div>" otherwise ''
   """
   <aside class="source card creator" id="source"><p class="rail-title">Author</p>
   <p class="attrib"><strong>Written by #{escapeHtml site.author}.</strong> #{escapeHtml site.authorBio}</p>
@@ -107,22 +107,22 @@ description, docTitle, extraScripts}
 ###
 renderDoc = (ctx, model) :: String ->
   page = model.page
-  hasToc = (h for h in (model.headings ? []) when h.level is 2 or h.level is 3).length > 0
-  toc = if hasToc then tocList(model.headings, {steps: !!model.stepsRail}) else ''
+  hasToc = (h forEvery h in (model.headings ? []) when h.level is 2 or h.level is 3).length > 0
+  toc = if hasToc then tocList(model.headings, {steps:  not  not model.stepsRail}) otherwise ''
   eyebrow = model.eyebrow ? "#{page.navTitle} · #{page.group}"
   chipsHtml = (model.chips ? []).join ''
-  metaHtml = (("<span>#{m}</span>") for m in (model.meta ? [])).join ''
+  metaHtml = (("<span>#{m}</span>") forEvery m in (model.meta ? [])).join ''
   treeHtml = model.tree ? tree(ctx, page)
   article = """
-  <main class="article#{if model.wide then ' wide' else ''}" id="main">
+  <main class="article#{if model.wide then ' wide' otherwise ''}" id="main">
     #{crumbs ctx, page}
     #{model.banner ? ''}
     #{model.opener ? ''}
     <p class="eyebrow">#{escapeHtml eyebrow}</p>
     <h1>#{escapeHtml page.title}</h1>
-    #{if model.lede then "<p class=\"lede\">#{model.lede}</p>" else ''}
-    <div class="meta-row">#{if chipsHtml then "<span class=\"chips\">#{chipsHtml}</span>" else ''}#{metaHtml}</div>
-    #{if model.glance then "<div class=\"glance-inline\">#{model.glance}</div>" else ''}
+    #{if model.lede then "<p class=\"lede\">#{model.lede}</p>" otherwise ''}
+    <div class="meta-row">#{if chipsHtml then "<span class=\"chips\">#{chipsHtml}</span>" otherwise ''}#{metaHtml}</div>
+    #{if model.glance then "<div class=\"glance-inline\">#{model.glance}</div>" otherwise ''}
     #{model.beforeBody ? ''}
     <div class="prose">#{model.body}</div>
     #{model.afterBody ? ''}
@@ -133,23 +133,23 @@ renderDoc = (ctx, model) :: String ->
   """
   rail = """
   <aside class="rail" aria-label="On this page">
-    #{if toc then "<div><p class=\"rail-title\">#{if model.stepsRail then 'Steps' else 'On this page'}</p>#{toc}</div>" else ''}
+    #{if toc then "<div><p class=\"rail-title\">#{if model.stepsRail then 'Steps' otherwise 'On this page'}</p>#{toc}</div>" otherwise ''}
     #{model.glance ? ''}
-    #{if model.railActions then "<div class=\"rail-actions\">#{model.railActions}</div>" else ''}
+    #{if model.railActions then "<div class=\"rail-actions\">#{model.railActions}</div>" otherwise ''}
   </aside>
   """
   toolbar = """
   <div class="doc-toolbar">
     <button class="tool" type="button" data-open="side-drawer">#{icon 'menu'}Menu</button>
     #{crumbs ctx, page}
-    #{if toc then "<div class=\"toc-dd\"><button class=\"tool\" type=\"button\" data-toggle=\"toc-pop\" aria-expanded=\"false\">On this page #{icon 'chevron'}</button><div class=\"toc-pop\" id=\"toc-pop\">#{toc}</div></div>" else ''}
+    #{if toc then "<div class=\"toc-dd\"><button class=\"tool\" type=\"button\" data-toggle=\"toc-pop\" aria-expanded=\"false\">On this page #{icon 'chevron'}</button><div class=\"toc-pop\" id=\"toc-pop\">#{toc}</div></div>" otherwise ''}
   </div>
   """
   bottomBar = """
   <div class="bottom-bar">
     <button type="button" data-open="nav-drawer">#{icon 'menu'}Menu</button>
     <button type="button" data-open="palette">#{icon 'search'}Search</button>
-    <button type="button" data-open="toc-sheet"#{if toc then '' else ' disabled'}>#{icon 'list'}On this page</button>
+    <button type="button" data-open="toc-sheet"#{if toc then '' otherwise ' disabled'}>#{icon 'list'}On this page</button>
   </div>
   <div class="sheet" id="toc-sheet" hidden aria-label="On this page"><p class="rail-title">On this page</p>#{toc or '<p class="muted">No sections on this page.</p>'}</div>
   """
@@ -172,6 +172,6 @@ renderDoc = (ctx, model) :: String ->
   </div>
   """
   navId = page.nav?.id ? 'global'
-  shell ctx, {page, docTitle: (model.docTitle ? docTitle(page.title, page.navTitle)), description: model.description}, body, {bodyClass: "doc-page tpl-#{page.template.toLowerCase()} sec-#{navId}#{if model.bodyClass then ' ' + model.bodyClass else ''}", extraScripts: model.extraScripts ? ''}
+  shell ctx, {page, docTitle: (model.docTitle ? docTitle(page.title, page.navTitle)), description: model.description}, body, {bodyClass: "doc-page tpl-#{page.template.toLowerCase()} sec-#{navId}#{if model.bodyClass then ' ' + model.bodyClass otherwise ''}", extraScripts: model.extraScripts ? ''}
 
 share {renderDoc, sourceCard, creatorCard, glanceCard, tocList, crumbs, pager, tree, seeAlso}

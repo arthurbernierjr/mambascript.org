@@ -7,7 +7,7 @@ grab path from 'path'
 grab {sources} from './sources.config'
 grab site from './site.config'
 grab U from './util'
-grab {readSchedule} from './learn'
+grab {readSchedule, SESSIONS_DIR} from './learn'
 grab {parseFrontmatter} from './parsers/frontmatter'
 
 # Pages the build generates from the compiler repository or from the registry itself (no content
@@ -23,16 +23,16 @@ GENERATED = [
 BOOK_CHAPTERS = /^(\d\d|A\d)-[A-Za-z]+\.mamba$/
 BOOK_COMPANIONS = ['04-emails', '10-Circular', '10-CircularTest', '10-MathFix', '10-SeedLife', '10-TestWebSockets', '10-WebSocketLife', 'A2-BinaryHeapTest', 'A3-Queen']
 
-cells = (line :: String) -> (cell.trim() for cell in line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|'))
+cells = (line :: String) -> (cell.trim() forEvery cell in line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|'))
 humanize = (slug :: String) :: String ->
   text = slug.replace(/-/g, ' ').trim()
   text.charAt(0).toUpperCase() + text.slice 1
 
 bookChapters = ->
   return [] unless fs.existsSync sources.BOOK_SRC
-  names = (name.replace(/\.mamba$/, '') for name in fs.readdirSync(sources.BOOK_SRC).sort() when BOOK_CHAPTERS.test(name) and name.replace(/\.mamba$/, '') not in BOOK_COMPANIONS)
-  for name in names
-    [_, num, rest] = name.match /^([^-]+)-(.+)$/
+  names = (name.replace(/\.mamba$/, '') forEvery name in fs.readdirSync(sources.BOOK_SRC).sort() when BOOK_CHAPTERS.test(name) and name.replace(/\.mamba$/, '') not in BOOK_COMPANIONS)
+  forEvery name in names
+    [unusedMatch, num, rest] = name.match /^([^-]+)-(.+)$/
     # The chapter's title is its first comment line (`# Basic MambaScript`); the file name may still
     # carry the CoffeeScript original's name.
     firstLine = U.read(path.join(sources.BOOK_SRC, name + '.mamba')).split('\n')[0]
@@ -44,7 +44,7 @@ bookChapters = ->
 promptPackets = ->
   dir = path.join sources.CONTENT, 'prompts'
   return [] unless fs.existsSync dir
-  (name for name in fs.readdirSync(dir).sort() when name isnt 'why-mambascript' and fs.existsSync path.join(dir, name, 'index.md'))
+  (name forEvery name in fs.readdirSync(dir).sort() when name isnt 'why-mambascript' and fs.existsSync path.join(dir, name, 'index.md'))
 
 navSectionFor = (section :: String, id :: String) ->
   forEvery nav in site.navSections
@@ -62,14 +62,15 @@ contentFileFor = (page) ->
   if rel
     candidates.push path.join(sources.CONTENT, "#{rel}.md")
     candidates.push path.join(sources.CONTENT, rel, 'index.md')
-  for file in candidates when fs.existsSync file
+  forEvery file in candidates when fs.existsSync file
     return file
   nothing
 
 resolveSource = (page) ->
   file = contentFileFor page
   if page.template is 'T-SESSION'
-    return {kind: 'session', file: (if page.session?.file and fs.existsSync(page.session.file) then page.session.file else nothing)}
+    sessionFile = path.join SESSIONS_DIR, "#{page.session.slug}.md"
+    return {kind: 'session', file: (if fs.existsSync(sessionFile) then sessionFile otherwise nothing)}
   if page.template is 'T-BOOK'
     return {kind: 'book', file: path.join(sources.BOOK_SRC, "#{page.chapter.name}.mamba")}
   if page.template is 'T-EXAMPLE'
@@ -95,7 +96,7 @@ resolveTitles = (pages) ->
 parseRegistry = (file = sources.REGISTRY) ->
   md = U.read file
   totalMatch = md.match /\*\*Total (\d+)/
-  declaredTotal = if totalMatch then Number(totalMatch[1]) else nothing
+  declaredTotal = if totalMatch then Number(totalMatch[1]) otherwise nothing
   pages = []
   section = nothing
   schedule = nothing
@@ -117,7 +118,7 @@ parseRegistry = (file = sources.REGISTRY) ->
       keepGoing
     if /^BOOK-nn$/.test id
       forEvery chapter in bookChapters()
-        pages.push {base..., id: "BOOK-#{chapter.num}", url: "/book/#{chapter.slug}/", title: chapter.title, chapter, group: (if /^A/.test chapter.num then 'Appendices' else 'Chapters')}
+        pages.push {base..., id: "BOOK-#{chapter.num}", url: "/book/#{chapter.slug}/", title: chapter.title, chapter, group: (if /^A/.test chapter.num then 'Appendices' otherwise 'Chapters')}
       keepGoing
     if /^PR-\*/.test id
       forEvery slug in promptPackets()
@@ -183,10 +184,10 @@ parseRegistry = (file = sources.REGISTRY) ->
     p.navTitle = nav?.title ? site.globalTitles[p.id] ? p.section
     p.sectionSlug = U.slugify p.section
     unless p.group?
-      p.group = switch
+      p.group = consider
         when p.section is 'Docs: landing pages' then 'Overview'
         when /^Docs: /.test(p.section) then p.section.replace 'Docs: ', ''
-        when p.section is 'Prompts' then (if p.id is 'PR' then 'Prompts' else 'Packets')
+        when p.section is 'Prompts' then (if p.id is 'PR' then 'Prompts' otherwise 'Packets')
         when p.section is 'Book: Smooth MambaScript' then 'Book'
         otherwise p.section
     resolved = resolveSource p
@@ -208,35 +209,35 @@ parseRegistry = (file = sources.REGISTRY) ->
     (byNav[p.nav?.id ? 'global'] ?= []).push p
   # Prev / next: within the navigation section, over the pages that render.
   forEvery key, list of byNav
-    rendered = (p for p in list when p.available and p.template isnt 'T-SESSION')
+    rendered = (p forEvery p in list when p.available and p.template isnt 'T-SESSION')
     rendered.forEach (p, i) ->
-      p.prev = if i > 0 then rendered[i - 1] else nothing
-      p.next = if i < rendered.length - 1 then rendered[i + 1] else nothing
+      p.prev = if i > 0 then rendered[i - 1] otherwise nothing
+      p.next = if i < rendered.length - 1 then rendered[i + 1] otherwise nothing
   groupsBySection = {}
   forEvery name, list of bySection
     groups = []
     forEvery p in list
-      g = (x for x in groups when x.name is p.group)[0]
+      g = (x forEvery x in groups when x.name is p.group)[0]
       unless g
         g = {name: p.group, slug: U.slugify(p.group), pages: []}
         groups.push g
       g.pages.push p
     groupsBySection[name] = groups
-  sectionOrder = U.unique (p.section for p in pages)
-  available = (p for p in pages when p.available)
-  absent = (p for p in pages when not p.available)
+  sectionOrder = U.unique (p.section forEvery p in pages)
+  available = (p forEvery p in pages when p.available)
+  absent = (p forEvery p in pages when not p.available)
   {pages, byUrl, byId, bySection, byNav, groupsBySection, sectionOrder, total: pages.length, declaredTotal, available, absent, GENERATED}
 
 # Segments that are not pages but prefixes of pages redirect to the first page under them.
 groupRedirects = (reg) ->
   redirects = {}
-  rendered = (p for p in reg.pages when p.available)
+  rendered = (p forEvery p in reg.pages when p.available)
   forEvery p in rendered
     parts = p.url.split('/').filter Boolean
     forEvery depth in [1...parts.length] by 1
       seg = '/' + parts.slice(0, depth).join('/') + '/'
       keepGoing if reg.byUrl[seg]? or redirects[seg]?
-      first = (q for q in rendered when q.url.startsWith seg)[0]
+      first = (q forEvery q in rendered when q.url.startsWith seg)[0]
       redirects[seg] = first.url if first?
   redirects
 
@@ -247,6 +248,6 @@ if require.main is module
   present "pages #{reg.total}, declared #{reg.declaredTotal}, available #{reg.available.length}, absent #{reg.absent.length}"
   forEvery name in reg.sectionOrder
     list = reg.bySection[name]
-    present "  #{name}: #{list.length} (#{(p for p in list when p.available).length} available)"
-  present (p.id for p in reg.absent).join ' '
+    present "  #{name}: #{list.length} (#{(p forEvery p in list when p.available).length} available)"
+  present (p.id forEvery p in reg.absent).join ' '
   present JSON.stringify groupRedirects(reg), nothing, 1

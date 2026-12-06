@@ -48,9 +48,9 @@ Prints `{ value: 1, done: false }`, `{ value: 2, done: false }`, `{ value: 3, do
 
 ```mamba
 # forEvery … from walks every kind of iterable with one spelling
-letters = (ch for ch from 'hey')
+letters = (ch forEvery ch from 'hey')
 present letters
-pairs = ([k, v] for [k, v] from make Map [['a', 1], ['b', 2]])
+pairs = ([k, v] forEvery [k, v] from make Map [['a', 1], ['b', 2]])
 present pairs
 unique = []
 forEvery n from make Set [3, 1, 3, 2]
@@ -98,13 +98,13 @@ Prints `ready`, `42` and `true`. The first `next` runs to the first `yield`; the
 # a realistic one: a player's inventory is iterable, and a tree of guild ranks walks itself in order
 blueprint Inventory
   constructor: (@items) ->
-  add: (item) -> @items.push item; this
+  add: (item) -> @items.push item; @
 Inventory::[Symbol.iterator] = -> @items.values()
 
 pack = make Inventory ['sword']
 pack.add('potion').add 'rope'
 present Array.from pack
-present (item.toUpperCase() for item from pack when item isnt 'rope')
+present (item.toUpperCase() forEvery item from pack when item isnt 'rope')
 
 inorder = (node) ->
   return unless node

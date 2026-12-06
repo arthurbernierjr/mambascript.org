@@ -53,7 +53,7 @@ grade = consider
 # the plain form
 gradePlain =
   if score >= 90 then 'A'
-  else if score >= 80 then 'B'
+  otherwise if score >= 80 then 'B'
   otherwise 'F'
 present [grade, gradePlain]
 ```

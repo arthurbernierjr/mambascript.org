@@ -18,7 +18,7 @@ Destructuring takes a value apart into names. Instead of three lines that read `
 |---|---|
 | `[x, y] = pair` | first item into `x`, second into `y` |
 | `[first, others...] = list` | the first item, and the rest as a list ([Rest and spread](/docs/basics/rest-and-spread/)) |
-| `[a, _, c] = list` | skip the second item (any throwaway name works) |
+| `[a, unusedItem, c] = list` | skip the second item (any throwaway name works) |
 | `{name, level} = player` | the members `name` and `level` into variables of the same names |
 | `{name: who} = player` | the member `name` into the variable `who` |
 | `{guild: {name: guildName}} = player` | reach into a nested record |
@@ -53,7 +53,7 @@ player = {name: "Ava", level: 3, guild: {name: "Night Owls"}}
 present who, guildName
 [first, second, others...] = [1, 2, 3, 4]
 present first, second, others
-[head, _, third] = ["a", "b", "c"]
+[head, unusedItem, third] = ["a", "b", "c"]
 present head, third
 a = 1
 b = 2
@@ -141,7 +141,7 @@ app.mamba:1:1  TypeError  expected {missingKey :: Any}, but this value is {a :: 
 ```
 Real data arrives in variables, from functions or from `JSON.parse`, and those are not checked this way. The check catches a typo in a pattern, which is what it is for.
 
-**There are no holes.** `[a, , b] = list` is a syntax error (`unexpected ','`). Name the item you skip, `[a, _, b]`, and remember that naming it `_` turns off the [standard library](/docs/basics/standard-library/) for that file; `skip` or `unused` is safer when the file uses `_.sortBy` and friends.
+**There are no holes.** `[a, , b] = list` is a syntax error (`unexpected ','`). Name the item you skip, `[a, unusedItem, b]`, and reserve `_` for the [standard library](/docs/basics/standard-library/). Never use `_` as a discard or parameter: it can suppress automatic library loading elsewhere in the file.
 
 **A fallback belongs in a pattern, not in a record you are building.** `x = {a = 1}` is refused:
 

@@ -86,13 +86,13 @@ blueprint Guild
   admit: (player) ->
     unless player exists
       complain "nobody to admit"
-      return this
+      return @
     if player.name in @members
       present "#{player.name} is already in #{@name}"
     otherwise
       @members.push player.name
       present "#{player.name} joined #{@name}"
-    this
+    @
 
 owls = make Guild "Night Owls"
 owls.admit {name: "Ava"}

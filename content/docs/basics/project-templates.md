@@ -152,7 +152,7 @@ describe 'users: reading', ->
     ann = waitForIt api().post('/login').send {username: 'ann', password: 'pw-ann-123'}
     page = waitForIt api().get('/users/list/2/1').set bearer ann.body.token
     expect(page.status).toBe 200
-    expect((u.username for u in page.body)).toEqual ['bob', 'ann']
+    expect((u.username forEvery u in page.body)).toEqual ['bob', 'ann']
     expect(page.body[0].password).toBeUndefined()
     return
 ```

@@ -35,7 +35,7 @@ free = (order) -> 0
 
 blueprint Checkout
   constructor: (@shipping = flatRate) ->
-  useShipping: (strategy) -> @shipping = strategy; this
+  useShipping: (strategy) -> @shipping = strategy; @
   total: (order) -> order.cents + @shipping order
 
 order = {cents: 4200, weightKg: 3}
@@ -56,8 +56,8 @@ blueprint Subject
   constructor: -> @listeners = []
   subscribe: (fn) ->
     @listeners.push fn
-    => @listeners = (l for l in @listeners when l isnt fn)
-  notify: (event) -> listener event for listener in @listeners; return
+    => @listeners = (l forEvery l in @listeners when l isnt fn)
+  notify: (event) -> listener event forEvery listener in @listeners; return
 
 blueprint Order inheritsFrom Subject
   constructor: (@id) ->
@@ -139,9 +139,9 @@ blueprint Cancelled
 
 blueprint Order
   constructor: -> @state = make Created
-  pay: -> @state.pay this
-  ship: -> @state.ship this
-  cancel: -> @state.cancel this
+  pay: -> @state.pay @
+  ship: -> @state.ship @
+  cancel: -> @state.cancel @
   status: -> @state.constructor.name
 
 order = make Order
@@ -165,9 +165,9 @@ blueprint File
 
 blueprint Folder
   constructor: (@name, @children = []) ->
-  add: (child) -> @children.push child; this
+  add: (child) -> @children.push child; @
   size: -> @children.reduce ((sum, child) -> sum + child.size()), 0
-  find: (pattern) -> [].concat (child.find pattern for child in @children)...
+  find: (pattern) -> [].concat (child.find pattern forEvery child in @children)...
 
 root = make Folder 'guild'
 root.add(make File 'charter.md', 1200)
@@ -197,8 +197,8 @@ erase = (editor, count) ->
 
 blueprint History
   constructor: -> @done = []
-  run: (command) -> command.execute(); @done.push command; this
-  undo: -> @done.pop()?.undo(); this
+  run: (command) -> command.execute(); @done.push command; @
+  undo: -> @done.pop()?.undo(); @
 
 editor = make Editor
 history = make History

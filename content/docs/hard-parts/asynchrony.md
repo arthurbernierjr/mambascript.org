@@ -77,7 +77,7 @@ Prints `ab cd`, `true`, `true`. Two 30 ms waits in a row cost about 60 ms; the s
 ```mamba
 # errors cross the gap: a rejection becomes an ordinary exception at the waitForIt
 later = (value, ms = 1) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
-failLater = (message, ms = 1) -> make Promise (_, reject) -> setTimeout (-> reject make Error message), ms
+failLater = (message, ms = 1) -> make Promise (unusedResolve, reject) -> setTimeout (-> reject make Error message), ms
 
 trail = []
 outcome = ->
@@ -98,7 +98,7 @@ Prints `[ 'got it', 'caught then failed', 'cleanup' ]`. The same three words tha
 ```mamba
 # a realistic one: load a player's orders with a timeout, in parallel, and report every outcome
 later = (value, ms = 1) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
-failLater = (message, ms = 1) -> make Promise (_, reject) -> setTimeout (-> reject make Error message), ms
+failLater = (message, ms = 1) -> make Promise (unusedResolve, reject) -> setTimeout (-> reject make Error message), ms
 
 fetchOrders = (player) ->
   consider player
@@ -110,7 +110,7 @@ withTimeout = (promise, ms) ->
   Promise.race [promise, failLater("timed out after #{ms}ms", ms)]
 
 loadAll = (players) ->
-  attempts = (withTimeout fetchOrders(player), 20 for player in players)
+  attempts = (withTimeout fetchOrders(player), 20 forEvery player in players)
   results = waitForIt Promise.allSettled attempts
   forEvery result, i in results
     if result.status is 'fulfilled'
@@ -174,7 +174,7 @@ inOrder = (ids) ->
     seen.push waitForIt later id * 10, 10 - id
   seen
 
-allAtOnce = (ids) -> waitForAll (later id * 10, 10 - id for id in ids)
+allAtOnce = (ids) -> waitForAll (later id * 10, 10 - id forEvery id in ids)
 
 present waitForIt inOrder [1, 2, 3]
 present waitForIt allAtOnce [1, 2, 3]

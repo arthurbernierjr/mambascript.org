@@ -18,7 +18,7 @@ forEvery r in runnables
   unless fs.existsSync file
     g.fail "#{r.url} run=#{r.ok}: #{r.rel} is not in public/assets/src/"
     keepGoing
-  args = if r.lang is 'mamba' then [L.MAMBA_BIN, file] else [file]
+  args = if r.lang is 'mamba' then [L.MAMBA_BIN, file] otherwise [file]
   res = spawnSync process.execPath, args, {cwd: path.dirname(file), encoding: 'utf8', timeout: 20000, env: {process.env..., NODE_DISABLE_COLORS: '1'}}
   ran += 1
   out = "#{res.stdout ? ''}#{res.stderr ? ''}"
@@ -30,7 +30,7 @@ forEvery r in runnables
 
 # The runner's approved list names exactly these sources (app.js refuses anything else).
 approved = JSON.parse fs.readFileSync(path.join(sources.PUBLIC, 'runner-sources.json'), 'utf8')
-g.check(approved["/assets/src/#{r.rel}"] is 'worker', "#{r.rel} is not in runner-sources.json") for r in runnables
-g.check(approved[l.src] is 'live', "#{l.src} is not in runner-sources.json") for l in (man.lives ? [])
+g.check(approved["/assets/src/#{r.rel}"] is 'worker', "#{r.rel} is not in runner-sources.json") forEvery r in runnables
+g.check(approved[l.src] is 'live', "#{l.src} is not in runner-sources.json") forEvery l in (man.lives ? [])
 
 g.done "#{ran} run= blocks executed under Node · #{(man.lives ? []).length} live stages left to the ui gate"

@@ -38,7 +38,7 @@ navTarget = (ctx, nav) ->
   # A nav entry points at its first rendered page (the registry says what exists).
   page = ctx.reg.byUrl[nav.url]
   return nav.url if page?.available
-  first = (p for p in (ctx.reg.byNav[nav.id] ? []) when p.available)[0]
+  first = (p forEvery p in (ctx.reg.byNav[nav.id] ? []) when p.available)[0]
   first?.url ? nothing
 
 navLinks = (ctx, page) ->
@@ -46,23 +46,23 @@ navLinks = (ctx, page) ->
   forEvery nav in site.navSections
     href = navTarget ctx, nav
     keepGoing unless href?
-    current = if page?.nav?.id is nav.id then ' class="is-current" aria-current="true"' else ''
+    current = if page?.nav?.id is nav.id then ' class="is-current" aria-current="true"' otherwise ''
     out.push "<a href=\"#{href}\"#{current}>#{escapeHtml nav.title}</a>"
   out.join ''
 
 # The Docs entry carries its four tiers as a second row (desktop) / as sub-items (drawer).
 tierLinks = (ctx) ->
-  docs = (nav for nav in site.navSections when nav.id is 'docs')[0]
+  docs = (nav forEvery nav in site.navSections when nav.id is 'docs')[0]
   out = []
   forEvery sub in docs.sub
-    first = sub.url ? (p for p in (ctx.reg.bySection[sub.group] ? []) when p.available)[0]?.url
+    first = sub.url ? (p forEvery p in (ctx.reg.bySection[sub.group] ? []) when p.available)[0]?.url
     keepGoing unless first? and ctx.reg.byUrl[first]?.available
     out.push {title: sub.title, href: first, group: sub.group}
   out
 
 siteNav = (ctx, page) ->
-  tiers = (("<a href=\"#{t.href}\"#{if page?.section is t.group then ' class="is-current"' else ''}>#{escapeHtml t.title}</a>") for t in tierLinks(ctx)).join ''
-  tierRow = if tiers and page?.nav?.id is 'docs' then "<nav class=\"nav-tiers\" aria-label=\"Docs tiers\">#{tiers}</nav>" else ''
+  tiers = (("<a href=\"#{t.href}\"#{if page?.section is t.group then ' class="is-current"' otherwise ''}>#{escapeHtml t.title}</a>") forEvery t in tierLinks(ctx)).join ''
+  tierRow = if tiers and page?.nav?.id is 'docs' then "<nav class=\"nav-tiers\" aria-label=\"Docs tiers\">#{tiers}</nav>" otherwise ''
   """
   <header class="nav" id="nav">
     <button class="hamburger" type="button" aria-label="Open menu" data-open="nav-drawer"><span></span><span></span></button>
@@ -99,7 +99,7 @@ footer = (ctx) ->
   """.replace />\s+</g, '><'
 
 palette = (ctx) ->
-  chips = (("<a class=\"chip\" href=\"#{navTarget ctx, nav}\">#{escapeHtml nav.title}</a>") for nav in site.navSections when navTarget(ctx, nav)?).join ''
+  chips = (("<a class=\"chip\" href=\"#{navTarget ctx, nav}\">#{escapeHtml nav.title}</a>") forEvery nav in site.navSections when navTarget(ctx, nav)?).join ''
   total = ctx.reg.available.length
   """
   <div class="palette-scrim" id="palette" role="dialog" aria-modal="true" aria-label="Search" hidden>
@@ -116,11 +116,11 @@ navDrawer = (ctx, page) ->
   forEvery nav in site.navSections
     href = navTarget ctx, nav
     keepGoing unless href?
-    count = (p for p in (ctx.reg.byNav[nav.id] ? []) when p.available).length
-    current = if page?.nav?.id is nav.id then ' class="is-current"' else ''
+    count = (p forEvery p in (ctx.reg.byNav[nav.id] ? []) when p.available).length
+    current = if page?.nav?.id is nav.id then ' class="is-current"' otherwise ''
     sub = ''
     if nav.id is 'docs'
-      sub = "<ul class=\"sub\">#{(("<li><a href=\"#{t.href}\">#{escapeHtml t.title}</a></li>") for t in tierLinks(ctx)).join ''}</ul>"
+      sub = "<ul class=\"sub\">#{(("<li><a href=\"#{t.href}\">#{escapeHtml t.title}</a></li>") forEvery t in tierLinks(ctx)).join ''}</ul>"
     items.push "<li><a href=\"#{href}\"#{current}>#{escapeHtml nav.title}<span class=\"count\">#{count}</span></a>#{sub}</li>"
   """
   <div class="drawer-scrim" data-close></div>
@@ -147,7 +147,7 @@ head = (ctx, model) ->
   <link rel="canonical" href="#{escapeHtml url}">
   <meta name="theme-color" content="#{site.themeColor}">
   <meta name="color-scheme" content="dark">
-  <meta property="og:type" content="#{if model.page.url is '/' then 'website' else 'article'}">
+  <meta property="og:type" content="#{if model.page.url is '/' then 'website' otherwise 'article'}">
   <meta property="og:site_name" content="#{escapeHtml site.name}">
   <meta property="og:title" content="#{escapeHtml title}">
   <meta property="og:description" content="#{escapeHtml desc}">
@@ -166,7 +166,7 @@ head = (ctx, model) ->
   """
 
 # <title> for any page: "{Title} · {Section} · MambaScript" (G2); the home page has its own.
-docTitle = (title, section) :: String -> ((part for part in [title, section, site.name] when part)).join ' · '
+docTitle = (title, section) :: String -> ((part forEvery part in [title, section, site.name] when part)).join ' · '
 
 shell = (ctx, model, bodyHtml :: String, options = {}) :: String ->
   page = model.page

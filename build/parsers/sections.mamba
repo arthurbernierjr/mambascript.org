@@ -30,10 +30,10 @@ outline = (markdown :: String) ->
 section = (markdown :: String, title :: String, options = {}) ->
   want = normalizeHeading title
   heads = outline markdown
-  hit = (h for h in heads when normalizeHeading(h.text) is want)[0]
+  hit = (h forEvery h in heads when normalizeHeading(h.text) is want)[0]
   unless hit?
     return nothing if options.optional
-    panic make Error "section \"#{title}\" not found (headings: #{(h.text for h in heads when h.level <= 2).slice(0, 12).join ' · '} …)"
+    panic make Error "section \"#{title}\" not found (headings: #{(h.text forEvery h in heads when h.level <= 2).slice(0, 12).join ' · '} …)"
   hit
 
 # Shifts every heading in a markdown fragment so a ## becomes a # (the page renders the title).
@@ -42,11 +42,11 @@ shiftHeadings = (markdown :: String, delta :: Number) :: String ->
   out = []
   forEvery line in markdown.split '\n'
     inFence = not inFence if /^\s*(```|~~~)/.test line
-    m = if inFence then nothing else line.match(/^(#{1,6})(\s+.*)$/)
+    m = if inFence then nothing otherwise line.match(/^(#{1,6})(\s+.*)$/)
     if m
       level = Math.min 6, Math.max(1, m[1].length + delta)
       out.push '#'.repeat(level) + m[2]
-    else
+    otherwise
       out.push line
   out.join '\n'
 
@@ -56,14 +56,14 @@ tables = (markdown :: String) ->
   current = nothing
   forEvery line in markdown.split '\n'
     if /^\|/.test line
-      cells = (c.trim() for c in line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|'))
+      cells = (c.trim() forEvery c in line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|'))
       keepGoing if cells.every (c) -> /^:?-+:?$/.test c
       unless current?
         current = {header: cells, rows: []}
         out.push current
-      else
+      otherwise
         current.rows.push cells
-    else
+    otherwise
       current = nothing
   out
 

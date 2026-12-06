@@ -24,7 +24,7 @@ renderSearchPage = (ctx, page) ->
 
 render404Page = (ctx, page) ->
   file = page.sourceFile
-  intro = if file? then (waitForIt renderMarkdown U.read(file), {file, dropH1: yes}).html else '<p>That page is not in the registry. Every page of this site is listed in SITEMAP-AND-USER-STORIES.md; if it is not there, it does not exist. Search, or pick a section.</p>'
+  intro = if file? then (waitForIt renderMarkdown U.read(file), {file, dropH1: yes}).html otherwise '<p>That page is not in the registry. Every page of this site is listed in SITEMAP-AND-USER-STORIES.md; if it is not there, it does not exist. Search, or pick a section.</p>'
   body = """
   <form class="inline-search" action="/search/" method="get" role="search">
     #{icon 'search'}<label class="sr-only" for="q404">Search</label><input type="search" name="q" id="q404" placeholder="Search the site…" autocomplete="off">
@@ -58,25 +58,25 @@ LIST_DESCRIPTIONS =
   'ECO-KOFU': 'KofuJS: the specification of the MambaScript-first framework.'
 
 renderListPage = (ctx, page) ->
-  pages = (p for p in (ctx.reg.bySection[page.section] ? []) when p isnt page)
-  available = (p for p in pages when p.available)
+  pages = (p forEvery p in (ctx.reg.bySection[page.section] ? []) when p isnt page)
+  available = (p forEvery p in pages when p.available)
   body = "<div class=\"groups\">#{groupCards ctx, pages, {describe: (p) -> LIST_DESCRIPTIONS[p.id] ? ''}}</div>"
   if page.id is 'ECO'
     cards = available.map (p) ->
-      badge = if p.id is 'ECO-KOFU' then '<span class="chip yellow">Specification · coming</span>' else ''
+      badge = if p.id is 'ECO-KOFU' then '<span class="chip yellow">Specification · coming</span>' otherwise ''
       "<article class=\"ecosystem-card\">#{badge}<h2 id=\"tool-#{p.id.toLowerCase()}\"><a href=\"#{p.url}\">#{escapeHtml p.title}</a></h2><p>#{escapeHtml(LIST_DESCRIPTIONS[p.id] ? '')}</p></article>"
     body = "<div class=\"ecosystem-grid\">#{cards.join ''}</div>"
   if page.id is 'EX'
     images = {'EX-CAFE': 'cafe', 'EX-KINGCHRISSY': 'kingchrissy', 'EX-ELEVEN28': 'eleven28', 'EX-DEVONIE': 'travel-concept'}
-    cards = (p for p in available when images[p.id]?).map (p) ->
+    cards = (p forEvery p in available when images[p.id]?).map (p) ->
       "<a class=\"example-card\" href=\"#{p.url}\"><img src=\"/assets/examples/#{images[p.id]}.jpg?v=#{ctx.buildId}\" width=\"1440\" height=\"900\" alt=\"#{escapeHtml p.title}: MambaScript example project preview\" loading=\"lazy\"><div class=\"example-copy\"><h2 id=\"example-#{p.id.toLowerCase()}\">#{escapeHtml p.title}</h2><p>Explore the project and what it demonstrates. →</p></div></a>"
     api = ctx.reg.byId['EX-COOKOUT']
     cards.push "<a class=\"example-card\" href=\"#{api.url}\"><div class=\"api-preview\"><span>COOKOUT API</span><code>GET /health</code><code>200 OK</code><code>{ ok: true, uptime: … }</code></div><div class=\"example-copy\"><h2 id=\"example-cookout\">Cookout API</h2><p>Express, authentication and a tested route for every resource. →</p></div></a>" if api?.available
     body = "<div class=\"example-gallery\">#{cards.join ''}</div>" + body
   intro = "<p>#{escapeHtml(LIST_INTROS[page.id] ? '')}</p>"
   first = available[0]
-  ctas = if first? then pill("Start with #{first.title}", first.url) + "<span class=\"chip\">#{available.length} of #{pages.length} pages written</span>" else ''
+  ctas = if first? then pill("Start with #{first.title}", first.url) + "<span class=\"chip\">#{available.length} of #{pages.length} pages written</span>" otherwise ''
   html = renderLanding ctx, {page, eyebrow: page.navTitle.toUpperCase(), intro, ctas, body, description: LIST_INTROS[page.id]}
-  {html, search: {headings: (p.title for p in pages), text: LIST_INTROS[page.id] ? ''}, facts: {children: pages.length, available: available.length}}
+  {html, search: {headings: (p.title forEvery p in pages), text: LIST_INTROS[page.id] ? ''}, facts: {children: pages.length, available: available.length}}
 
 share {renderSearchPage, render404Page, renderListPage, LIST_DESCRIPTIONS}

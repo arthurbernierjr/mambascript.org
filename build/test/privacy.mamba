@@ -8,7 +8,8 @@ grab L from './lib'
 
 g = L.gate 'privacy'
 rules = [
-  {name: 'personal workspace path', pattern: /\/(?:home|Users)\/[^\s/<>"']+\/(?:code|projects|Desktop|Documents)\//i}
+  # A filesystem path can follow punctuation or whitespace, but not a URL host/path.
+  {name: 'personal workspace path', pattern: /(?<![A-Za-z0-9./:])\/(?:home|Users)\/[^\s/<>"']+\/(?:code|projects|Desktop|Documents)\//i}
   {name: 'private reference directory', pattern: /gift[-]projects|code\/obelisk/i}
   {name: 'private deployment hostname', pattern: /(?:[\w-]+\.)*gifts\.[\w.-]+/i}
   {name: 'private company provenance', pattern: /seventh[\s_-]*ave|community project/i}

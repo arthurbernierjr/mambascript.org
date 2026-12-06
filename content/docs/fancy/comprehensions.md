@@ -70,7 +70,7 @@ withIndex = ("#{i}:#{v}" forEvery v, i in ['x', 'y'])
 present withIndex
 letters = (ch.toUpperCase() forEvery ch from 'hey')
 present letters
-pairs = ([k, v] forEvery [k, v] from new Map [['a', 1], ['b', 2]])
+pairs = ([k, v] forEvery [k, v] from make Map [['a', 1], ['b', 2]])
 present pairs
 ```
 It prints `[ '0:x', '1:y' ]`, `[ 'H', 'E', 'Y' ]` and `[ [ 'a', 1 ], [ 'b', 2 ] ]`. The loop variable
@@ -80,7 +80,7 @@ can be a pattern, and `from` walks strings and Maps that `in` would not.
 grid = [[1, 2], [3, 4]]
 tens = ((cell * 10 forEvery cell in row) forEvery row in grid)
 present tens
-board = (((if (r + c) % 2 is 0 then '#' else '.') forEvery c in [0...4]).join('') forEvery r in [0...3])
+board = (((if (r + c) % 2 is 0 then '#' otherwise '.') forEvery c in [0...4]).join('') forEvery r in [0...3])
 present board.join '\n'
 ```
 It prints `[ [ 10, 20 ], [ 30, 40 ] ]` and then a three-line checkerboard, `#.#.` / `.#.#` / `#.#.`. The
@@ -110,9 +110,9 @@ forEvery c in [0...4])` is not a comprehension over an `if`; it is an `if` whose
 comprehension of dots. Parenthesise the `if`.
 
 ```mamba
-row = (if c % 2 is 0 then '#' else '.' forEvery c in [0...4])
+row = (if c % 2 is 0 then '#' otherwise '.' forEvery c in [0...4])
 present row
-row = ((if c % 2 is 0 then '#' else '.') forEvery c in [0...4])
+row = ((if c % 2 is 0 then '#' otherwise '.') forEvery c in [0...4])
 present row
 ```
 It prints `[ '.', '.', '.', '.' ]` and then `[ '#', '.', '#', '.' ]`.

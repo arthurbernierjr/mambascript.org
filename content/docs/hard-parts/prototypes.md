@@ -79,7 +79,7 @@ blueprint Stack
   constructor: -> @items = []
 
 early = make Stack
-Stack::push = (x) -> @items.push x; this
+Stack::push = (x) -> @items.push x; @
 Stack::peek = -> @items[@items.length - 1]
 present Stack::push is Stack.prototype.push
 early.push(1).push 2
@@ -92,7 +92,7 @@ Prints `true` and `2`. `early` existed before `push` did, and finds it anyway, b
 blueprint Item
   @registry = []
   @register: (item) -> @registry.push item; item
-  constructor: (@name, @weight) -> Item.register this
+  constructor: (@name, @weight) -> Item.register @
   label: -> "#{@name} (#{@weight}kg)"
 
 blueprint Weapon inheritsFrom Item
@@ -146,10 +146,10 @@ A blueprint is one way to use the chain. The other is to link plain objects dire
 
 ```mamba
 Task =
-  setId: (id) -> @id = id; this
+  setId: (id) -> @id = id; @
   describe: -> "task #{@id}"
 UrgentTask = Object.create Task
-UrgentTask.prepare = (id) -> @setId(id).priority = 'high'; this
+UrgentTask.prepare = (id) -> @setId(id).priority = 'high'; @
 UrgentTask.describeUrgent = -> @describe() + ' (urgent)'
 
 job = Object.create UrgentTask
@@ -173,8 +173,13 @@ child = Object.create proto
 child.mine = 2
 present 'inherited' of child
 present Object.hasOwn child, 'inherited'
-present (k for k of child)
-present (k for own k of child)
+allEnumerableKeys = (record) ->
+  keys = []
+  forEvery key of record
+    keys.push key
+  keys
+present allEnumerableKeys child
+present _.keys child
 present Object.keys child
 ```
 Prints `true`, `false`, `[ 'mine', 'inherited' ]`, `[ 'mine' ]`, `[ 'mine' ]`.

@@ -150,7 +150,7 @@ A loop variable is one variable, declared once for the whole function, and it ke
 callbacks = []
 forEvery i in [1, 2, 3]
   callbacks.push -> i
-present (cb() for cb in callbacks)
+present (cb() forEvery cb in callbacks)
 present i
 ```
 Prints `[ 3, 3, 3 ]` and then `3`. All three callbacks read the same `i`, and by the time anyone calls them the loop has finished.
@@ -162,16 +162,16 @@ There are three fixes, and each is a use of the rule that a *parameter* is a fre
 callbacks = []
 forEvery i in [1, 2, 3]
   callbacks.push do (i) -> -> i
-present (cb() for cb in callbacks)
+present (cb() forEvery cb in callbacks)
 
 # fix two: a callback parameter is already per call, so map and forEach have no sharing problem
 doubled = [1, 2, 3].map (n) -> -> n * 2
-present (cb() for cb in doubled)
+present (cb() forEvery cb in doubled)
 
 # fix three: a factory function that takes the value as a parameter
 makeReader = (value) -> -> value
-readers = (makeReader word for word in ['a', 'b'])
-present (r() for r in readers)
+readers = (makeReader word forEvery word in ['a', 'b'])
+present (r() forEvery r in readers)
 ```
 Prints `[ 1, 2, 3 ]`, `[ 2, 4, 6 ]` and `[ 'a', 'b' ]`.
 
@@ -208,7 +208,7 @@ Prints `shadow` and then `outer`.
 **Comprehension and loop variables leak into the function, not out of it.** `squares = (k * k for k in [1, 2, 3])` leaves `k` equal to `3` afterwards, in the same function. Inside a function it does not leak any further: hoisting is per function.
 
 ```mamba
-squares = (k * k for k in [1, 2, 3])
+squares = (k * k forEvery k in [1, 2, 3])
 present squares
 present k
 define = ->

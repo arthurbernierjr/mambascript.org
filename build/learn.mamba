@@ -11,7 +11,7 @@ grab {parseFrontmatter} from './parsers/frontmatter'
 PLAN = path.join sources.CONTENT, 'learn', 'PLAN.md'
 SESSIONS_DIR = path.join sources.CONTENT, 'learn', 'sessions'
 
-cells = (line :: String) -> (cell.trim() for cell in line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|'))
+cells = (line :: String) -> (cell.trim() forEvery cell in line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|'))
 
 # Reads the "Session map" table: [{id, week, title, subtitle, hook, unit, slug}] and the units.
 readSchedule = ->
@@ -38,7 +38,7 @@ readSchedule = ->
     sessions.push {id: row[0], unit: Number(sessionId[1]), week: Number(row[1]), title, subtitle: row[3], hook: row[4], slug}
   {sessions, units}
 
-actOf = (unit :: Number) -> (act for act in site.acts when unit in act.units)[0] ? site.acts[site.acts.length - 1]
+actOf = (unit :: Number) -> (act forEvery act in site.acts when unit in act.units)[0] ? site.acts[site.acts.length - 1]
 
 # Joins the schedule to the registry (byUrl / byId) and reads the written sessions' front matter.
 loadLearn = (reg) ->
@@ -49,9 +49,9 @@ loadLearn = (reg) ->
     file = path.join SESSIONS_DIR, "#{row.slug}.md"
     hasFile = fs.existsSync file
     page = reg?.byUrl?[url] ? nothing
-    meta = if hasFile then parseFrontmatter(U.read file).data else {}
+    meta = if hasFile then parseFrontmatter(U.read file).data otherwise {}
     act = actOf row.unit
-    unitInfo = (u for u in units when u.n is row.unit)[0] ? {n: row.unit, title: "Unit #{row.unit}", topics: '', artifact: ''}
+    unitInfo = (u forEvery u in units when u.n is row.unit)[0] ? {n: row.unit, title: "Unit #{row.unit}", topics: '', artifact: ''}
     # Side quests: the docs pages the session's front matter lists (site paths in `docs:`, or
     # registry ids / urls in `sideQuests:`).
     quests = []
@@ -63,9 +63,9 @@ loadLearn = (reg) ->
       row...
       url, file, page
       written: hasFile
-      read: if hasFile and Number(meta.read) > 0 then Number(meta.read) else 45
+      read: if hasFile and Number(meta.read) > 0 then Number(meta.read) otherwise 45
       hook: meta.hook ? row.hook
-      diagramCount: if Array.isArray meta.diagrams then meta.diagrams.length else 0
+      diagramCount: if Array.isArray meta.diagrams then meta.diagrams.length otherwise 0
       position: index + 1
       unitInfo, act
       color: act.color
@@ -76,17 +76,17 @@ loadLearn = (reg) ->
   weekCount = Math.ceil sessions.length / perWeek
   weeks = []
   forEvery n in [1..weekCount] by 1
-    list = (s for s in sessions when Math.ceil(s.position / perWeek) is n)
-    unitNumbers = U.unique (s.unit for s in list)
+    list = (s forEvery s in sessions when Math.ceil(s.position / perWeek) is n)
+    unitNumbers = U.unique (s.unit forEvery s in list)
     weeks.push {
       n
       sessions: list
       units: unitNumbers
-      unitInfos: ((u for u in units when u.n is number)[0] for number in unitNumbers).filter Boolean
-      act: if list.length then list[0].act else site.acts[0]
+      unitInfos: ((u forEvery u in units when u.n is number)[0] forEvery number in unitNumbers).filter Boolean
+      act: if list.length then list[0].act otherwise site.acts[0]
     }
-  written = (s for s in sessions when s.written)
-  latest = if written.length then written[written.length - 1] else nothing
+  written = (s forEvery s in sessions when s.written)
+  latest = if written.length then written[written.length - 1] otherwise nothing
   backlinks = {}
   forEvery s in written
     forEvery p in s.sideQuestPages
@@ -98,13 +98,13 @@ loadLearn = (reg) ->
     bySlug[s.slug] = s
   prevWritten = (s) ->
     i = written.indexOf s
-    if i > 0 then written[i - 1] else nothing
+    if i > 0 then written[i - 1] otherwise nothing
   nextWritten = (s) ->
     i = written.indexOf s
-    if i >= 0 and i < written.length - 1 then written[i + 1] else nothing
+    if i >= 0 and i < written.length - 1 then written[i + 1] otherwise nothing
   neighbours = (s) ->
     i = sessions.indexOf s
-    {before: (if i > 0 then sessions[i - 1] else nothing), after: (if i < sessions.length - 1 then sessions[i + 1] else nothing)}
+    {before: (if i > 0 then sessions[i - 1] otherwise nothing), after: (if i < sessions.length - 1 then sessions[i + 1] otherwise nothing)}
   {sessions, units, weeks, written, latest, backlinks, byId, bySlug, prevWritten, nextWritten, neighbours, actOf, acts: site.acts, sessionsPerWeek: perWeek, SESSIONS_DIR}
 
 share {readSchedule, loadLearn, actOf, SESSIONS_DIR, PLAN}

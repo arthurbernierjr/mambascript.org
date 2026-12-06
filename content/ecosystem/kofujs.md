@@ -113,7 +113,7 @@ blueprint Item inheritsFrom Model
 blueprint Cart inheritsFrom Collection
   model: Item
   comparator: 'name'
-  total: -> (item.extPrice() for item in @models).reduce ((a, b) -> a + b), 0
+  total: -> (item.extPrice() forEvery item in @models).reduce ((a, b) -> a + b), 0
 ```
 
 - `Model`: `defaults`, typed attributes through a struct, `get` / `set` (with `change` and

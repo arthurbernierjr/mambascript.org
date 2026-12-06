@@ -116,14 +116,14 @@ by jest. They now run under `tdd/legacy/` behind a small adapter, under both par
 the sentence words.
 
 ```mamba
-class Greeter
+blueprint Greeter
   constructor: (@name) ->
   greet: -> "hello #{@name}"
 
-for name in ['Ada', 'Bo']
-  try
-    present new Greeter(name).greet()
-  catch err
+forEvery name in ['Ada', 'Bo']
+  attempt
+    present make Greeter(name).greet()
+  onFail err
     present err.message
 ```
 It prints `hello Ada` and `hello Bo`: a 0.5.5 program, untouched.

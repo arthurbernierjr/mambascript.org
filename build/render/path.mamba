@@ -5,27 +5,27 @@ grab {escapeHtml, icon, chip} from './components'
 grab {plural} from '../util'
 
 # More than 18 weeks do not fit one row at 1440px; wrap into two balanced rows (27 weeks: 14 + 13).
-routeColumns = (weeks) -> if weeks > 18 then Math.ceil(weeks / 2) else weeks
+routeColumns = (weeks) -> if weeks > 18 then Math.ceil(weeks / 2) otherwise weeks
 
 unitVars = (s) :: String -> "--unit:var(--#{s.color});--unit-rgb:var(--#{s.color}-rgb)"
 
 # The session stamp. size: 'lg' 120 · 'md' 72 · 'sm' 28. Written sessions carry the unit colour.
 stamp = (session, size = 'md') :: String ->
   empty = not session.written
-  word = if size is 'sm' then '' else '<span class="stamp-word">Session</span>'
-  "<span class=\"stamp stamp-#{size}#{if empty then ' is-empty' else ''}\" style=\"#{unitVars session}\" aria-hidden=\"true\">#{word}<span class=\"stamp-num\">#{escapeHtml session.id}</span></span>"
+  word = if size is 'sm' then '' otherwise '<span class="stamp-word">Session</span>'
+  "<span class=\"stamp stamp-#{size}#{if empty then ' is-empty' otherwise ''}\" style=\"#{unitVars session}\" aria-hidden=\"true\">#{word}<span class=\"stamp-num\">#{escapeHtml session.id}</span></span>"
 
 # The route strip: one cell per suggested week.
 routeStrip = (P) :: String ->
   cells = P.weeks.map (w) ->
-    colors = Array.from new Set(s.color for s in w.sessions)
-    dots = (("<i#{if s.written then ' class="on"' else ''}></i>") for s in w.sessions).join ''
-    bars = if colors.length > 1 then "<span class=\"route-bar\">#{(("<b class=\"u-#{c}\"></b>") for c in colors).join ''}</span>" else ''
-    flag = if P.latest? and P.latest.week is w.n then icon('flag', 'rc-flag') else ''
-    written = (s for s in w.sessions when s.written).length
+    colors = Array.from make Set(s.color forEvery s in w.sessions)
+    dots = (("<i#{if s.written then ' class="on"' otherwise ''}></i>") forEvery s in w.sessions).join ''
+    bars = if colors.length > 1 then "<span class=\"route-bar\">#{(("<b class=\"u-#{c}\"></b>") forEvery c in colors).join ''}</span>" otherwise ''
+    flag = if P.latest? and P.latest.week is w.n then icon('flag', 'rc-flag') otherwise ''
+    written = (s forEvery s in w.sessions when s.written).length
     "<a class=\"route-cell u-#{colors[0]}\" href=\"/learn/#week-#{w.n}\" aria-label=\"Week #{w.n}, unit #{w.units.join ' and '}, #{written} of #{w.sessions.length} written\">#{bars}<span class=\"route-week\">W#{String(w.n).padStart 2, '0'}</span>#{flag}<span class=\"route-dots\">#{dots}</span><span class=\"route-unit\">U#{w.units.join '·'}</span></a>"
-  legend = (("<span class=\"legend-item\"><i style=\"background:var(--#{a.color})\"></i>Act #{a.id} · #{escapeHtml a.name}</span>") for a in P.acts).join ''
-  latest = if P.latest? then "<a class=\"pill ghost\" href=\"#{P.latest.url}\">Latest: #{escapeHtml P.latest.id} #{escapeHtml P.latest.title} #{icon 'arrow-right', 'pill-icon'}</a>" else "<a class=\"pill ghost\" href=\"/learn/\">Open the course #{icon 'arrow-right', 'pill-icon'}</a>"
+  legend = (("<span class=\"legend-item\"><i style=\"background:var(--#{a.color})\"></i>Act #{a.id} · #{escapeHtml a.name}</span>") forEvery a in P.acts).join ''
+  latest = if P.latest? then "<a class=\"pill ghost\" href=\"#{P.latest.url}\">Latest: #{escapeHtml P.latest.id} #{escapeHtml P.latest.title} #{icon 'arrow-right', 'pill-icon'}</a>" otherwise "<a class=\"pill ghost\" href=\"/learn/\">Open the course #{icon 'arrow-right', 'pill-icon'}</a>"
   "<div class=\"route\" style=\"--weeks:#{routeColumns P.weeks.length}\">#{cells.join ''}</div><div class=\"route-foot\">#{latest}<div class=\"legend\">#{legend}</div></div>"
 
 # A session card on the course index; written, or the designed empty state.
@@ -55,13 +55,13 @@ weekBlocks = (P) :: String ->
   forEvery w in P.weeks
     if w.act.id isnt currentAct
       currentAct = w.act.id
-      weeksOf = (x.n for x in P.weeks when x.act.id is w.act.id)
+      weeksOf = (x.n forEvery x in P.weeks when x.act.id is w.act.id)
       out.push "<p class=\"act-head\" style=\"--unit:var(--#{w.act.color})\"><span>Act #{w.act.id} · #{escapeHtml w.act.name} · Weeks #{weeksOf[0]}–#{weeksOf[weeksOf.length - 1]}</span></p>"
-    unitTitle = (("Unit #{u.n} · #{escapeHtml u.title}") for u in w.unitInfos).join ' → '
+    unitTitle = (("Unit #{u.n} · #{escapeHtml u.title}") forEvery u in w.unitInfos).join ' → '
     out.push """
     <section class="week" id="week-#{w.n}">
       <div class="week-head"><h2 id="week-#{w.n}-heading">Week #{w.n}</h2><span class="week-unit">#{unitTitle}</span></div>
-      <div class="week-cards">#{(sessionCard(s) for s in w.sessions).join ''}</div>
+      <div class="week-cards">#{(sessionCard(s) forEvery s in w.sessions).join ''}</div>
     </section>
     """
   out.join '\n'
@@ -69,36 +69,37 @@ weekBlocks = (P) :: String ->
 # The sidebar tree on a session page: every week, every session, unwritten ones unlinked.
 pathTree = (P, page) :: String ->
   items = P.weeks.map (w) ->
-    open = (s for s in w.sessions when s.url is page.url).length > 0
+    open = (s forEvery s in w.sessions when s.url is page.url).length > 0
     rows = w.sessions.map (s) ->
       label = "#{stamp s, 'sm'}<span>#{escapeHtml s.title}</span>"
       if s.written
-        "<li><a href=\"#{s.url}\"#{if s.url is page.url then ' class="is-current" aria-current="page"' else ''}>#{label}</a></li>"
-      else
+        "<li><a href=\"#{s.url}\"#{if s.url is page.url then ' class="is-current" aria-current="page"' otherwise ''}>#{label}</a></li>"
+      otherwise
         "<li><span class=\"tree-empty\">#{label}</span></li>"
-    written = (s for s in w.sessions when s.written).length
-    "<li class=\"tree-group#{if open then ' open' else ''}\" data-group=\"week-#{w.n}\"><button type=\"button\" aria-expanded=\"#{open}\">#{icon 'chevron'}<span>Week #{w.n} · Unit #{w.units.join '·'}</span><span class=\"count\">#{written}/#{w.sessions.length}</span></button><ul>#{rows.join ''}</ul></li>"
+    written = (s forEvery s in w.sessions when s.written).length
+    "<li class=\"tree-group#{if open then ' open' otherwise ''}\" data-group=\"week-#{w.n}\"><button type=\"button\" aria-expanded=\"#{open}\">#{icon 'chevron'}<span>Week #{w.n} · Unit #{w.units.join '·'}</span><span class=\"count\">#{written}/#{w.sessions.length}</span></button><ul>#{rows.join ''}</ul></li>"
   "<p class=\"tree-title\"><a href=\"/learn/\">The course</a><span>#{P.written.length}/#{P.sessions.length} WRITTEN</span></p><p class=\"tree-note\">Week groups suggest a pace, not deadlines.</p><ul class=\"tree path-tree\" id=\"tree\">#{items.join ''}</ul>"
 
 # The banner on a docs page that a written session lists: "In the course".
 sideQuestBanner = (sessions) :: String ->
   return '' unless sessions?.length
   first = sessions[0]
-  names = (("<a href=\"#{s.url}#docs\">#{escapeHtml s.title}</a>") for s in sessions)
-  sentence = if sessions.length is 1 then "In the course: Session #{escapeHtml first.id}, #{names[0]}" else "In the course: Sessions #{(("#{escapeHtml s.id} (#{names[i]})") for s, i in sessions).join ' and '}"
+  names = (("<a href=\"#{s.url}#docs\">#{escapeHtml s.title}</a>") forEvery s in sessions)
+  sentence = if sessions.length is 1 then "In the course: Session #{escapeHtml first.id}, #{names[0]}" otherwise "In the course: Sessions #{(("#{escapeHtml s.id} (#{names[i]})") forEvery s, i in sessions).join ' and '}"
   "<aside class=\"sq-banner\" style=\"#{unitVars first}\" aria-label=\"Part of the course\">#{stamp first, 'sm'}<p>#{sentence}</p><a class=\"pill ghost sq-back\" href=\"#{first.url}#docs\" aria-label=\"Back to the course, session #{escapeHtml first.id}\"><span>Back to the course</span>#{icon 'arrow-left', 'pill-icon'}</a></aside>"
 
 # The "Docs" box inside a session: the docs pages it leans on (both directions are gated).
 docsBox = (s) :: String ->
   rows = s.sideQuestPages.map (p, i) ->
     why = s.sideQuestWhy[i] ? ''
-    "<li><span class=\"sq-ic\">#{icon 'book'}</span><div><a href=\"#{p.url}\">#{escapeHtml p.title}</a>#{if why then "<span class=\"sq-why\">#{escapeHtml why}</span>" else ''}</div><span class=\"sq-sec\">#{escapeHtml p.group}</span></li>"
+    "<li><span class=\"sq-ic\">#{icon 'book'}</span><div><a href=\"#{p.url}\">#{escapeHtml p.title}</a>#{if why then "<span class=\"sq-why\">#{escapeHtml why}</span>" otherwise ''}</div><span class=\"sq-sec\">#{escapeHtml p.group}</span></li>"
   "<section class=\"side-quests\" id=\"docs\" style=\"#{unitVars s}\"><p class=\"rail-title\">Docs for this session</p><ul>#{rows.join ''}</ul></section>"
 
-# A live stage: the html fence rendered as real DOM, fenced off from the rest of the page.
+# A live stage keeps its markup inert until the isolated runner opens it.
+# Example landmarks, IDs and styles must never join the lesson document.
 stageBox = (name :: String, html :: String) :: String ->
   inner = html.trim()
-  "<div class=\"stage\" data-stage=\"#{escapeHtml name}\" id=\"stage-#{escapeHtml name}\"><div class=\"stage-head\"><span class=\"stage-lbl\">#{icon 'play'}Stage</span><span class=\"stage-file\">#{escapeHtml name}.html, rendered</span><span class=\"stage-state\" data-stage-state>not run yet</span></div><div class=\"stage-root\" data-stage-root tabindex=\"0\" aria-label=\"Live stage: #{escapeHtml name}\">#{inner}</div><template data-stage-template>#{inner}</template></div>"
+  "<div class=\"stage\" data-stage=\"#{escapeHtml name}\" id=\"stage-#{escapeHtml name}\"><div class=\"stage-head\"><span class=\"stage-lbl\">#{icon 'play'}Stage</span><span class=\"stage-file\">#{escapeHtml name}.html, interactive preview</span><span class=\"stage-state\" data-stage-state>not run yet</span></div><div class=\"stage-root\" data-stage-root tabindex=\"0\" aria-label=\"Live stage: #{escapeHtml name}\"><p>Press Run below to try this example.</p></div><template data-stage-template>#{escapeHtml inner}</template></div>"
 
 # The lesson terminal under a `bash term=<name>` fence (term.js replays the script).
 termBox = (name :: String, script :: String) :: String ->

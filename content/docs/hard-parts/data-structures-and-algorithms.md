@@ -90,7 +90,7 @@ blueprint MinHeap
   push: (value) ->
     @items.push value
     @siftUp @items.length - 1
-    this
+    @
   pop: ->
     top = @items[0]
     last = @items.pop()
@@ -147,7 +147,9 @@ topoOrder = (graph) ->
     indegree.set name, needs.length
     forEvery need in needs
       dependents.set need, (dependents.get(need) ? []).concat [name]
-  queue = (name for name, needs of graph when needs.length is 0)
+  queue = []
+  forEvery name, needs of graph when needs.length is 0
+    queue.push name
   head = 0
   order = []
   while head < queue.length
@@ -237,9 +239,9 @@ Prints `true`. On a typical machine the `shift` version is tens to hundreds of t
 ```mamba
 list = [0...50_000]
 wanted = [49_999, 25_000, -1]
-present (x in list for x in wanted)
+present (x in list forEvery x in wanted)
 set = make Set list
-present (set.has x for x in wanted)
+present (set.has x forEvery x in wanted)
 ```
 Prints `[ true, true, false ]` twice; the second form is O(1) per question instead of O(n).
 

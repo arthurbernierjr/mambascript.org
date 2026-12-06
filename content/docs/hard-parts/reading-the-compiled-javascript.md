@@ -41,7 +41,7 @@ Prints `hello Sera` and `hello Kestrel!`. In the output, `var greet;` sits at th
 
 ```mamba
 # a comprehension and a tail-position loop compile to the same collecting function
-squares = (n * n for n in [1, 2, 3])
+squares = (n * n forEvery n in [1, 2, 3])
 present squares
 tens = (xs) ->
   forEvery x in xs
@@ -79,7 +79,7 @@ struct Order
   shipped :: Boolean
 
 report = (orders :: Order[]) ->
-  pending = (order for order in orders when not order.shipped)
+  pending = (order forEvery order in orders when not order.shipped)
   forEvery order in pending when order.total > 100
     present "#{order.customer} gets free shipping"
   unless pending.length

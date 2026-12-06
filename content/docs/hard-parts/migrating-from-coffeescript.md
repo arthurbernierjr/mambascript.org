@@ -45,12 +45,12 @@ Reserved in 2.0, so a variable, parameter or property-shorthand named with one o
 
 ```mamba
 # a CoffeeScript class, untouched, and its MambaScript twin: both compile to the same JavaScript
-class Hero
+blueprint Hero
   constructor: (@name, @hp = 10) ->
   hit: (n) ->
     @hp -= n
-    throw new Error("#{@name} has fallen") if @hp <= 0
-    this
+    panic make Error("#{@name} has fallen") if @hp <= 0
+    @
 
 blueprint Knight inheritsFrom Hero
   constructor: (name) ->
@@ -60,11 +60,11 @@ blueprint Knight inheritsFrom Hero
       super n
     onFail e
       present "caught: #{e.message}"
-      this
+      @
 
 k = make Knight 'Bran'
 k.hit(15).hit 10
-present k.hp, k areYouA Hero, k instanceof Hero
+present k.hp, k areYouA Hero, k areYouA Hero
 ```
 Prints `caught: Bran has fallen` and then `-5 true true`. `class`, `throw new Error`, `instanceof` and `blueprint`, `panic`, `areYouA` compile to the same JavaScript, so a file can be moved a keyword at a time.
 
@@ -86,7 +86,7 @@ forEvery id in [1, 2, 3]
   keepGoing unless item?
   bail if item.stock is missing
   present item.name, item.stock ? 'unknown', item has 'stock'
-present (x for x in [1, 2, 3] when x isnt 2)
+present (x forEvery x in [1, 2, 3] when x isnt 2)
 ```
 Prints `looked up 1`, `tea 0 true`, `looked up 2`, `looked up 3` and `[ 1, 3 ]`. Read it with the CoffeeScript words in your head (`switch`, `else`, `try`, `catch`, `finally`, `continue`, `break`, `null`, `undefined`) and nothing else changes: `attempt` is a value, `regardless` only runs, and the comprehension is exactly CoffeeScript's.
 
@@ -97,7 +97,7 @@ port = config.port ? 8080
 host = config.host ? 'localhost'
 config.name ?= 'guild hall'
 present "#{host}:#{port}", config.name, config.missing?.deep?.value
-evens = (n for n in [1..10] by 2 when n > 2)
+evens = (n forEvery n in [1..10] by 2 when n > 2)
 present evens, [1..10][-3..], 'mamba'[1...3]
 present 1 < 2 < 3, 5 in [1, 5], 'port' of config
 makeAdder = (a) -> (b) => a + b
@@ -120,7 +120,7 @@ blueprint Animal
 blueprint Dog inheritsFrom Animal
   constructor: ->
     super
-  describe: -> "#{Animal::describe.call this}, wagging"
+  describe: -> "#{Animal::describe.call @}, wagging"
 present (make Dog 'Rex', 4).describe()
 ```
 Prints `Rex on 4 legs, wagging`. CoffeeScript 2 made a bare `super` an error and required `super()`; MambaScript keeps the CoffeeScript 1 meaning (`Parent.apply this, arguments`). `super.describe()`, which CoffeeScript 2 allows, is rejected (MS1117); `Parent::method.call this` is the form, as it was in CoffeeScript 1.
@@ -137,7 +137,7 @@ blueprint Kitchen
     order
   serve: ->
     waitForIt sleep 5
-    served = (order.toUpperCase() for order in @orders)
+    served = (order.toUpperCase() forEvery order in @orders)
     @orders = []
     served
 
@@ -200,7 +200,7 @@ while i < 6
   keepGoing unless i % 2 is 0
   evens.push i
 present evens
-present (n for n in [1..6] when n % 2 is 0)
+present (n forEvery n in [1..6] when n % 2 is 0)
 ```
 Prints `[ 2, 4, 6 ]` twice.
 

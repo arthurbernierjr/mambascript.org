@@ -50,7 +50,7 @@ Prints `true`, `[ '1', '22' ]`, `null`, `key: value key value 0`, `2024 01 31` a
 present 'John Smith'.replace /(\w+) (\w+)/, '$2, $1'
 present '2024-01-31'.replace /(?<y>\d+)-(?<m>\d+)-(?<d>\d+)/, '$<d>/$<m>/$<y>'
 present 'a1b22'.replace /\d+/g, (digits) -> "[#{digits.length}]"
-present 'snake_case_name'.replace /_(\w)/g, (_, letter) -> letter.toUpperCase()
+present 'snake_case_name'.replace /_(\w)/g, (unusedMatch, letter) -> letter.toUpperCase()
 present 'camelCaseName'.replace /[A-Z]/g, (letter) -> "_#{letter.toLowerCase()}"
 present '  a   b  '.trim().replace /\s+/g, ' '
 ```
@@ -100,9 +100,9 @@ parseLine = (line) ->
   {qty: Number(qty), item: item.toLowerCase(), cents: Math.round Number(price) * 100}
 
 lines = ['3 x Coffee @ $3.50', '2x bagel @ $2.75', 'free soup', '1 x soup @ $6']
-orders = (parseLine line for line in lines)
+orders = (parseLine line forEvery line in lines)
 present orders
-good = (order for order in orders when order?)
+good = (order forEvery order in orders when order?)
 present good.reduce ((sum, order) -> sum + order.qty * order.cents), 0
 ```
 Prints the four parse results, `{ qty: 3, item: 'coffee', cents: 350 }`, `{ qty: 2, item: 'bagel', cents: 275 }`, `null`, `{ qty: 1, item: 'soup', cents: 600 }`, and then `2200`. Named groups make the destructuring read like a sentence, and the bad line becomes `nothing` rather than an exception.

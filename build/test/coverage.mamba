@@ -10,18 +10,20 @@ grab {parseRegistry} from '../registry'
 grab {tables, outline, normalizeHeading} from '../parsers/sections'
 grab {quotesHeading} from '../pages/ref'
 grab L from './lib'
+grab {loadLearn} from '../learn'
 
 g = L.gate 'coverage'
 reg = parseRegistry()
+course = loadLearn reg
 coverage = fs.readFileSync path.join(sources.COMPILER_DOCS, 'coverage.md'), 'utf8'
 reference = fs.readFileSync path.join(sources.COMPILER_DOCS, 'reference.md'), 'utf8'
-refHeadings = (normalizeHeading(h.text) for h in outline(reference))
-docsPages = (p for p in reg.pages when /^Docs: /.test(p.section))
+refHeadings = (normalizeHeading(h.text) forEvery h in outline(reference))
+docsPages = (p forEvery p in reg.pages when /^Docs: /.test(p.section))
 
 # Feature rows: the first table whose header starts with Feature.
-matrix = (t for t in tables(coverage) when /^feature/i.test(t.header[0] ? ''))[0]
+matrix = (t forEvery t in tables(coverage) when /^feature/i.test(t.header[0] ? ''))[0]
 g.check matrix?, 'docs/coverage.md has no Feature table'
-headingCol = if matrix? then (i for h, i in matrix.header when /reference|heading|section/i.test h)[0] else nothing
+headingCol = if matrix? then (i forEvery h, i in matrix.header when /reference|heading|section/i.test h)[0] otherwise nothing
 g.check headingCol?, 'the Feature table has no reference-heading column'
 mapped = 0
 unmapped = []
@@ -31,15 +33,17 @@ if matrix? and headingCol?
     feature = row[0].replace(/`/g, '')
     heading = (row[headingCol] ? '').replace(/`/g, '').trim()
     keepGoing unless heading
-    hits = (p for p in docsPages when quotesHeading(p, heading))
+    hits = (p forEvery p in docsPages when quotesHeading(p, heading))
+    lessons = course.written.filter (s) -> s.sideQuestPages.some (p) -> hits.includes p
+    g.check lessons.length > 0, "#{feature}: no written course lesson links its documentation"
     if hits.length
       mapped += 1
-      unwritten.push "#{feature} (#{(p.id for p in hits).join ' '})" unless (p for p in hits when p.available).length
-    else
+      unwritten.push "#{feature} (#{(p.id forEvery p in hits).join ' '})" unless (p forEvery p in hits when p.available).length
+    otherwise
       unmapped.push "#{feature} → \"#{heading}\""
 g.check mapped > 0, 'no coverage feature maps to a registry page: the Source column must quote the reference headings'
-g.warn "#{unmapped.length} coverage feature(s) have no registry docs page quoting their heading: #{unmapped.slice(0, 8).join '; '}#{if unmapped.length > 8 then ' …' else ''}" if unmapped.length
-g.warn "#{unwritten.length} coverage feature(s) map only to pages not written yet: #{unwritten.slice(0, 8).join '; '}#{if unwritten.length > 8 then ' …' else ''}" if unwritten.length
+g.warn "#{unmapped.length} coverage feature(s) have no registry docs page quoting their heading: #{unmapped.slice(0, 8).join '; '}#{if unmapped.length > 8 then ' …' otherwise ''}" if unmapped.length
+g.warn "#{unwritten.length} coverage feature(s) map only to pages not written yet: #{unwritten.slice(0, 8).join '; '}#{if unwritten.length > 8 then ' …' otherwise ''}" if unwritten.length
 
 # Every heading quoted in a docs page's Source column (when the source is docs/reference.md, the
 # default) is a heading of docs/reference.md, or the start of one.
@@ -49,13 +53,14 @@ forEvery p in docsPages
   forEvery m in Array.from p.source.matchAll(/"([^"]+)"/g)
     quoted += 1
     want = normalizeHeading m[1]
-    g.warn "#{p.id} quotes the heading \"#{m[1]}\" which is not in docs/reference.md" unless (h for h in refHeadings when h is want or h.startsWith(want)).length
+    g.warn "#{p.id} quotes the heading \"#{m[1]}\" which is not in docs/reference.md" unless (h forEvery h in refHeadings when h is want or h.startsWith(want)).length
 
 # The rendered page carries the Site column.
 page = path.join sources.PUBLIC, 'docs', 'reference', 'coverage', 'index.html'
 if fs.existsSync page
   html = fs.readFileSync page, 'utf8'
   g.check /<th[^>]*>Site<\/th>/.test(html), '/docs/reference/coverage/ has no Site column'
-else g.fail '/docs/reference/coverage/ is not rendered'
+  g.check /<th[^>]*>Course<\/th>/.test(html), '/docs/reference/coverage/ has no Course column'
+otherwise g.fail '/docs/reference/coverage/ is not rendered'
 
 g.done "#{mapped} features mapped to registry pages · #{unmapped.length} unmapped · #{unwritten.length} not written yet · #{quoted} quoted headings checked"

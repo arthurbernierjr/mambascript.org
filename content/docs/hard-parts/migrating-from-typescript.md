@@ -198,14 +198,14 @@ receipt = (order :: Order) :: Receipt ->
   {id: order.id, total: money(order.cents), paid: order.paid}
 
 unpaid = (orders :: Order[]) :: Order[] ->
-  (order for order in orders when not order.paid)
+  (order forEvery order in orders when not order.paid)
 
 orders :: Order[] = [
   {id: 'o-1', customer: 'Sera', cents: 1600, paid: yes}
   {id: 'o-2', customer: 'Bran', cents: 4200, paid: no}
 ]
 present receipt orders[0]
-present (order.customer for order in unpaid orders)
+present (order.customer forEvery order in unpaid orders)
 ```
 Prints `{ id: 'o-1', total: '$16.00', paid: true }` and `[ 'Bran' ]`. This is the arrangement the reference applications use: types on the models and the public functions, `Any` inside, `--strict` in the project's `check.js` so a wrong shape fails the build the way a TypeScript error would.
 

@@ -75,7 +75,7 @@ It prints `[ 2, 1 ]`. Taking the pair apart and handing back the reversed pair r
 ```mamba
 blueprint Stack
   constructor: -> @items = []
-  push: (x) -> @items.push x; this
+  push: (x) -> @items.push x; @
   pop: -> @items.pop()
 s = make Stack
 present s.push(1).push(2).pop()

@@ -20,8 +20,8 @@ forEvery p in pages
   html = fs.readFileSync p.file, 'utf8'
   main = L.mainOf html
   page = reg.byUrl[p.url]
-  fm = if page?.sourceFile? and page.sourceFile.startsWith(sources.CONTENT) then parseFrontmatter(fs.readFileSync page.sourceFile, 'utf8').data else {}
-  prose = (m[0] for m in Array.from main.matchAll(/<div class="prose">[\s\S]*?<\/div>\s*(?=<aside|<nav|<section|<\/main)|<aside class="callout[\s\S]*?<\/aside>/g)).join ' '
+  fm = if page?.sourceFile? and page.sourceFile.startsWith(sources.CONTENT) then parseFrontmatter(fs.readFileSync page.sourceFile, 'utf8').data otherwise {}
+  prose = (m[0] forEvery m in Array.from main.matchAll(/<div class="prose">[\s\S]*?<\/div>\s*(?=<aside|<nav|<section|<\/main)|<aside class="callout[\s\S]*?<\/aside>/g)).join ' '
   cites = CITES.test(L.text prose.replace(/<p class="attribution ydkjs">[\s\S]*?<\/p>/, '')) or fm.ydkjs?
   keepGoing unless cites
   citing += 1

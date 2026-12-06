@@ -19,13 +19,13 @@ parseFrontmatter = (markdown :: String) ->
     value = pair[2].trim()
     if value is ''
       data[currentKey] = []
-    else if /^\[.*\]$/.test value
-      data[currentKey] = (unquote part.trim() for part in value.slice(1, -1).split(',') when part.trim())
-    else if value is 'true'
+    otherwise if /^\[.*\]$/.test value
+      data[currentKey] = (unquote part.trim() forEvery part in value.slice(1, -1).split(',') when part.trim())
+    otherwise if value is 'true'
       data[currentKey] = yes
-    else if value is 'false'
+    otherwise if value is 'false'
       data[currentKey] = no
-    else
+    otherwise
       data[currentKey] = unquote value
   {data, body: markdown.slice match[0].length}
 

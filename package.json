@@ -10,6 +10,7 @@
     "start": "mamba server.mamba",
     "test": "mamba build/test/run.mamba",
     "test:registry": "mamba build/test/registry.mamba",
+    "test:course": "mamba build/test/course.mamba",
     "test:links": "mamba build/test/links.mamba",
     "test:code": "mamba build/test/codeblocks.mamba",
     "test:run": "mamba build/test/runblocks.mamba",
