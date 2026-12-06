@@ -2,9 +2,10 @@
 # Docs (Basics / Hard Parts / Fancy Stuff / Reference) · Book · Examples · Ecosystem · Prompts ·
 # Benchmarks · Resources.
 site =
-  name: 'MambaScript'
+  name: 'MambaScript 2.0'
+  release: '2.0'
   tagline: 'code that reads like a sentence'
-  homeTitle: 'MambaScript — code that reads like a sentence'
+  homeTitle: 'MambaScript 2.0 — code that reads like a sentence'
   origin: 'https://mambascript.org'
   themeColor: '#0B0E12'
   author: 'Arthur Bernier Jr'

@@ -32,7 +32,7 @@ SPRITE = '''
 
 # The brand lockup: the selected folded-M snake mark, the name and the version.
 brandLockup = (version = '2.0') :: String ->
-  "<a class=\"brand\" href=\"/\" aria-label=\"MambaScript, home\"><img class=\"brand-mark\" src=\"/assets/brand/mark.svg\" width=\"32\" height=\"32\" alt=\"\"><span class=\"brand-name\" aria-hidden=\"true\">MambaScript</span><span class=\"brand-sep\" aria-hidden=\"true\">/</span><span class=\"brand-guide\" aria-hidden=\"true\">#{escapeHtml version}</span></a>"
+  "<a class=\"brand\" href=\"/\" aria-label=\"MambaScript #{escapeHtml version}, home\"><img class=\"brand-mark\" src=\"/assets/brand/mark.svg\" width=\"32\" height=\"32\" alt=\"\"><span class=\"brand-name\" aria-hidden=\"true\">MambaScript</span><span class=\"brand-sep\" aria-hidden=\"true\">/</span><span class=\"brand-guide\" aria-hidden=\"true\">#{escapeHtml version}</span></a>"
 
 navTarget = (ctx, nav) ->
   # A nav entry points at its first rendered page (the registry says what exists).
@@ -148,7 +148,7 @@ head = (ctx, model) ->
   <meta name="theme-color" content="#{site.themeColor}">
   <meta name="color-scheme" content="dark">
   <meta property="og:type" content="#{if model.page.url is '/' then 'website' else 'article'}">
-  <meta property="og:site_name" content="MambaScript">
+  <meta property="og:site_name" content="#{escapeHtml site.name}">
   <meta property="og:title" content="#{escapeHtml title}">
   <meta property="og:description" content="#{escapeHtml desc}">
   <meta property="og:url" content="#{escapeHtml url}">
@@ -166,7 +166,7 @@ head = (ctx, model) ->
   """
 
 # <title> for any page: "{Title} · {Section} · MambaScript" (G2); the home page has its own.
-docTitle = (title, section) :: String -> ((part for part in [title, section, 'MambaScript'] when part)).join ' · '
+docTitle = (title, section) :: String -> ((part for part in [title, section, site.name] when part)).join ' · '
 
 shell = (ctx, model, bodyHtml :: String, options = {}) :: String ->
   page = model.page

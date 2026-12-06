@@ -59,9 +59,9 @@ docsSections = ['Docs: Language Basics', 'Docs: The Hard Parts', 'Docs: Fancy St
 
 expectedTitle = (p) ->
   return site.homeTitle if p.id is 'HOME'
-  return "#{p.title} · MambaScript" if p.id in ['SEARCH', 'NOT-FOUND']
-  return "#{p.session.id} #{p.title} · Learn · MambaScript" if p.template is 'T-SESSION'
-  "#{p.title} · #{p.navTitle} · MambaScript"
+  return "#{p.title} · #{site.name}" if p.id in ['SEARCH', 'NOT-FOUND']
+  return "#{p.session.id} #{p.title} · Learn · #{site.name}" if p.template is 'T-SESSION'
+  "#{p.title} · #{p.navTitle} · #{site.name}"
 
 blocksByUrl = {}
 (blocksByUrl[cb.url] ?= []).push cb for cb in (man.codeBlocks ? [])

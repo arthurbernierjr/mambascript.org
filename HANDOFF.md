@@ -5,6 +5,7 @@ site surfaces, ecosystem documentation) is implemented locally. The author chose
 
 - `DESIGN.md` records the design. `design/README.md` records asset provenance and reproduction.
   `scripts/brand.mamba` exports the SVG, favicon/touch PNGs and 1200×630 social card.
+- The homepage lockup, page/social titles, social card and Start Here explicitly identify MambaScript 2.0.
 - Home has the corrected display lockup, responsive phrase labels, green light, keyword strip and
   working proof card. Learn now shows the course cover and route rather than the production PRD.
 - Docs have calm reading surfaces and tier rules. Start Here has a persistent four-step checklist;
