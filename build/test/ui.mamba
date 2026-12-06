@@ -30,6 +30,13 @@ add reg.byId['LEARN']?.url
 add reg.byId['EX-PLAYGROUND']?.url
 add '/search/?q=forEvery' if reg.byId['SEARCH']?.available
 add reg.byId['STORY']?.url
+add reg.byId['START']?.url
+add reg.byId['BOOK']?.url
+add reg.byId['EX']?.url
+add reg.byId['ECO']?.url
+add reg.byId['BENCH']?.url
+packetUrl = (p for p in reg.available when p.id.startsWith('PR-') and p.id isnt 'PR-WHY')[0]?.url
+add packetUrl
 # MAMBA_SITE_UI_ONLY=/examples/playground/,/learn/ restricts the pages while debugging one of them.
 only = (u.trim() for u in (process.env.MAMBA_SITE_UI_ONLY ? '').split(',') when u.trim())
 targets = (t for t in targets when t in only) if only.length
@@ -38,6 +45,9 @@ someRedirect = Object.keys(redirects)[0]
 
 # ── Fallback: jsdom ───────────────────────────────────────────────────────────────────────────
 domLevel = (why :: String) ->
+  if process.env.MAMBA_SITE_REQUIRE_BROWSER is '1'
+    g.fail "Chromium is required for this run: #{why}"
+    return g.done 'no browser checks were run'
   {JSDOM} = require 'jsdom'
   g.warn "Chromium is not available (#{why}): the responsive check is DOM-level only (jsdom). Run `npx playwright install chromium` for the browser gate."
   css = fs.readFileSync path.join(sources.PUBLIC, 'styles.css'), 'utf8'
@@ -95,6 +105,43 @@ main = ->
           g.check small.length is 0, "#{width} #{url}: tap targets under 44 px: #{small.slice(0, 4).join ', '}"
         if url is '/'
           g.check (waitForIt page.evaluate(-> document.querySelectorAll('.reveal:not(.in)').length is 0)), "#{width}: reduced motion must show every .reveal block at once"
+        if url is '/'
+          g.check (waitForIt page.locator('.lockup').evaluate((e) -> parseFloat(getComputedStyle(e).fontSize) >= 48)), "#{width}: home lockup lost its display size"
+          g.check (waitForIt page.locator('.hero-lift').evaluate((e) -> getComputedStyle(e).animationName is 'none')), "#{width}: hero drift runs under reduced motion"
+          g.check (waitForIt page.locator('.keyword-track').evaluate((e) -> getComputedStyle(e).animationName is 'none')), "#{width}: marquee runs under reduced motion"
+        if url is reg.byId['START']?.url
+          steps = page.locator('[data-start-step]')
+          forEvery n in [0...4]
+            waitForIt steps.nth(n).check()
+          waitForIt page.reload({waitUntil: 'networkidle'})
+          g.check (waitForIt page.locator('[data-start-step]:checked').count()) is 4, "#{width}: checklist did not survive reload"
+          g.check (waitForIt page.locator('[data-start-status]').textContent()).includes('All four'), "#{width}: checklist completion was not announced"
+          waitForIt page.locator('[data-start-reset]').click()
+          waitForIt page.reload({waitUntil: 'networkidle'})
+          g.check (waitForIt page.locator('[data-start-step]:checked').count()) is 0, "#{width}: clear progress did not persist"
+        if url is reg.byId['BOOK']?.url
+          deck = page.locator('[data-chapter-deck]')
+          waitForIt deck.focus()
+          waitForIt page.keyboard.press('ArrowRight')
+          g.check (waitForIt page.locator('[data-chapter="1"]').isVisible()), "#{width}: right arrow did not turn the chapter"
+          waitForIt page.keyboard.press('ArrowLeft')
+          g.check (waitForIt page.locator('[data-chapter="0"]').isVisible()), "#{width}: left arrow did not turn back"
+          g.check (waitForIt page.locator('[data-chapter-prev]').isDisabled()), "#{width}: previous chapter should be disabled at the start"
+        if url is packetUrl
+          waitForIt context.grantPermissions(['clipboard-read', 'clipboard-write'])
+          waitForIt page.locator('[data-copy-packet]').click()
+          waitForIt page.waitForFunction(-> document.querySelector('[data-packet-status]').textContent.includes('Packet copied'))
+          copied = waitForIt page.evaluate(-> navigator.clipboard.readText())
+          g.check copied.includes('Role:') and copied.includes('Constraints:'), "#{width}: prompt copy lost the RTTPOC packet"
+        if url is reg.byId['EX']?.url
+          sizes = waitForIt page.locator('.example-card img').evaluateAll((images) -> images.map((img) ->
+            rect = img.getBoundingClientRect()
+            rect.width / rect.height
+          ))
+          g.check sizes.length is 4 and sizes.every((ratio) -> Math.abs(ratio - 1.6) < 0.02), "#{width}: gallery screenshots lost their 16:10 aspect ratio"
+        if url is reg.byId['LEARN']?.url
+          g.check (waitForIt page.locator('.course-title').textContent()) is 'SUPER CODER', "#{width}: Learn has no course cover"
+          g.check (waitForIt page.locator('main').textContent()).indexOf('Production order') is -1, "#{width}: internal course PRD leaked into Learn"
         if url is firstOf('T-DOC')
           tab = page.locator('.code.has-tabs .code-tab[data-tab="1"]').first()
           if (waitForIt tab.count()) > 0

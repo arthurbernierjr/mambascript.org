@@ -1,0 +1,79 @@
+# Progressive enhancements for the landing surfaces. Compiled by the site build with both parsers.
+# A blocked storage or clipboard API must leave the page readable and explain what happened.
+initItinerary = ->
+  root = document.querySelector '[data-start-itinerary]'
+  return unless root
+  inputs = Array.from root.querySelectorAll('[data-start-step]')
+  status = root.querySelector '[data-start-status]'
+  key = 'mambascript:start:v1'
+  storageOk = yes
+  attempt
+    saved = JSON.parse(localStorage.getItem(key) or '[]')
+    if Array.isArray saved
+      input.checked = saved.includes(input.dataset.startStep) forEvery input in inputs
+  onFail e
+    storageOk = no
+  update = (persist = yes) ->
+    completed = (input.dataset.startStep for input in inputs when input.checked)
+    if persist
+      attempt
+        localStorage.setItem key, JSON.stringify(completed)
+        storageOk = yes
+      onFail e
+        storageOk = no
+    message = if completed.length is inputs.length then 'All four steps complete. You’re ready to build.' else "#{completed.length} of #{inputs.length} complete"
+    status.textContent = message + (if storageOk then '' else ' · Progress cannot be saved in this browser.')
+    return
+  input.addEventListener 'change', (-> update()) forEvery input in inputs
+  root.querySelector('[data-start-reset]').addEventListener 'click', ->
+    input.checked = no forEvery input in inputs
+    update()
+    return
+  update no
+  return
+
+initChapters = ->
+  deck = document.querySelector '[data-chapter-deck]'
+  return unless deck
+  cards = Array.from deck.querySelectorAll('[data-chapter]')
+  return unless cards.length
+  prev = deck.querySelector '[data-chapter-prev]'
+  next = deck.querySelector '[data-chapter-next]'
+  status = deck.querySelector '[data-chapter-status]'
+  index = 0
+  show = (step) ->
+    index = Math.max 0, Math.min(cards.length - 1, index + step)
+    card.hidden = i isnt index forEvery card, i in cards
+    prev.disabled = index is 0
+    next.disabled = index is cards.length - 1
+    status.textContent = "#{index + 1} / #{cards.length}"
+    return
+  deck.querySelector('.deck-controls').hidden = no
+  prev.addEventListener 'click', (-> show -1)
+  next.addEventListener 'click', (-> show 1)
+  deck.addEventListener 'keydown', (e) ->
+    return unless e.key in ['ArrowLeft', 'ArrowRight']
+    e.preventDefault()
+    show(if e.key is 'ArrowRight' then 1 else -1)
+    return
+  show 0
+  return
+
+initPacket = ->
+  button = document.querySelector '[data-copy-packet]'
+  return unless button
+  button.hidden = no
+  button.addEventListener 'click', ->
+    status = document.querySelector '[data-packet-status]'
+    source = document.querySelector '#prompt-packet-text'
+    attempt
+      waitForIt navigator.clipboard.writeText(source.textContent)
+      status.textContent = 'Packet copied. Paste it into your editor.'
+    onFail e
+      status.textContent = 'Copy is unavailable. Select and copy the packet text below.'
+    return
+  return
+
+initItinerary()
+initChapters()
+initPacket()

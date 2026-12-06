@@ -1,0 +1,42 @@
+# Re-export the selected folded M, icons and social card. Requires the installed Playwright browser.
+# Run: node ../mambascript/bin/mamba scripts/brand.mamba
+grab fs from 'fs'
+grab path from 'path'
+grab {chromium} from 'playwright'
+
+root = path.resolve __dirname, '..'
+out = path.join root, 'build', 'assets', 'brand'
+main = ->
+  browser = waitForIt chromium.launch()
+  attempt
+    page = waitForIt browser.newPage()
+    mark = fs.readFileSync path.join(root, 'design/brand/a.svg'), 'utf8'
+    fs.writeFileSync path.join(out, 'mark.svg'), mark
+    icon = mark.replace '<title>Folded M</title>', '<title>MambaScript</title><rect width="64" height="64" rx="14" fill="#08080a"/>'
+    fs.writeFileSync path.join(out, 'favicon.svg'), icon
+    fs.writeFileSync path.join(out, 'apple-touch-icon.svg'), icon
+    forEvery size in [16, 32, 180]
+      waitForIt page.setViewportSize {width: size, height: size}
+      waitForIt page.setContent "<style>body{margin:0}svg{width:100%;height:100%}</style>#{icon}"
+      name = if size is 180 then 'apple-touch-icon' else "favicon-#{size}"
+      waitForIt page.screenshot {path: path.join(out, name + '.png')}
+    font = fs.readFileSync(path.join(root, 'build/assets/fonts/clash-700.woff2')).toString 'base64'
+    waitForIt page.setViewportSize {width: 1200, height: 630}
+    waitForIt page.setContent """
+    <style>
+    @font-face{font-family:Clash;src:url(data:font/woff2;base64,#{font})}
+    body{margin:0;padding:68px;background:radial-gradient(ellipse at 100% 20%,#17472c,transparent 65%),#08080a;color:#f7f9fa;font-family:Clash;height:630px;box-sizing:border-box}
+    svg{width:112px;height:112px}h1{font-size:104px;letter-spacing:-3px;margin:34px 0 8px}
+    p{font-size:32px;color:#3ddc84;margin:0}.foot{margin-top:60px;color:#8b96a3;font:18px monospace;letter-spacing:2px}
+    </style>#{mark}<h1>MambaScript</h1><p>code that reads like a sentence</p><div class="foot">WORDS. PROGRAMS. POSSIBILITIES.</div>
+    """
+    waitForIt page.evaluate(-> document.fonts.ready)
+    waitForIt page.screenshot {path: path.join(out, 'og-image.png')}
+    present 'Exported folded M: SVG, 16/32/180px icons, 1200×630 social card.'
+  regardless
+    waitForIt browser.close()
+  return
+
+main().catch (e) ->
+  complain e.stack
+  process.exit 1

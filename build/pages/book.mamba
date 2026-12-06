@@ -21,6 +21,11 @@ bookSource = (rel) ->
     status: 'the chapter is a program; its prose travels in the comments'
   }
 
+chapterDeck = (chapters) ->
+  cards = chapters.map (p, i) ->
+    "<article class=\"chapter-leaf\" data-chapter=\"#{i}\"><span class=\"eyebrow bare\">CHAPTER #{escapeHtml p.chapter.num}</span><h3>#{escapeHtml p.title}</h3><p>A chapter you can read, run and change.</p><a class=\"pill primary\" href=\"#{p.url}\">Read this chapter #{icon 'arrow-right'}</a></article>"
+  "<section class=\"chapter-deck\" data-chapter-deck tabindex=\"0\" aria-label=\"Browse book chapters; use left and right arrow keys\"><h2 id=\"open-the-book\">Open the book</h2><div class=\"chapter-leaves\">#{cards.join ''}</div><div class=\"deck-controls\" hidden><button class=\"pill ghost\" type=\"button\" data-chapter-prev aria-label=\"Previous chapter\">#{icon 'arrow-left'}</button><span data-chapter-status role=\"status\"></span><button class=\"pill ghost\" type=\"button\" data-chapter-next aria-label=\"Next chapter\">#{icon 'arrow-right'}</button></div></section>"
+
 renderBookIndex = (ctx, page) ->
   chapters = (p for p in (ctx.reg.bySection[page.section] ? []) when p.template is 'T-BOOK')
   cards = chapters.map (p) ->
@@ -32,6 +37,9 @@ renderBookIndex = (ctx, page) ->
     keepTitle: yes
     eyebrow: 'BOOK · SMOOTH MAMBASCRIPT'
     chips: [chip("#{chapters.length} chapters"), chip('CC BY 3.0', 'yellow')]
+    beforeBody: chapterDeck(chapters)
+    beforeHeadings: [{level: 2, id: 'open-the-book', text: 'Open the book'}]
+    afterHeadings: [{level: 2, id: 'the-chapters', text: 'The chapters'}]
     afterHtml: list
     source: bookSource('book/README.md')
   }

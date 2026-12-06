@@ -138,7 +138,7 @@ grab Greeter from "./greeter"     # right
 
 **Circular grabs give half-built modules.** If `a.mamba` grabs `b.mamba` and `b.mamba` grabs `a.mamba`, one of them sees an empty record at load time. Move the shared piece into a third file both can grab.
 
-**The output format follows the project, not the file.** In a `"type": "module"` package the same source compiles to `import`/`export`, a top-level `waitForIt` becomes a top-level `await`, and relative paths need their extension (`grab {add} from "./math.mamba"`). The [Modules in depth](/docs/hard-parts/modules-in-depth/) page covers the loader (`node --import mambascript/esm`) and mixing the two systems.
+**The output format follows the project, not the file.** In a `"type": "module"` package the same source compiles to `import`/`export`, a top-level `waitForIt` becomes a top-level `await`, and relative paths need their extension (`grab {add} from "./math.mamba"`). The [Modules in depth](/docs/hard-parts/modules-in-depth/) page covers the loader (`node --import mambascript/esm.js`) and mixing the two systems.
 
 ## In the course
 

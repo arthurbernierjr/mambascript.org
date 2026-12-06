@@ -29,6 +29,9 @@ PAGES = [
   {key: 'prompts', id: 'PR'}
   {key: 'search', url: '/search/?q=forEvery'}
   {key: 'story', id: 'STORY'}
+  {key: 'examples', id: 'EX'}
+  {key: 'ecosystem', id: 'ECO'}
+  {key: 'benchmarks', id: 'BENCH'}
   {key: '404', url: '/this-page-does-not-exist/'}
 ]
 

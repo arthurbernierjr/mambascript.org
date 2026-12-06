@@ -1,3 +1,41 @@
+# Current checkpoint: site finish completed (December 5, 2026, America/New_York)
+
+This checkpoint supersedes the starting handoff below. The agreed first work package (design,
+site surfaces, ecosystem documentation) is implemented locally. The author chose **A, the folded M**.
+
+- `DESIGN.md` records the design. `design/README.md` records asset provenance and reproduction.
+  `scripts/brand.mamba` exports the SVG, favicon/touch PNGs and 1200×630 social card.
+- Home has the corrected display lockup, responsive phrase labels, green light, keyword strip and
+  working proof card. Learn now shows the course cover and route rather than the production PRD.
+- Docs have calm reading surfaces and tier rules. Start Here has a persistent four-step checklist;
+  Book has a keyboard-operated chapter deck; Examples has real local app screenshots; Story has
+  an in-flow opener with the author's text unchanged; Ecosystem has tool cards; prompt packets have
+  whole-packet copy; Benchmarks has build-time SVG charts from the measured source table.
+- `content/ecosystem/bundlers.md` and `editors.md` are written. VS Code currently offers highlighting
+  and snippets, **not** diagnostics (its entry is empty). Vite remains planned. Node's actual loader
+  command is `node --import mambascript/esm.js app.mamba`; the extensionless command fails. The
+  compiler README/reference and site module pages now use the verified spelling.
+- The registry now maps all **56 features** to docs (zero coverage warnings). The inheritance example
+  calls `super()` into a named variable before `.replace`, so all **854 MambaScript blocks** compile
+  strictly under both parsers with **zero output mismatches**.
+- **153/232 pages render. Exactly 79 missing sources remain: the course sessions.** Full `npm test`
+  passed all 12 gates with Chromium required. Browser checks cover the checklist, chapter keys,
+  prompt clipboard, reduced motion, navigation and playground at 1440/834/390. Strict registry
+  intentionally fails only on those 79 missing session sources. Compiler coverage gate also passes.
+- Browser acceptance must use `MAMBA_SITE_REQUIRE_BROWSER=1`; it prevents the jsdom fallback from
+  silently replacing real browser checks. Do not rebuild `public/` while a UI gate or screenshot
+  process is reading it. Run builds first, then browser checks.
+- Final screenshots live in ignored `screenshots/`; `before/` and `references/` retain comparisons.
+  No Mack Man image was supplied in the local Story assets. No real session exists yet to capture
+  its complete template; inspect it with the first authored lesson.
+
+**Next work package:** reconcile the course map's older JavaScript-era titles and week descriptions,
+then write Unit 3's 19 full-depth sessions, followed by Units 1–2, Unit 4, Units 5–8 and Units 9–12.
+Keep all eight teaching sections, learner-state continuity, strict runnable examples and reciprocal
+links. The PRD is `content/learn/PLAN.md`. Publishing, pushing and hosting remain separate decisions.
+
+---
+
 # Hand-off: finishing mambascript.org (2026-12-06)
 
 This document is for the agent who finishes the site. It covers two jobs: give the site the designed

@@ -70,20 +70,20 @@ renderHomePage = (ctx, page) ->
   stats = [
     {label: 'pages', value: ctx.reg.available.length}
     {label: 'docs pages', value: docsWritten.length}
-    {label: 'sessions', value: P.sessions.length}
+    {label: 'sessions', displayLabel: 'planned sessions', value: P.sessions.length}
     {label: 'book chapters', value: chapters.length}
     {label: 'examples compiled strict', value: (ctx.codeBlockTotal ? 0)}
   ]
-  statHtml = (("#{if i then '<span class="stat-sep" aria-hidden="true"></span>' else ''}<div class=\"stat\"><b>#{s.value}</b><span>#{escapeHtml s.label}</span></div>") for s, i in stats.slice(0, 4)).join ''
+  statHtml = (("#{if i then '<span class="stat-sep" aria-hidden="true"></span>' else ''}<div class=\"stat\"><b>#{s.value}</b><span>#{escapeHtml(s.displayLabel ? s.label)}</span></div>") for s, i in stats.slice(0, 4)).join ''
   startTarget = ctx.reg.byId['START']?.url ? ctx.reg.byId['B-START']?.url ? (p for p in docsWritten)[0]?.url ? '/docs/reference/'
   ledeHtml = if lede? then "<p class=\"story-lede\">#{escapeHtml lede.text} <a href=\"#{lede.url}\">Read the story #{icon 'arrow-right', 'pill-icon'}</a></p>" else ''
   hero = """
   <header class="hero" id="top">
-    <div class="hero-lift" aria-hidden="true"></div>
+    <div class="hero-lift" aria-hidden="true"></div><div class="dotgrid tr" aria-hidden="true"></div>
     <div class="container hero-grid">
       <div class="hero-copy">
-        <p class="eyebrow">MAMBASCRIPT #{escapeHtml ctx.version} · ZERO RUNTIME DEPENDENCIES · COMPILES TO PLAIN JAVASCRIPT</p>
-        <h1 class="lockup">MambaScript<span class="lk-tag">code that reads like a sentence</span></h1>
+        <p class="eyebrow"><span>MAMBASCRIPT #{escapeHtml ctx.version}</span><span>ZERO RUNTIME DEPENDENCIES</span></p>
+        <h1 class="lockup"><span class="lockup-name">MambaScript</span><span class="lk-tag">code that reads like a sentence</span></h1>
         #{ledeHtml}
         <div class="hero-ctas">
           #{pill 'Start here', startTarget}
@@ -125,7 +125,7 @@ renderHomePage = (ctx, page) ->
   </section>
   """ else ''
   editorialHtml = if editorial then "<section class=\"section\" id=\"editorial\"><div class=\"container\"><div class=\"prose editorial\">#{editorial}</div></div></section>" else ''
-  body = "<main id=\"main\" class=\"home\">#{hero}#{tiers}#{ways}#{course}#{editorialHtml}</main>"
+  body = "<main id=\"main\" class=\"home\">#{hero}<div class=\"keyword-band\" aria-label=\"Words in MambaScript\"><div class=\"keyword-track\"><span>is · isnt · forEvery · blueprint · waitForIt · attempt · onFail · grab · share</span><span aria-hidden=\"true\">is · isnt · forEvery · blueprint · waitForIt · attempt · onFail · grab · share</span></div></div>#{tiers}#{ways}#{course}#{editorialHtml}</main>"
   description = fm.description ? (lede?.text ? site.homeTitle)
   html = shell ctx, {page, docTitle: site.homeTitle, description}, body, {bodyClass: 'home-page'}
   {html, search: {headings: ['The three tiers', 'Three ways to learn', 'The course'], text: description}, facts: {stats: Object.fromEntries((([s.label, s.value]) for s in stats)), proof: pr?}}

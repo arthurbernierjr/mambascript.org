@@ -154,6 +154,11 @@ renderMarkdownPage = (ctx, page, options = {}) ->
   fm = r.frontmatter ? {}
   page.title = fm.title if fm.title and options.titleFromFrontmatter isnt no and page.title isnt fm.title and not options.keepTitle
   html = r.html
+  packetTools = ''
+  if page.id.startsWith('PR-') and page.id isnt 'PR-WHY'
+    packet = r.codeBlocks[0]?.code
+    if packet?
+      packetTools = "<div class=\"packet-tools\"><button type=\"button\" class=\"pill primary\" data-copy-packet hidden>Copy prompt packet</button><p data-packet-status role=\"status\">Fill in the placeholders before sending.</p></div><pre id=\"prompt-packet-text\" hidden>#{escapeHtml packet}</pre>"
   isDoc = page.template is 'T-DOC'
   before = ''
   after = ''
@@ -175,19 +180,20 @@ renderMarkdownPage = (ctx, page, options = {}) ->
   source = options.source ? creatorCard({license: fm.license})
   description = fm.description ? r.firstParagraph ? ''
   description = "#{page.title}: #{page.navTitle} · #{page.group}. #{U.truncate(U.stripTags(html), 140)}" if description.length < 20
+  headings = (options.beforeHeadings ? []).concat(r.headings, options.afterHeadings ? [])
   htmlOut = renderDoc ctx, {
     page
     eyebrow: options.eyebrow ? "#{page.navTitle} · #{page.group}"
     lede: escapeHtml(lede)
     chips
     meta
-    body: (options.beforeBody ? '') + html + after + (options.afterHtml ? '')
-    headings: r.headings
+    body: (options.beforeBody ? '') + packetTools + html + after + (options.afterHtml ? '')
+    headings
     banner
     source
     description
     wide: options.wide
-    bodyClass: options.bodyClass
+    bodyClass: options.bodyClass ? (if page.id is 'STORY' then 'story-page' else '')
     extraScripts: options.extraScripts
     pager: options.pager
     railActions: options.railActions
@@ -201,7 +207,17 @@ renderMarkdownPage = (ctx, page, options = {}) ->
     rendered: r
   }
 
-renderPlainPage = (ctx, page) -> renderMarkdownPage ctx, page, {}
+startItinerary = ->
+  stops = [['install', 'Install MambaScript'], ['a-first-program', 'Run your first program'], ['a-second-program-with-the-words-that-matter', 'Build your first blueprint'], ['start-a-project', 'Start your first app']]
+  rows = stops.map (s, i) ->
+    "<li><span class=\"stop-number\">0#{i + 1}</span><div><a href=\"##{s[0]}\">#{escapeHtml s[1]}</a><label><input type=\"checkbox\" data-start-step=\"#{s[0]}\"> I’ve done this</label></div></li>"
+  "<section class=\"start-itinerary\" data-start-itinerary><h2 id=\"your-first-four-steps\">Your first four steps</h2><p>One small program, then something of your own. Your ticks stay on this browser.</p><noscript><p>Saving progress needs JavaScript; the links below still work.</p></noscript><ol>#{rows.join ''}</ol><div class=\"itinerary-foot\"><p data-start-status role=\"status\">0 of 4 complete</p><button type=\"button\" class=\"pill ghost\" data-start-reset>Clear progress</button></div></section>"
+
+renderPlainPage = (ctx, page) ->
+  before = ''
+  before = startItinerary() if page.id is 'START'
+  before = '<div class="story-entry"><span class="story-ring" aria-hidden="true"></span><p class="eyebrow bare">BEHIND THE LANGUAGE</p><p class="story-invitation">Every language starts with a person.</p><a class="pill primary" href="#story-reading">Enter the story →</a></div><div id="story-reading"></div>' if page.id is 'STORY'
+  renderMarkdownPage ctx, page, {beforeBody: before, beforeHeadings: (if page.id is 'START' then [{level: 2, id: 'your-first-four-steps', text: 'Your first four steps'}] else [])}
 renderDocPage = (ctx, page) -> renderMarkdownPage ctx, page, {}
 
 share {renderPlainPage, renderDocPage, renderMarkdownPage, linkResolver, imageResolver, courseBlock, deeperBlock, ydkjsAttribution}

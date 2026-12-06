@@ -11,7 +11,7 @@ grab site from './site.config'
 grab U from './util'
 grab {parseRegistry, groupRedirects, GENERATED} from './registry'
 grab {loadLearn} from './learn'
-grab {buildBrowserBundle, version} from './compiler'
+grab {buildBrowserBundle, version, compileBoth} from './compiler'
 grab {renderHomePage} from './pages/home'
 grab {renderPlainPage, renderDocPage} from './pages/plain'
 grab {renderGeneratedPage, GENERATORS} from './pages/ref'
@@ -53,11 +53,17 @@ copyClient = ->
   client = path.join sources.BUILD, 'client'
   forEvery f in fs.readdirSync client
     source = path.join client, f
-    U.copy source, path.join(sources.PUBLIC, f) if fs.statSync(source).isFile()
+    if fs.statSync(source).isFile()
+      if f.endsWith '.mamba'
+        result = compileBoth U.read(source), {file: source}
+        U.write path.join(sources.PUBLIC, f.replace(/\.mamba$/, '.js')), result.js
+      else
+        U.copy source, path.join(sources.PUBLIC, f)
   mini = path.join sources.SITE, 'node_modules', 'minisearch', 'dist', 'umd', 'index.js'
   if U.fileExists mini then U.copy mini, path.join(sources.PUBLIC, 'vendor', 'minisearch.min.js') else complain 'warn: minisearch UMD not found; run npm install'
   U.copyTree path.join(sources.ASSETS, 'fonts'), path.join(sources.PUBLIC, 'assets', 'fonts')
   U.copyTree path.join(sources.ASSETS, 'brand'), path.join(sources.PUBLIC, 'assets', 'brand')
+  U.copyTree path.join(sources.ASSETS, 'examples'), path.join(sources.PUBLIC, 'assets', 'examples')
   U.copy path.join(sources.ASSETS, 'brand', 'favicon.svg'), path.join(sources.PUBLIC, 'favicon.svg')
   U.copy path.join(sources.ASSETS, 'brand', 'apple-touch-icon.svg'), path.join(sources.PUBLIC, 'apple-touch-icon.svg')
   return
