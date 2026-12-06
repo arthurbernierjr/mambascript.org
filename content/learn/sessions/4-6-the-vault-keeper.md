@@ -466,13 +466,13 @@ Stop passing the raw body. Copy the allowed paths into a new object. Call `findB
 
 If validation never runs, you are calling an update without `runValidators`, or you are writing with the driver and bypassing the model. Stay on the model methods above until you can say which line rejected the bad status.
 
-### Cafe build, chapter 4: compare the persistence boundary
+### Full-stack build, chapter 4: add a persistence boundary
 
-Read `models/item.mamba`, `models/itemSchema.mamba`, `models/category.mamba`, and `models/order.mamba` in `cafe-lab`. Follow an order's line items to the item schema and identify which values are stored, which are calculated, and which point to another record. Write those three categories in the models row of `CAFE-BUILD.md`. The question is the same as the quest model: which module owns a valid record?
+The minimal `fullstack-lab` has no models or database. After completing this lesson, add a model for fictional notes or quests, using the validation and storage boundaries you just learned. Choose the stored fields, calculated values and references before writing the model. Record that design in `FULLSTACK-BUILD.md`.
 
-The generated Cafe runs with a memory store unless MongoDB is configured. Read the store's documented limitations before claiming durability or database semantics. Compare the model methods used by the controller, then restart the memory version and observe the data reset. If you opt into MongoDB, use a dedicated practice database and a locally generated secret, follow the project's environment instructions, and repeat the restart observation. Passing a model test against memory is useful evidence of the application contract; it is not evidence of a real MongoDB unique index or a transaction.
+Test a valid record, invalid input and a missing identifier. If you begin with an in-memory store, restart the process and record that records disappear. If you choose MongoDB, use a dedicated practice database and repeat the restart test. A passing memory-store test does not prove database indexes or transactions.
 
-Use fictional items and prices. Change one item's price and inspect how an existing order represents its lines. Decide whether an order should preserve a purchase-time snapshot or recompute from the current catalog, then explain what this implementation actually does. Do not change the model until you can name the intended behavior and the test that would distinguish the two choices.
+Keep database access on the server. The existing greeting should still work without exposing configuration to the browser.
 
 ## The quest
 

@@ -373,7 +373,7 @@ When a status surprises you, fix the map and the handler together. A handler tha
 
 ### Cookout build: one resource contract, several models
 
-Generate the API reference in a separate folder: `npx create-mamba-app --template api --yes --resources posts,categories cookout-lab`. Read its generated resource router and controller factory beside your quest router. The Cookout reference uses a family of explicit action paths such as `/list`, `/read/:id`, `/create`, and `/update/:id`; the guild-door exercise uses noun-oriented `/quests` routes. Do not pretend those spellings are identical. Make a two-column contract table and map the operation, required authentication, expected body, and status rather than just copying a URL.
+Generate the resource API starter in a separate folder: `npx create-mamba-app@latest --template api --yes --resources posts,categories api-lab`. Read its generated resource router and controller factory beside your quest router. The API starter uses a family of explicit action paths such as `/list`, `/read/:id`, `/create`, and `/update/:id`; the guild-door exercise uses noun-oriented `/quests` routes. Do not pretend those spellings are identical. Make a two-column contract table and map the operation, required authentication, expected body, and status rather than just copying a URL.
 
 Trace `controllers/resources.mamba`: the factory receives a model and options, then authentication guards, and builds a router. Follow `list` through paging, sorting, and population; follow `create` through body validation and the stamp callback. Explain which details are shared mechanics and which belong to one resource. A factory that accidentally stamps every model with the same ownership rule is a bug even when it saves lines.
 

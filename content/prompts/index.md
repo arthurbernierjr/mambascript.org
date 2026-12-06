@@ -10,7 +10,7 @@ Every packet follows RTTPOC, the structure the course teaches in Unit 5: **Role*
 
 | Packet | Use it when |
 |---|---|
-| [Start a static site](./start-a-static-site/) | Create a new static site with `npx create-mamba-app --template static <name>` (or follow `mamba-sites/kingchrissy` as the model), with an Express 5 `server. |
+| [Start a static site](./start-a-static-site/) | Build a site from the minimal MambaView starter with plain CSS and browser interactions. |
 | [Start an API](./start-an-api/) | Create an Express 5 API in MambaScript 2. |
 | [Start a full-stack app](./start-a-full-stack-app/) | Create a full-stack application shaped like `mamba-goat-cafe`: the API above plus a client written in MambaScript with Decision (React 18) or KofuJS when available, bundled with webpack and the MambaScript loader, served by the same Express server, with a client test suite. |
 | [Add a resource](./add-a-resource/) | Add a new REST resource (model, controller, router, seed data and supertest spec) to an existing `mamba-cookout`-shaped API, following the shape of the existing resources exactly. |

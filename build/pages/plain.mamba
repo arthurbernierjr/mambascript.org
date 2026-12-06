@@ -94,6 +94,9 @@ linkResolver = (ctx, page, file = page.sourceFile) ->
 
 imageResolver = (ctx, page, baseDir) ->
   (href, alt) ->
+    # Render the reviewed README banner locally so it works with the site's self-only image policy.
+    if href is 'https://raw.githubusercontent.com/arthurbernierjr/mambascript/master/docs/assets/mambascript-2.0.png'
+      href = path.join sources.COMPILER_DOCS, 'assets', 'mambascript-2.0.png'
     return {src: href, alt} if /^https?:\/\//.test(href) or href.startsWith('/assets/')
     abs = path.resolve baseDir, href
     return nothing unless U.fileExists abs

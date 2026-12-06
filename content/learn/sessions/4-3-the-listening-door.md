@@ -287,13 +287,13 @@ Replace `server.mamba` in `~/projects/guild-door` with this stack. It is the sam
 
 If a curl hangs, you are not stuck on install. You are in the first diagnosis. Ctrl-C the client, not the idea.
 
-### Cafe build, chapter 2: follow one request through the backend
+### Full-stack build, chapter 2: follow one request through the backend
 
-Open the generated Cafe's `server.mamba`, `app-server.mamba`, and `config/database.mamba`. Put them beside the one-file guild-door server. The entry file loads runtime configuration and starts listening. The application file assembles middleware and routes. The database module chooses the configured persistence path. Follow one menu request from the URL through that assembly and name the first function allowed to send its response.
+Open `server.mamba`, `app-server.mamba` and `routes/api.mamba` in `fullstack-lab`. Follow `GET /api/hello` from the listening server through the application and router. Identify the handler that sends the response. The starter has no database module or token middleware.
 
-Write the middleware order in your second `CAFE-BUILD.md` row. Locate the JSON parser, token processing, API routers, static assets, and final error response. Then run the API suite and identify one assertion checking an error response instead of a successful page. Add a temporary logging middleware before the API router, reproduce that request, and remove the logging change after collecting the evidence. Do not log tokens or passwords. The purpose is to see a concrete stack in a larger application, not to collect user input.
+Record the middleware order in `FULLSTACK-BUILD.md`: JSON parsing, API routing, the unknown-API response and static assets. Run the API suite and locate the unknown-route assertion. Add a health endpoint and test its response without disturbing the greeting contract.
 
-Explain why tests can import the application without immediately opening a listening socket. That separation is what lets a test ask for a response and shut down cleanly. Preserve it when extending your own server later. The application can exist before `listen`; a public socket is a separate step with a separate failure mode.
+Explain why importing the application in a test does not open a listening socket. Preserve that boundary when adding your own routes.
 
 ## The quest
 

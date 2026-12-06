@@ -35,6 +35,7 @@ add reg.byId['START']?.url
 add reg.byId['BOOK']?.url
 add reg.byId['EX']?.url
 add reg.byId['ECO']?.url
+add reg.byId['ECO-COMPILER']?.url
 add reg.byId['BENCH']?.url
 packetUrl = (p forEvery p in reg.available when p.id.startsWith('PR-') and p.id isnt 'PR-WHY')[0]?.url
 add packetUrl

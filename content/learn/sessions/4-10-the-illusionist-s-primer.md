@@ -486,13 +486,13 @@ Build the primer in a webpack and Decision project of your own. The sample above
 
 If the page is white, open the browser console before you touch the logic. A syntax error in MambaScript, a component passed as a string, or a missing default export will blank the page with a message. Read the first message.
 
-### Cafe build, chapter 6: find Decision in a real client
+### Full-stack build, chapter 6: find Decision in the client
 
-Open the Cafe's `src/index.mamba`, `src/tags.mamba`, and router modules. Follow the React root through the route that renders the new-order screen. The shared tags module binds Decision to React once, exactly as your primer does. Component functions still receive props, call hooks, and return React elements. Decision changes how the tree is expressed; React still owns rendering and state.
+Open `src/index.mamba` and `src/App.mamba` in `fullstack-lab`. Follow the React root into the Decision component. Change the heading, then extract a small component with an explicit prop. Keep the counter and API greeting working.
 
-Compare the Cafe webpack loader and stylesheet rules with your minimal primer setup. The Cafe includes additional SCSS processing and an existing application shell. Copying its full configuration into the primer would hide which feature needs each rule. Instead add one fictional menu card to a local branch, using the existing tag binding and style conventions, then build and inspect it at a narrow width. Do not change authentication to make a visual test easier.
+Record which code runs during the build, on the server and in the browser. Edit `public/styles.css` for the presentation. Add routing only when your application needs another screen; no client router is included in this shell.
 
-Record the component entry point, the shared tag module, and one prop crossing a component boundary in chapter 6 of `CAFE-BUILD.md`. Explain which code runs during the build, which runs on the server, and which is shipped to the browser. A server secret must never become a value inside a browser component or compiled bundle.
+The frontend row of `FULLSTACK-BUILD.md` should identify the entry point, one component boundary and the prop it receives. Server secrets must never appear in that prop or the compiled browser bundle.
 
 ## The quest
 

@@ -1,7 +1,7 @@
 ---
 title: Start a static site
 section: prompts
-description: RTTPOC packet: Create a new static site with `npx create-mamba-app --template static <name>` (or follow `mamba-sites/kingchrissy` as the model), with an Express 5 `server.
+description: RTTPOC packet for building a static site from the minimal MambaScript starter.
 ---
 
 # Start a static site
@@ -10,11 +10,11 @@ Copy the packet, fill the slots in angle brackets, paste it into your editor's a
 
 ```text
 Role: You are a MambaScript developer, working in the repository <path>, with the MambaScript skill loaded.
-Task: Create a new static site with `npx create-mamba-app --template static <name>` (or follow `mamba-sites/kingchrissy` as the model), with an Express 5 `server.mamba`, MambaView page templates under `pages/`, page scripts under `client/` compiled with `mamba -c --bare` to `public/`, `styles.css`, the SOP asset layout and the jest parity harness. <describe the specific thing to build here>
+Task: Create a static site with `npx create-mamba-app@latest --template static --yes <name>`. Build on its MambaView pages, shared layout, browser script, plain CSS and tests. Replace the starter screen with <describe your site here>.
 Tone: Calm, exact, no filler; name files and commands.
-Purpose: A site that runs with `npm start`, passes `node check.js` and `npm test`, and matches the brief visually at 390 / 834 / 1440.
+Purpose: A site that builds with `npm run build`, runs with `npm start`, passes `node check.js` and `npm test`, and matches the brief visually at 390 / 834 / 1440.
 Output: A file tree, each file in full, the commands to run, and the parity test results.
-Constraints: MambaScript 2.0 only (no JavaScript files except compiled output); readable style guide (words over symbols, blueprints, forEvery, attempt/onFail); every Fancy-tier form carries its `# fancy:` comment; assets copied, never generated; no external network calls in the page.
+Constraints: Application source in MambaScript 2.0; keep the generated JavaScript build/test tooling; readable style guide (words over symbols, blueprints, forEvery, attempt/onFail); every Fancy-tier form carries its `# fancy:` comment; assets copied, never generated; no external network calls in the page.
 ```
 
 ## Rubric

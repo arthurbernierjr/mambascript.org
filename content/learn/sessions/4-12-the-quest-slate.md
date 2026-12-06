@@ -669,13 +669,13 @@ Build the slate as two projects.
 
 Use curl for the owner check if that is faster than a second profile. Use the screen for saved-too-early. Both are part of the session.
 
-### Cafe build, chapter 9: prove the whole ordering flow
+### Full-stack build, chapter 9: prove your own end-to-end flow
 
-Complete the Cafe reference walkthrough with fictional accounts and items: register, sign in, read the menu, add a line, change quantity, complete an order, and read order history. Reload between checkout and history. Record which state persisted and which state was reconstructed. Repeat the ownership check with a second account; seeing a different greeting is not proof that order history is isolated.
+Run `fullstack-lab` from a fresh install and build. First verify the starter baseline: the counter changes and the API greeting loads. Then exercise the fictional record workflow you built in the earlier chapters. If you implemented accounts and persistence, verify ownership and restart behavior with separate fictional users.
 
-Run the API, model, and client suites, then the actual browser suite with Chromium available. Read `tdd/api.spec.mamba` and `tdd/e2e.spec.mamba` to match each walkthrough action with an assertion. If the browser suite skips because its browser is missing, record the skip and complete the manual browser evidence; do not count a skipped test as a passing checkout. `npm run check` remains a separate language check under both parsers.
+For each feature, record the observed result, its owning module and a reproduction command in `FULLSTACK-BUILD.md`. Include failed authentication, invalid input and a failed network request where those features exist. Mark anything unfinished explicitly; the minimal starter does not supply a complete account or commerce application.
 
-Finish the nine-row `CAFE-BUILD.md` with the observed result, the file that owns it, and a reproduction command for every chapter. Include one failure case for authentication, one for an invalid cart mutation, and one for a failed network request. Your guild slate is still its own application with its own database and token rules. The two builds together prove you can carry the same model-controller-service-component boundaries into a different domain without mixing their data or secrets.
+Keep this project separate from guild-door and the guild slate. Your evidence should show which boundaries you implemented and tested, without mixing their databases or credentials.
 
 ## The quest
 

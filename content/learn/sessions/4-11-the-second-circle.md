@@ -471,13 +471,13 @@ Reshape the primer into the shared board.
 
 If the fixture 404s, look at the request URL in the browser's network panel. `/quests.json` must match a file in `public`, and the dev server must be the origin in the address bar. A request to port 3000 is next session's bug, arriving early.
 
-### Cafe build, chapters 7 and 8: services and state have different jobs
+### Full-stack build, chapters 7 and 8: separate services and state
 
-Start in `src/utilities/send-request.mamba`. This helper assembles request options, adds a bearer token when one exists, waits for fetch, and checks the response. Follow its callers through the API and service modules to a component. A service knows the endpoint and response shape. A component knows which state to show before and after the request. Neither should need access to the database model.
+Trace `src/api.mamba` into `src/App.mamba` in `fullstack-lab`. The service fetches the greeting and rejects unsuccessful responses; the component owns loading, success and failure display. The counter is local state and does not require an API request.
 
-Now read the state in `NewOrderPage`, `OrderHistoryPage`, and the authentication forms. Draw a sequence for adding one item: user event, service call, pending state, response, next state, next render. Mark the owner of the cart and the owner of the currently typed input. Locate an effect and its cleanup where applicable; do not invent an effect for a total that can be derived while rendering.
+Force a local API failure and confirm the screen reports it. Restore the request and reload. Inspect the effect's cleanup so an abandoned request does not update an unmounted component. Keep the existing service failure test passing.
 
-Deliberately make one local request fail and verify the UI does not claim success or discard the user's draft before the response. Restore the request and repeat the same action. Use browser network records with tokens removed as evidence. Fill chapters 7 and 8 of `CAFE-BUILD.md` with one service contract and one state ownership diagram. Compare those with your primer's lifted array: the network adds uncertainty, not a second authority for what the screen should display.
+If you implemented your own resource API, add a separate client service for it and test a failed save before clearing the user's draft. Record the service contract and state ownership in chapters 7 and 8 of `FULLSTACK-BUILD.md`. Distinguish features you added from the greeting and counter supplied by the starter.
 
 ## The quest
 
