@@ -249,7 +249,7 @@ It leaves out, as CoffeeScript 2 also does, getters and setters, `#private` fiel
 
 ## From MambaScript 0.5 to 2.0
 
-0.5.5 was the last release of the 0.x line: a fork with `blueprint`, `forEvery`, `also`, `thanos`, `areYouA`, MambaView and Decision, a type checker that was present but inert, and the `coffeescript` package as a dependency for compiling `.coffee` files. 2.0 is the "final form": most 0.5.5 programs compile unchanged, and the compiler's compatibility gate compiles the sister projects and the original 43-file `private-reference-api` on every build with byte-identical output unless a change is listed. What can break, from the CHANGELOG's Breaking section:
+0.5.5 was the last release of the 0.x line: a fork with `blueprint`, `forEvery`, `also`, `thanos`, `areYouA`, MambaView and Decision, a type checker that was present but inert, and the `coffeescript` package as a dependency for compiling `.coffee` files. 2.0 is the "final form": most 0.5.5 programs compile unchanged, and the compiler's compatibility gate compiles the sister projects on every build with byte-identical output unless a change is listed. What can break, from the CHANGELOG's Breaking section:
 
 - the nineteen new reserved words above (`share` was the one the legacy suites tripped on: a test variable was renamed);
 - `complain` and `_` are built-ins, like `present` (a program that assigns its own keeps it);

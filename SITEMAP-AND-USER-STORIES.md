@@ -54,8 +54,8 @@ Ecosystem · Prompts · Benchmarks · Resources
 - T-SESSION: a course session (the Super Coder template: eight fixed H2s, `say` lines, side quests,
   checkpoints, terminals, save points).
 - T-BOOK: a book chapter: prose, runnable code, exercises with a solutions toggle.
-- T-EXAMPLE: an example application: what it is, how it was built (steps re-run against the repo),
-  the parity proof, the code tour.
+- T-EXAMPLE: a curated public description of an example application: its purpose, experience, and learning links.
+  Operational repository documentation is never imported into public example pages.
 - T-PLAIN: any other markdown page.
 
 ## Pages by section
@@ -207,11 +207,11 @@ Ecosystem · Prompts · Benchmarks · Resources
 | ID | URL | Template | Source |
 |---|---|---|---|
 | EX | /examples/ | T-PLAIN | the list |
-| EX-CAFE | /examples/mambascript-cafe/ | T-EXAMPLE | ../mamba-goat-cafe README + build guide |
-| EX-COOKOUT | /examples/cookout-api/ | T-EXAMPLE | ../mamba-cookout README |
-| EX-KINGCHRISSY | /examples/kingchrissy/ | T-EXAMPLE | ../mamba-sites/kingchrissy |
-| EX-ELEVEN28 | /examples/eleven28/ | T-EXAMPLE | ../mamba-sites/eleven28 |
-| EX-DEVONIE | /examples/devonie/ | T-EXAMPLE | ../mamba-sites/devonie |
+| EX-CAFE | /examples/mambascript-cafe/ | T-EXAMPLE | content/examples/mambascript-cafe.md |
+| EX-COOKOUT | /examples/cookout-api/ | T-EXAMPLE | content/examples/cookout-api.md |
+| EX-KINGCHRISSY | /examples/kingchrissy/ | T-EXAMPLE | content/examples/kingchrissy.md |
+| EX-ELEVEN28 | /examples/eleven28/ | T-EXAMPLE | content/examples/eleven28.md |
+| EX-DEVONIE | /examples/devonie/ | T-EXAMPLE | content/examples/devonie.md |
 | EX-PLAYGROUND | /examples/playground/ | T-PLAIN | the in-browser compiler (src/browser.mamba bundled), diagnostics from --json |
 
 ### Ecosystem (10)
@@ -219,7 +219,7 @@ Ecosystem · Prompts · Benchmarks · Resources
 |---|---|---|---|
 | ECO | /ecosystem/ | T-PLAIN | the list |
 | ECO-COMPILER | /ecosystem/compiler/ | T-PLAIN | README.md |
-| ECO-CREATE | /ecosystem/create-mamba-app/ | T-PLAIN | ../create-mamba-app README |
+| ECO-CREATE | /ecosystem/create-mamba-app/ | T-PLAIN | content/ecosystem/create-mamba-app.md |
 | ECO-LOADER | /ecosystem/bundlers/ | T-PLAIN | content/ecosystem/bundlers.md |
 | ECO-JEST | /ecosystem/jest/ | T-PLAIN | jest.js, README "Using with Node and Jest" |
 | ECO-EDITORS | /ecosystem/editors/ | T-PLAIN | content/ecosystem/editors.md |

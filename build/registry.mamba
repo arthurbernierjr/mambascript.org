@@ -74,11 +74,8 @@ resolveSource = (page) ->
     return {kind: 'book', file: path.join(sources.BOOK_SRC, "#{page.chapter.name}.mamba")}
   if page.template is 'T-EXAMPLE'
     repo = sources.EXAMPLES[page.id]
-    readme = if repo? and fs.existsSync path.join(repo, 'README.md') then path.join(repo, 'README.md') else nothing
-    return {kind: 'example', file: readme, repo}
-  if sources.ECOSYSTEM[page.id]?
-    readme = sources.ECOSYSTEM[page.id]
-    return {kind: 'content', file: (if fs.existsSync readme then readme else nothing)}
+    # Public examples use reviewed editorial content, never operational repository READMEs.
+    return {kind: 'example', file, repo}
   return {kind: 'content', file} if file?
   return {kind: 'generated', file: nothing} if page.id in GENERATED
   {kind: 'content', file: nothing}

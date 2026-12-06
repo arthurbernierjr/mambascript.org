@@ -1,49 +1,16 @@
 # Examples: T-EXAMPLE (an application: what it is, how it was built, the parity proof, the code
 # tour) and the playground (the compiler in the browser).
-grab path from 'path'
-grab fs from 'fs'
-grab {sources} from '../sources.config'
 grab site from '../site.config'
-grab U from '../util'
 grab {renderMarkdownPage} from './plain'
-grab {renderDoc, sourceCard} from '../render/doc'
+grab {renderDoc} from '../render/doc'
 grab {escapeHtml, icon, chip, codePanel, callout} from '../render/components'
-grab {highlightToLines} from '../highlight'
-
-# The .mamba files of a repository, with line counts: the code tour.
-codeTour = (repo :: String) ->
-  files = U.listFiles repo, (f) -> /\.mamba$/.test(f) and not /node_modules|\/lib\/|\/public\//.test(f)
-  files.sort()
-  rows = files.map (f) ->
-    rel = path.relative repo, f
-    lines = U.read(f).split('\n').length
-    "<li><code>#{escapeHtml rel}</code><span class=\"muted\"> · #{lines} lines</span></li>"
-  {html: "<ul class=\"code-tour\">#{rows.join ''}</ul>", count: files.length, lines: files.reduce(((sum, f) -> sum + U.read(f).split('\n').length), 0)}
 
 renderExamplePage = (ctx, page) ->
-  repo = page.repo
-  tour = codeTour repo
-  hasCheck = U.fileExists path.join(repo, 'check.js')
-  pkg = if U.fileExists path.join(repo, 'package.json') then JSON.parse U.read(path.join repo, 'package.json') else {}
-  parity = """
-  <section id="site-parity-proof">
-    <h2 id="the-parity-proof-today">The parity proof, today<a class="h-anchor" href="#the-parity-proof-today" aria-label="Link to this section">#</a></h2>
-    <p>#{if hasCheck then "The repository ships <code>check.js</code>: every <code>.mamba</code> file compiles under <code>--strict</code> with both parsers (the hand-written one and the PEG fallback) to byte-identical JavaScript. The site's <code>examples</code> gate re-runs it." else 'The repository has no check.js yet; the examples gate compiles every file with both parsers instead.'}</p>
-    #{codePanel {lang: 'bash', html: (waitForIt highlightToLines "cd #{path.basename repo}\nnpm install\nnode check.js   # every file, both parsers, identical JavaScript\nnpm test\n", 'bash'), code: "cd #{path.basename repo}\nnpm install\nnode check.js\nnpm test\n", readonly: yes}}
-  </section>
-  <section id="site-code-tour">
-    <h2 id="the-code-tour-today">The code tour, today<a class="h-anchor" href="#the-code-tour-today" aria-label="Link to this section">#</a></h2>
-    <p>#{tour.count} MambaScript files, #{tour.lines.toLocaleString()} lines#{if pkg.description then ": #{escapeHtml pkg.description}" else ''}.</p>
-    #{tour.html}
-  </section>
-  """
   renderMarkdownPage ctx, page, {
     file: page.sourceFile
     keepTitle: yes
     eyebrow: 'EXAMPLES · APPLICATION'
-    chips: [chip("#{tour.count} files"), chip((if hasCheck then 'parity: check.js' else 'parity: gate'), 'green')]
-    afterHtml: parity
-    source: sourceCard({attribution: "The README of #{escapeHtml path.basename(repo)}, reproduced; the parity proof and the code tour are computed from the repository at build time.", from: [{label: "#{path.basename repo}/README.md"}], license: pkg.license ? 'the author\'s', status: 'reproduced from the repository'})
+    chips: [chip('MambaScript 2.0')]
   }
 
 renderPlaygroundPage = (ctx, page) ->
@@ -100,4 +67,4 @@ renderPlaygroundPage = (ctx, page) ->
   }
   {html, search: {headings: (h.text for h in headings), text: 'playground compile run MambaScript in the browser diagnostics'}, facts: {}}
 
-share {renderExamplePage, renderPlaygroundPage, codeTour}
+share {renderExamplePage, renderPlaygroundPage}

@@ -1160,7 +1160,8 @@
     const { dir, base } = sh.parentOf(file);
     if (!sh.node(dir)) { if (dir === `${HOME}/.ssh`) sshDir(sh, true); else { io.err(`Saving key "${file}" failed: No such file or directory\n`); return 1; } }
     const pub = (type === 'ed25519' ? 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI' + b64Of('pub|' + comment + '|' + Date.now(), 43) : 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQ' + b64Of('pub|' + comment + '|' + Date.now(), 372)) + ' ' + comment;
-    const priv = 'SIMULATED PRIVATE KEY START\n' + b64Of('priv|' + pub, 70 * 5).match(/.{1,70}/g).join('\n') + '\nSIMULATED PRIVATE KEY END\n';
+    // This terminal is a simulation; it must never create usable credentials.
+    const priv = 'SIMULATED SSH PRIVATE KEY — not a credential\n';
     const parent = sh.node(dir);
     parent.children.set(base, mkNode('file', base, { content: priv, mode: 0o600 }));
     parent.children.set(base + '.pub', mkNode('file', base + '.pub', { content: pub + '\n', mode: 0o644 }));

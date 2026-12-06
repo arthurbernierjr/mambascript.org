@@ -85,12 +85,12 @@ reading; the showpiece effects go on the landing pages.
 
 | Source | Path | Run it |
 |---|---|---|
-| Super Coder site | `../reference-sites/_803-deeper-than-code/website/` | see its `README.md` |
-| Super Coder design reference | `../reference-sites/_803-deeper-than-code/DESIGN-REFERENCE.md` (§0–§14) and `DESIGN-REFERENCE-RESPAWN.md` (§R0–§R14; it wins where they disagree) | |
-| kingchrissy.com | `../reference-site/` (MambaScript rebuild: `../mamba-sites/kingchrissy/`) | `cd ../mamba-sites && npm run build`, then serve as its README says |
-| Eleven28 | `../reference-site/` (rebuild: `../mamba-sites/eleven28/`) | same |
-| Devonie's trip site | `../reference-site/` (rebuild: `../mamba-sites/devonie/`) | same |
-| The family's style guide | `../reference-sites/DESIGN-REFERENCE.md` ("Exo Ape style": hierarchy, type, colour, motion, components, quality checklist) | |
+| Super Coder site | `<local reference source>` | see its `README.md` |
+| Super Coder design reference | `<local reference source>` (§0–§14) and `DESIGN-REFERENCE-RESPAWN.md` (§R0–§R14; it wins where they disagree) | |
+| kingchrissy.com | `<local reference source>` (MambaScript rebuild: `../mamba-sites/kingchrissy/`) | `cd ../mamba-sites && npm run build`, then serve as its README says |
+| Eleven28 | `<local reference source>` (rebuild: `../mamba-sites/eleven28/`) | same |
+| Devonie's trip site | `<local reference source>` (rebuild: `../mamba-sites/devonie/`) | same |
+| The family's style guide | `<local reference source>` ("Exo Ape style": hierarchy, type, colour, motion, components, quality checklist) | |
 
 ### 2.2 What each source contributes (from their stylesheets and scripts)
 
@@ -214,7 +214,7 @@ The site already has the route strip, the session template and the act colours.
 **The product requirements are `content/learn/PLAN.md`; follow it exactly.** In short:
 - All 66 Super Coder sessions are ported to MambaScript, plus the thirteen new Unit 3 sessions
   (3.7–3.19). The session map with titles and hooks is PLAN §7.
-- Sources: `../reference-sites/_803-deeper-than-code/website/content/path/sessions/*.md` (66 files).
+- Sources: `<local reference source>` (66 files).
   Each has the eight fixed H2s: The hook, The idea, The demonstration, Where it breaks, Your turn,
   The quest, Side quests, Before next session. Session 3.3 is 448 lines; that is the depth expected
   of every session, new ones included.

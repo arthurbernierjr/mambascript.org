@@ -80,7 +80,7 @@ compiler (the compatibility gate), under both parsers, and its own test suite ru
 
 | Project | What it is |
 |---|---|
-| [mamba-cookout](/examples/cookout-api/) | an Express 5 API with JWT auth, bcrypt passwords, an in-memory Mongoose-shaped store, MambaView pages and a supertest suite; a rewrite of the production private reference `private-reference-api`, 43 files of 0.5.x code, which is also in the corpus |
+| [mamba-cookout](/examples/cookout-api/) | an Express 5 API with JWT auth, bcrypt passwords, an in-memory Mongoose-shaped store, MambaView pages and a supertest suite |
 | [mamba-goat-cafe](/examples/mambascript-cafe/) | MambaScript Cafe, the full-stack reference: Express, Mongoose, JWT, a Decision/React client, built chapter by chapter from the goat-cafe course guide |
 | [mamba-sites](/examples/) | three styled static sites rebuilt with full parity of design and function: [kingchrissy](/examples/kingchrissy/), [Eleven28](/examples/eleven28/) and [Devonie's trip](/examples/devonie/) |
 | mamba-playground | an Express server with a MambaView page, a Decision + React page and a 0.5.x legacy page, for trying the compiler by hand |

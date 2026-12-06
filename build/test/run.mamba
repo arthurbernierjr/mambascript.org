@@ -17,6 +17,7 @@ GATES = [
   {name: 'build', file: path.join(sources.BUILD, 'index.mamba')}
   {name: 'unit', file: path.join(__dirname, 'unit.mamba')}
   {name: 'registry', file: path.join(__dirname, 'registry.mamba')}
+  {name: 'privacy', file: path.join(__dirname, 'privacy.mamba')}
   {name: 'links', file: path.join(__dirname, 'links.mamba')}
   {name: 'codeblocks', file: path.join(__dirname, 'codeblocks.mamba')}
   {name: 'runblocks', file: path.join(__dirname, 'runblocks.mamba')}

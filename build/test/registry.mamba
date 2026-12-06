@@ -146,7 +146,7 @@ forEvery p in reg.available
   if p.id is 'EX-PLAYGROUND'
     g.check html.includes('data-playground') and /src="\/assets\/mamba-browser\.js\?v=/.test(html) and /src="\/playground\.js\?v=/.test(html), 'the playground page lacks the editor or the compiler bundle'
   if p.template is 'T-EXAMPLE'
-    g.check html.includes('id="the-parity-proof-today"') and html.includes('class="code-tour"'), "#{p.id} example page without the parity proof and the code tour"
+    g.check p.sourceFile.startsWith(sources.CONTENT + path.sep) and html.includes('id="the-project"') and html.includes('id="what-it-demonstrates"'), "#{p.id} example page must use curated public project content"
   # The active-content policy (mirrors server.mamba's CSP).
   forEvery m in Array.from html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)
     attrs = m[1]
