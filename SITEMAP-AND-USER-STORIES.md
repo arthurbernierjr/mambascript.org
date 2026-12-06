@@ -170,7 +170,7 @@ Ecosystem · Prompts · Benchmarks · Resources
 | F-HARDCODE | /docs/fancy/mambaview-hardcode/ | T-DOC | "MambaView" |
 | F-DECISION | /docs/fancy/decision/ | T-DOC | "Decision" |
 
-### Docs: Reference (24)
+### Docs: Reference (23)
 | ID | URL | Template | Source |
 |---|---|---|---|
 | R-INDEX | /docs/reference/ | T-REF | docs/reference.md (whole, as the long page) |
@@ -242,7 +242,7 @@ Ecosystem · Prompts · Benchmarks · Resources
 | BENCH-TS | /benchmarks/vs-typescript/ | T-PLAIN | docs/vs-typescript.md "Speed" + bench-ts output |
 
 ## Counts
-Global 7 · Learn 67 (80) · Docs landing 4 · Basics 31 · Hard Parts 20 · Fancy 22 · Reference 13 · Book 16 · Examples 7 · Ecosystem 10 · Prompts 10 · Benchmarks 2 · **Total 209 (222 after the Unit 3 sessions)**.
+Global 7 · Learn 67 (80) · Docs landing 4 · Basics 31 · Hard Parts 20 · Fancy 22 · Reference 13 · Book 16 · Examples 7 · Ecosystem 10 · Prompts 10 · Benchmarks 2 · **Total 232**.
 
 ## Gates (ported from the course site's build and extended)
 registry contract both directions · links · every code block compiles `--strict` under both parsers ·

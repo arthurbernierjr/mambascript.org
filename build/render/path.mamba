@@ -4,6 +4,9 @@ grab site from '../site.config'
 grab {escapeHtml, icon, chip} from './components'
 grab {plural} from '../util'
 
+# More than 18 weeks do not fit one row at 1440px; wrap into two balanced rows (27 weeks: 14 + 13).
+routeColumns = (weeks) -> if weeks > 18 then Math.ceil(weeks / 2) else weeks
+
 unitVars = (s) :: String -> "--unit:var(--#{s.color});--unit-rgb:var(--#{s.color}-rgb)"
 
 # The session stamp. size: 'lg' 120 · 'md' 72 · 'sm' 28. Written sessions carry the unit colour.
@@ -23,7 +26,7 @@ routeStrip = (P) :: String ->
     "<a class=\"route-cell u-#{colors[0]}\" href=\"/learn/#week-#{w.n}\" aria-label=\"Week #{w.n}, unit #{w.units.join ' and '}, #{written} of #{w.sessions.length} written\">#{bars}<span class=\"route-week\">W#{String(w.n).padStart 2, '0'}</span>#{flag}<span class=\"route-dots\">#{dots}</span><span class=\"route-unit\">U#{w.units.join '·'}</span></a>"
   legend = (("<span class=\"legend-item\"><i style=\"background:var(--#{a.color})\"></i>Act #{a.id} · #{escapeHtml a.name}</span>") for a in P.acts).join ''
   latest = if P.latest? then "<a class=\"pill ghost\" href=\"#{P.latest.url}\">Latest: #{escapeHtml P.latest.id} #{escapeHtml P.latest.title} #{icon 'arrow-right', 'pill-icon'}</a>" else "<a class=\"pill ghost\" href=\"/learn/\">Open the course #{icon 'arrow-right', 'pill-icon'}</a>"
-  "<div class=\"route\" style=\"--weeks:#{P.weeks.length}\">#{cells.join ''}</div><div class=\"route-foot\">#{latest}<div class=\"legend\">#{legend}</div></div>"
+  "<div class=\"route\" style=\"--weeks:#{routeColumns P.weeks.length}\">#{cells.join ''}</div><div class=\"route-foot\">#{latest}<div class=\"legend\">#{legend}</div></div>"
 
 # A session card on the course index; written, or the designed empty state.
 sessionCard = (s) :: String ->

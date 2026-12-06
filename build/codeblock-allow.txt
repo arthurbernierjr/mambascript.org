@@ -2,4 +2,23 @@
 # A block belongs here only when it shows a wrong spelling on purpose or elides a body with `...`.
 # The build names the file and fence line of every block that fails; move the line here when it is intended.
 content/docs/reference/style-guide.md:74 the function body is elided with `...` to show the signature shape
-../mambascript/README.md:372 the MambaView example continues a call on a new line with `, {name: 'mamba'}` after an indented callback, which the 2.0 parsers reject (reported to the compiler)
+../mambascript/docs/vs-coffeescript.md:327 CoffeeScript `await`, shown as the other language
+../mambascript/docs/vs-coffeescript.md:374 CoffeeScript `import`, shown as the other language
+../mambascript/docs/vs-coffeescript.md:559 CoffeeScript `===`, shown as the other language
+../mambascript/docs/vs-coffeescript.md:579 CoffeeScript `//`, which is not an operator here
+../mambascript/docs/vs-coffeescript.md:605 a CoffeeScript range written with a leading dot
+../mambascript/docs/vs-coffeescript.md:636 CoffeeScript `import`, shown as the other language
+../mambascript/docs/vs-coffeescript.md:671 a CoffeeScript block the 2.0 indentation rules reject
+../mambascript/docs/vs-coffeescript.md:697 a CoffeeScript operator with no right-hand side, shown as the error
+../mambascript/docs/vs-coffeescript.md:724 a CoffeeScript continuation the indentation rules reject
+../mambascript/docs/vs-coffeescript.md:744 CoffeeScript rest written where a name is required
+../mambascript/docs/vs-coffeescript.md:805 CoffeeScript `super` followed by a property, which 2.0 rejects
+../mambascript/docs/vs-coffeescript.md:992 a CoffeeScript call shape the PEG parser rejects
+../mambascript/docs/vs-iced-coffeescript.md:40 Iced CoffeeScript `await`, shown as the other language
+../mambascript/docs/vs-iced-coffeescript.md:78 Iced CoffeeScript `await`, shown as the other language
+../mambascript/docs/vs-iced-coffeescript.md:176 Iced CoffeeScript `await`, shown as the other language
+../mambascript/docs/vs-iced-coffeescript.md:203 an Iced continuation the indentation rules reject
+../mambascript/docs/vs-iced-coffeescript.md:257 Iced CoffeeScript `await`, shown as the other language
+../mambascript/docs/vs-iced-coffeescript.md:290 Iced CoffeeScript `await`, shown as the other language
+../mambascript/docs/vs-iced-coffeescript.md:322 Iced CoffeeScript `await`, shown as the other language
+../mambascript/docs/vs-iced-coffeescript.md:347 Iced CoffeeScript `await` with Rendezvous, shown as the other language
