@@ -30,9 +30,9 @@ SPRITE = '''
 </svg>
 '''
 
-# The brand lockup: the mark (an M on the accent), the name and the version.
+# The brand lockup: the selected folded-M snake mark, the name and the version.
 brandLockup = (version = '2.0') :: String ->
-  "<a class=\"brand\" href=\"/\" aria-label=\"MambaScript, home\"><span class=\"brand-mark\" aria-hidden=\"true\">M</span><span class=\"brand-name\" aria-hidden=\"true\">MambaScript</span><span class=\"brand-sep\" aria-hidden=\"true\">/</span><span class=\"brand-guide\" aria-hidden=\"true\">#{escapeHtml version}</span></a>"
+  "<a class=\"brand\" href=\"/\" aria-label=\"MambaScript, home\"><img class=\"brand-mark\" src=\"/assets/brand/mark.svg\" width=\"32\" height=\"32\" alt=\"\"><span class=\"brand-name\" aria-hidden=\"true\">MambaScript</span><span class=\"brand-sep\" aria-hidden=\"true\">/</span><span class=\"brand-guide\" aria-hidden=\"true\">#{escapeHtml version}</span></a>"
 
 navTarget = (ctx, nav) ->
   # A nav entry points at its first rendered page (the registry says what exists).
@@ -152,10 +152,12 @@ head = (ctx, model) ->
   <meta property="og:title" content="#{escapeHtml title}">
   <meta property="og:description" content="#{escapeHtml desc}">
   <meta property="og:url" content="#{escapeHtml url}">
-  <meta property="og:image" content="#{site.origin}/assets/brand/og-image.svg">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="#{site.origin}/assets/brand/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/clash-600.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/clash-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css?v=#{ctx.buildId}">
@@ -185,6 +187,7 @@ shell = (ctx, model, bodyHtml :: String, options = {}) :: String ->
   <div class="film-grain" aria-hidden="true"></div>
   <script src="/app.js?v=#{ctx.buildId}" defer></script>
   <script src="/search.js?v=#{ctx.buildId}" defer></script>
+  <script src="/surfaces.js?v=#{ctx.buildId}" defer></script>
   #{extraScripts}
   </body>
   </html>

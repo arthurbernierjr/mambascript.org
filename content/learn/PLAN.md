@@ -34,7 +34,7 @@ in an "If you already know JavaScript" aside, so a learner who later reads JavaS
 
 ## 3. What is added (new sessions, never replacements)
 
-Unit 3 ("My Cheat Code Turned Out to Be JavaScript") grows from 6 to about 12 sessions and is
+Unit 3 ("My Cheat Code Turned Out to Be JavaScript") grows from 6 to 19 sessions and is
 retitled around MambaScript; each new session links its docs pages and is linked back by them:
 
 | New session | Teaches | Docs pages |

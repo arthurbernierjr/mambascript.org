@@ -7,6 +7,7 @@ grab site from '../site.config'
 grab U from '../util'
 grab {renderMarkdown} from '../parsers/markdown'
 grab {renderMarkdownPage} from './plain'
+grab {renderLanding} from '../render/landing'
 grab {renderDoc, creatorCard, glanceCard} from '../render/doc'
 grab {escapeHtml, icon, chip, callout} from '../render/components'
 grab {routeStrip, weekBlocks, pathTree, docsBox, stageBox, termBox, stamp, unitVars} from '../render/path'
@@ -47,15 +48,22 @@ renderLearnIndex = (ctx, page) ->
     <div class="weeks">#{weekBlocks P}</div>
   </section>
   """
-  renderMarkdownPage ctx, page, {
-    keepTitle: yes
-    wide: yes
-    eyebrow: 'LEARN · THE COURSE'
-    chips: [chip("#{P.written.length}/#{P.sessions.length} sessions", 'green'), chip("#{P.weeks.length} weeks"), chip('product requirements', 'yellow')]
-    beforeBody: ''
-    afterHtml: pathHtml
+  headingHtml = '<span class="course-kicker">I RESPAWNED AS A</span><span class="course-title">SUPER CODER</span><span class="course-kicker">IN A WORLD WITH</span><span class="course-correction"><s>Magic</s><ins>AI</ins></span>'
+  intro = "<p>From your first line of code to a product you can put in someone’s hands. MambaScript is the language; building things is the point.</p>"
+  acts = '<div class="act-cards"><article><span>ACT I · FOUNDATION</span><p>Learn the tools. Write the words. Build your first app.</p></article><article><span>ACT II · THE CHEAT SKILL</span><p>Work with AI. Deploy, test and plan with purpose.</p></article><article><span>ACT III · THE KINGDOM</span><p>Go deeper. Build a product. Show what you can do.</p></article></div>'
+  html = renderLanding ctx, {
+    page
+    coverHtml: headingHtml
+    eyebrow: 'THE SUPER CODER COURSE'
+    intro
+    ctas: ctas + '<a class="pill ghost" href="#the-route">Explore the route</a>'
+    context: acts
+    body: pathHtml
+    bodyClass: 'learn-cover'
+    description: "#{P.sessions.length} MambaScript sessions, three acts and twelve units. Learn by building, at your own pace."
     extraScripts: "<script src=\"/save-point.js?v=#{ctx.buildId}\" defer></script>"
   }
+  {html, search: {headings: ['The route', 'Units'], text: 'The Super Coder course: learn MambaScript by building real applications.'}, facts: {sessions: P.sessions.length, written: P.written.length}}
 
 # A session page. Content lives in content/learn/sessions/<slug>.md; the schedule is PLAN.md's table.
 renderSessionPage = (ctx, page) ->

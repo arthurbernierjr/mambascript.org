@@ -44,7 +44,8 @@ renderLanding = (ctx, model) :: String ->
       <div class="container">
         #{model.banner ? ''}
         <p class="eyebrow">#{escapeHtml(model.eyebrow ? page.navTitle.toUpperCase())}</p>
-        <h1>#{escapeHtml page.title}</h1>
+        <h1#{if model.coverHtml then ' class="sr-only"' else ''}>#{escapeHtml page.title}</h1>
+        #{if model.coverHtml then "<div class=\"course-cover\" role=\"img\" aria-label=\"I Respawned As A Super Coder In A World With Magic, crossed out and corrected to AI\">#{model.coverHtml}</div>" else ''}
         <div class="intro">#{model.intro ? ''}</div>
         #{if model.ctas then "<div class=\"landing-ctas\">#{model.ctas}</div>" else ''}
       </div>

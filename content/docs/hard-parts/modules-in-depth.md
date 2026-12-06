@@ -10,7 +10,7 @@ go-deeper: ["YDKJS: Scope & Closures (2nd ed.) ch8 The Module Pattern — https:
 
 A *module* is a file with a boundary: everything inside is private unless the file chooses to `share` it, and another file reaches it only by name, with `grab … from`. That boundary is what lets a program grow past one file without every name colliding with every other, and it is why a well-made module can be tested, replaced and read on its own. MambaScript has one spelling for modules, `grab` and `share`, and compiles it to either of the two module systems the platform understands, CommonJS or ES modules, chosen by a flag or by the project's `package.json`. This page explains what the boundary really is, what the two systems do differently at run time, how a file is located, and how `.mamba` files get loaded without a compile step.
 
-> **If you already know JavaScript:** `grab x from 'm'` is `require` or `import`, `share X` is `module.exports = X` or `export default X`, and `share {a, b}` is `module.exports.a = a` or `export {a, b}`; the output kind is `modules: 'esm'`, `mamba -c --esm`, or `"type": "module"`. The CommonJS output is byte-identical to MambaScript 0.5. `import`/`export` are errors with a hint (MS1124); `grab`/`share` must be top level in ES-module output (MS3002). `node --import mambascript/esm` is the ESM loader; `require('mambascript')` installs the `.mamba` require hook.
+> **If you already know JavaScript:** `grab x from 'm'` is `require` or `import`, `share X` is `module.exports = X` or `export default X`, and `share {a, b}` is `module.exports.a = a` or `export {a, b}`; the output kind is `modules: 'esm'`, `mamba -c --esm`, or `"type": "module"`. The CommonJS output is byte-identical to MambaScript 0.5. `import`/`export` are errors with a hint (MS1124); `grab`/`share` must be top level in ES-module output (MS3002). `node --import mambascript/esm.js` is the ESM loader; `require('mambascript')` installs the `.mamba` require hook.
 
 ## Syntax
 
@@ -144,7 +144,7 @@ A path starting with `./` or `../` is relative to the file doing the grabbing; t
 MambaScript files are loaded in three ways:
 
 - `mamba app.mamba` compiles and runs, and installs a hook so that every `.mamba` file the program grabs is compiled on the fly. CommonJS by default; ES modules when the package says `"type": "module"`.
-- `node --import mambascript/esm app.mamba` runs `.mamba` files as ES modules through Node's loader hooks, with no compile step and no `mamba` command.
+- `node --import mambascript/esm.js app.mamba` runs `.mamba` files as ES modules through Node's loader hooks, with no compile step and no `mamba` command.
 - `mamba -c src/*.mamba -o lib` compiles to `.js` files beside or into a folder, for publishing or for a bundler. Add `--esm` or `--cjs` to choose the output.
 
 Under jest, the `mambascript/jest` transform compiles each `.mamba` file as it is required, in CommonJS normally and in ES modules when jest runs in ESM mode (`MAMBA_MODULES=esm` forces it).

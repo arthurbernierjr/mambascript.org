@@ -95,12 +95,11 @@ full-stack app from templates extracted from the reference projects on this site
 `check.js` (every file compiles strictly under both parsers) and its tests.
 
 Editors: the `language-mambascript` package highlights `.mamba` files in Atom (version 0.2.0 knows every
-2.0 word), and the [VS Code extension](/ecosystem/editors/) highlights, snippets and shows the compiler's
-diagnostics inline. The compiler's `--json` flag feeds any other editor.
+2.0 word), and the [VS Code extension](/ecosystem/editors/) provides highlighting and snippets. It does not yet show compiler diagnostics inline. The compiler's `--json` flag feeds any other editor.
 
 ## Three ways to learn
 
-**The course** ([Learn](/learn/)). Sixty-six sessions in the Super Coder voice, from a blinking cursor to a
+**The course** ([Learn](/learn/)). Seventy-nine planned sessions in the Super Coder voice, from a blinking cursor to a
 deployed, tested, paid-for product, with MambaScript as the language throughout. Unit 3 teaches the
 language itself, session by session, and every session links the docs pages it uses. Start at
 [1.1 Welcome to the New World](/learn/1-1-welcome-to-the-new-world/) if you have never programmed; start at

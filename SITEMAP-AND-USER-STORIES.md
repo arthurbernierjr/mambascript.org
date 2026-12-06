@@ -96,10 +96,10 @@ Ecosystem · Prompts · Benchmarks · Resources
 | B-VARIABLES | /docs/basics/variables-and-assignment/ | T-DOC | "Program structure", tdd/lang/assignment |
 | B-WORDS | /docs/basics/words-instead-of-symbols/ | T-DOC | README keyword table, "Operators" |
 | B-COMPARISONS | /docs/basics/comparisons/ | T-DOC | "Operators" (is/isnt, chained) |
-| B-IF | /docs/basics/if-unless-otherwise/ | T-DOC | "Conditionals" |
+| B-IF | /docs/basics/if-unless-otherwise/ | T-DOC | "Conditionals"; "`if` / `then` / `otherwise` (`else`)"; "`unless` → `if (!…)`" |
 | B-CONSIDER | /docs/basics/consider-when/ | T-DOC | "`consider` → `switch`" |
-| B-FOREVERY | /docs/basics/forevery/ | T-DOC | "Loops" (in/of/from) |
-| B-WHILE | /docs/basics/while-until-loop/ | T-DOC | "`until`, `loop`", "`keepGoing`, `bail`" |
+| B-FOREVERY | /docs/basics/forevery/ | T-DOC | "Loops" (in/of/from); "`forEvery … in` → `for` over an array"; "`forEvery … of` → `for … in` over keys"; "`when` as a loop filter" |
+| B-WHILE | /docs/basics/while-until-loop/ | T-DOC | "Loops"; "`until` → `while (!…)`, `loop` → `while (true)`"; "`keepGoing` → `continue`, `bail` → `break`" |
 | B-RANGES | /docs/basics/ranges/ | T-DOC | "`by` → step", "Strings, ranges and regular expressions" |
 | B-ARRAYS | /docs/basics/arrays-and-slicing/ | T-DOC | tdd/lang/objects-and-arrays, slices |
 | B-OBJECTS | /docs/basics/objects/ | T-DOC | tdd/lang/objects-and-arrays |
@@ -108,16 +108,16 @@ Ecosystem · Prompts · Benchmarks · Resources
 | B-DESTRUCTURING | /docs/basics/destructuring/ | T-DOC | "Destructuring defaults" |
 | B-COMMENTS | /docs/basics/comments/ | T-DOC | "Comments, embedded JavaScript and macros" (comments part) |
 | B-INDENTATION | /docs/basics/indentation/ | T-DOC | "Indentation and lines" |
-| B-BLUEPRINTS | /docs/basics/blueprints/ | T-DOC | "`blueprint` → `class`", "`@` → `this`" |
+| B-BLUEPRINTS | /docs/basics/blueprints/ | T-DOC | "`blueprint` → `class`", "`@` → `this`"; "`make` → `new`" |
 | B-INHERITS | /docs/basics/inheritsfrom-and-super/ | T-DOC | "`inheritsFrom` → `extends`, `super`" |
-| B-TYPES | /docs/basics/structs-and-types/ | T-DOC | "Types" (Grammar) |
-| B-ERRORS | /docs/basics/attempt-onfail/ | T-DOC | "Errors" |
-| B-WAITFORIT | /docs/basics/waitforit/ | T-DOC | "Async" |
-| B-MODULES | /docs/basics/modules/ | T-DOC | "Modules" |
-| B-PRESENT | /docs/basics/present-and-complain/ | T-DOC | "Output" |
+| B-TYPES | /docs/basics/structs-and-types/ | T-DOC | "Types" (Grammar); "`implements`, `struct`"; "Grammar"; "Modes" |
+| B-ERRORS | /docs/basics/attempt-onfail/ | T-DOC | "Errors"; "`attempt` / `onFail` / `regardless` → `try` / `catch` / `finally`"; "`panic` → `throw`" |
+| B-WAITFORIT | /docs/basics/waitforit/ | T-DOC | "Async"; "`waitForIt` → `await`"; "`waitForAll` → `await Promise.all`" |
+| B-MODULES | /docs/basics/modules/ | T-DOC | "Modules"; "`module` → namespace" |
+| B-PRESENT | /docs/basics/present-and-complain/ | T-DOC | "Output"; "`present` → `console.log`, `complain` → `console.warn`" |
 | B-STDLIB | /docs/basics/standard-library/ | T-DOC | "Standard library" |
 | B-MAMBAVIEW | /docs/basics/mambaview/ | T-DOC | "MambaView" |
-| B-CLI | /docs/basics/command-line/ | T-DOC | "Command line" |
+| B-CLI | /docs/basics/command-line/ | T-DOC | "Command line"; "`mamba`"; "`mambascript`" |
 | B-TEMPLATES | /docs/basics/project-templates/ | T-DOC | create-mamba-app README |
 
 ### Docs: The Hard Parts (20)
@@ -149,7 +149,7 @@ Ecosystem · Prompts · Benchmarks · Resources
 |---|---|---|---|
 | F-POSTFIX | /docs/fancy/postfix-forms/ | T-DOC | tdd/lang/control-flow |
 | F-IMPLICIT | /docs/fancy/implicit-calls/ | T-DOC | tdd/lang/functions, "Indentation and lines" |
-| F-SOAKS | /docs/fancy/soak-chains/ | T-DOC | "Existence" |
+| F-SOAKS | /docs/fancy/soak-chains/ | T-DOC | "Existence"; "`x?`, `x exists`"; "`a ? b`, `a orElse b` → existential default"; "`a?.b`, `a?[i]`, `a?()` → soak"; "`a ?= b` → assign when null" |
 | F-COMPREHENSIONS | /docs/fancy/comprehensions/ | T-DOC | "Comprehensions" |
 | F-SLICES | /docs/fancy/slices/ | T-DOC | tdd/lang/comprehensions-ranges-slices |
 | F-CHAINED | /docs/fancy/chained-comparisons/ | T-DOC | tdd/lang/operators |
@@ -220,9 +220,9 @@ Ecosystem · Prompts · Benchmarks · Resources
 | ECO | /ecosystem/ | T-PLAIN | the list |
 | ECO-COMPILER | /ecosystem/compiler/ | T-PLAIN | README.md |
 | ECO-CREATE | /ecosystem/create-mamba-app/ | T-PLAIN | ../create-mamba-app README |
-| ECO-LOADER | /ecosystem/bundlers/ | T-PLAIN | mamba-loader + vite plugin READMEs |
+| ECO-LOADER | /ecosystem/bundlers/ | T-PLAIN | content/ecosystem/bundlers.md |
 | ECO-JEST | /ecosystem/jest/ | T-PLAIN | jest.js, README "Using with Node and Jest" |
-| ECO-EDITORS | /ecosystem/editors/ | T-PLAIN | Atom/VS Code packages, --json |
+| ECO-EDITORS | /ecosystem/editors/ | T-PLAIN | content/ecosystem/editors.md |
 | ECO-MAMBAVIEW | /ecosystem/mambaview/ | T-PLAIN | "MambaView" |
 | ECO-DECISION | /ecosystem/decision/ | T-PLAIN | "Decision" |
 | ECO-STDLIB | /ecosystem/stdlib/ | T-PLAIN | "Standard library" |

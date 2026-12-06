@@ -49,7 +49,7 @@ LIST_DESCRIPTIONS =
   'EX-PLAYGROUND': 'Write MambaScript, see the JavaScript, run it, read the diagnostics: the compiler in your browser.'
   'ECO-COMPILER': 'The compiler README: install, the 60-second tour, keywords, types, the command line.'
   'ECO-CREATE': 'create-mamba-app: the static, full-stack and API templates.'
-  'ECO-LOADER': 'mamba-loader for webpack and the Vite plugin.'
+  'ECO-LOADER': 'The working webpack loader, Node hooks, Jest, and the status of Vite support.'
   'ECO-JEST': 'Testing with jest: the mambascript/jest transform.'
   'ECO-EDITORS': 'Atom and VS Code packages; diagnostics as JSON with --json.'
   'ECO-MAMBAVIEW': 'HTML templates as MambaScript functions.'
@@ -61,6 +61,18 @@ renderListPage = (ctx, page) ->
   pages = (p for p in (ctx.reg.bySection[page.section] ? []) when p isnt page)
   available = (p for p in pages when p.available)
   body = "<div class=\"groups\">#{groupCards ctx, pages, {describe: (p) -> LIST_DESCRIPTIONS[p.id] ? ''}}</div>"
+  if page.id is 'ECO'
+    cards = available.map (p) ->
+      badge = if p.id is 'ECO-KOFU' then '<span class="chip yellow">Specification · coming</span>' else ''
+      "<article class=\"ecosystem-card\">#{badge}<h2 id=\"tool-#{p.id.toLowerCase()}\"><a href=\"#{p.url}\">#{escapeHtml p.title}</a></h2><p>#{escapeHtml(LIST_DESCRIPTIONS[p.id] ? '')}</p></article>"
+    body = "<div class=\"ecosystem-grid\">#{cards.join ''}</div>"
+  if page.id is 'EX'
+    images = {'EX-CAFE': 'cafe', 'EX-KINGCHRISSY': 'kingchrissy', 'EX-ELEVEN28': 'eleven28', 'EX-DEVONIE': 'devonie'}
+    cards = (p for p in available when images[p.id]?).map (p) ->
+      "<a class=\"example-card\" href=\"#{p.url}\"><img src=\"/assets/examples/#{images[p.id]}.jpg\" width=\"1440\" height=\"900\" alt=\"#{escapeHtml p.title}: the running MambaScript reference application\" loading=\"lazy\"><div class=\"example-copy\"><h2 id=\"example-#{p.id.toLowerCase()}\">#{escapeHtml p.title}</h2><p>See the application. Read how it was built. →</p></div></a>"
+    api = ctx.reg.byId['EX-COOKOUT']
+    cards.push "<a class=\"example-card\" href=\"#{api.url}\"><div class=\"api-preview\"><span>COOKOUT API</span><code>GET /health</code><code>200 OK</code><code>{ ok: true, uptime: … }</code></div><div class=\"example-copy\"><h2 id=\"example-cookout\">Cookout API</h2><p>Express, authentication and a tested route for every resource. →</p></div></a>" if api?.available
+    body = "<div class=\"example-gallery\">#{cards.join ''}</div>" + body
   intro = "<p>#{escapeHtml(LIST_INTROS[page.id] ? '')}</p>"
   first = available[0]
   ctas = if first? then pill("Start with #{first.title}", first.url) + "<span class=\"chip\">#{available.length} of #{pages.length} pages written</span>" else ''

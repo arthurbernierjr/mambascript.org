@@ -50,6 +50,7 @@ compilerDocPage = (ctx, page, markdown :: String, rel :: String, options = {}) -
     wide: options.wide
     headingShift: options.headingShift ? naturalShift(markdown)
     chips: options.chips
+    beforeBody: options.beforeBody
   }
 
 cell = (text) :: String -> String(text ? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')
@@ -282,10 +283,28 @@ GENERATORS =
   'ECO-DECISION': (ctx) -> {markdown: section(readDoc('reference.md'), 'Decision').body, rel: 'docs/reference.md', status: 'the "Decision" section'}
   'ECO-STDLIB': (ctx) -> {markdown: section(readDoc('reference.md'), 'Standard library').body, rel: 'docs/reference.md', status: 'the "Standard library" section'}
 
+benchmarkHighlights = ->
+  md = readDoc 'perf.md'
+  labels = ['transpile, no type check', 'compile with type checking']
+  cards = labels.map (label, i) ->
+    row = (line for line in md.split('\n') when line.startsWith('| ' + label + ' |'))[0]
+    panic make Error("benchmark chart: missing measured row #{label}") unless row
+    cells = row.split('|').map((s) -> s.trim())
+    values = [parseFloat(cells[2]), parseFloat(cells[3])]
+    panic make Error('benchmark chart: invalid measurement') unless values.every((v) -> Number.isFinite(v) and v > 0)
+    scale = 310 / Math.max(values...)
+    bars = values.map (v, j) ->
+      y = 36 + j * 70
+      name = if j is 0 then 'MambaScript' else 'TypeScript'
+      color = if j is 0 then '#3DDC84' else '#FFD166'
+      "<text x=\"0\" y=\"#{y - 12}\" fill=\"#E8ECEF\" font-size=\"13\">#{name} · #{v} KB/s</text><rect x=\"0\" y=\"#{y}\" width=\"#{v * scale}\" height=\"18\" rx=\"3\" fill=\"#{color}\"/>"
+    "<figure><figcaption>#{escapeHtml label} · higher is faster</figcaption><svg viewBox=\"0 0 320 140\" role=\"img\" aria-labelledby=\"bench-title-#{i}\"><title id=\"bench-title-#{i}\">#{escapeHtml label}: MambaScript #{values[0]} KB/s; TypeScript #{values[1]} KB/s</title>#{bars.join ''}</svg></figure>"
+  "<div class=\"benchmark-highlights\">#{cards.join ''}</div><p class=\"muted\">Recorded corpus measurements from the benchmark report below; higher bars mean more source compiled per second. Different type-checking work and input sizes are explained in the methodology.</p>"
+
 renderGeneratedPage = (ctx, page) ->
   make$ = GENERATORS[page.id]
   panic make Error("no generator for #{page.id}") unless make$?
   spec = make$ ctx
-  compilerDocPage ctx, page, spec.markdown, spec.rel, {status: spec.status, wide: spec.wide, headingShift: spec.headingShift}
+  compilerDocPage ctx, page, spec.markdown, spec.rel, {status: spec.status, wide: spec.wide, headingShift: spec.headingShift, beforeBody: (if page.id is 'BENCH' then benchmarkHighlights() else '')}
 
 share {renderGeneratedPage, GENERATORS, keywordRows, coverageMarkdown, errorsMarkdown, quotesHeading}

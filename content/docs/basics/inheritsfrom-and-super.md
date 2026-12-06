@@ -71,7 +71,9 @@ blueprint Dog inheritsFrom Animal
   speak: -> super() + " (woof)"
 
 blueprint Puppy inheritsFrom Dog
-  speak: -> super().replace "woof", "yip"
+  speak: ->
+    parentSentence = super()
+    parentSentence.replace "woof", "yip"
 
 present (make Puppy "Bit").speak()
 present Puppy.kingdom
