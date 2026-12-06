@@ -170,7 +170,7 @@ Ecosystem · Prompts · Benchmarks · Resources
 | F-HARDCODE | /docs/fancy/mambaview-hardcode/ | T-DOC | "MambaView" |
 | F-DECISION | /docs/fancy/decision/ | T-DOC | "Decision" |
 
-### Docs: Reference (13)
+### Docs: Reference (24)
 | ID | URL | Template | Source |
 |---|---|---|---|
 | R-INDEX | /docs/reference/ | T-REF | docs/reference.md (whole, as the long page) |
@@ -186,6 +186,16 @@ Ecosystem · Prompts · Benchmarks · Resources
 | R-STYLE | /docs/reference/style-guide/ | T-REF | content/docs/reference/style-guide.md |
 | R-VS-TS | /docs/reference/vs-typescript/ | T-REF | docs/vs-typescript.md |
 | R-COVERAGE | /docs/reference/coverage/ | T-REF | docs/coverage.md extended with the site's pages and sessions (the gate) |
+| R-FEATURES | /docs/reference/features/ | T-REF | docs/features.md (the 100 distinctive features, Explanation & Demonstration) |
+| R-VS-CS | /docs/reference/vs-coffeescript/ | T-REF | docs/vs-coffeescript.md (every syntax quirk against CoffeeScript 2 and 0.5) |
+| R-VS-ICED | /docs/reference/vs-iced-coffeescript/ | T-REF | docs/vs-iced-coffeescript.md |
+| R-TESTS | /docs/reference/tests/ | T-REF | docs/tests/README.md (what every test suite proves) |
+| R-TESTS-LEGACY | /docs/reference/tests/legacy-language/ | T-REF | docs/tests/legacy-language.md |
+| R-TESTS-LEGACY-TYPES | /docs/reference/tests/legacy-types-and-repl/ | T-REF | docs/tests/legacy-types-and-repl.md |
+| R-TESTS-CLASSIC | /docs/reference/tests/classic/ | T-REF | docs/tests/classic.md |
+| R-TESTS-LANG | /docs/reference/tests/lang/ | T-REF | docs/tests/lang.md |
+| R-TESTS-CORPORA | /docs/reference/tests/corpora/ | T-REF | docs/tests/corpora.md |
+| R-TESTS-GATES | /docs/reference/tests/gates/ | T-REF | docs/tests/gates.md |
 
 ### Book: Smooth MambaScript (16)
 | ID | URL | Template | Source |

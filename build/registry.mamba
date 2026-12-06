@@ -16,7 +16,8 @@ GENERATED = [
   'HOME', 'SEARCH', 'NOT-FOUND', 'LEARN', 'BOOK', 'EX', 'EX-PLAYGROUND', 'ECO'
   'ECO-COMPILER', 'ECO-JEST', 'ECO-MAMBAVIEW', 'ECO-DECISION', 'ECO-STDLIB', 'BENCH', 'BENCH-TS'
   'R-INDEX', 'R-KEYWORDS', 'R-OPERATORS', 'R-ERRORS', 'R-CLI', 'R-API', 'R-ENV', 'R-RESERVED'
-  'R-UNSUPPORTED', 'R-BREAKING', 'R-VS-TS', 'R-COVERAGE'
+  'R-UNSUPPORTED', 'R-BREAKING', 'R-VS-TS', 'R-COVERAGE', 'R-FEATURES', 'R-VS-CS', 'R-VS-ICED'
+  'R-TESTS', 'R-TESTS-LEGACY', 'R-TESTS-LEGACY-TYPES', 'R-TESTS-CLASSIC', 'R-TESTS-LANG', 'R-TESTS-CORPORA', 'R-TESTS-GATES'
 ]
 
 BOOK_CHAPTERS = /^(\d\d|A\d)-[A-Za-z]+\.mamba$/
@@ -169,6 +170,16 @@ parseRegistry = (file = sources.REGISTRY) ->
     p.title = 'Style guide' if p.id is 'R-STYLE'
     p.title = 'MambaScript vs TypeScript' if p.id is 'R-VS-TS'
     p.title = 'Coverage matrix' if p.id is 'R-COVERAGE'
+    p.title = '100 features, explained and demonstrated' if p.id is 'R-FEATURES'
+    p.title = 'MambaScript vs CoffeeScript 2' if p.id is 'R-VS-CS'
+    p.title = 'MambaScript vs IcedCoffeeScript' if p.id is 'R-VS-ICED'
+    p.title = 'What the tests prove' if p.id is 'R-TESTS'
+    p.title = 'Tests: the 0.x language suites' if p.id is 'R-TESTS-LEGACY'
+    p.title = 'Tests: the 0.x type checker and REPL suites' if p.id is 'R-TESTS-LEGACY-TYPES'
+    p.title = 'Tests: the classic suites' if p.id is 'R-TESTS-CLASSIC'
+    p.title = 'Tests: the language conformance suites' if p.id is 'R-TESTS-LANG'
+    p.title = 'Tests: the course, YDKJS and book corpora' if p.id is 'R-TESTS-CORPORA'
+    p.title = 'Tests: the gates' if p.id is 'R-TESTS-GATES'
     p.title = 'Start here' if p.id is 'B-START'
     nav = navSectionFor p.section, p.id
     p.nav = nav
