@@ -32,7 +32,7 @@ MAMBA_DARK =
   ]
 
 escapeRe = (word :: String) :: String -> word.replace /[.*+?^${}()|[\]\\]/g, '\\$&'
-alternation = (words) :: String -> (escapeRe w for w in words.slice().sort((a, b) -> b.length - a.length)).join '|'
+alternation = (words) :: String -> (escapeRe w forEvery w in words.slice().sort((a, b) -> b.length - a.length)).join '|'
 
 # The MambaScript grammar, built from the compiler's tables.
 PATTERN_NAMES = [
@@ -47,11 +47,11 @@ mambaGrammar = ->
   kinds = tables.KIND_NAMES
   kindOf = (word) -> kinds[tables.KEYWORD_KIND[word]]
   words = Object.keys tables.KEYWORD_KIND
-  constants = (w for w in words when kindOf(w) in ['TRUE', 'FALSE', 'NULL', 'UNDEFINED'])
-  wordOperators = (w for w in words when /^[a-zA-Z]+$/.test(w) and kindOf(w) in ['AND', 'ALSO', 'OR', 'NOT', 'IS', 'ISNT', 'AINT', 'IN', 'OF', 'HAS', 'INSTANCEOF', 'AREYOUA', 'ORELSE', 'EXISTS', 'TYPEOF', 'DELETE', 'NEW'])
-  declarations = (w for w in words when kindOf(w) in ['CLASS', 'BLUEPRINT', 'STRUCT', 'IMPLEMENTS', 'EXTENDS', 'INHERITSFROM', 'GRAB', 'SHARE'])
-  reserved = (w for w in words when tables.KEYWORD_KIND[w] is 76)
-  control = (w for w in words when w not in constants and w not in wordOperators and w not in declarations and w not in reserved and w isnt 'this')
+  constants = (w forEvery w in words when kindOf(w) in ['TRUE', 'FALSE', 'NULL', 'UNDEFINED'])
+  wordOperators = (w forEvery w in words when /^[a-zA-Z]+$/.test(w) and kindOf(w) in ['AND', 'ALSO', 'OR', 'NOT', 'IS', 'ISNT', 'AINT', 'IN', 'OF', 'HAS', 'INSTANCEOF', 'AREYOUA', 'ORELSE', 'EXISTS', 'TYPEOF', 'DELETE', 'NEW'])
+  declarations = (w forEvery w in words when kindOf(w) in ['CLASS', 'BLUEPRINT', 'STRUCT', 'IMPLEMENTS', 'EXTENDS', 'INHERITSFROM', 'GRAB', 'SHARE'])
+  reserved = (w forEvery w in words when tables.KEYWORD_KIND[w] is 76)
+  control = (w forEvery w in words when w not in constants and w not in wordOperators and w not in declarations and w not in reserved and w isnt 'this')
   rule = (name, body) -> {name, body...}
   repo = {}
   repo['comment-block'] = {name: 'comment.block.mamba', begin: '###(?!#)', end: '###'}
@@ -79,7 +79,7 @@ mambaGrammar = ->
   repo['operator'] = {name: 'keyword.operator.mamba', match: '->|=>|\\.\\.\\.|\\.\\.|\\?\\.|\\?\\[|\\?=|\\?|\\*\\*=?|[-+*/%<>=!&|^~]=?|::'}
   repo['punctuation'] = {name: 'punctuation.mamba', match: '[()\\[\\]{},;:.]'}
   grammar = {name: 'mamba', scopeName: 'source.mamba', aliases: ['mambascript', 'coffee', 'coffeescript']}
-  grammar.patterns = ({include: "##{name}"} for name in PATTERN_NAMES)
+  grammar.patterns = ({include: "##{name}"} forEvery name in PATTERN_NAMES)
   grammar.repository = repo
   grammar
 
@@ -103,7 +103,7 @@ LANG_LABELS =
 
 normalizeLang = (lang) :: String ->
   key = String(lang ? '').trim().toLowerCase().split(/[\s{]/)[0]
-  LANG_ALIASES[key] ? (if LANG_LABELS[key]? then key else 'text')
+  LANG_ALIASES[key] ? (if LANG_LABELS[key]? then key otherwise 'text')
 
 langLabel = (lang) :: String -> LANG_LABELS[normalizeLang lang] ? String(lang ? 'TEXT').toUpperCase()
 
@@ -113,14 +113,14 @@ highlighterPromise = nothing
 getHighlighter = ->
   highlighterPromise ?= do ->
     {createHighlighter} = waitForIt import('shiki')
-    langs = (l for l in Array.from(new Set(Object.values LANG_ALIASES)) when l isnt 'text' and l isnt 'mamba')
+    langs = (l forEvery l in Array.from(make Set(Object.values LANG_ALIASES)) when l isnt 'text' and l isnt 'mamba')
     waitForIt createHighlighter {themes: [MAMBA_DARK], langs: langs.concat [mambaGrammar()]}
   highlighterPromise
 
 # The inner <code> html: lines wrapped in <span class="line"> (display:block in CSS, so no "\n"
 # separators). Empty lines get a non-breaking space so they keep their height.
 plainLines = (code :: String) :: String ->
-  ("<span class=\"line\">#{if line then escapeHtml(line) else '&nbsp;'}</span>" for line in code.replace(/\n$/, '').split('\n')).join ''
+  ("<span class=\"line\">#{if line then escapeHtml(line) otherwise '&nbsp;'}</span>" forEvery line in code.replace(/\n$/, '').split('\n')).join ''
 
 highlightToLines = (code :: String, lang) ->
   hl = waitForIt getHighlighter()

@@ -53,9 +53,9 @@ Prints `number`, `string`, `boolean`, `object`, `undefined`, `object`, `object`,
 ```mamba
 describe = (value) ->
   if value is nothing then "deliberately empty"
-  else if value is missing then "never set"
-  else if Array.isArray value then "a list of #{value.length}"
-  else if typeof value is "function" then "something to call"
+  otherwise if value is missing then "never set"
+  otherwise if Array.isArray value then "a list of #{value.length}"
+  otherwise if typeof value is "function" then "something to call"
   otherwise "a #{typeof value}: #{value}"
 
 present describe nothing
@@ -72,7 +72,7 @@ guild = {name: "Night Owls", founded: 2024, members: ["Ava", "Bo"], active: yes,
 
 report = (record) ->
   forEvery key, value of record
-    kind = if value is nothing then "nothing" else if Array.isArray value then "list" otherwise typeof value
+    kind = if value is nothing then "nothing" otherwise if Array.isArray value then "list" otherwise typeof value
     present "#{key}: #{kind}"
   return
 

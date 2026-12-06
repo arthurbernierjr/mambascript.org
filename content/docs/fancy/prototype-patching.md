@@ -55,7 +55,7 @@ It prints `HI!` twice.
 ```mamba
 blueprint Stack
   constructor: -> @items = []
-Stack::push = (x) -> @items.push x; this
+Stack::push = (x) -> @items.push x; @
 Stack::peek = -> @items[@items.length - 1]
 s = (make Stack).push(1).push 2
 present s.peek()
@@ -67,11 +67,11 @@ nothing more than the prototype.
 ```mamba
 blueprint Stack
   constructor: -> @items = []
-  push: (x) -> @items.push x; this
+  push: (x) -> @items.push x; @
 s = make Stack
 Stack::size = -> @items.length
 present s.push(1).size()
-Stack::push = (x) -> @items.unshift x; this
+Stack::push = (x) -> @items.unshift x; @
 present s.push(2).items
 ```
 It prints `1` and then `[ 2, 1 ]`. The instance `s` existed before either patch, and it still sees them,
@@ -93,7 +93,7 @@ blueprint Animal
   constructor: (@name) ->
   speak: -> "#{@name} makes a sound"
 blueprint Dog inheritsFrom Animal
-  speak: -> Animal::speak.call(this) + ' (woof)'
+  speak: -> Animal::speak.call(@) + ' (woof)'
 present (make Dog 'Rex').speak()
 ```
 It prints `Rex makes a sound (woof)`. `super()` does the same job and reads better inside a method; the
@@ -107,7 +107,7 @@ enumerable property, so `forEvery key of someArray` lists it next to the indexes
 `Object.defineProperty` with `enumerable: no` installs it the way the built-ins install theirs.
 
 ```mamba
-Array::last = -> this[@length - 1]
+Array::last = -> @[@length - 1]
 present [1, 2, 3].last()
 forEvery key of [9]
   present key

@@ -58,8 +58,8 @@ Prints `false true false`, `dark`, `0`, `mono`. `exists` and `orElse` only care 
 ```mamba
 rank = (score) ->
   if score >= 90 then "gold"
-  else if 70 <= score < 90 then "silver"
-  else if 50 <= score < 70 then "bronze"
+  otherwise if 70 <= score < 90 then "silver"
+  otherwise if 50 <= score < 70 then "bronze"
   otherwise "none"
 
 present rank 95, rank 70, rank 69, rank 10

@@ -42,9 +42,9 @@ Prints `still standing`. The indented lines are the body; `otherwise` starts the
 score = 72
 if score >= 90
   present "gold"
-else if score >= 70
+otherwise if score >= 70
   present "silver"
-else if score >= 50
+otherwise if score >= 50
   present "bronze"
 otherwise
   present "keep going"
@@ -61,7 +61,7 @@ Prints `waiting` and then `wait`. The postfix form puts the action first; `unles
 
 ```mamba
 hp = 20
-status = if hp > 50 then "healthy" else if hp > 0 then "hurt" otherwise "down"
+status = if hp > 50 then "healthy" otherwise if hp > 0 then "hurt" otherwise "down"
 present status
 
 describe = (player) ->
@@ -85,9 +85,9 @@ orders = [
 shippingFor = (order) ->
   if not order.paid
     "hold"
-  else if order.rush
+  otherwise if order.rush
     "overnight"
-  else if order.total >= 40
+  otherwise if order.total >= 40
     "free"
   otherwise
     "standard"

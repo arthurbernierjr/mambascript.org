@@ -3,6 +3,10 @@
 # wrapper cascade, the diagnostic shape, language normalisation and the slug helpers.
 grab path from 'path'
 grab assert from 'assert'
+grab vm from 'vm'
+grab {JSDOM} from 'jsdom'
+grab {stageBox} from '../render/path'
+grab {liveScript} from '../pages/learn'
 grab {sources} from '../sources.config'
 grab {parseFrontmatter} from '../parsers/frontmatter'
 grab {outline, section, shiftHeadings, tables} from '../parsers/sections'
@@ -32,7 +36,7 @@ test 'front matter: scalars, lists, booleans, quoted strings', ->
 test 'sections: outline carries ### children, section is case-insensitive, fences are ignored', ->
   md = '# T\n\n## Values\n\nbody\n\n### Numbers\n\nn\n\n```mamba\n## not a heading\n```\n\n## Operators\n\no\n'
   heads = outline md
-  assert.deepEqual (h.text for h in heads), ['T', 'Values', 'Numbers', 'Operators']
+  assert.deepEqual (h.text forEvery h in heads), ['T', 'Values', 'Numbers', 'Operators']
   assert.ok section(md, 'values').body.includes('### Numbers')
   assert.equal section(md, 'nope', {optional: yes}), nothing
   assert.throws (-> section md, 'nope'), /not found/
@@ -43,7 +47,7 @@ test 'book: prose from comments, code segments, exercise solutions marked, title
   src = '# Title\n# =====\n# Prose one.\nx = 1\npresent x\n\n# More prose.\npresent \'--- Exercise 1 ---\'\n# inside the solution this is a comment, not prose\ny = 2\npresent \'--- End of Exercise ---\'\n'
   {title, segments} = parseChapter src
   assert.equal title, 'Title'
-  assert.deepEqual (s.kind for s in segments), ['prose', 'code', 'prose', 'code']
+  assert.deepEqual (s.kind forEvery s in segments), ['prose', 'code', 'prose', 'code']
   assert.equal segments[0].text, 'Prose one.'
   assert.equal segments[3].exercise, 1
   assert.ok segments[3].code.includes('y = 2')
@@ -53,7 +57,7 @@ test 'markdown: fence lines are file lines even after front matter; info strings
   assert.deepEqual fenceLines(md.replace(/^---[\s\S]*?---\n/, '')), [2, 8]
   assert.deepEqual parseInfo('mamba fragment run=x'), {language: 'mamba', meta: 'fragment run=x', fragment: yes, nocompile: no, isMamba: yes}
   r = waitForIt renderMarkdown md, {file: 'x.md'}
-  assert.deepEqual (b.line for b in r.codeBlocks), [5, 11]
+  assert.deepEqual (b.line forEvery b in r.codeBlocks), [5, 11]
   assert.equal r.codeBlocks[0].wrapper, 'inside a function body'
   assert.ok r.html.includes('class="code has-tabs"')
 
@@ -72,7 +76,7 @@ test 'compiler: both parsers agree, the fragment cascade wraps, diagnostics have
   assert.ok whole.js.includes('console.log')
   r = compileBlock 'greet: -> "hi"\n', {file: 't.mamba', fragment: yes}
   assert.ok r.ok
-  assert.ok r.wrapper in (w.name for w in WRAPPERS)
+  assert.ok r.wrapper in (w.name forEvery w in WRAPPERS)
   bad = compileBlock 'x = (\n', {file: 't.mamba'}
   assert.equal bad.ok, no
   e = bad.failures[0].e
@@ -85,11 +89,11 @@ test 'registry: every row has an id, url and template; totals agree; redirects m
   reg = parseRegistry()
   assert.ok reg.total > 100
   assert.equal reg.declaredTotal, reg.total
-  assert.ok (p for p in reg.pages when not p.id or not /^\/$|^\/.*\/$|^\/404\.html$/.test(p.url) or not /^T-/.test(p.template)).length is 0
+  assert.ok (p forEvery p in reg.pages when not p.id or not /^\/$|^\/.*\/$|^\/404\.html$/.test(p.url) or not /^T-/.test(p.template)).length is 0
   assert.equal reg.byId['HOME'].url, '/'
   assert.equal reg.byId['B-FOREVERY'].template, 'T-DOC'
   assert.ok reg.byId['BOOK-02']?.url is '/book/02-basic-mambascript/'
-  assert.ok (p for p in reg.pages when /^LEARN-\d/.test p.id).length >= 60
+  assert.ok (p forEvery p in reg.pages when /^LEARN-\d/.test p.id).length >= 60
   redirects = groupRedirects reg
   assert.ok Object.keys(redirects).every((k) -> not reg.byUrl[k]? and reg.byUrl[redirects[k]]?)
 
@@ -119,4 +123,39 @@ test 'public compiled examples do not embed build-machine paths', ->
   assert.ok not explainFailure(failed, '/private-build/work/lesson.mamba:2').includes('/private-build/')
   return
 
-g.done 'parsers · compiler · registry · helpers'
+test 'live lesson markup stays inert and round-trips into its isolated runner', ->
+  example = '<main id="main"><style>body{display:none}</style><h2>A &amp; B</h2></main>'
+  dom = make JSDOM('<main id="main">' + stageBox('markup-check', example) + '</main>')
+  doc = dom.window.document
+  assert.equal doc.querySelectorAll('main').length, 1
+  assert.equal doc.querySelectorAll('style, h2').length, 0
+  assert.equal doc.querySelector('[data-stage-template]').content.textContent, example
+  dom.window.close()
+
+test 'native output helpers bind to the live sandbox console before execution', ->
+  output = []
+  doc = {body: {textContent: ''}}
+  stage =
+    document: doc
+    console:
+      log: (value) -> output.push "log: #{value}"
+      warn: (value) -> output.push "warn: #{value}"
+  result = compileBoth "present 'ready'\ncomplain 'warning'\ndocument.body.textContent = 'mounted'", {file: 'live-output.mamba'}
+  assert.ok result.identical
+  vm.runInNewContext liveScript('output', result.js), {__mambaStage: -> stage}
+  assert.deepEqual output, ['log: ready', 'warn: warning']
+  assert.equal doc.body.textContent, 'mounted'
+
+test 'live stages load the shipped standard library without a global or external require', ->
+  output = []
+  stage = {document: {}, console: {log: (value) -> output.push value}}
+  code = "items = [{kind: 'food'}, {kind: 'food'}, {kind: 'drink'}]\npresent JSON.stringify _.countBy items, 'kind'"
+  result = compileBoth code, {file: 'live-stdlib.mamba'}
+  assert.ok result.identical
+  context = {__mambaStage: -> stage}
+  vm.runInNewContext liveScript('stdlib', result.js), context
+  assert.deepEqual output, ['{"food":2,"drink":1}']
+  assert.equal context.require, missing
+  return
+
+g.done 'parsers · compiler · registry · helpers · isolated examples'

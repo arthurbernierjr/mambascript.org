@@ -62,7 +62,7 @@ repoLink = (ctx, file, clean :: String, hash :: String) ->
   rel = rel.replace /\/(README\.md|index\.md)$/, '' unless REPO_PAGES[rel]?
   rel = rel.replace /\/$/, ''
   rel = 'README.md' if rel is ''
-  key = (k for k in Object.keys(REPO_PAGES) when rel is k or rel.startsWith(k + '/'))[0]
+  key = (k forEvery k in Object.keys(REPO_PAGES) when rel is k or rel.startsWith(k + '/'))[0]
   if key?
     linked = registryLink ctx, REPO_PAGES[key], hash
     return linked if linked?
@@ -86,10 +86,10 @@ linkResolver = (ctx, page, file = page.sourceFile) ->
       target = target.replace(/(?:\/index)?\.md$/, '/')
     target += '/' unless target.endsWith('/') or /\.[a-z0-9]+$/i.test(target)
     hit = ctx.reg.byUrl[target]
-    return (if hit.available then target + hash else nothing) if hit?
+    return (if hit.available then target + hash otherwise nothing) if hit?
     # A path that is not a registry page: keep only when a file is served there.
     return target + hash if /\.(png|jpe?g|svg|gif|webp|txt|json|pdf|js|css|mamba)$/i.test(target) or target.startsWith('/assets/')
-    if ctx.strict then ctx.warn "#{page.id}: link #{href} is not a registry page; rendered as text" else ctx.warn "#{page.id}: link #{href} is not a registry page; rendered as text"
+    if ctx.strict then ctx.warn "#{page.id}: link #{href} is not a registry page; rendered as text" otherwise ctx.warn "#{page.id}: link #{href} is not a registry page; rendered as text"
     nothing
 
 imageResolver = (ctx, page, baseDir) ->
@@ -120,16 +120,16 @@ courseBlock = (ctx, page, fm) ->
   return '' unless sessions.length
   rows = sessions.map (s) ->
     label = "Session #{escapeHtml s.id} · #{escapeHtml s.title}"
-    if s.written then "<li><a href=\"#{s.url}\">#{label}</a><span class=\"muted\"> · #{escapeHtml s.subtitle}</span></li>" else "<li><span>#{label}</span><span class=\"muted\"> · not yet written</span></li>"
+    if s.written then "<li><a href=\"#{s.url}\">#{label}</a><span class=\"muted\"> · #{escapeHtml s.subtitle}</span></li>" otherwise "<li><span>#{label}</span><span class=\"muted\"> · not yet written</span></li>"
   callout 'course', 'IN THE COURSE', "<ul>#{rows.join ''}</ul>"
 
 deeperBlock = (fm) ->
-  items = (pairOf e for e in (fm.deeper ? []))
+  items = (pairOf e forEvery e in (fm.deeper ? []))
   items.push {ydkjs: yes, (pairOf fm.ydkjs)...} if fm.ydkjs
   return '' unless items.length
   rows = items.map (it) ->
-    link = if it.href then "<a href=\"#{escapeHtml it.href}\"#{if /^https?:/.test(it.href) then ' target="_blank" rel="noopener" class="ext"' else ''}>#{escapeHtml it.title}</a>" else escapeHtml(it.title ? '')
-    "<li>#{link}#{if it.ydkjs then " <span class=\"muted\">· You Don't Know JS, cited and linked only</span>" else ''}</li>"
+    link = if it.href then "<a href=\"#{escapeHtml it.href}\"#{if /^https?:/.test(it.href) then ' target="_blank" rel="noopener" class="ext"' otherwise ''}>#{escapeHtml it.title}</a>" otherwise escapeHtml(it.title ? '')
+    "<li>#{link}#{if it.ydkjs then " <span class=\"muted\">· You Don't Know JS, cited and linked only</span>" otherwise ''}</li>"
   callout 'deeper', 'GO DEEPER', "<ul>#{rows.join ''}</ul>"
 
 ydkjsAttribution = (html, fm) ->
@@ -167,13 +167,13 @@ renderMarkdownPage = (ctx, page, options = {}) ->
     after += ydkjsAttribution(html, fm)
     if page.section is 'Docs: Fancy Stuff' and not /readable alternative/i.test(html)
       ctx.warn "#{page.id}: a Fancy page without a \"Readable alternative\" section (G12)"
-  else
+  otherwise
     after += ydkjsAttribution(html, fm)
-  banner = if ctx.learn.backlinks[page.id]?.length then sideQuestBanner(ctx.learn.backlinks[page.id]) else ''
+  banner = if ctx.learn.backlinks[page.id]?.length then sideQuestBanner(ctx.learn.backlinks[page.id]) otherwise ''
   lede = fm.lede ? fm.description ? ''
   chips = (options.chips ? []).slice()
   chips.push chip('editorial', 'yellow') if fm.editorial
-  mambaBlocks = (b for b in r.codeBlocks when b.isMamba)
+  mambaBlocks = (b forEvery b in r.codeBlocks when b.isMamba)
   meta = ["#{r.words} words"]
   meta.push U.plural(mambaBlocks.length, 'example') if mambaBlocks.length
   meta.push "#{r.compiled.length} compiled" if r.compiled.length and r.compiled.length isnt mambaBlocks.length
@@ -193,15 +193,15 @@ renderMarkdownPage = (ctx, page, options = {}) ->
     source
     description
     wide: options.wide
-    bodyClass: options.bodyClass ? (if page.id is 'STORY' then 'story-page' else '')
+    bodyClass: options.bodyClass ? (if page.id is 'STORY' then 'story-page' otherwise '')
     extraScripts: options.extraScripts
     pager: options.pager
     railActions: options.railActions
   }
   {
     html: htmlOut
-    search: {headings: (h.text for h in r.headings), text: description}
-    facts: {words: r.words, h2s: (h.text for h in r.headings when h.level is 2), codeBlocks: r.codeBlocks.length, mambaBlocks: mambaBlocks.length, compiled: r.compiled.length, fragments: (b for b in mambaBlocks when b.fragment).length}
+    search: {headings: (h.text forEvery h in r.headings), text: description}
+    facts: {words: r.words, h2s: (h.text forEvery h in r.headings when h.level is 2), codeBlocks: r.codeBlocks.length, mambaBlocks: mambaBlocks.length, compiled: r.compiled.length, fragments: (b forEvery b in mambaBlocks when b.fragment).length}
     codeBlocks: r.codeBlocks
     frontmatter: fm
     rendered: r
@@ -217,7 +217,7 @@ renderPlainPage = (ctx, page) ->
   before = ''
   before = startItinerary() if page.id is 'START'
   before = '<div class="story-entry"><span class="story-ring" aria-hidden="true"></span><p class="eyebrow bare">BEHIND THE LANGUAGE</p><p class="story-invitation">Every language starts with a person.</p><a class="pill primary" href="#story-reading">Enter the story →</a></div><div id="story-reading"></div>' if page.id is 'STORY'
-  renderMarkdownPage ctx, page, {beforeBody: before, beforeHeadings: (if page.id is 'START' then [{level: 2, id: 'your-first-four-steps', text: 'Your first four steps'}] else [])}
+  renderMarkdownPage ctx, page, {beforeBody: before, beforeHeadings: (if page.id is 'START' then [{level: 2, id: 'your-first-four-steps', text: 'Your first four steps'}] otherwise [])}
 renderDocPage = (ctx, page) -> renderMarkdownPage ctx, page, {}
 
 share {renderPlainPage, renderDocPage, renderMarkdownPage, linkResolver, imageResolver, courseBlock, deeperBlock, ydkjsAttribution}

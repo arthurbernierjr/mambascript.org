@@ -54,10 +54,10 @@ forEvery item, price of prices
 Prints `tea costs $2.50`, `cake costs $4.75`, `soup costs $3.20`. `of` walks a record; the first name is the key, the second the value.
 
 ```mamba
-tags = new Set ["hot", "sweet", "hot"]
+tags = make Set ["hot", "sweet", "hot"]
 forEvery tag from tags
   present tag
-stock = new Map [["tea", 10], ["cake", 0]]
+stock = make Map [["tea", 10], ["cake", 0]]
 forEvery [item, count] from stock when count > 0
   present "#{item}: #{count} left"
 present (letter.toUpperCase() forEvery letter from "abc")

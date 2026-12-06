@@ -79,7 +79,7 @@ alone, which a plain string could not do.
 
 ```mamba
 sql = (strings, values...) ->
-  text = strings.reduce ((query, piece, i) -> query + piece + (if i < values.length then "$#{i + 1}" else '')), ''
+  text = strings.reduce ((query, piece, i) -> query + piece + (if i < values.length then "$#{i + 1}" otherwise '')), ''
   {text, values}
 id = 7
 status = 'paid'

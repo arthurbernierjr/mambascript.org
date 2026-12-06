@@ -1,14 +1,14 @@
-/* mambascript.org · tokens and components. Ported from the Super Coder course site's design system (same typography system, same components) with MambaScript's own palette: ink-dark rooms, mamba green acting, gold highlighting, coral punctuating. Dark first, high contrast; no pure white. */
+/* mambascript.org · tokens and components. Ported from the Super Coder course site's design system (same typography system, same components) with MambaScript's black-and-gold palette, with distinct semantic syntax colors. Dark first, high contrast; no pure white. */
 
 /* ── Global style: tokens ─────────────────────────────────────────────── */
 :root{
   --bg:#08080A;--surface:#111114;--card:#16161A;--hover:#1C1C22;--code:#0D0D10;
   --border:rgba(255,255,255,.07);--border-2:rgba(255,255,255,.14);
-  --green:#3DDC84;--green-rgb:61 220 132;--green-deep:#139A58;--green-light:#7CF2AE;
+  --green:#F8D477;--green-rgb:248 212 119;--green-deep:#B89548;--green-light:#FFE6A4;
   --red:#FF6B6B;--red-rgb:255 107 107;--red-deep:#C83A3A;
-  --yellow:#FFD166;--yellow-rgb:255 209 102;--yellow-soft:#FFE29A;
+  --yellow:#E9C878;--yellow-rgb:233 200 120;--yellow-soft:#F6E5B8;
   --blue:#7FD9FF;--blue-rgb:127 217 255;
-  --text:#E8ECEF;--heading:#F7F9FA;--soft:#C2CAD3;--muted:#8B96A3;--faint:#55606C;--ink:#06110B;
+  --text:#EAE5DA;--heading:#F7F1E4;--soft:#CCC4B6;--muted:#AAA292;--faint:#766E60;--ink:#100D06;
   --font-display:'Clash',ui-sans-serif,system-ui,sans-serif;
   --font-body:'DM',ui-sans-serif,system-ui,-apple-system,sans-serif;
   --font-mono:'JetBrainsMono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
@@ -444,7 +444,7 @@ td code{white-space:nowrap}
 .preamble{margin:0 0 24px}
 
 /* code panel */
-.code{margin:24px 0;background:var(--code);border-radius:var(--r-m);box-shadow:0 0 0 1px var(--border);overflow:hidden;font-size:14px}
+.code{margin:24px 0;background:var(--code);border-radius:var(--r-m);box-shadow:0 0 0 1px var(--border);overflow:hidden;font-size:14px;text-align:left}
 .code-head{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 8px 0 14px;border-bottom:1px solid var(--border);background:rgb(255 255 255 / .02)}
 .code-lang{font:400 11px/1 var(--font-mono);letter-spacing:.14em;color:var(--muted)}
 .code-title{font:400 12px/1 var(--font-mono);color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -840,7 +840,7 @@ blockquote.story em{font-style:inherit}
 .sq-banner p{margin:0;flex:1;font-size:14px;color:var(--soft)}
 .sq-banner p a{color:var(--heading);font-weight:600}
 .sq-banner p a:hover{color:var(--green-light)}
-.sq-banner .sq-back{min-height:36px;padding:8px 14px;font-size:13px}
+.sq-banner .sq-back{min-height:44px;padding:8px 14px;font-size:13px}
 .landing-head .sq-banner{max-width:720px;margin-bottom:24px}
 
 /* ── Responsive: nine links + the lockup need room (≤1500) ─────────────── */
@@ -1186,6 +1186,16 @@ body:has(.nav-tiers) .sidebar,body:has(.nav-tiers) .rail{top:calc(var(--nav-h) +
 .story-lede{margin:22px 0 0;max-width:640px;font:italic 500 20px/1.5 var(--font-story);font-variation-settings:"opsz" 72,"SOFT" 40,"WONK" 1;color:var(--soft)}
 .story-lede a{font:400 14px/1 var(--font-mono);letter-spacing:.06em;color:var(--green);margin-left:8px;white-space:nowrap}
 .story-lede a .pill-icon{width:14px;height:14px;vertical-align:-2px}
+/* course: responsive, selectable figures */
+.course-figure{margin:32px 0;padding:22px;border:1px solid var(--border-2);border-radius:var(--r-m);background:var(--surface);text-align:left}
+.course-figure figcaption{margin:0 0 18px;color:var(--heading);font:600 18px/1.4 var(--font-body)}
+.course-figure ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:16px;list-style:none;margin:0;padding:0}
+.course-figure li{display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid var(--border);border-top:2px solid var(--green);border-radius:var(--r-s);min-width:0}
+.course-figure strong{display:block;color:var(--heading);font-size:15px;overflow-wrap:anywhere}
+.course-figure li p{margin:8px 0 0;font:400 14px/1.65 var(--font-body);color:var(--soft);overflow-wrap:anywhere}
+.course-figure-step{flex:none;color:var(--green);font:400 12px/1.8 var(--font-mono)}
+.course-figure--diagnosis li{border-top-color:var(--red)}
+.course-figure--evidence li{border-top-color:var(--yellow)}
 /* home: the proof card and the ways */
 .proof-card{width:min(560px,100%);min-width:0;max-width:100%;padding:18px 18px 14px;border-radius:var(--r-l);background:var(--card);box-shadow:0 0 0 1px var(--border),0 30px 80px rgb(0 0 0 / .45)}
 .proof-card .eyebrow{margin-bottom:12px}

@@ -64,9 +64,9 @@ renderMarkdown = (markdown :: String, opts = {}) ->
   body = body.replace /\r\n/g, '\n'
   # Fence lines are file lines: the stripped front matter is counted back in.
   frontmatterLines = markdown.replace(/\r\n/g, '\n').slice(0, markdown.replace(/\r\n/g, '\n').length - body.length).split('\n').length - 1
-  lines = (n + frontmatterLines for n in fenceLines body)
+  lines = (n + frontmatterLines forEvery n in fenceLines body)
   headings = []
-  usedIds = new Set
+  usedIds = make Set
   codeBlocks = []
   images = []
   links = []
@@ -76,8 +76,8 @@ renderMarkdown = (markdown :: String, opts = {}) ->
   dropDepth = nothing
   file = o.file ? '<markdown>'
 
-  marked = new Marked {gfm: yes, breaks: no}
-  renderer = new Renderer
+  marked = make Marked {gfm: yes, breaks: no}
+  renderer = make Renderer
 
   # Pre-highlight (and pre-compile) every code token.
   marked.use {
@@ -121,7 +121,7 @@ renderMarkdown = (markdown :: String, opts = {}) ->
     headings.push {level, text: plain, id}
     calloutAttr = ''
     if o.callouts and level is 2
-      c = (x for x in CALLOUT_H2 when x.re.test plain)[0]
+      c = (x forEvery x in CALLOUT_H2 when x.re.test plain)[0]
       calloutAttr = " data-callout=\"#{c.kind}\" data-callout-label=\"#{c.label}\"" if c
     "<h#{level} id=\"#{id}\"#{calloutAttr}>#{aliasHtml}#{inner}<a class=\"h-anchor\" href=\"##{id}\" aria-label=\"Link to this section\">#</a></h#{level}>\n"
 
@@ -132,7 +132,7 @@ renderMarkdown = (markdown :: String, opts = {}) ->
     line = lines[index]
     block = {index, lang: info.language, code, meta: info.meta, line, file: o.file, fragment: info.fragment, isMamba: info.isMamba, nocompile: info.nocompile}
     codeBlocks.push block
-    extraRaw = if o.codeExtra then (o.codeExtra(index, code, info.language, info.meta) ? {}) else {}
+    extraRaw = if o.codeExtra then (o.codeExtra(index, code, info.language, info.meta) ? {}) otherwise {}
     {after = '', extra...} = extraRaw
     if info.isMamba and o.compile and info.nocompile
       block.skipped = 'nocompile'
@@ -147,7 +147,7 @@ renderMarkdown = (markdown :: String, opts = {}) ->
           {label: 'MambaScript', html: __html, code, lang: 'mamba'}
           {label: 'JavaScript', html: __jsHtml, code: result.js, lang: 'javascript'}
         ]
-        note = if info.fragment and result.wrapper isnt 'as written' then "fragment, compiled #{result.wrapper}" else nothing
+        note = if info.fragment and result.wrapper isnt 'as written' then "fragment, compiled #{result.wrapper}" otherwise nothing
         return C.codePanel({lang: 'mamba', tabs, code, note, extra...}) + after + '\n'
       where = "#{file}:#{line ? '?'}"
       explanation = explainFailure result, where
@@ -163,38 +163,38 @@ renderMarkdown = (markdown :: String, opts = {}) ->
   renderer.codespan = ({text}) -> "<code>#{escapeHtml text}</code>"
 
   # GitHub task lists render as marks, not as form controls.
-  renderer.checkbox = ({checked}) -> "<span class=\"task#{if checked then ' done' else ''}\" aria-hidden=\"true\">#{if checked then '☑' else '☐'}</span> "
+  renderer.checkbox = ({checked}) -> "<span class=\"task#{if checked then ' done' otherwise ''}\" aria-hidden=\"true\">#{if checked then '☑' otherwise '☐'}</span> "
 
   renderer.image = ({href, title, text}) ->
-    resolved = if o.resolveImage then o.resolveImage(href, text) else {src: href, alt: text}
+    resolved = if o.resolveImage then o.resolveImage(href, text) otherwise {src: href, alt: text}
     return '' unless resolved?
     if resolved.html
       images.push resolved.src ? href
       return resolved.html
     images.push resolved.src
     caption = resolved.caption ? title
-    captionHtml = if caption then "<figcaption>#{escapeHtml caption}</figcaption>" else ''
+    captionHtml = if caption then "<figcaption>#{escapeHtml caption}</figcaption>" otherwise ''
     "<figure class=\"img\"><img src=\"#{escapeHtml resolved.src}\" alt=\"#{escapeHtml(resolved.alt ? text ? '')}\" loading=\"lazy\">#{captionHtml}</figure>"
 
   renderer.link = ({href, title, tokens}) ->
     inner = @parser.parseInline tokens
-    h = if o.resolveLink then o.resolveLink(href) else href
+    h = if o.resolveLink then o.resolveLink(href) otherwise href
     return inner unless h?
     scheme = (String(h).match(/^\s*([a-zA-Z][a-zA-Z0-9+.-]*):/) ? [])[1]
     return inner if scheme and not /^(https?|mailto)$/i.test(scheme)
     links.push h
     external = /^https?:\/\//.test h
-    attrs = if external then ' target="_blank" rel="noopener" class="ext"' else ''
-    titleAttr = if title then " title=\"#{escapeHtml title}\"" else ''
+    attrs = if external then ' target="_blank" rel="noopener" class="ext"' otherwise ''
+    titleAttr = if title then " title=\"#{escapeHtml title}\"" otherwise ''
     "<a href=\"#{escapeHtml h}\"#{titleAttr}#{attrs}>#{inner}</a>"
 
   renderer.table = ({header, rows}) ->
     cell = (c, tag) =>
       inner = @parser.parseInline c.tokens
-      align = if c.align then " style=\"text-align:#{c.align}\"" else ''
+      align = if c.align then " style=\"text-align:#{c.align}\"" otherwise ''
       "<#{tag}#{align}>#{inner}</#{tag}>"
-    thead = "<thead><tr>#{(cell(c, 'th') for c in header).join ''}</tr></thead>"
-    tbody = "<tbody>#{("<tr>#{(cell(c, 'td') for c in row).join ''}</tr>" for row in rows).join ''}</tbody>"
+    thead = "<thead><tr>#{(cell(c, 'th') forEvery c in header).join ''}</tr></thead>"
+    tbody = "<tbody>#{("<tr>#{(cell(c, 'td') forEvery c in row).join ''}</tr>" forEvery row in rows).join ''}</tbody>"
     "<div class=\"table-wrap\"><table>#{thead}#{tbody}</table></div>\n"
 
   renderer.blockquote = ({tokens}) ->
@@ -203,7 +203,7 @@ renderMarkdown = (markdown :: String, opts = {}) ->
     m = inner.match /^<p><strong>(Say|Say this|Don'?t|Do|Note|Tip|Warning|Watch out|Fancy|Differs from JavaScript)[:：]?<\/strong>\s*/i
     if m
       key = m[1].toLowerCase()
-      kind = switch
+      kind = consider
         when /say/.test(key) then 'say'
         when /don|warn|watch/.test(key) then 'dont'
         when /^do$/.test(key) then 'do'
@@ -220,7 +220,7 @@ renderMarkdown = (markdown :: String, opts = {}) ->
   html = waitForIt marked.parse body
   # With strictBlocks the first page that has a failing block throws (every failure of the page in
   # one message); the build itself collects the failures across pages and fails at the end.
-  panic make Error((f.explanation for f in failures).join '\n\n') if o.strictBlocks and failures.length
+  panic make Error((f.explanation forEvery f in failures).join '\n\n') if o.strictBlocks and failures.length
 
   # Dropped heading sections.
   html = html.replace /<!--drop-start:(\d)-->([\s\S]*?)(?=<h[1-6] |$)/g, ''
@@ -230,8 +230,8 @@ renderMarkdown = (markdown :: String, opts = {}) ->
       "<h2 id=\"#{id}\" class=\"h-callout\">#{inner}</h2>\n<aside class=\"callout #{kind}\"><span class=\"callout-label\">#{label}</span><div class=\"callout-body\">#{section}</div></aside>\n"
 
   plainText = (s) -> s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim()
-  blocks = (plainText m[2] for m in Array.from html.matchAll(/<(p|li)>([\s\S]*?)<\/\1>/g))
-  firstParagraph = (t for t in blocks when t.length >= 40)[0] ? blocks[0] ? ''
+  blocks = (plainText m[2] forEvery m in Array.from html.matchAll(/<(p|li)>([\s\S]*?)<\/\1>/g))
+  firstParagraph = (t forEvery t in blocks when t.length >= 40)[0] ? blocks[0] ? ''
   wordCount = body.replace(/```[\s\S]*?```/g, '').split(/\s+/).filter(Boolean).length
   {html, headings, h1, frontmatter, codeBlocks, compiled, failures, images, links, firstParagraph, words: wordCount}
 

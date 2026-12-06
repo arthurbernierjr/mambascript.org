@@ -5,6 +5,7 @@
 grab path from 'path'
 grab {sources} from '../sources.config'
 grab site from '../site.config'
+grab {loadLearn} from '../learn'
 grab U from '../util'
 grab {section, outline, shiftHeadings, tables, normalizeHeading} from '../parsers/sections'
 grab {renderMarkdownPage} from './plain'
@@ -18,7 +19,7 @@ docFile = (name :: String) :: String -> path.join sources.COMPILER_DOCS, name
 readDoc = (name :: String) :: String -> U.read docFile(name)
 # a compiler doc that may not be written yet renders a note instead of failing the build
 docOrNote = (name :: String) :: String ->
-  if U.fileExists docFile(name) then readDoc name else "# Coming\n\nThis page is generated from `docs/#{name}` in the compiler repository, which is being written.\n"
+  if U.fileExists docFile(name) then readDoc name otherwise "# Coming\n\nThis page is generated from `docs/#{name}` in the compiler repository, which is being written.\n"
 readme = -> U.read path.join(sources.COMPILER, 'README.md')
 repoLink = (rel :: String) :: String -> "#{site.links.compiler}/blob/master/#{rel}"
 
@@ -34,7 +35,7 @@ compilerSource = (rel :: String, extra = {}) ->
 # an H2, whatever depth the source uses: a "### child" section pulled out of docs/reference.md
 # starts at H2 on its own page.
 naturalShift = (markdown :: String) :: Number ->
-  levels = (h.level for h in outline(markdown))
+  levels = (h.level forEvery h in outline(markdown))
   levels.shift() if levels[0] is 1
   return 0 unless levels.length
   2 - Math.min(levels...)
@@ -55,8 +56,8 @@ compilerDocPage = (ctx, page, markdown :: String, rel :: String, options = {}) -
 
 cell = (text) :: String -> String(text ? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')
 mdTable = (header, rows) :: String ->
-  lines = ["| #{(cell(h) for h in header).join ' | '} |", "|#{('---|' for h in header).join ''}"]
-  lines.push "| #{(cell(c) for c in row).join ' | '} |" for row in rows
+  lines = ["| #{(cell(h) forEvery h in header).join ' | '} |", "|#{('---|' forEvery h in header).join ''}"]
+  lines.push "| #{(cell(c) forEvery c in row).join ' | '} |" forEvery row in rows
   lines.join('\n') + '\n'
 code = (text) :: String -> "`#{String(text).replace(/`/g, '\\`')}`"
 
@@ -76,13 +77,13 @@ keywordRows = ->
   classic = ['and', 'also', 'or', 'is', 'isnt', 'not', 'yes', 'no', 'on', 'off', 'of', 'in', 'unless', 'until', 'loop', 'then', 'when', 'by', 'do', 'typeof', 'thanos', 'areYouA', 'struct', 'inheritsFrom', 'forEvery', 'blueprint', 'implements', 'super', 'own', 'from', 'module']
   rows = []
   forEvery word, kind of T.KEYWORD_KIND
-    group = switch
+    group = consider
       when word in modern then GROUPS.modern
       when word in classic then GROUPS.classic
       when kind is 76 then GROUPS.js
       otherwise GROUPS.shared
-    sameAs = (w for w in byKind[kind] when w isnt word and kind isnt 76)
-    rows.push [code(word), names[kind], (if sameAs.length then (code(w) for w in sameAs).join(' ') else ''), group]
+    sameAs = (w forEvery w in byKind[kind] when w isnt word and kind isnt 76)
+    rows.push [code(word), names[kind], (if sameAs.length then (code(w) forEvery w in sameAs).join(' ') otherwise ''), group]
   rows.sort (a, b) -> a[3].localeCompare(b[3]) or a[0].localeCompare(b[0])
   rows
 
@@ -118,12 +119,12 @@ operatorsMarkdown = ->
   rows = T.PRECEDENCE_HIERARCHY.map (ops, i) ->
     cls = T.BINARY_OP_CLASS[ops[0]]
     notes = []
-    notes.push 'right associative' if (op for op in ops when op in T.RIGHT_ASSOC_OPS).length
-    notes.push 'chainable' if (op for op in ops when op in T.CHAINABLE_COMPARISON_OPS).length
-    notes.push "negatable with `not`" if (op for op in ops when op in T.NEGATABLE_OPS).length
-    notes.push 'operands swapped (`o has k` is `k of o`)' if (op for op in ops when op in T.SWAPPED_OPS).length
-    [i + 1, (code(op) for op in ops).join(' '), cls.replace(/Op$/, ''), notes.join(', ')]
-  compound = (code("#{op}=") for op in T.COMPOUND_ASSIGN_OPS).join ' '
+    notes.push 'right associative' if (op forEvery op in ops when op in T.RIGHT_ASSOC_OPS).length
+    notes.push 'chainable' if (op forEvery op in ops when op in T.CHAINABLE_COMPARISON_OPS).length
+    notes.push "negatable with `not`" if (op forEvery op in ops when op in T.NEGATABLE_OPS).length
+    notes.push 'operands swapped (`o has k` is `k of o`)' if (op forEvery op in ops when op in T.SWAPPED_OPS).length
+    [i + 1, (code(op) forEvery op in ops).join(' '), cls.replace(/Op$/, ''), notes.join(', ')]
+  compound = (code("#{op}=") forEvery op in T.COMPOUND_ASSIGN_OPS).join ' '
   """
   #{shiftHeadings ref.body, -1}
 
@@ -151,9 +152,9 @@ reservedMarkdown = ->
 
   Generated from `lib/syntax-tables.js` (`RESERVED_WORDS`).
 
-  #{(code(w) for w in words).join ' '}
+  #{(code(w) forEvery w in words).join ' '}
 
-  Contextual, usable as a name elsewhere: #{(code(w) for w in T.CONTEXTUAL_WORDS).join ' '}.
+  Contextual, usable as a name elsewhere: #{(code(w) forEvery w in T.CONTEXTUAL_WORDS).join ' '}.
   """
 
 errorsMarkdown = ->
@@ -177,7 +178,7 @@ breakingMarkdown = ->
   heads = outline changelog
   parts = []
   forEvery h, i in heads when /^breaking/i.test(h.text)
-    parent = (x for x in heads.slice(0, i) when x.level < h.level).pop()
+    parent = (x forEvery x in heads.slice(0, i) when x.level < h.level).pop()
     parts.push "## #{parent?.text ? 'Release'}\n\n#{h.body}"
   parts.push 'No release has a "Breaking" section in CHANGELOG.md yet.' unless parts.length
   "Every \"Breaking\" section of the compiler's CHANGELOG.md, newest first.\n\n" + parts.join('\n')
@@ -190,7 +191,7 @@ unsupportedMarkdown = ->
   if todos?
     output = section todos, 'Output target', {optional: yes}
     parts.push "## Output target\n\n#{output.body}" if output?
-    principle = (h for h in outline(todos) when /^Principle/.test h.text)[0]
+    principle = (h forEvery h in outline(todos) when /^Principle/.test h.text)[0]
     parts.push "## #{principle.text}\n\n#{principle.body}" if principle?
   gaps = section todos, 'Type checker regressions found by the resurrected 0.x suites (2026-12-05)', {optional: yes} if todos?
   parts.push "## Type checker gaps\n\nFrom todos.md, \"#{gaps.text}\".\n\n#{gaps.body}" if gaps?
@@ -214,26 +215,29 @@ unsupportedMarkdown = ->
 # prefix of it ("`consider` → `switch`" for "`consider` → `switch`, `when` → `case`, …").
 quotesHeading = (page, heading :: String) :: Boolean ->
   want = normalizeHeading heading
-  (q for q in Array.from(page.source.matchAll(/"([^"]+)"/g)) when want is normalizeHeading(q[1]) or want.startsWith(normalizeHeading(q[1]))).length > 0
+  (q forEvery q in Array.from(page.source.matchAll(/"([^"]+)"/g)) when want is normalizeHeading(q[1]) or want.startsWith(normalizeHeading(q[1]))).length > 0
 
 # docs/coverage.md extended with the site's pages: a Site column with the registry pages whose
 # source names the reference heading.
 coverageMarkdown = (ctx) ->
   md = readDoc 'coverage.md'
+  course = loadLearn ctx.reg
   out = []
   forEvery line in md.split '\n'
     if /^\| Feature \| Tier/.test line
-      out.push line.replace(/\|\s*$/, '| Site |')
+      out.push line.replace(/\|\s*$/, '| Site | Course |')
       keepGoing
     if /^\|---/.test line
-      out.push line + '---|'
+      out.push line + '---|---|'
       keepGoing
     if /^\|/.test(line) and not /^\| Feature/.test(line)
-      cells = (c.trim() for c in line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|'))
+      cells = (c.trim() forEvery c in line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|'))
       heading = cells[2]?.replace(/`/g, '') ? ''
-      hits = (p for p in ctx.reg.pages when /^Docs: /.test(p.section) and heading and quotesHeading(p, heading))
-      links = (("#{if p.available then "[#{p.title}](#{p.url})" else "#{p.title} (coming)"}") for p in hits).join ', '
-      out.push "#{line.replace(/\|\s*$/, '')} | #{links or '—'} |"
+      hits = (p forEvery p in ctx.reg.pages when /^Docs: /.test(p.section) and heading and quotesHeading(p, heading))
+      links = (("#{if p.available then "[#{p.title}](#{p.url})" otherwise "#{p.title} (coming)"}") forEvery p in hits).join ', '
+      lessons = course.written.filter (s) -> s.sideQuestPages.some (p) -> hits.includes p
+      lessonLinks = ("[#{s.id} #{s.title}](#{s.url})" forEvery s in lessons).join ', '
+      out.push "#{line.replace(/\|\s*$/, '')} | #{links or '—'} | #{lessonLinks or '—'} |"
       keepGoing
     out.push line
   out.join '\n'
@@ -249,7 +253,7 @@ benchTsMarkdown = ->
   benchDir = path.join sources.COMPILER, 'lib.bench-ts'
   if U.fileExists benchDir
     files = U.listFiles(benchDir, (f) -> /\.(txt|md|json)$/.test f).slice 0, 3
-    extra = "\n\n## Output of `npm run bench:ts`\n\n" + (("### #{path.basename f}\n\n```text\n#{U.read(f).slice(0, 4000)}\n```\n") for f in files).join('\n') if files.length
+    extra = "\n\n## Output of `npm run bench:ts`\n\n" + (("### #{path.basename f}\n\n```text\n#{U.read(f).slice(0, 4000)}\n```\n") forEvery f in files).join('\n') if files.length
   "#{s.body}#{extra}"
 
 GENERATORS =
@@ -274,7 +278,7 @@ GENERATORS =
   'R-TESTS-LANG': (ctx) -> {markdown: docOrNote('tests/lang.md'), rel: 'docs/tests/lang.md'}
   'R-TESTS-CORPORA': (ctx) -> {markdown: docOrNote('tests/corpora.md'), rel: 'docs/tests/corpora.md'}
   'R-TESTS-GATES': (ctx) -> {markdown: docOrNote('tests/gates.md'), rel: 'docs/tests/gates.md'}
-  'R-COVERAGE': (ctx) -> {markdown: coverageMarkdown(ctx), rel: 'docs/coverage.md', status: 'extended with a Site column: the registry pages that document each feature', wide: yes}
+  'R-COVERAGE': (ctx) -> {markdown: coverageMarkdown(ctx), rel: 'docs/coverage.md', status: 'extended with Site and Course columns: documentation and lessons for each feature', wide: yes}
   'BENCH': (ctx) -> {markdown: readDoc('perf.md'), rel: 'docs/perf.md'}
   'BENCH-TS': (ctx) -> {markdown: benchTsMarkdown(), rel: 'docs/vs-typescript.md', status: 'the "Speed" section'}
   'ECO-COMPILER': (ctx) -> {markdown: readme(), rel: 'README.md', wide: yes}
@@ -287,7 +291,7 @@ benchmarkHighlights = ->
   md = readDoc 'perf.md'
   labels = ['transpile, no type check', 'compile with type checking']
   cards = labels.map (label, i) ->
-    row = (line for line in md.split('\n') when line.startsWith('| ' + label + ' |'))[0]
+    row = (line forEvery line in md.split('\n') when line.startsWith('| ' + label + ' |'))[0]
     panic make Error("benchmark chart: missing measured row #{label}") unless row
     cells = row.split('|').map((s) -> s.trim())
     values = [parseFloat(cells[2]), parseFloat(cells[3])]
@@ -295,8 +299,8 @@ benchmarkHighlights = ->
     scale = 310 / Math.max(values...)
     bars = values.map (v, j) ->
       y = 36 + j * 70
-      name = if j is 0 then 'MambaScript' else 'TypeScript'
-      color = if j is 0 then '#3DDC84' else '#FFD166'
+      name = if j is 0 then 'MambaScript' otherwise 'TypeScript'
+      color = if j is 0 then '#3DDC84' otherwise '#FFD166'
       "<text x=\"0\" y=\"#{y - 12}\" fill=\"#E8ECEF\" font-size=\"13\">#{name} · #{v} KB/s</text><rect x=\"0\" y=\"#{y}\" width=\"#{v * scale}\" height=\"18\" rx=\"3\" fill=\"#{color}\"/>"
     "<figure><figcaption>#{escapeHtml label} · higher is faster</figcaption><svg viewBox=\"0 0 320 140\" role=\"img\" aria-labelledby=\"bench-title-#{i}\"><title id=\"bench-title-#{i}\">#{escapeHtml label}: MambaScript #{values[0]} KB/s; TypeScript #{values[1]} KB/s</title>#{bars.join ''}</svg></figure>"
   "<div class=\"benchmark-highlights\">#{cards.join ''}</div><p class=\"muted\">Recorded corpus measurements from the benchmark report below; higher bars mean more source compiled per second. Different type-checking work and input sizes are explained in the methodology.</p>"
@@ -305,6 +309,6 @@ renderGeneratedPage = (ctx, page) ->
   make$ = GENERATORS[page.id]
   panic make Error("no generator for #{page.id}") unless make$?
   spec = make$ ctx
-  compilerDocPage ctx, page, spec.markdown, spec.rel, {status: spec.status, wide: spec.wide, headingShift: spec.headingShift, beforeBody: (if page.id is 'BENCH' then benchmarkHighlights() else '')}
+  compilerDocPage ctx, page, spec.markdown, spec.rel, {status: spec.status, wide: spec.wide, headingShift: spec.headingShift, beforeBody: (if page.id is 'BENCH' then benchmarkHighlights() otherwise '')}
 
 share {renderGeneratedPage, GENERATORS, keywordRows, coverageMarkdown, errorsMarkdown, quotesHeading}

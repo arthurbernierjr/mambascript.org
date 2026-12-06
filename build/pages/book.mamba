@@ -27,7 +27,7 @@ chapterDeck = (chapters) ->
   "<section class=\"chapter-deck\" data-chapter-deck tabindex=\"0\" aria-label=\"Browse book chapters; use left and right arrow keys\"><h2 id=\"open-the-book\">Open the book</h2><div class=\"chapter-leaves\">#{cards.join ''}</div><div class=\"deck-controls\" hidden><button class=\"pill ghost\" type=\"button\" data-chapter-prev aria-label=\"Previous chapter\">#{icon 'arrow-left'}</button><span data-chapter-status role=\"status\"></span><button class=\"pill ghost\" type=\"button\" data-chapter-next aria-label=\"Next chapter\">#{icon 'arrow-right'}</button></div></section>"
 
 renderBookIndex = (ctx, page) ->
-  chapters = (p for p in (ctx.reg.bySection[page.section] ? []) when p.template is 'T-BOOK')
+  chapters = (p forEvery p in (ctx.reg.bySection[page.section] ? []) when p.template is 'T-BOOK')
   cards = chapters.map (p) ->
     c = p.chapter
     "<li><a href=\"#{p.url}\"><span class=\"num\">#{escapeHtml c.num}</span><b>#{escapeHtml p.title}</b></a></li>"
@@ -62,33 +62,33 @@ renderChapterPage = (ctx, page) ->
   # The chapter's shallowest heading becomes an H2 under the page title, whatever depth the prose uses.
   depths = []
   forEvery seg in chapter.segments when seg.kind is 'prose'
-    depths.push m[1].length for m in Array.from seg.text.matchAll(/^(#{1,6})\s+\S/gm)
+    depths.push m[1].length forEvery m in Array.from seg.text.matchAll(/^(#{1,6})\s+\S/gm)
     depths.push 1 if /^\S.*\n=+\s*$/m.test seg.text
     depths.push 2 if /^\S.*\n-+\s*$/m.test seg.text
-  shift = if depths.length then 2 - Math.min(depths...) else 1
+  shift = if depths.length then 2 - Math.min(depths...) otherwise 1
   forEvery seg, i in chapter.segments
     if seg.kind is 'prose'
       r = waitForIt renderMarkdown seg.text, {file: rel, dropH1: no, headingShift: shift, compile: no, callouts: no}
-      headings.push h for h in r.headings
+      headings.push h forEvery h in r.headings
       parts.push r.html
       keepGoing
     codeCount += 1
     html = waitForIt highlightToLines seg.code, 'mamba'
-    panel = codePanel {lang: 'mamba', html, code: seg.code, title: (if seg.exercise? then "exercise #{seg.exercise}: a solution" else nothing)}
+    panel = codePanel {lang: 'mamba', html, code: seg.code, title: (if seg.exercise? then "exercise #{seg.exercise}: a solution" otherwise nothing)}
     if seg.exercise?
       exercises += 1
       parts.push "<details class=\"solution\" id=\"exercise-#{seg.exercise}\"><summary>#{icon 'chevron'}Show the solution to exercise #{seg.exercise}</summary>#{panel}</details>"
-    else
+    otherwise
       parts.push panel
-  expected = if chapter.expected? then "<section class=\"expected\" id=\"what-it-prints\"><h2 id=\"what-this-chapter-prints\">What this chapter prints<a class=\"h-anchor\" href=\"#what-this-chapter-prints\" aria-label=\"Link to this section\">#</a></h2><p>Run it from the compiler repository: <code>mamba #{escapeHtml rel}</code>. The output is pinned by the book's test suite (<code>book/expected/#{escapeHtml c.name}.txt</code>).</p>#{codePanel {lang: 'text', html: (waitForIt highlightToLines chapter.expected, 'text'), code: chapter.expected, readonly: yes, title: "#{c.name}.txt"}}</section>" else ''
-  compiled = "<section class=\"compiled\" id=\"compiled\"><h2 id=\"the-compiled-javascript\">The compiled JavaScript<a class=\"h-anchor\" href=\"#the-compiled-javascript\" aria-label=\"Link to this section\">#</a></h2><p>The whole chapter, compiled with <code>mamba -c --bare --strict</code>; both parsers produce #{if whole.identical then 'this same' else 'equivalent'} output.</p>#{codePanel {lang: 'javascript', html: jsHtml, code: whole.js, readonly: yes, title: "#{c.name}.js"}}</section>"
+  expected = if chapter.expected? then "<section class=\"expected\" id=\"what-it-prints\"><h2 id=\"what-this-chapter-prints\">What this chapter prints<a class=\"h-anchor\" href=\"#what-this-chapter-prints\" aria-label=\"Link to this section\">#</a></h2><p>Run it from the compiler repository: <code>mamba #{escapeHtml rel}</code>. The output is pinned by the book's test suite (<code>book/expected/#{escapeHtml c.name}.txt</code>).</p>#{codePanel {lang: 'text', html: (waitForIt highlightToLines chapter.expected, 'text'), code: chapter.expected, readonly: yes, title: "#{c.name}.txt"}}</section>" otherwise ''
+  compiled = "<section class=\"compiled\" id=\"compiled\"><h2 id=\"the-compiled-javascript\">The compiled JavaScript<a class=\"h-anchor\" href=\"#the-compiled-javascript\" aria-label=\"Link to this section\">#</a></h2><p>The whole chapter, compiled with <code>mamba -c --bare --strict</code>; both parsers produce #{if whole.identical then 'this same' otherwise 'equivalent'} output.</p>#{codePanel {lang: 'javascript', html: jsHtml, code: whole.js, readonly: yes, title: "#{c.name}.js"}}</section>"
   headings.push {level: 2, text: 'What this chapter prints', id: 'what-this-chapter-prints'} if chapter.expected?
   headings.push {level: 2, text: 'The compiled JavaScript', id: 'the-compiled-javascript'}
-  toggle = if exercises then "<div class=\"solutions-bar\"><span>#{U.plural exercises, 'exercise'} with a solution.</span><button type=\"button\" class=\"pill ghost small\" data-toggle-solutions aria-pressed=\"false\">Show all solutions</button></div>" else ''
+  toggle = if exercises then "<div class=\"solutions-bar\"><span>#{U.plural exercises, 'exercise'} with a solution.</span><button type=\"button\" class=\"pill ghost small\" data-toggle-solutions aria-pressed=\"false\">Show all solutions</button></div>" otherwise ''
   intro = "<p class=\"book-intro\">#{escapeHtml site.attributions.smooth}</p>"
   html = renderDoc ctx, {
     page
-    eyebrow: "BOOK · #{if /^A/.test(c.num) then 'APPENDIX' else 'CHAPTER'} #{escapeHtml c.num}"
+    eyebrow: "BOOK · #{if /^A/.test(c.num) then 'APPENDIX' otherwise 'CHAPTER'} #{escapeHtml c.num}"
     lede: ''
     chips: [chip("#{codeCount} code blocks"), chip(U.plural(exercises, 'exercise')), chip('compiles strict, both parsers', 'green')]
     meta: ["#{chapter.source.split('\n').length} lines"]
@@ -98,6 +98,6 @@ renderChapterPage = (ctx, page) ->
     description: "#{page.title}: a chapter of Smooth MambaScript, the free book whose chapters are programs."
     bodyClass: 'book-page'
   }
-  {html, search: {headings: (h.text for h in headings), text: chapter.segments[0]?.text ? page.title}, facts: {codeBlocks: codeCount, exercises, lines: chapter.source.split('\n').length, identical: whole.identical}, codeBlocks: [{index: 0, lang: 'mamba', code: chapter.source, line: 1, isMamba: yes, js: whole.js}]}
+  {html, search: {headings: (h.text forEvery h in headings), text: chapter.segments[0]?.text ? page.title}, facts: {codeBlocks: codeCount, exercises, lines: chapter.source.split('\n').length, identical: whole.identical}, codeBlocks: [{index: 0, lang: 'mamba', code: chapter.source, line: 1, isMamba: yes, js: whole.js}]}
 
 share {renderBookIndex, renderChapterPage}

@@ -90,7 +90,7 @@ blueprint Order
   constructor: (@customer, @items = []) ->
   add: (name, price) ->
     @items.push {name, price}
-    this
+    @
   total: -> (item.price forEvery item in @items).reduce ((sum, price) -> sum + price), 0
 
 order = make Order 'Ada'

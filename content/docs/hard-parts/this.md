@@ -91,7 +91,7 @@ blueprint Roster
   add: (hero) ->
     @members.push hero
     @log.push "#{hero} joined #{@guild}"
-    this
+    @
   onJoin: (hero) => @add hero
   report: -> @log.join '\n'
 

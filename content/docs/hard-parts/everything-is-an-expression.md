@@ -31,7 +31,7 @@ In many languages a program is made of two kinds of thing: *statements*, which d
 ```mamba
 # if, consider and attempt as values
 grade = (score) ->
-  if score >= 90 then 'A' else if score >= 80 then 'B' otherwise 'C'
+  if score >= 90 then 'A' otherwise if score >= 80 then 'B' otherwise 'C'
 
 sizeOf = (n) ->
   consider n
@@ -53,7 +53,7 @@ Prints `A B C`, `none few many` and `{ ok: 1 } invalid`. None of the three funct
 
 ```mamba
 # a loop used as a value collects its body
-doubled = (n * 2 for n in [1, 2, 3])
+doubled = (n * 2 forEvery n in [1, 2, 3])
 present doubled
 
 tens = (xs) ->
@@ -116,7 +116,7 @@ describe = (item :: Item) :: String ->
   badge = if item.price >= 5 then '*' otherwise ''
   "#{item.name}#{badge}: #{availability}"
 
-board = (describe item for item in menu when item.stock > 0 or item.price < 3)
+board = (describe item forEvery item in menu when item.stock > 0 or item.price < 3)
 present board.join '\n'
 cheapest = menu.reduce (best, item) -> if item.price < best.price then item otherwise best
 present cheapest.name

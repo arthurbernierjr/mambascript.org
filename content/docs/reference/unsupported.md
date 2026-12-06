@@ -31,7 +31,7 @@ differently` (MS1124) or a pointed syntax error, and the `Fix:` line gives the r
 | `a ?? b` | `unexpected '?'` | `a orElse b` or `a ? b` |
 | `x ??= v` | `unexpected '?='` | `x ?= v` |
 | `cond ? a : b` | compiles, but as something else (see below) | `if cond then a otherwise b` |
-| `[a, , b]` | `unexpected ','` | `[a, _, b]` (name the slot) |
+| `[a, , b]` | `unexpected ','` | `[a, unusedItem, b]` (name the slot) |
 | `.5` | `unexpected '.'` | `0.5` |
 | `void 0` | `There is no void operator; use missing (undefined)` | `missing` |
 | `do { … } while (c)` | `the line ended before this statement was complete` | `loop` with `bail unless c` at the end, or `until not c` |
@@ -54,7 +54,7 @@ greet = (name) -> "hello #{name}"
 total = 0
 total ?= 10
 label = if total is 0 then 'empty' otherwise 'has items'
-[first, _, third] = [1, 2, 3]
+[first, unusedItem, third] = [1, 2, 3]
 hand = ['A', 'K', 'Q', 'J']
 hand.splice 1, 2, 'X'
 present [greet('Ada'), total, label, first, third, hand, join 'a', 'b']
@@ -89,7 +89,7 @@ compact = (text) -> text.replace /\s+/g, ' '
 decorated = (fn) ->
   (args...) ->
     present "calling with #{args.length} arguments"
-    fn.apply this, args
+    fn.apply @, args
 
 blueprint Report
   constructor: (@lines) ->

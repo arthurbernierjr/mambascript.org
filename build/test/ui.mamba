@@ -17,7 +17,7 @@ reg = parseRegistry()
 man = L.manifest()
 WIDTHS = [1440, 834, 390]
 
-firstOf = (template :: String) -> (p for p in reg.available when p.template is template)[0]?.url
+firstOf = (template :: String) -> (p forEvery p in reg.available when p.template is template)[0]?.url
 targets = []
 add = (u) -> targets.push u if u? and u not in targets
 add '/'
@@ -25,7 +25,8 @@ add firstOf('T-DOC')
 add reg.byId['R-ERRORS']?.url
 add firstOf('T-BOOK')
 add firstOf('T-EXAMPLE')
-add firstOf('T-SESSION')
+forEvery lesson in reg.available when lesson.template is 'T-SESSION'
+  add lesson.url
 add reg.byId['LEARN']?.url
 add reg.byId['EX-PLAYGROUND']?.url
 add '/search/?q=forEvery' if reg.byId['SEARCH']?.available
@@ -35,11 +36,11 @@ add reg.byId['BOOK']?.url
 add reg.byId['EX']?.url
 add reg.byId['ECO']?.url
 add reg.byId['BENCH']?.url
-packetUrl = (p for p in reg.available when p.id.startsWith('PR-') and p.id isnt 'PR-WHY')[0]?.url
+packetUrl = (p forEvery p in reg.available when p.id.startsWith('PR-') and p.id isnt 'PR-WHY')[0]?.url
 add packetUrl
 # MAMBA_SITE_UI_ONLY=/examples/playground/,/learn/ restricts the pages while debugging one of them.
-only = (u.trim() for u in (process.env.MAMBA_SITE_UI_ONLY ? '').split(',') when u.trim())
-targets = (t for t in targets when t in only) if only.length
+only = (u.trim() forEvery u in (process.env.MAMBA_SITE_UI_ONLY ? '').split(',') when u.trim())
+targets = (t forEvery t in targets when t in only) if only.length
 redirects = JSON.parse fs.readFileSync(path.join(sources.PUBLIC, 'redirects.json'), 'utf8')
 someRedirect = Object.keys(redirects)[0]
 
@@ -57,7 +58,7 @@ domLevel = (why :: String) ->
     rel = url.replace(/\?.*$/, '').replace(/^\//, '')
     file = path.join sources.PUBLIC, rel, 'index.html'
     keepGoing unless fs.existsSync file
-    dom = new JSDOM fs.readFileSync(file, 'utf8')
+    dom = make JSDOM fs.readFileSync(file, 'utf8')
     d = dom.window.document
     g.check d.querySelector('meta[name="viewport"]')?.getAttribute('content')?.includes('width=device-width'), "#{url}: no responsive viewport meta"
     g.check d.querySelector('.hamburger[data-open="nav-drawer"]')?, "#{url}: no hamburger for the phone layout"
@@ -88,12 +89,13 @@ main = ->
       errors = []
       page.on 'pageerror', (e) -> errors.push e.message
       page.on 'console', (m) -> errors.push m.text() if m.type() is 'error' and /Content Security Policy|Refused to/i.test(m.text())
-      forEvery url in targets
+      forEvery url, index in targets
+        present "  browser #{width}px: #{index}/#{targets.length} pages" if index % 25 is 0
         response = waitForIt page.goto(base + url, {waitUntil: 'networkidle'})
         waitForIt page.evaluate(-> document.fonts.ready)
         g.check response.status() is 200, "#{width} #{url}: HTTP #{response.status()}"
         g.check (waitForIt page.evaluate(-> document.documentElement.scrollWidth <= innerWidth + 1)), "#{width} #{url}: the document overflows horizontally"
-        broken = waitForIt page.evaluate(-> (i.src for i in Array.from(document.images) when i.complete and not i.naturalWidth))
+        broken = waitForIt page.evaluate(-> (i.src forEvery i in Array.from(document.images) when i.complete and not i.naturalWidth))
         g.check broken.length is 0, "#{width} #{url}: broken images #{broken.join ', '}"
         if width is 390
           small = waitForIt page.evaluate ->
@@ -156,12 +158,13 @@ main = ->
           waitForIt page.locator('#pg-input').fill('x = (1')
           waitForIt page.waitForFunction((-> not document.querySelector('#pg-diag-pane').hidden and /SyntaxError|Fix:/.test document.querySelector('#pg-diag').textContent), nothing, {timeout: 10000})
           g.check yes, "#{width}: playground diagnostics render"
-        if width is 1440 and url is firstOf('T-SESSION')
+        if width is 1440 and reg.byUrl[url]?.template is 'T-SESSION'
           forEvery live in (man.lives ? []) when live.url is url
             btn = page.locator(".run-btn[data-live][data-stage=\"#{live.name}\"]")
             waitForIt btn.click()
             waitForIt page.locator(".stage[data-stage=\"#{live.name}\"].is-live").waitFor({timeout: 20000})
-            g.check yes, "live stage #{live.name} runs"
+            waitForIt page.waitForFunction(((ok) -> Array.from(document.querySelectorAll('.code-out-body')).some((e) -> e.textContent.includes ok)), "ok: #{live.ok}", {timeout: 20000})
+            g.check yes, "live stage #{live.name} runs and prints its ok line"
           forEvery run in (man.runnables ? []) when run.url is url
             btn = page.locator(".run-btn[data-run=\"/assets/src/#{run.rel}\"]")
             waitForIt btn.click()
@@ -175,6 +178,9 @@ main = ->
       if docTarget?
         waitForIt page.locator('#palette-input').fill(reg.byUrl[docTarget].title)
         waitForIt page.locator("#palette-results a[href=\"#{docTarget}\"]").first().waitFor({timeout: 15000})
+        targetIndex = Number(waitForIt page.locator("#palette-results a[href=\"#{docTarget}\"]").first().getAttribute('data-i'))
+        forEvery step in [0...targetIndex]
+          waitForIt page.keyboard.press('ArrowDown')
         waitForIt page.keyboard.press('Enter')
         waitForIt page.waitForURL(base + docTarget)
         g.check yes, "#{width}: keyboard search opens #{docTarget}"

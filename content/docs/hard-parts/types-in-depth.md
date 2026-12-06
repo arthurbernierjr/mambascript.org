@@ -104,7 +104,7 @@ orders :: Order[] = [
 ]
 
 summarise = (list :: Order[]) :: Summary ->
-  pending = (order.customer for order in list when not order.shipped)
+  pending = (order.customer forEvery order in list when not order.shipped)
   total = 0
   forEvery order in list
     total += order.cents

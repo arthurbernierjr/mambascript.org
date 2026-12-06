@@ -66,6 +66,6 @@ renderPlaygroundPage = (ctx, page) ->
     description: 'Write MambaScript, see the JavaScript it compiles to, run it, and read the compiler\'s diagnostics, all in the browser.'
     extraScripts: "<script src=\"/assets/mamba-browser.js?v=#{ctx.buildId}\" defer></script><script src=\"/playground.js?v=#{ctx.buildId}\" defer></script>"
   }
-  {html, search: {headings: (h.text for h in headings), text: 'playground compile run MambaScript in the browser diagnostics'}, facts: {}}
+  {html, search: {headings: (h.text forEvery h in headings), text: 'playground compile run MambaScript in the browser diagnostics'}, facts: {}}
 
 share {renderExamplePage, renderPlaygroundPage}

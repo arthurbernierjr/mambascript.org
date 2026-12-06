@@ -89,7 +89,7 @@ blueprint Cell<A>
   constructor: (@a) ->
 c = make Cell<Int> 5
 present c.a
-d = new Cell<String>('x')
+d = make Cell<String>('x')
 present d.a
 ```
 It prints `5` and `x`. Both spellings of construction accept the type argument.

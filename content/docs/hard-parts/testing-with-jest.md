@@ -51,8 +51,8 @@ Project configuration, in `package.json`:
 # src/menu.mamba: the code under test
 blueprint Menu
   constructor: (@items = []) ->
-  add: (item) -> @items.push item; this
-  total: -> (item.price for item in @items).reduce ((sum, p) -> sum + p), 0
+  add: (item) -> @items.push item; @
+  total: -> (item.price forEvery item in @items).reduce ((sum, p) -> sum + p), 0
   find: (name) -> @items.find((item) -> item.name is name) ? nothing
 
 priced = (item) ->

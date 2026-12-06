@@ -14,15 +14,15 @@ initItinerary = ->
   onFail e
     storageOk = no
   update = (persist = yes) ->
-    completed = (input.dataset.startStep for input in inputs when input.checked)
+    completed = (input.dataset.startStep forEvery input in inputs when input.checked)
     if persist
       attempt
         localStorage.setItem key, JSON.stringify(completed)
         storageOk = yes
       onFail e
         storageOk = no
-    message = if completed.length is inputs.length then 'All four steps complete. You’re ready to build.' else "#{completed.length} of #{inputs.length} complete"
-    status.textContent = message + (if storageOk then '' else ' · Progress cannot be saved in this browser.')
+    message = if completed.length is inputs.length then 'All four steps complete. You’re ready to build.' otherwise "#{completed.length} of #{inputs.length} complete"
+    status.textContent = message + (if storageOk then '' otherwise ' · Progress cannot be saved in this browser.')
     return
   input.addEventListener 'change', (-> update()) forEvery input in inputs
   root.querySelector('[data-start-reset]').addEventListener 'click', ->
@@ -54,7 +54,7 @@ initChapters = ->
   deck.addEventListener 'keydown', (e) ->
     return unless e.key in ['ArrowLeft', 'ArrowRight']
     e.preventDefault()
-    show(if e.key is 'ArrowRight' then 1 else -1)
+    show(if e.key is 'ArrowRight' then 1 otherwise -1)
     return
   show 0
   return

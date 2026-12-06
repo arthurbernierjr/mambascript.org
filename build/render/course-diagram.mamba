@@ -1,0 +1,17 @@
+# Accessible course figures: text stays selectable and cards stack on narrow screens.
+grab path from 'path'
+grab {sources} from '../sources.config'
+grab {escapeHtml} from './components'
+
+ledger = require path.join(sources.CONTENT, 'learn', 'diagrams.json')
+
+courseDiagram = (href :: String) ->
+  key = href.replace /^diagram:/, ''
+  diagram = ledger[key]
+  panic make Error("course figure is missing: #{key}") unless diagram?
+  id = 'figure-' + key.replace /[^a-z0-9-]/g, '-'
+  mode = if diagram.mode in ['flow', 'diagnosis', 'evidence'] then diagram.mode otherwise 'flow'
+  cards = ("<li><span class=\"course-figure-step\" aria-hidden=\"true\">#{i + 1}</span><div><strong>#{escapeHtml title}</strong><p>#{escapeHtml body}</p></div></li>" forEvery [title, body], i in diagram.nodes).join ''
+  {html: "<figure class=\"course-figure course-figure--#{mode}\" aria-labelledby=\"#{id}\"><figcaption id=\"#{id}\">#{escapeHtml diagram.title}</figcaption><ol>#{cards}</ol></figure>"}
+
+share {courseDiagram}

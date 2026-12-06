@@ -1,7 +1,7 @@
 ---
 title: The Super Coder course on MambaScript: PRD and session map
 section: learn
-status: product requirements; the sessions are written in the next round
+status: implemented; 79 sessions available locally
 description: The 79-session MambaScript 2.0 Super Coder course: what is kept, what is added, the voice, the cross-reference contract, the licensing rules and the production order.
 ---
 
@@ -9,9 +9,7 @@ description: The 79-session MambaScript 2.0 Super Coder course: what is kept, wh
 
 The JavaScript edition of "I Respawned As A Super Coder In A World With AI" will never be released.
 The MambaScript edition is the only one. This document is its product requirements: everything the
-course content must satisfy before a session is accepted. The sessions themselves are written after
-this round of the compiler work; the docs, the book, the examples and the test corpora they lean on
-are already in place.
+course content must satisfy before a session is accepted. All 79 sessions are authored in `sessions/`. The docs, book, examples and test corpora they lean on are in place; the site gates verify the published route and its examples.
 
 ## 1. What is kept (nothing is shrunk)
 
@@ -21,8 +19,7 @@ are already in place.
   verification ledger and its gates.
 - The eight fixed H2s of a session, the learner-state ledger, the Super Coder voice (hand-written,
   second person, one idea per paragraph, no filler).
-- The library's 226 pages (algorithms, data structures, practice, languages, system design, design
-  patterns, security, mindset, explained), which gain the docs tiers as side quests.
+- Documentation side quests resolve to the available MambaScript reference, book and ecosystem pages. External subject references are linked explicitly; no missing library pages are implied.
 - The registry contract: if a page is not in the sitemap it must not exist; every page has an ID, a
   URL, a source and acceptance criteria.
 

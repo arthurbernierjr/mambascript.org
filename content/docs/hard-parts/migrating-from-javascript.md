@@ -45,7 +45,7 @@ The construct-by-construct table, from the compiler's corpus-authoring guide (`t
 | `a?.b`, `a ?? b` | `a?.b`, `a ? b` or `a orElse b`; `x?` tests not nothing or missing |
 | `(...args) =>`, `f(...xs)` | `(args...) ->`, `f xs...` (the dots go after) |
 | `{...a, b: 1}`, `const {a, b = 1, ...rest} = o` | `{a..., b: 1}`, `{a, b = 1, rest...} = o` |
-| `[x, , y] = arr` | `[x, _, y] = arr` (no holes) |
+| `[x, , y] = arr` | `[x, unusedItem, y] = arr` (no holes) |
 | `` `a ${b}` `` | `"a #{b}"` (double quotes only); tagged: `tag"a #{b}"` (no space) |
 | `function* g() { yield 1; yield* other() }` | `g = ->` / `  yield 1` / `  yield from other()` |
 | `arr.slice(1, 3)` | `arr[1...3]` (or `.slice`); `arr[1..]`, `arr[-2..]`, `str[1..2]` |
@@ -101,8 +101,8 @@ captured = []
 forEvery i in [0, 1, 2]
   plain.push -> i
   captured.push do (i) -> -> i
-present (f() for f in plain)
-present (f() for f in captured)
+present (f() forEvery f in plain)
+present (f() forEvery f in captured)
 present [0, 1, 2].map((n) -> -> n).map (f) -> f()
 ```
 Prints `[ 2, 2, 2 ]`, `[ 0, 1, 2 ]` and `[ 0, 1, 2 ]`. `do (i) ->` is the immediately-invoked function spelled as a keyword, and a callback parameter (`.map (n) ->`) is already fresh per call. The whole topic is [Scope and closures](/docs/hard-parts/scope-and-closures/).
@@ -157,7 +157,7 @@ describe = (code) ->
 present describe(201), describe(404), describe(500)
 
 grade = (score) ->
-  if score >= 90 then 'A' else if score >= 80 then 'B' otherwise 'C'
+  if score >= 90 then 'A' otherwise if score >= 80 then 'B' otherwise 'C'
 present grade 85
 
 parsed = attempt
@@ -165,7 +165,7 @@ parsed = attempt
 onFail e
   {ok: no}
 present parsed
-doubled = (n * 2 for n in [1, 2, 3] when n isnt 2)
+doubled = (n * 2 forEvery n in [1, 2, 3] when n isnt 2)
 present doubled
 ```
 Prints `ok not found other (500)`, `B`, `{ ok: true }` and `[ 2, 6 ]`. The last expression of a function is its return value, which is why `describe` has no `return`. See [Everything is an expression](/docs/hard-parts/everything-is-an-expression/).
@@ -206,7 +206,7 @@ Prints `1. Sera`, `2. Bran`, `3. Kestrel`, `hp 10`, `mp 4`, `gold 7`, `cell 0,0 
 
 ## Functions
 
-`->` is a plain function. `=>` is *not* an arrow function: it compiles to a plain function with `this` bound to the enclosing one, so `arguments` inside it is its own, where a JavaScript arrow borrows the outer `arguments`; use `(args...) ->` for a variable argument list. A parameter default also replaces `nothing`, not only `missing`, because the compiled check is `== null`. Spread and rest put the dots after the name (`f xs...`, `(args...) ->`, `{a, rest...} = o`), a skipped slot in a pattern is named `_` because holes are a syntax error, and the last expression is returned.
+`->` is a plain function. `=>` is *not* an arrow function: it compiles to a plain function with `this` bound to the enclosing one, so `arguments` inside it is its own, where a JavaScript arrow borrows the outer `arguments`; use `(args...) ->` for a variable argument list. A parameter default also replaces `nothing`, not only `missing`, because the compiled check is `== null`. Spread and rest put the dots after the name (`f xs...`, `(args...) ->`, `{a, rest...} = o`), a skipped slot in a pattern is named `unusedItem` because holes are a syntax error, and the last expression is returned.
 
 ```js
 function greet(name = 'stranger', ...titles) { return `hello ${name}${titles.length ? ', ' + titles.join(' ') : ''}`; }
@@ -218,7 +218,7 @@ const {name, level = 1, ...rest} = hero;
 
 ```mamba
 # functions: thin arrow, bound arrow, defaults that also replace nothing, rest and spread with the dots after
-greet = (name = 'stranger', titles...) -> "hello #{name}#{if titles.length then ', ' + titles.join ' ' else ''}"
+greet = (name = 'stranger', titles...) -> "hello #{name}#{if titles.length then ', ' + titles.join ' ' otherwise ''}"
 present greet()
 present greet nothing
 present greet 'Sera', 'the', 'Bold'
@@ -230,7 +230,7 @@ bumpLater counter
 present counter.count
 howMany = -> arguments.length
 present howMany 1, 2, 3
-[first, _, third] = [1, 2, 3]
+[first, unusedItem, third] = [1, 2, 3]
 hero = {name: 'Sera', guild: 'Ravens', gold: 4}
 {name, level = 1, rest...} = hero
 present first, third, name, level, rest
@@ -263,7 +263,7 @@ blueprint Account
   deposit: (amount) ->
     panic 'deposit must be positive' unless amount > 0
     @_balance += amount
-    this
+    @
   @audit: -> "#{Account.opened} accounts opened"
 
 blueprint Savings inheritsFrom Account
@@ -324,7 +324,7 @@ function* countdown(n) { while (n > 0) { yield n; n -= 1; } }
 # async and generators: no async keyword, no function star
 fetchPrice = (item) -> make Promise (resolve) -> setTimeout (-> resolve item.length), 5
 total = ->
-  prices = waitForAll (fetchPrice item for item in ['tea', 'scone'])
+  prices = waitForAll (fetchPrice item forEvery item in ['tea', 'scone'])
   one = waitForIt fetchPrice 'cake'
   prices.reduce(((a, b) -> a + b), 0) + one
 total().then (sum) -> present sum
@@ -335,7 +335,7 @@ countdown = (n) ->
     n -= 1
   return
 present [countdown(3)...]
-present (x for x from countdown 2)
+present (x forEvery x from countdown 2)
 ```
 Prints `[ 3, 2, 1 ]`, `[ 2, 1 ]` and then `12` once the timers fire. See [Asynchrony](/docs/hard-parts/asynchrony/) and [Iterators and generators](/docs/hard-parts/iterators-and-generators/).
 
@@ -354,7 +354,7 @@ name = 'Sera'
 present "hello #{name}", 'hello #{name}'
 money = {valueOf: -> 42, toString: -> 'forty-two'}
 present "#{money}", String(money), "#{money}".length
-upper = (strings, values...) -> strings.reduce(((out, s, i) -> out + s + (if i < values.length then String(values[i]).toUpperCase() else "")), "")
+upper = (strings, values...) -> strings.reduce(((out, s, i) -> out + s + (if i < values.length then String(values[i]).toUpperCase() otherwise "")), "")
 present upper"hello #{name} of #{'ravens'}"
 ```
 Prints `hello Sera hello #{name}`, `42 forty-two 2` and `hello SERA of RAVENS`. See [Strings](/docs/basics/strings/) and [Tagged templates](/docs/fancy/tagged-templates/).
@@ -371,7 +371,7 @@ Object.freeze({theme: 'dark'}).theme = 'light';   // TypeError
 
 ```mamba
 # the output is not strict mode: an unbound this is the global object and a frozen write is silent
-whoAmI = -> this is globalThis
+whoAmI = -> @ is globalThis
 present whoAmI()
 settings = Object.freeze {theme: 'dark'}
 settings.theme = 'light'

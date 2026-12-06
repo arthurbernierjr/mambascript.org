@@ -37,7 +37,7 @@ blueprint Player
   constructor: (@name, @hp = 100) ->
   hit: (damage) ->
     @hp -= damage
-    this
+    @
   alive: -> @hp > 0
 
 ava = make Player "Ava"
@@ -101,13 +101,13 @@ blueprint Order
     @status = "new"
   add: (item, price, quantity = 1) ->
     @lines.push {item, price, quantity}
-    this
+    @
   total: ->
     (line.price * line.quantity forEvery line in @lines).reduce ((a, b) -> a + b), 0
   pay: ->
     panic "order #{@id} is already #{@status}" unless @status is "new"
     @status = "paid"
-    this
+    @
   toString: -> "order ##{@id} for #{@customer}: $#{@total().toFixed 2} (#{@status})"
 
 order = make Order "Ava"

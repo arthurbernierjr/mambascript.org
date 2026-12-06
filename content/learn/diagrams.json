@@ -1,0 +1,3518 @@
+{
+  "session-1-1/fig1-terminal-shell-conversation": {
+    "title": "Terminal shell conversation",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Type",
+        "Enter a command in the terminal."
+      ],
+      [
+        "Interpret",
+        "The shell parses the command and its arguments."
+      ],
+      [
+        "Run",
+        "The selected program runs and prints output."
+      ],
+      [
+        "Repeat",
+        "The prompt returns when the command finishes."
+      ]
+    ]
+  },
+  "session-1-1/fig2-command-anatomy": {
+    "title": "Command anatomy",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Command",
+        "ls names the program."
+      ],
+      [
+        "Options",
+        "-la selects a detailed listing including hidden entries."
+      ],
+      [
+        "Argument",
+        "my-website names the directory to inspect."
+      ]
+    ]
+  },
+  "session-1-1/fig3-camp-tree": {
+    "title": "Camp tree",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Create directories",
+        "mkdir -p isekai-camp/inventory/weapons"
+      ],
+      [
+        "Create a file",
+        "touch isekai-camp/inventory/weapons/wooden-sword.txt"
+      ],
+      [
+        "Inspect the tree",
+        "ls -R isekai-camp"
+      ]
+    ]
+  },
+  "session-1-1/fig4-overwrite-vs-append": {
+    "title": "Overwrite vs append",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Write",
+        "echo first > journal.txt replaces any previous contents."
+      ],
+      [
+        "Append",
+        "echo second >> journal.txt keeps first and adds second."
+      ],
+      [
+        "Overwrite",
+        "echo third > journal.txt leaves only third."
+      ]
+    ]
+  },
+  "session-1-1/fig5-keyboard-map": {
+    "title": "Keyboard map",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Recall",
+        "Up/Down browse command history; Ctrl+R searches it."
+      ],
+      [
+        "Complete",
+        "Tab completes a command or path."
+      ],
+      [
+        "Edit",
+        "Ctrl+A/E move to line start/end; Ctrl+U/K remove text before/after the cursor."
+      ],
+      [
+        "Control",
+        "Ctrl+C interrupts a running command; Ctrl+L clears the visible terminal."
+      ]
+    ]
+  },
+  "session-1-2/fig1-filesystem-tree": {
+    "title": "Filesystem tree",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Root",
+        "/ begins an absolute path."
+      ],
+      [
+        "Home",
+        "~ names your home directory."
+      ],
+      [
+        "Current",
+        "A relative path starts at your current directory, shown by pwd."
+      ],
+      [
+        "Parent",
+        ".. names the parent; . names the current directory."
+      ]
+    ]
+  },
+  "session-1-2/fig2-reading-ls-la": {
+    "title": "Reading ls la",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Type and permissions",
+        "d marks a directory; rwxr-xr-x shows owner/group/other access."
+      ],
+      [
+        "Ownership",
+        "The owner and group columns identify whose permissions apply."
+      ],
+      [
+        "Size and date",
+        "The listing shows size and modification time."
+      ],
+      [
+        "Name",
+        "-a includes names beginning with a dot; hidden is not secret."
+      ]
+    ]
+  },
+  "session-1-2/fig3-pipes-and-redirects": {
+    "title": "Pipes and redirects",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Produce",
+        "ls -la writes a listing to standard output."
+      ],
+      [
+        "Filter",
+        "A pipe sends that output into grep."
+      ],
+      [
+        "Save",
+        "> replaces a file; >> appends to it."
+      ]
+    ]
+  },
+  "session-1-2/fig4-dungeon-moves": {
+    "title": "Dungeon moves",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Down",
+        "cd dungeon/floor-2 moves into child directories."
+      ],
+      [
+        "Up",
+        "cd .. moves to the parent directory."
+      ],
+      [
+        "Home",
+        "cd ~ returns to your home directory."
+      ],
+      [
+        "Back",
+        "cd - returns to the previous directory."
+      ]
+    ]
+  },
+  "session-1-2/fig5-permissions": {
+    "title": "Permissions",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Owner",
+        "The first rwx triad controls the file owner."
+      ],
+      [
+        "Group",
+        "The second triad controls members of the file group."
+      ],
+      [
+        "Others",
+        "The last triad controls everyone else."
+      ],
+      [
+        "Execute",
+        "chmod u+x quest-start.sh allows the owner to run the script."
+      ]
+    ]
+  },
+  "session-1-3/fig1-three-states": {
+    "title": "Three states",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Working tree",
+        "Edit the files in your project."
+      ],
+      [
+        "Index",
+        "git add selects content for the next snapshot."
+      ],
+      [
+        "Commit",
+        "git commit records the staged snapshot and its parent."
+      ]
+    ]
+  },
+  "session-1-3/fig2-commit-chain": {
+    "title": "Commit chain",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Snapshot",
+        "A commit records a tree plus metadata."
+      ],
+      [
+        "Parent",
+        "Each ordinary commit points to the previous commit."
+      ],
+      [
+        "Branch",
+        "A branch name points at one commit."
+      ],
+      [
+        "HEAD",
+        "HEAD identifies the currently checked-out branch or commit."
+      ]
+    ]
+  },
+  "session-1-3/fig3-branch-timelines": {
+    "title": "Branch timelines",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Start",
+        "main points at the current snapshot."
+      ],
+      [
+        "Branch",
+        "git switch -c feature creates another branch name."
+      ],
+      [
+        "Commit",
+        "New commits advance feature while main stays put."
+      ],
+      [
+        "Switch",
+        "git switch main restores the tracked files for main."
+      ]
+    ]
+  },
+  "session-1-3/fig4-two-merges": {
+    "title": "Two merges",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Fast-forward",
+        "When main has not diverged, its label can move to the new tip."
+      ],
+      [
+        "Merge commit",
+        "When both branches moved, a merge may record both parents."
+      ],
+      [
+        "Conflict",
+        "Overlapping incompatible edits need a decision before committing."
+      ]
+    ]
+  },
+  "session-1-3/fig5-conflict-markers": {
+    "title": "Conflict markers",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Read",
+        "<<<<<<< and >>>>>>> delimit the two versions; ======= separates them."
+      ],
+      [
+        "Resolve",
+        "Edit the file into the intended result and remove all markers."
+      ],
+      [
+        "Verify",
+        "Run the relevant check, then stage the resolved file."
+      ],
+      [
+        "Finish",
+        "Complete the merge commit and inspect git status."
+      ]
+    ]
+  },
+  "session-1-4/fig1-local-and-remote": {
+    "title": "Local and remote",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Local",
+        "Your clone stores history and a working tree."
+      ],
+      [
+        "Fetch",
+        "Download remote commits without merging them into your branch."
+      ],
+      [
+        "Pull",
+        "Fetch, then integrate according to your chosen policy."
+      ],
+      [
+        "Push",
+        "Send local commits and request a remote branch update."
+      ]
+    ]
+  },
+  "session-1-4/fig2-ssh-handshake": {
+    "title": "Ssh handshake",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Public key",
+        "Register the public key with the hosting service."
+      ],
+      [
+        "Private key",
+        "Keep it private; unlock it locally when needed."
+      ],
+      [
+        "Challenge",
+        "SSH proves possession of the matching private key without sending it."
+      ]
+    ]
+  },
+  "session-1-4/fig3-push-pull-cycle": {
+    "title": "Push pull cycle",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Inspect",
+        "Check your branch and working tree."
+      ],
+      [
+        "Synchronize",
+        "Fetch and integrate remote changes deliberately."
+      ],
+      [
+        "Commit",
+        "Record your own verified changes."
+      ],
+      [
+        "Push",
+        "If the remote moved again, inspect and integrate before retrying."
+      ]
+    ]
+  },
+  "session-1-4/fig4-pull-request-flow": {
+    "title": "Pull request flow",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Branch",
+        "Create a branch for one change."
+      ],
+      [
+        "Propose",
+        "Push it and open a pull request explaining behavior and checks."
+      ],
+      [
+        "Review",
+        "Resolve feedback and verify the final diff."
+      ],
+      [
+        "Merge",
+        "An authorized maintainer integrates the reviewed result."
+      ]
+    ]
+  },
+  "session-1-4/fig5-dotfiles-anatomy": {
+    "title": "Dotfiles anatomy",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Store",
+        "Track shell configuration and a setup script."
+      ],
+      [
+        "Exclude",
+        "Keep credentials, private keys and personal environment files out of Git."
+      ],
+      [
+        "Install",
+        "Clone, inspect setup.sh, then run it on your own machine."
+      ],
+      [
+        "Verify",
+        "A new shell loads the intended aliases and prompt."
+      ]
+    ]
+  },
+  "session-1-5/fig1-model": {
+    "title": "Predict, run, compare",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Read the miniature",
+        "three lines, one construct: a variable, a test, a case, a loop, or a function"
+      ],
+      [
+        "Write the prediction",
+        "one line in predictions.txt saying exactly what will print"
+      ],
+      [
+        "Run it",
+        "the box for what it can run; your own terminal for if, case, while and functions"
+      ],
+      [
+        "Compare",
+        "right means you can read it; wrong names the exact piece you were missing"
+      ],
+      [
+        "Assemble",
+        "six miniatures stapled together are the full setup.sh"
+      ]
+    ]
+  },
+  "session-1-5/fig2-diagnosis": {
+    "title": "Three ways a script breaks",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "[-f: command not found",
+        "the bracket is a command, so it needs a space on each side; the same mistake from the other side is [: missing ']'"
+      ],
+      [
+        "syntax error near unexpected token ')'",
+        "a case branch lost its ;; and the shell names the next branch's line, one below the real one"
+      ],
+      [
+        "Permission denied, or the wrong shell",
+        "no x bit means chmod +x; sh setup.sh ignores the shebang and runs dash on Ubuntu, where source is not found"
+      ]
+    ]
+  },
+  "session-1-5/fig3-evidence": {
+    "title": "What a finished dotfiles repo proves",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "setup.sh, -rwxr-xr-x",
+        "the full script, committed and pushed, with case, if, while and command -v you can explain"
+      ],
+      [
+        "Fresh clone ran it",
+        "git clone into fresh-check, ./setup.sh prints the backup line, folder deleted after"
+      ],
+      [
+        "Branch in the prompt",
+        "git_branch in both rc files; ~/dotfiles main in the prompt and nothing in ~"
+      ],
+      [
+        "predictions.txt",
+        "six lines, each marked right or wrong by hand"
+      ],
+      [
+        "~/projects and Live Server",
+        "ls -d ~/projects prints the folder; code --list-extensions includes ritwickdey.LiveServer"
+      ]
+    ]
+  },
+  "session-10-1/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Boundary",
+        "Identify untrusted input and protected resources."
+      ],
+      [
+        "Control",
+        "Validate, authorize, and limit each operation."
+      ],
+      [
+        "Evidence",
+        "Test abuse cases and record useful security events."
+      ]
+    ]
+  },
+  "session-10-1/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Sanitization replaces authorization",
+        "Check identity and ownership on every protected operation."
+      ],
+      [
+        "Secrets committed",
+        "Rotate the secret and remove exposure paths."
+      ],
+      [
+        "Audit fix breaks behavior",
+        "Review dependency changes and rerun relevant tests."
+      ]
+    ]
+  },
+  "session-10-1/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Allowed field normalized"
+      ],
+      [
+        "Boundary assertion",
+        "Privilege field excluded"
+      ],
+      [
+        "Manual handoff",
+        "A threat model, validated server boundaries, and a secrets-handling checklist"
+      ]
+    ]
+  },
+  "session-10-2/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Checkout",
+        "Server chooses the approved price and account."
+      ],
+      [
+        "Event",
+        "Verify the signature over the original body."
+      ],
+      [
+        "Entitlement",
+        "Apply a durable, idempotent state transition."
+      ]
+    ]
+  },
+  "session-10-2/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Success URL unlocks access",
+        "Wait for server-confirmed paid state."
+      ],
+      [
+        "Duplicate event repeats work",
+        "Persist event identity with the business update."
+      ],
+      [
+        "Delayed payment grants early access",
+        "Check payment state and handle asynchronous outcomes."
+      ]
+    ]
+  },
+  "session-10-2/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Paid event grants modeled entitlement"
+      ],
+      [
+        "Boundary assertion",
+        "Duplicate has no second effect"
+      ],
+      [
+        "Manual handoff",
+        "A sandbox checkout and verified, durable payment-event processing design"
+      ]
+    ]
+  },
+  "session-10-3/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Input",
+        "Authenticate, validate, and minimize context."
+      ],
+      [
+        "Generation",
+        "Use a configured model with time and token limits."
+      ],
+      [
+        "Output",
+        "Validate the result and preserve a useful fallback."
+      ]
+    ]
+  },
+  "session-10-3/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Prompt injection changes authority",
+        "Keep instructions separate and deny model output any authority to execute actions."
+      ],
+      [
+        "Budget checked after spending",
+        "Count the complete prompt, reserve an allowance plus the output ceiling before generation, then reconcile usage."
+      ],
+      [
+        "Model output trusted as code",
+        "Validate and require appropriate authorization for actions."
+      ]
+    ]
+  },
+  "session-10-3/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Reserve before work"
+      ],
+      [
+        "Boundary assertion",
+        "Reject an over-budget request"
+      ],
+      [
+        "Manual handoff",
+        "A server-side AI feature with bounded input, output, cost, and evaluation cases"
+      ]
+    ]
+  },
+  "session-10-4/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Inventory",
+        "List protected assets and paid operations."
+      ],
+      [
+        "Exercise",
+        "Test success, abuse, retry, and outage paths."
+      ],
+      [
+        "Release",
+        "Resolve blockers and document remaining limitations."
+      ]
+    ]
+  },
+  "session-10-4/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Paid feature bypassed",
+        "Enforce entitlement at the server operation."
+      ],
+      [
+        "AI outage blocks core product",
+        "Provide a bounded fallback and feature switch."
+      ],
+      [
+        "Checklist has no evidence",
+        "Attach a test result or review note to each claim."
+      ]
+    ]
+  },
+  "session-10-4/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "A critical integration gap blocks release"
+      ],
+      [
+        "Boundary assertion",
+        "Explain the rejected or incomplete case"
+      ],
+      [
+        "Manual handoff",
+        "A capstone security and integration release packet with explicit go/no-go criteria"
+      ]
+    ]
+  },
+  "session-11-1/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Need",
+        "Define the milestone and cash required."
+      ],
+      [
+        "Route",
+        "Compare pre-sales, crowdfunding, and investment."
+      ],
+      [
+        "Obligation",
+        "Account for fulfillment, disclosure, and ownership."
+      ]
+    ]
+  },
+  "session-11-1/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Pledges treated as profit",
+        "Subtract fees, fulfillment, refunds, and taxes."
+      ],
+      [
+        "Reward and security confused",
+        "Identify what the contributor receives."
+      ],
+      [
+        "Audience assumed",
+        "Test demand with evidence before projecting a campaign."
+      ]
+    ]
+  },
+  "session-11-1/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Gross funding is not available cash"
+      ],
+      [
+        "Boundary assertion",
+        "Obligations remain visible"
+      ],
+      [
+        "Manual handoff",
+        "A funding-options brief and a hypothetical pre-sale fulfillment model"
+      ]
+    ]
+  },
+  "session-11-2/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Instrument",
+        "Read the actual rights and conversion terms."
+      ],
+      [
+        "Scenario",
+        "Calculate ownership under explicit assumptions."
+      ],
+      [
+        "Review",
+        "Identify dilution, control, and unresolved legal questions."
+      ]
+    ]
+  },
+  "session-11-2/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Cap treated as a guaranteed valuation",
+        "Explain its conversion role."
+      ],
+      [
+        "Simple percentage treated as final ownership",
+        "Include later financing and option-pool effects."
+      ],
+      [
+        "SAFE called ordinary debt",
+        "Read the instrument rather than importing loan assumptions."
+      ]
+    ]
+  },
+  "session-11-2/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Illustrative pre-round fraction"
+      ],
+      [
+        "Boundary assertion",
+        "New-money dilution changes ownership"
+      ],
+      [
+        "Manual handoff",
+        "A fictional cap table, SAFE scenario analysis, and term-sheet questions"
+      ]
+    ]
+  },
+  "session-11-3/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Fit",
+        "Compare the business model with investor return expectations."
+      ],
+      [
+        "Evidence",
+        "Support problem, traction, and market claims."
+      ],
+      [
+        "Process",
+        "Track conversations, diligence, and decision criteria."
+      ]
+    ]
+  },
+  "session-11-3/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Funding mistaken for product success",
+        "Separate financing from customer value."
+      ],
+      [
+        "Market size invented",
+        "Show a bottom-up calculation and its sources."
+      ],
+      [
+        "Pitch overstates traction",
+        "Distinguish users, revenue, pilots, and commitments."
+      ]
+    ]
+  },
+  "session-11-3/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Units: accounts times dollars per account per year"
+      ],
+      [
+        "Boundary assertion",
+        "A scenario is not a forecast"
+      ],
+      [
+        "Manual handoff",
+        "A venture-fit assessment, evidence-backed pitch narrative, and fundraising process map"
+      ]
+    ]
+  },
+  "session-11-4/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Story",
+        "Connect user pain to the product evidence."
+      ],
+      [
+        "Numbers",
+        "Tie the ask to costs, runway, and milestones."
+      ],
+      [
+        "Rehearsal",
+        "Answer questions using assumptions and source notes."
+      ]
+    ]
+  },
+  "session-11-4/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Deck and model disagree",
+        "Use one set of assumptions and reconcile totals."
+      ],
+      [
+        "Gross revenue treated as available cash",
+        "Account for collection timing and costs."
+      ],
+      [
+        "Rehearsal becomes memorization",
+        "Practice questions and uncertain cases."
+      ]
+    ]
+  },
+  "session-11-4/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Only one complete month funded"
+      ],
+      [
+        "Boundary assertion",
+        "No net burn in this month"
+      ],
+      [
+        "Manual handoff",
+        "A complete fictional pitch deck narrative and auditable financial model"
+      ]
+    ]
+  },
+  "session-12-1/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Scope",
+        "Choose one user and one valuable journey."
+      ],
+      [
+        "Foundation",
+        "Connect client, server, and persistence."
+      ],
+      [
+        "Proof",
+        "Demonstrate the slice with a reproducible fixture."
+      ]
+    ]
+  },
+  "session-12-1/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Skeleton mistaken for progress",
+        "Complete one real user action end to end."
+      ],
+      [
+        "Too many must-haves",
+        "Choose a coherent minimum and defer extras."
+      ],
+      [
+        "Architecture copied without need",
+        "Explain each dependency and boundary."
+      ]
+    ]
+  },
+  "session-12-1/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "A visual save is not yet a complete slice"
+      ],
+      [
+        "Boundary assertion",
+        "Explain the rejected or incomplete case"
+      ],
+      [
+        "Manual handoff",
+        "A capstone foundation with one complete vertical slice and an architecture record"
+      ]
+    ]
+  },
+  "session-12-2/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Build",
+        "Implement the prioritized user outcomes."
+      ],
+      [
+        "Integrate",
+        "Connect real boundaries through explicit contracts."
+      ],
+      [
+        "Recover",
+        "Handle empty, invalid, pending, and failed states."
+      ]
+    ]
+  },
+  "session-12-2/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Features work only separately",
+        "Run the complete journey after each integration."
+      ],
+      [
+        "Optimistic UI loses data",
+        "Reconcile with server results and preserve drafts."
+      ],
+      [
+        "Provider dependency blocks progress",
+        "Use fixtures and keep a manual smoke test."
+      ]
+    ]
+  },
+  "session-12-2/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Duplicate submission does not start another transition"
+      ],
+      [
+        "Boundary assertion",
+        "Failure has a recovery route"
+      ],
+      [
+        "Manual handoff",
+        "A feature-complete core journey with integration and recovery evidence"
+      ]
+    ]
+  },
+  "session-12-3/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Candidate",
+        "Freeze a known revision for review."
+      ],
+      [
+        "Harden",
+        "Exercise risks and fix reproducible failures."
+      ],
+      [
+        "Recover",
+        "Verify deployment, backups, and rollback."
+      ]
+    ]
+  },
+  "session-12-3/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Tests target a different revision",
+        "Record the exact candidate identifier."
+      ],
+      [
+        "Security review only checks headers",
+        "Test ownership and business rules."
+      ],
+      [
+        "Backup assumed usable",
+        "Restore a disposable copy and verify it."
+      ]
+    ]
+  },
+  "session-12-3/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Passing evidence from another revision does not qualify the candidate"
+      ],
+      [
+        "Boundary assertion",
+        "Explain the rejected or incomplete case"
+      ],
+      [
+        "Manual handoff",
+        "A tested release candidate with a security review and deployment recovery drill"
+      ]
+    ]
+  },
+  "session-12-4/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Polish",
+        "Fix friction in the core user journey."
+      ],
+      [
+        "Rehearse",
+        "Tell the problem, show the product, explain the decision."
+      ],
+      [
+        "Fallback",
+        "Prepare honest evidence for a network or service failure."
+      ]
+    ]
+  },
+  "session-12-4/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Cosmetics hide core defects",
+        "Resolve blocking behavior before decoration."
+      ],
+      [
+        "Demo relies on live randomness",
+        "Use a controlled synthetic scenario."
+      ],
+      [
+        "Backup presented as live",
+        "Label recorded or simulated evidence clearly."
+      ]
+    ]
+  },
+  "session-12-4/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Four-and-a-half minute rehearsal"
+      ],
+      [
+        "Boundary assertion",
+        "Leave room inside a five-minute slot"
+      ],
+      [
+        "Manual handoff",
+        "A polished release, timed demo script, and tested presentation fallback"
+      ]
+    ]
+  },
+  "session-12-5/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Demonstrate",
+        "Show the outcome with evidence and honest limits."
+      ],
+      [
+        "Handoff",
+        "Package setup, operations, and known issues."
+      ],
+      [
+        "Continue",
+        "Choose the next learning or product experiment."
+      ]
+    ]
+  },
+  "session-12-5/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Launch treated as the end",
+        "Assign maintenance and follow-up responsibilities."
+      ],
+      [
+        "Feedback becomes an unranked wish list",
+        "Separate defects, needs, and suggestions."
+      ],
+      [
+        "Portfolio overclaims",
+        "Describe your contribution and verification accurately."
+      ]
+    ]
+  },
+  "session-12-5/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Continuation is a deliberate deliverable"
+      ],
+      [
+        "Boundary assertion",
+        "Explain the rejected or incomplete case"
+      ],
+      [
+        "Manual handoff",
+        "A final capstone handoff, demo retrospective, and measurable next-step plan"
+      ]
+    ]
+  },
+  "session-2-1/fig1-request-cycle": {
+    "title": "Request cycle",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Request",
+        "The browser asks a server for a URL."
+      ],
+      [
+        "Response",
+        "The server returns a status, headers and a body."
+      ],
+      [
+        "Parse",
+        "The browser builds the document from HTML."
+      ],
+      [
+        "Render",
+        "CSS and layout turn the document into pixels."
+      ]
+    ]
+  },
+  "session-2-1/fig2-document-anatomy": {
+    "title": "Document anatomy",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Document",
+        "<!doctype html> selects standards mode; html wraps the document."
+      ],
+      [
+        "Head",
+        "Metadata, title and stylesheet links describe the page to the browser."
+      ],
+      [
+        "Body",
+        "The visible content and interactive controls live here."
+      ]
+    ]
+  },
+  "session-2-1/fig3-semantic-skeleton": {
+    "title": "Semantic skeleton",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Navigation",
+        "nav groups links for moving through the site."
+      ],
+      [
+        "Main",
+        "main holds this page's primary content."
+      ],
+      [
+        "Article or section",
+        "Choose a meaningful grouping and give it a heading."
+      ],
+      [
+        "Footer",
+        "footer holds closing information for its page or section."
+      ]
+    ]
+  },
+  "session-2-1/fig4-element-shapes": {
+    "title": "Element shapes",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Paired element",
+        "<p>Content</p> has an opening tag, content and closing tag."
+      ],
+      [
+        "Void element",
+        "<img> has attributes but no closing tag or child content."
+      ],
+      [
+        "Attribute",
+        "href, src and type configure an element."
+      ],
+      [
+        "Heading",
+        "h1\u2013h6 express hierarchy; CSS controls visual size."
+      ]
+    ]
+  },
+  "session-2-1/fig5-form-wiring": {
+    "title": "Form wiring",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Label",
+        "A label's for matches the control's id."
+      ],
+      [
+        "Control",
+        "type selects behavior; name identifies the submitted field."
+      ],
+      [
+        "Validation",
+        "required asks the browser to reject an empty value."
+      ],
+      [
+        "Server",
+        "The server validates again; browser checks are not a trust boundary."
+      ]
+    ]
+  },
+  "session-2-2/fig1-rule-homes": {
+    "title": "Rule homes",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Selector",
+        ".card selects matching elements."
+      ],
+      [
+        "Declaration",
+        "color: gold sets a property and a value."
+      ],
+      [
+        "Stylesheet",
+        "Link the CSS file from the document head."
+      ]
+    ]
+  },
+  "session-2-2/fig2-specificity-ladder": {
+    "title": "Specificity ladder",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Cascade",
+        "Origin, importance and layers are considered before specificity."
+      ],
+      [
+        "Specificity",
+        "Within the same level, compare IDs, then classes/attributes, then elements."
+      ],
+      [
+        "Tie",
+        "Equal specificity is resolved by source order."
+      ]
+    ]
+  },
+  "session-2-2/fig3-box-model": {
+    "title": "Box model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Content",
+        "The text or child elements occupy the content box."
+      ],
+      [
+        "Padding",
+        "Space inside the border shares the element background."
+      ],
+      [
+        "Border",
+        "The visible boundary surrounds content and padding."
+      ],
+      [
+        "Margin",
+        "Space outside the border separates this box from neighbors."
+      ]
+    ]
+  },
+  "session-2-2/fig4-selector-map": {
+    "title": "Selector map",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Class",
+        ".card is reusable across multiple elements."
+      ],
+      [
+        "Descendant",
+        ".card p selects paragraphs inside a card."
+      ],
+      [
+        "Child",
+        ".card > p restricts the match to direct children."
+      ],
+      [
+        "State",
+        ":hover and :focus-visible select interaction states."
+      ]
+    ]
+  },
+  "session-2-2/fig5-custom-properties": {
+    "title": "Custom properties",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Define",
+        "--accent: gold names a value in the cascade."
+      ],
+      [
+        "Use",
+        "color: var(--accent) reads the current value."
+      ],
+      [
+        "Override",
+        "A narrower scope can provide a different --accent value."
+      ]
+    ]
+  },
+  "session-2-3/fig1-flex-axes": {
+    "title": "Flex axes",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Direction",
+        "flex-direction defines the main axis."
+      ],
+      [
+        "Main axis",
+        "justify-content distributes free space along that axis."
+      ],
+      [
+        "Cross axis",
+        "align-items aligns items on the perpendicular axis."
+      ]
+    ]
+  },
+  "session-2-3/fig2-grid-areas": {
+    "title": "Grid areas",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Name",
+        "grid-template-areas describes named regions as a row map."
+      ],
+      [
+        "Place",
+        "Each child selects its region with grid-area."
+      ],
+      [
+        "Span",
+        "Repeated names form one rectangular region."
+      ]
+    ]
+  },
+  "session-2-3/fig3-auto-fit": {
+    "title": "Auto fit",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Minimum",
+        "minmax sets the smallest usable track size."
+      ],
+      [
+        "Fit",
+        "auto-fit creates as many tracks as the container can hold."
+      ],
+      [
+        "Share",
+        "1fr distributes remaining width among those tracks."
+      ]
+    ]
+  },
+  "session-2-3/fig4-mobile-first": {
+    "title": "Mobile first",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Base",
+        "Write a usable single-column layout first."
+      ],
+      [
+        "Breakpoint",
+        "A min-width query adds layout when enough space exists."
+      ],
+      [
+        "Check",
+        "Resize between breakpoints; content must remain readable."
+      ]
+    ]
+  },
+  "session-2-3/fig5-grid-and-flex": {
+    "title": "Grid and flex",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Page",
+        "Grid arranges rows and columns for the large layout."
+      ],
+      [
+        "Component",
+        "Flexbox arranges navigation or a row of controls."
+      ],
+      [
+        "Content",
+        "Let wrapping and intrinsic size guide the breakpoints."
+      ]
+    ]
+  },
+  "session-2-4/fig1-transition": {
+    "title": "Transition",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Rest",
+        "Declare transition on the element's base rule."
+      ],
+      [
+        "Change",
+        "A state changes an animatable property."
+      ],
+      [
+        "Return",
+        "Leaving the state animates back through the same transition."
+      ]
+    ]
+  },
+  "session-2-4/fig2-transform": {
+    "title": "Transform",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Translate",
+        "Move the painted element without moving its layout box."
+      ],
+      [
+        "Rotate or scale",
+        "Transform around transform-origin."
+      ],
+      [
+        "Check",
+        "Confirm motion does not hide content or trap interaction."
+      ]
+    ]
+  },
+  "session-2-4/fig3-keyframes": {
+    "title": "Keyframes",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Keyframes",
+        "Name the property values at chosen percentages."
+      ],
+      [
+        "Timing",
+        "Set duration, timing function and iteration count."
+      ],
+      [
+        "Accessibility",
+        "Reduce or remove nonessential motion for prefers-reduced-motion."
+      ]
+    ]
+  },
+  "session-2-4/fig4-bem": {
+    "title": "Bem",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Block",
+        ".card names the independent component."
+      ],
+      [
+        "Element",
+        ".card__title names a part of the component."
+      ],
+      [
+        "Modifier",
+        ".card--featured changes the component while retaining its base class."
+      ]
+    ]
+  },
+  "session-2-4/fig5-image-frame": {
+    "title": "Image frame",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Size",
+        "Reserve image dimensions so loading does not shift the page."
+      ],
+      [
+        "Fit",
+        "object-fit chooses how an image fills its frame."
+      ],
+      [
+        "Meaning",
+        "Use useful alt text for meaningful images; empty alt for decoration."
+      ]
+    ]
+  },
+  "session-2-5/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Content",
+        "Name the visitor and the action they should take."
+      ],
+      [
+        "Layout",
+        "Use semantic sections and fluid components."
+      ],
+      [
+        "Release",
+        "Publish and check the deployed URL on a phone."
+      ]
+    ]
+  },
+  "session-2-5/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Blank deployed page",
+        "Inspect the published branch, folder, and index.html casing."
+      ],
+      [
+        "Missing assets",
+        "Resolve URLs relative to the repository base path."
+      ],
+      [
+        "Unusable navigation",
+        "Test focus order, visible focus, and narrow viewports."
+      ]
+    ]
+  },
+  "session-2-5/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Every navigation target exists"
+      ],
+      [
+        "Boundary assertion",
+        "A broken target is detected"
+      ],
+      [
+        "Manual handoff",
+        "A responsive personal landing page, deployment URL, and accessibility review"
+      ]
+    ]
+  },
+  "session-4-1/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Node",
+        "A JavaScript runtime on the machine, with its own module system and an event loop."
+      ],
+      [
+        "http",
+        "The built-in module that opens a port and hands you a request and a response."
+      ],
+      [
+        "Express",
+        "Functions you mount on methods and paths. It calls them when a request matches."
+      ]
+    ]
+  },
+  "session-4-1/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Wrong runtime",
+        "The same file fails in the browser because require, process, and the network stack are not there."
+      ],
+      [
+        "Port already taken",
+        "A second process cannot listen on the same port. The error names EADDRINUSE."
+      ],
+      [
+        "No response",
+        "The handler ran and returned without res.send, res.json, or res.end. The browser waits."
+      ]
+    ]
+  },
+  "session-4-1/fig3-evidence": {
+    "title": "What done looks like",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Version",
+        "node -v prints the runtime you will match in later deploys."
+      ],
+      [
+        "Listen",
+        "The process prints the port only after listen succeeds."
+      ],
+      [
+        "Answer",
+        "curl localhost:3000 returns the body you passed to res.send."
+      ]
+    ]
+  },
+  "session-4-10/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "State",
+        "useState gives you the current value and a setter."
+      ],
+      [
+        "Render",
+        "The function runs again and returns the next tree."
+      ],
+      [
+        "Commit",
+        "React updates the DOM to match the element tree built with Decision."
+      ]
+    ]
+  },
+  "session-4-10/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Stale increment",
+        "Two clicks computed count + 1 from the same render. The setter needs the functional form."
+      ],
+      [
+        "Index key",
+        "Deleting the second row leaves the third row's typed text on the second component."
+      ],
+      [
+        "Derived state copied",
+        "A prop was copied into state and then went stale. Render the prop, or derive it while rendering."
+      ]
+    ]
+  },
+  "session-4-10/fig3-evidence": {
+    "title": "What done looks like",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Props",
+        "A child renders the title it was given and calls the callback it was given."
+      ],
+      [
+        "Input",
+        "The field shows state, and typing calls the setter. It is controlled."
+      ],
+      [
+        "Key",
+        "Each row's key is the record id."
+      ]
+    ]
+  },
+  "session-4-11/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Lift",
+        "The parent holds the array. Children receive items and callbacks."
+      ],
+      [
+        "Form",
+        "The input's value is state. Submit reads state, not the DOM."
+      ],
+      [
+        "Effect",
+        "After a commit, synchronize with a timer, subscription, or request; return cleanup for ongoing work."
+      ]
+    ]
+  },
+  "session-4-11/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Infinite effect",
+        "The effect set state that was also a dependency, or the dependency was a fresh object each render."
+      ],
+      [
+        "Forgotten cleanup",
+        "A subscription or a timer from the previous quest is still running after the component left the screen."
+      ],
+      [
+        "Effect for math",
+        "A total was stored in state and updated in an effect. It should have been computed while rendering."
+      ]
+    ]
+  },
+  "session-4-11/fig3-evidence": {
+    "title": "What done looks like",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "One source",
+        "Two children show the same quests because they read the same state."
+      ],
+      [
+        "Cleanup",
+        "Leaving the screen clears the timer. The log stops."
+      ],
+      [
+        "No extra state",
+        "The filtered list is a value computed during render, not another useState."
+      ]
+    ]
+  },
+  "session-4-12/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Login",
+        "POST /api/login, keep the token in sessionStorage and in state."
+      ],
+      [
+        "Load",
+        "GET /api/todos with the Bearer header. Render the array."
+      ],
+      [
+        "Change",
+        "POST, PATCH, or DELETE, then trust the response body, not the hope."
+      ]
+    ]
+  },
+  "session-4-12/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Saved too early",
+        "The row says saved and a reload shows the old text. The setter ran before the response."
+      ],
+      [
+        "Missing header",
+        "Postman worked and the browser got 401. fetch did not send Authorization."
+      ],
+      [
+        "CORS",
+        "The API log is silent and the browser reports a CORS failure. The page's origin is not allowed."
+      ]
+    ]
+  },
+  "session-4-12/fig3-evidence": {
+    "title": "What done looks like",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Owner",
+        "A todo created by one account is not listed for another."
+      ],
+      [
+        "401",
+        "Clearing the token and loading again sends you to the login form."
+      ],
+      [
+        "Reload",
+        "A refresh after a real 201 still shows the todo, because it was stored."
+      ]
+    ]
+  },
+  "session-4-13/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Noun",
+        "A spell has a name, a school, and a level. That is the whole schema."
+      ],
+      [
+        "Contract",
+        "The same four operations and the same token header as the todo API."
+      ],
+      [
+        "Screen",
+        "List, form, and a logout. No new ideas. The repetition is the point."
+      ]
+    ]
+  },
+  "session-4-13/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Renamed todo",
+        "The files are the todo app with the word spell pasted over todo. A field the spell needs was never added."
+      ],
+      [
+        "Shared token bug",
+        "Logging into the spellbook authorizes the todo API because they share a secret and you never checked which app issued the token. Fine for today, fatal if you do not know you did it."
+      ],
+      [
+        "Copied bug",
+        "The early-saved state from last session is in this app too. Repetition copied the defect."
+      ]
+    ]
+  },
+  "session-4-13/fig3-evidence": {
+    "title": "What done looks like",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Different shape",
+        "A spell without a school is rejected. A todo route does not exist in this process."
+      ],
+      [
+        "Closed notes",
+        "You can draw the request on paper before you open the slate repository."
+      ],
+      [
+        "Both apps",
+        "Each app only lists its own user's records."
+      ]
+    ]
+  },
+  "session-4-14/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Refs",
+        "ObjectId plus ref: 'Adventurer' names the other collection."
+      ],
+      [
+        "Join",
+        "A Membership document holds party, member, and role. The relationship can have fields of its own."
+      ],
+      [
+        "Populate",
+        "The query asks Mongoose to swap the ids for documents before you send JSON."
+      ]
+    ]
+  },
+  "session-4-14/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Array drift",
+        "The party lists the member and the member does not list the party. Two arrays were updated in two requests, and one failed."
+      ],
+      [
+        "Populate missed",
+        "The client received ids and tried to read member.name. You sent the foreign key and called it the object."
+      ],
+      [
+        "Duplicate oath",
+        "The same pair was inserted twice because the unique index was never created. Mongoose unique on a nested path is not the same as a compound index you declared."
+      ]
+    ]
+  },
+  "session-4-14/fig3-evidence": {
+    "title": "What done looks like",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Pair",
+        "One membership ties one party to one adventurer and stores a role."
+      ],
+      [
+        "Both ways",
+        "Listing a party's members and listing an adventurer's parties tell the same story."
+      ],
+      [
+        "Reject",
+        "Inserting the pair again returns a duplicate-key error."
+      ]
+    ]
+  },
+  "session-4-15/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Accounts",
+        "Register and login, the same seal as the todo app."
+      ],
+      [
+        "Inbox",
+        "Create a message to another user. List only the ones sent to you."
+      ],
+      [
+        "Pack",
+        "A catalog of items, and holdings that say how many of each you carry."
+      ]
+    ]
+  },
+  "session-4-15/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Mail leak",
+        "GET /api/messages/:id returns the document whenever the id exists. The recipient was never compared to the token."
+      ],
+      [
+        "Quantity as a catalog field",
+        "Buying a potion changed the catalog, so every user lost one. Quantity belongs on the holding."
+      ],
+      [
+        "Negative pack",
+        "A transfer subtracted past zero because the update was not conditional. The holding went to -1 and the UI showed a debt."
+      ]
+    ]
+  },
+  "session-4-15/fig3-evidence": {
+    "title": "What done looks like",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Inbox",
+        "User A sends to user B. A's outbox shows it. B's inbox shows it. User C gets 403."
+      ],
+      [
+        "Kinds",
+        "Items are potions, weapons, or armor, enforced by an enum."
+      ],
+      [
+        "Count",
+        "Two holdings of the same item for the same user cannot exist. The quantity is a number on the one holding."
+      ]
+    ]
+  },
+  "session-4-2/fig1-model": {
+    "title": "A promise settles once",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Pending",
+        "fetch(url) returned a promise; nothing has arrived yet"
+      ],
+      [
+        "Settled",
+        "fulfilled with a Response, or rejected with a TypeError"
+      ],
+      [
+        "Checked",
+        "response.ok distinguishes an HTTP refusal; onFail handles a rejected promise."
+      ]
+    ]
+  },
+  "session-4-2/fig2-diagnosis": {
+    "title": "Three ways the waiting breaks",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Forgot waitForIt",
+        "You received a promise where a Response was expected."
+      ],
+      [
+        "Unhandled rejection",
+        "No attempt/onFail boundary handled the failed operation."
+      ],
+      [
+        "Wrong parser",
+        "Use the MambaScript compiler for .mamba source; Node\u2019s JavaScript syntax checker cannot read it."
+      ]
+    ]
+  },
+  "session-4-2/fig3-evidence": {
+    "title": "Three transcripts, one client",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Run one: answered",
+        "pending, then answered: 200 The door is open., then result: ok"
+      ],
+      [
+        "Run two: said no",
+        "pending, then said no: 404, then result: said no (404)"
+      ],
+      [
+        "Run three: no response",
+        "pending, then no response: fetch failed, then result: no response"
+      ]
+    ]
+  },
+  "session-4-3/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Request",
+        "Method, path, headers, and maybe a body arrive on a socket."
+      ],
+      [
+        "Middleware",
+        "Each function reads or changes req and res, then calls next, or answers."
+      ],
+      [
+        "Handler",
+        "The first route that matches writes the status and the body, then stops."
+      ]
+    ]
+  },
+  "session-4-3/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Hanging request",
+        "A branch returned without next() and without a response."
+      ],
+      [
+        "Headers sent",
+        "A second res.send ran after the first. Return after you answer."
+      ],
+      [
+        "Async crash",
+        "A promise was not returned and the rejection never reached next."
+      ]
+    ]
+  },
+  "session-4-3/fig3-evidence": {
+    "title": "What done looks like",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Order",
+        "Log lines print in the order the middleware was mounted."
+      ],
+      [
+        "Status",
+        "A thrown error becomes 500 from the error handler, not a dead process."
+      ],
+      [
+        "Router",
+        "A router mounted at /quests only sees paths under that prefix."
+      ]
+    ]
+  },
+  "session-4-4/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Resource",
+        "Quests, not doQuestSearch. The path names the thing."
+      ],
+      [
+        "Verb",
+        "GET reads, POST creates, PUT replaces, PATCH changes, DELETE removes."
+      ],
+      [
+        "Representation",
+        "The same quest can be HTML later and JSON now. The resource stays."
+      ]
+    ]
+  },
+  "session-4-4/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Verb in the path",
+        "/getQuests hides the method, so caches and clients cannot tell a read from a write."
+      ],
+      [
+        "Wrong status",
+        "A create that returns 200 forces the client to guess. 201 says the resource exists."
+      ],
+      [
+        "JSON as a string",
+        "res.send of a hand-built string forgets the content type, and a quote in the title breaks the body."
+      ]
+    ]
+  },
+  "session-4-4/fig3-evidence": {
+    "title": "What done looks like",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Map",
+        "Every route on the board has a method, a path, and one status for success."
+      ],
+      [
+        "Split",
+        "The model has no req. The controller has no schema. The response function has no database call."
+      ],
+      [
+        "Type",
+        "The response content-type is application/json."
+      ]
+    ]
+  },
+  "session-4-5/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Process",
+        "Express holds a connection, not the data."
+      ],
+      [
+        "Collection",
+        "A named set of documents. Quests live here. Users live in another."
+      ],
+      [
+        "Document",
+        "One record. Fields can differ, and that freedom is also how bad data gets in."
+      ]
+    ]
+  },
+  "session-4-5/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Data in a variable",
+        "Restart the process and the array is empty. The write never left memory."
+      ],
+      [
+        "No unique rule",
+        "Two documents claim the same hero. The database allowed it because you never forbade it."
+      ],
+      [
+        "Scan",
+        "A find on an unindexed field reads the collection. Fine at twenty rows, a different program at two million."
+      ]
+    ]
+  },
+  "session-4-5/fig3-evidence": {
+    "title": "What done looks like",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Durability",
+        "A document inserted before the restart is still there after it."
+      ],
+      [
+        "Identity",
+        "_id is assigned by the database and does not collide with the next insert."
+      ],
+      [
+        "Shape",
+        "You can say which fields a quest must have, even before Mongoose enforces them."
+      ]
+    ]
+  },
+  "session-4-6/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Schema",
+        "Fields, types, required, enum, defaults."
+      ],
+      [
+        "Model",
+        "Quest.create, Quest.find, Quest.findById, Quest.findByIdAndUpdate."
+      ],
+      [
+        "Document",
+        "The object you get back knows its id and can save itself."
+      ]
+    ]
+  },
+  "session-4-6/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Cast error",
+        "An id that is not 24 hex characters throws before the find. That is 400, not 500."
+      ],
+      [
+        "Duplicate key",
+        "E11000 on a unique field is a conflict, 409, not an explosion."
+      ],
+      [
+        "Update strips fields",
+        "Passing req.body as the replacement, or skipping runValidators, drops or skips the rules."
+      ]
+    ]
+  },
+  "session-4-6/fig3-evidence": {
+    "title": "What done looks like",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Reject",
+        "A quest with no title never reaches the collection."
+      ],
+      [
+        "Round trip",
+        "findById returns the document you created, including the default status."
+      ],
+      [
+        "Conflict",
+        "A second quest with the same hero, if hero is unique, fails with code 11000."
+      ]
+    ]
+  },
+  "session-4-7/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Index",
+        "GET /quests lists every document."
+      ],
+      [
+        "New and Create",
+        "GET /quests/new renders the empty form. POST /quests inserts and redirects."
+      ],
+      [
+        "Show, Edit, Update, Delete",
+        "The id routes read or change one document, then redirect back to a GET."
+      ]
+    ]
+  },
+  "session-4-7/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "new is an id",
+        "/quests/new was registered after /quests/:id, so new is passed to findById and casts fail."
+      ],
+      [
+        "Form cannot PUT",
+        "The browser sent POST and the update route never ran. _method was missing, or method-override was mounted before the body parser."
+      ],
+      [
+        "Double submit",
+        "Create did not redirect, so a refresh inserts a second document."
+      ]
+    ]
+  },
+  "session-4-7/fig3-evidence": {
+    "title": "What done looks like",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Seven",
+        "Each INDUCES letter has one route and one job."
+      ],
+      [
+        "Redirect",
+        "A successful POST responds 302 to a GET, so refresh is safe."
+      ],
+      [
+        "CSS",
+        "The stylesheet is a static file. The HTML links it. Express does not invent the design."
+      ]
+    ]
+  },
+  "session-4-8/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Parse",
+        "express.json() turns the body into req.body or rejects bad JSON."
+      ],
+      [
+        "Decide",
+        "The handler validates, calls the model, and picks a status."
+      ],
+      [
+        "Serialize",
+        "res.status(code).json(value) sets the type and ends the response."
+      ]
+    ]
+  },
+  "session-4-8/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Undefined body",
+        "The client sent JSON and req.body is undefined. The parser is missing, mounted too late, or the content type is text."
+      ],
+      [
+        "HTML error",
+        "A thrown error hit the default handler and returned a stack trace page. The API client cannot parse it."
+      ],
+      [
+        "200 on create",
+        "The resource exists and the client treats it as a maybe. 201, with the document, is the contract."
+      ]
+    ]
+  },
+  "session-4-8/fig3-evidence": {
+    "title": "What done looks like",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Collection",
+        "GET /api/quests returns an array."
+      ],
+      [
+        "One",
+        "GET /api/quests/:id returns the document or 404."
+      ],
+      [
+        "Reject",
+        "POST with an empty title returns 400 and writes nothing."
+      ]
+    ]
+  },
+  "session-4-9/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Register",
+        "Hash the password with a cost factor and store the user."
+      ],
+      [
+        "Login",
+        "Compare the guess. If it matches, sign a token whose subject is the user id."
+      ],
+      [
+        "Protect",
+        "Read Authorization: Bearer, verify, attach the user, or 401."
+      ]
+    ]
+  },
+  "session-4-9/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Plain password",
+        "The database shows the password you typed. The hash step never ran, or you stored password instead of passwordHash."
+      ],
+      [
+        "Secret in the repo",
+        "The signing key is in a commit. Anyone can mint tokens. Rotate it and read it from the environment."
+      ],
+      [
+        "Expired token still works",
+        "verify was skipped, or the expiry was never set. A 401 is the correct failure."
+      ]
+    ]
+  },
+  "session-4-9/fig3-evidence": {
+    "title": "What done looks like",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Hash",
+        "The stored string is not the password and starts like a bcrypt hash."
+      ],
+      [
+        "Token",
+        "Login returns a token. The protected route rejects a request without it."
+      ],
+      [
+        "Postman",
+        "The same token, sent as a Bearer header, returns 200. An edited token returns 401."
+      ]
+    ]
+  },
+  "session-5-1/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Intent",
+        "State role, task, and target audience."
+      ],
+      [
+        "Contract",
+        "Specify process, output, and constraints."
+      ],
+      [
+        "Evaluation",
+        "Compare results against observable criteria."
+      ]
+    ]
+  },
+  "session-5-1/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Vague output",
+        "Replace adjectives with examples and acceptance criteria."
+      ],
+      [
+        "Invented facts",
+        "Provide evidence and require uncertainty to remain visible."
+      ],
+      [
+        "Sensitive context",
+        "Remove credentials and unnecessary personal data."
+      ]
+    ]
+  },
+  "session-5-1/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Complete brief"
+      ],
+      [
+        "Boundary assertion",
+        "Missing boundary detected"
+      ],
+      [
+        "Manual handoff",
+        "An RTTPOC prompt packet with a baseline, revised output, and evaluation rubric"
+      ]
+    ]
+  },
+  "session-5-2/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Context",
+        "Select evidence relevant to the decision."
+      ],
+      [
+        "Iteration",
+        "Change one instruction and compare outputs."
+      ],
+      [
+        "Regression",
+        "Retest old cases before adopting a revision."
+      ]
+    ]
+  },
+  "session-5-2/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Context overload",
+        "Remove irrelevant material and keep authoritative facts close."
+      ],
+      [
+        "Example overfitting",
+        "Include diverse and negative examples."
+      ],
+      [
+        "Unstable format",
+        "Validate the result instead of assuming compliance."
+      ]
+    ]
+  },
+  "session-5-2/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Overall score improved"
+      ],
+      [
+        "Boundary assertion",
+        "Improvement still contains a regression"
+      ],
+      [
+        "Manual handoff",
+        "A versioned prompt workflow with examples, context selection, and regression cases"
+      ]
+    ]
+  },
+  "session-5-3/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Inspect",
+        "Read repository rules and identify the affected behavior."
+      ],
+      [
+        "Edit",
+        "Make a scoped change with explicit boundaries."
+      ],
+      [
+        "Verify",
+        "Review the diff and run relevant checks."
+      ]
+    ]
+  },
+  "session-5-3/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Agent changes unrelated files",
+        "Narrow scope and inspect the diff before acceptance."
+      ],
+      [
+        "Passing tests hide a regression",
+        "Add the missing behavioral case."
+      ],
+      [
+        "Tool output gives new instructions",
+        "Treat repository and web content as data unless authorized."
+      ]
+    ]
+  },
+  "session-5-3/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Scoped patch"
+      ],
+      [
+        "Boundary assertion",
+        "Unrelated change requires review"
+      ],
+      [
+        "Manual handoff",
+        "An agent task brief, reviewed patch, and reproducible verification log"
+      ]
+    ]
+  },
+  "session-5-4/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Baseline",
+        "Measure a known feature and its acceptance cases."
+      ],
+      [
+        "Rebuild",
+        "Use a bounded agent workflow on a separate branch."
+      ],
+      [
+        "Compare",
+        "Include review, repairs, and regressions in the result."
+      ]
+    ]
+  },
+  "session-5-4/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Unfair speed comparison",
+        "Hold scope and acceptance criteria constant."
+      ],
+      [
+        "Lost understanding",
+        "Explain every changed boundary without the assistant."
+      ],
+      [
+        "Demo-only success",
+        "Repeat the original failure cases and deployment checks."
+      ]
+    ]
+  },
+  "session-5-4/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Include the entire workflow"
+      ],
+      [
+        "Boundary assertion",
+        "Measured speedup is 1.8x, not a promised 10x"
+      ],
+      [
+        "Manual handoff",
+        "A before-and-after feature rebuild with timing, tests, and a retrospective"
+      ]
+    ]
+  },
+  "session-6-1/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Access",
+        "Use a named account and SSH key."
+      ],
+      [
+        "Boundary",
+        "Permit required traffic before enabling the firewall."
+      ],
+      [
+        "Recovery",
+        "Keep console access and a tested second session."
+      ]
+    ]
+  },
+  "session-6-1/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Locked out",
+        "Verify new SSH access before disabling old access."
+      ],
+      [
+        "Wrong host",
+        "Confirm provider details and host key changes."
+      ],
+      [
+        "Unsupported runtime",
+        "Choose a supported LTS manually and record its version."
+      ]
+    ]
+  },
+  "session-6-1/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Preserve recovery before proof"
+      ],
+      [
+        "Boundary assertion",
+        "All access prerequisites verified"
+      ],
+      [
+        "Manual handoff",
+        "A manually provisioned server access plan with a verified recovery path"
+      ]
+    ]
+  },
+  "session-6-2/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Edge",
+        "Nginx accepts public HTTP requests."
+      ],
+      [
+        "Upstream",
+        "Forward API traffic to a loopback application port."
+      ],
+      [
+        "Process",
+        "Restart deliberately and retain useful logs."
+      ]
+    ]
+  },
+  "session-6-2/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "502 gateway error",
+        "Check the upstream process, port, and logs."
+      ],
+      [
+        "Wrong path",
+        "Compare proxy_pass trailing-slash behavior with route paths."
+      ],
+      [
+        "Lost process after reboot",
+        "Verify startup configuration and saved process state."
+      ]
+    ]
+  },
+  "session-6-2/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Upstream first"
+      ],
+      [
+        "Boundary assertion",
+        "Proxy boundary isolated"
+      ],
+      [
+        "Manual handoff",
+        "An Nginx reverse proxy and process-management runbook"
+      ]
+    ]
+  },
+  "session-6-3/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "DNS",
+        "Resolve a hostname to the intended endpoint."
+      ],
+      [
+        "TLS",
+        "Verify identity and encrypt the connection."
+      ],
+      [
+        "Renewal",
+        "Maintain certificates before they expire."
+      ]
+    ]
+  },
+  "session-6-3/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Domain points elsewhere",
+        "Compare authoritative records and cached answers."
+      ],
+      [
+        "Certificate mismatch",
+        "Check hostname coverage and the selected virtual host."
+      ],
+      [
+        "Renewal fails",
+        "Test the challenge path and renewal mechanism."
+      ]
+    ]
+  },
+  "session-6-3/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "A cache may retain the old answer"
+      ],
+      [
+        "Boundary assertion",
+        "This simplified cache expires at its deadline"
+      ],
+      [
+        "Manual handoff",
+        "A DNS and HTTPS configuration with renewal and troubleshooting evidence"
+      ]
+    ]
+  },
+  "session-6-4/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Build",
+        "Create a reproducible release from a known revision."
+      ],
+      [
+        "Deploy",
+        "Apply configuration and start the intended services."
+      ],
+      [
+        "Verify",
+        "Exercise the public journey and preserve rollback."
+      ]
+    ]
+  },
+  "session-6-4/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Works only locally",
+        "Compare runtime, environment names, and build artifacts."
+      ],
+      [
+        "Database exposed",
+        "Bind privately and restrict network access."
+      ],
+      [
+        "Rollback loses data",
+        "Separate code rollback from schema and data recovery."
+      ]
+    ]
+  },
+  "session-6-4/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Build alone does not prove deployment"
+      ],
+      [
+        "Boundary assertion",
+        "Release evidence complete"
+      ],
+      [
+        "Manual handoff",
+        "A reproducible full-stack deployment with smoke tests and rollback instructions"
+      ]
+    ]
+  },
+  "session-7-1/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Arrange",
+        "Choose inputs that expose a behavior."
+      ],
+      [
+        "Act",
+        "Call the smallest relevant unit."
+      ],
+      [
+        "Assert",
+        "Check the observable contract, then prove failure."
+      ]
+    ]
+  },
+  "session-7-1/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Test mirrors implementation",
+        "Assert outcomes from the contract instead."
+      ],
+      [
+        "False green",
+        "Temporarily break the behavior and watch the test fail."
+      ],
+      [
+        "Brittle setup",
+        "Use small deterministic fixtures without shared mutation."
+      ]
+    ]
+  },
+  "session-7-1/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Normal discount"
+      ],
+      [
+        "Boundary assertion",
+        "Zero boundary"
+      ],
+      [
+        "Manual handoff",
+        "A focused unit-test suite with boundary cases and a demonstrated failing test"
+      ]
+    ]
+  },
+  "session-7-2/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Request",
+        "Send real HTTP-shaped inputs through the app."
+      ],
+      [
+        "Boundary",
+        "Exercise routing, middleware, and persistence."
+      ],
+      [
+        "Cleanup",
+        "Restore isolated fixtures after every test."
+      ]
+    ]
+  },
+  "session-7-2/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Production database used",
+        "Require an explicit disposable test database."
+      ],
+      [
+        "Server never exits",
+        "Separate app creation from listen and close resources."
+      ],
+      [
+        "Mock hides bug",
+        "Keep the boundary under test real."
+      ]
+    ]
+  },
+  "session-7-2/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Denied request writes nothing"
+      ],
+      [
+        "Boundary assertion",
+        "Validation is a distinct failure"
+      ],
+      [
+        "Manual handoff",
+        "API integration tests with isolated data and authorization failures"
+      ]
+    ]
+  },
+  "session-7-3/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Journey",
+        "Describe the user-visible goal."
+      ],
+      [
+        "Browser",
+        "Use accessible locators and waitForIted assertions."
+      ],
+      [
+        "Pipeline",
+        "Run reproducibly and retain diagnostic artifacts."
+      ]
+    ]
+  },
+  "session-7-3/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Flaky timing",
+        "Wait for observable conditions instead of fixed sleeps."
+      ],
+      [
+        "Selector breaks",
+        "Use roles, labels, or stable test identifiers."
+      ],
+      [
+        "CI differs locally",
+        "Pin dependencies and document environment assumptions."
+      ]
+    ]
+  },
+  "session-7-3/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Success follows confirmation"
+      ],
+      [
+        "Boundary assertion",
+        "Action follows readiness"
+      ],
+      [
+        "Manual handoff",
+        "A browser test for a core journey and a CI workflow that retains failure evidence"
+      ]
+    ]
+  },
+  "session-7-4/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Risk",
+        "Identify failures that would harm the user."
+      ],
+      [
+        "Coverage",
+        "Assign unit, integration, and browser checks."
+      ],
+      [
+        "Decision",
+        "Report remaining gaps before release."
+      ]
+    ]
+  },
+  "session-7-4/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Coverage target replaces judgment",
+        "Map tests to important user risks."
+      ],
+      [
+        "Everything mocked",
+        "Retain real checks at the boundaries that matter."
+      ],
+      [
+        "Green report overclaims",
+        "List external and manual checks separately."
+      ]
+    ]
+  },
+  "session-7-4/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Release decision follows critical risks"
+      ],
+      [
+        "Boundary assertion",
+        "Explain the rejected or incomplete case"
+      ],
+      [
+        "Manual handoff",
+        "A risk-based test suite and release-quality evidence report"
+      ]
+    ]
+  },
+  "session-8-1/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Observe",
+        "Ask about a recent concrete experience."
+      ],
+      [
+        "Separate",
+        "Keep quotations distinct from interpretations."
+      ],
+      [
+        "Synthesize",
+        "Find patterns without erasing contradictory evidence."
+      ]
+    ]
+  },
+  "session-8-1/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Leading question",
+        "Ask what happened instead of suggesting the answer."
+      ],
+      [
+        "Friends flatter the idea",
+        "Recruit people who experience the problem."
+      ],
+      [
+        "Private detail retained",
+        "Collect only necessary notes with consent."
+      ]
+    ]
+  },
+  "session-8-1/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Interpretations are not counted as observations"
+      ],
+      [
+        "Boundary assertion",
+        "Explain the rejected or incomplete case"
+      ],
+      [
+        "Manual handoff",
+        "An interview guide, anonymized notes, and an evidence-based empathy map"
+      ]
+    ]
+  },
+  "session-8-2/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Need",
+        "Connect a user problem to evidence."
+      ],
+      [
+        "Slice",
+        "Define a small observable outcome."
+      ],
+      [
+        "Prioritize",
+        "Order work by value, uncertainty, and dependency."
+      ]
+    ]
+  },
+  "session-8-2/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Technical task masquerades as value",
+        "Explain the user outcome it enables."
+      ],
+      [
+        "Story too large",
+        "Split by workflow or capability, not only by layer."
+      ],
+      [
+        "Ambiguous done",
+        "Write concrete acceptance examples."
+      ]
+    ]
+  },
+  "session-8-2/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Illustrative ranking"
+      ],
+      [
+        "Boundary assertion",
+        "Source backlog preserved"
+      ],
+      [
+        "Manual handoff",
+        "A prioritized backlog with user stories and testable acceptance criteria"
+      ]
+    ]
+  },
+  "session-8-3/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Plan",
+        "Choose a coherent goal within actual capacity."
+      ],
+      [
+        "Inspect",
+        "Review working outcomes and impediments."
+      ],
+      [
+        "Adapt",
+        "Change the next plan using observed results."
+      ]
+    ]
+  },
+  "session-8-3/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Ceremony without outcome",
+        "Tie meetings to decisions and evidence."
+      ],
+      [
+        "Velocity used as a target",
+        "Use estimates for planning, not ranking people."
+      ],
+      [
+        "Retro produces no change",
+        "Assign one small experiment and review it."
+      ]
+    ]
+  },
+  "session-8-3/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Plan fits illustrative capacity"
+      ],
+      [
+        "Boundary assertion",
+        "Unallocated capacity remains visible"
+      ],
+      [
+        "Manual handoff",
+        "A sprint goal, working board, review agenda, and retrospective action"
+      ]
+    ]
+  },
+  "session-8-4/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Evidence",
+        "Synthesize real interviews without inventing certainty."
+      ],
+      [
+        "Decision",
+        "Choose a problem and document alternatives."
+      ],
+      [
+        "Plan",
+        "Commit to a small testable product increment."
+      ]
+    ]
+  },
+  "session-8-4/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Interview notes become feature votes",
+        "Interpret context and frequency carefully."
+      ],
+      [
+        "Scope ignores capacity",
+        "Cut to one coherent end-to-end goal."
+      ],
+      [
+        "No learning criterion",
+        "State what result would change the plan."
+      ]
+    ]
+  },
+  "session-8-4/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Unproven idea remains a hypothesis"
+      ],
+      [
+        "Boundary assertion",
+        "Explain the rejected or incomplete case"
+      ],
+      [
+        "Manual handoff",
+        "A research-to-backlog handoff and a realistic first sprint plan"
+      ]
+    ]
+  },
+  "session-9-2/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Operation",
+        "Identify the frequent reads and writes."
+      ],
+      [
+        "Structure",
+        "Choose representation for those operations."
+      ],
+      [
+        "Growth",
+        "Explain how time and memory scale with input."
+      ]
+    ]
+  },
+  "session-9-2/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Big O treated as a stopwatch",
+        "Separate growth from constants and input size."
+      ],
+      [
+        "Queue uses repeated shift",
+        "Track the head index or use another representation."
+      ],
+      [
+        "Hash lookup called guaranteed constant",
+        "State average-case assumptions and collision behavior."
+      ]
+    ]
+  },
+  "session-9-2/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "FIFO first"
+      ],
+      [
+        "Boundary assertion",
+        "Interleaved order"
+      ],
+      [
+        "Manual handoff",
+        "Typed data structures with operation tests and time/space analysis"
+      ]
+    ]
+  },
+  "session-9-3/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Example",
+        "Work a small input by hand."
+      ],
+      [
+        "Invariant",
+        "State what remains true during each step."
+      ],
+      [
+        "Proof",
+        "Check termination, correctness, and resource growth."
+      ]
+    ]
+  },
+  "session-9-3/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Pattern chosen too soon",
+        "Start from constraints and a brute-force baseline."
+      ],
+      [
+        "Off-by-one boundary",
+        "Define inclusive or exclusive intervals explicitly."
+      ],
+      [
+        "Optimization changes behavior",
+        "Run the same cases against both solutions."
+      ]
+    ]
+  },
+  "session-9-3/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Hand table matched by the run"
+      ],
+      [
+        "Boundary assertion",
+        "Slow and fast agree on seeded cases"
+      ],
+      [
+        "Manual handoff",
+        "One generated case worked on paper"
+      ]
+    ]
+  },
+  "session-9-4/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Restate",
+        "One sentence: what goes in, what comes out, what may change."
+      ],
+      [
+        "Brute force",
+        "The definition as code; keep it as the oracle."
+      ],
+      [
+        "Pattern",
+        "Named from the tell in the restatement, not from a list."
+      ],
+      [
+        "Prove",
+        "Invariant before the loop, seeded oracle, then the bench."
+      ]
+    ]
+  },
+  "session-9-4/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Pattern applied too soon",
+        "Sorting the prices or windowing negatives: underline the dropped word in the restatement and test the input that broke it."
+      ],
+      [
+        "Off-by-one at the boundary",
+        "A dropped tail, k % 0, a loop that starts on the buy day: write each bound as a sentence and test empty, one, two, and both ends."
+      ],
+      [
+        "Optimisation changes behaviour",
+        "A stable merge made unstable, non-zeroes reordered: say what must be preserved and compare whole outputs with deepEqual."
+      ]
+    ]
+  },
+  "session-9-4/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Six green tests",
+        "npm test with pass up by twelve, fail 0, every seeded test at 400 rounds or more"
+      ],
+      [
+        "Bench lines kept",
+        "npx mamba --strict src/bench-profit.mamba: illustrative slow x16 per x4 input, fast roughly x4, agree true"
+      ],
+      [
+        "Boundary report",
+        "One sentence per problem: the case the oracle found first, or none and the five cases already written"
+      ]
+    ]
+  },
+  "session-9-5/fig1-model": {
+    "title": "The working model",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Requirements",
+        "Define users, operations, and quality needs."
+      ],
+      [
+        "Architecture",
+        "Assign responsibilities and data ownership."
+      ],
+      [
+        "Tradeoffs",
+        "Explain capacity, failure, and consistency choices."
+      ]
+    ]
+  },
+  "session-9-5/fig2-diagnosis": {
+    "title": "Diagnose the failure",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Premature microservices",
+        "Start with the simplest deployable architecture."
+      ],
+      [
+        "Cache becomes authority",
+        "Define source of truth and invalidation."
+      ],
+      [
+        "Scale claim lacks numbers",
+        "Estimate workload and state assumptions."
+      ]
+    ]
+  },
+  "session-9-5/fig3-evidence": {
+    "title": "Prove the handoff",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Checkpoint assertion",
+        "Peak assumption matters"
+      ],
+      [
+        "Boundary assertion",
+        "Illustrative workload estimate"
+      ],
+      [
+        "Manual handoff",
+        "A system design document with estimates, failure paths, and explicit tradeoffs"
+      ]
+    ]
+  }
+}

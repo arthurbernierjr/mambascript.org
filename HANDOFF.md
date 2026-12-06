@@ -1,8 +1,54 @@
+# Approved adversarial QA checkpoint — December 6, 2026
+
+This checkpoint supersedes earlier completion claims. The approved checklist and reusable prompt are in the compiler repository's `docs/MAMBASCRIPT-2.0-QA-CHECKLIST.md` and `docs/QA-PROMPT.md`; findings, commands and limitations are in `docs/QA-REPORT.md`.
+
+All **79 lessons / 589 MambaScript fences** were reviewed for native 2.0 vocabulary, protected builtin names, meaningful types, `unless`, concise conditionals, filtered named-function action loops and actual Underscore behavior. `isnt` is preferred; `aint` is taught. The live runner now supplies the shipped standard library inside its isolated stages. Token/AST checks catch nested/destructured bindings and inline output calls, distinguish code from data, and report failed analysis instead of treating it as clean.
+
+**Acceptance:** all 14 site gates pass with zero failures or warnings: 232 pages, 1,443 strict dual-parser blocks, 89 checkpoints, 94 pages at three Chromium widths, all 25 live stages, and 454 public text assets. The strengthened course gate separately passes 832 checks. The compiler suite passes 116 suites / 2,540 tests (42 existing skips); all five project suites and generated templates pass. Per-unit ledgers and `docs/QA-BOOK-REPORT.md` distinguish runtime assertions, controlled dependencies, fragments and intentional exceptions.
+
+The historical PDF is redacted, marked as a historical draft and excluded from the npm package. Five private PDF versions were removed from unpublished local history and local snapshot refs; published refs are unchanged. Local privacy commit `a3b70b0` contains only the sanitized PDF. Existing course and QA changes remain local and preserved. No remote push, publication or deployment occurred.
+
+Known limits are explicit in the QA report: the existing inherited-constructor type-checker limitation has a lesson workaround; two Unit 3 architectural fragments are compile-only; three Unit 7 full hall-client journeys and real external-provider deployments are not runtime-verified. Do not replace these bounded results with a claim that every possible environment or execution path was tested.
+
+---
+
+# Native MambaScript course review — December 6, 2026
+
+This checkpoint supersedes the completion evidence below. The earlier compilation checks missed JavaScript-style teaching patterns. All **79 lessons and 587 MambaScript fences** have now been reviewed and reworked for native MambaScript 2.0 style: `present`/`complain`, space-separated calls, indentation-based records, `unless`, ordinary arrows and implicit results. Necessary grouping, compact records, early exits and intentional void results remain where their semantics require them.
+
+- Lesson 3.3 now uses a native `check` helper, `role` instead of the distracting `class` property, simpler named reducers and corrected explanations of implicit results and mutation. All six checkpoints pass; the proving exercise also passed in the preview browser.
+- The style guide documents these conventions. The course gate checks all 587 fences for selected translation artifacts, with regression fixtures based on the reported example.
+- Native output exposed a live-stage runner bug: its local console was initialized after the compiler's `present` binding. Stage bindings now initialize before compiled code; a regression test verifies both output helpers and DOM access. Browser checks require each stage's success output.
+- Reviewed React effect cleanup, corrected two cleanup examples and aligned the deployment lesson's environment/startup instructions with its code. Per-unit verification is recorded in `content/learn/ledger/`.
+
+**Final acceptance after these edits:** `MAMBA_SITE_REQUIRE_BROWSER=1 npm test -- --strict` passed all **14 gates**, zero failures or warnings. It checked 232 rendered pages, compiled **1,443 MambaScript blocks** strictly under both parsers with zero output mismatches, executed **87 checkpoints**, and visited **94 pages at 1440, 834 and 390 pixels** in Chromium, including all 79 lessons and all **25 live stages**. Privacy inspected 450 public text assets. Actual dojo tests passed 13 assertions under each parser; API/model exercises passed 18 tests under each parser. The prior terminal replay remains applicable; terminal scripts were not changed in this review.
+
+These changes are local. No compiler implementation, remote push, npm publication or deployment was part of this review.
+
+---
+
+# Course completion checkpoint — December 6, 2026
+
+All **79 MambaScript 2.0 lessons** are authored in `content/learn/sessions/` and integrated into the Learn route. All **232/232 registered pages** render. The older checkpoints below describe earlier states.
+
+- The twelve-unit course contains about **310,000 rendered prose words**, 87 executable checkpoints, 25 live browser stages, 37 simulated terminal scripts and 190 responsive text figures. Every lesson retains the eight-section teaching structure, exercises, teaching cues and documentation side quests.
+- All **56 language features** map to both documentation and written lessons. The coverage page shows both; reciprocal course links appear on the referenced docs pages.
+- Fixed session source resolution and canonical apostrophe slugs, the homepage code alignment, mobile course-link sizing, and isolation of HTML lesson examples from the surrounding document. Example markup remains inert until Run starts its sandbox.
+- Full-depth learner-state and verification ledgers are in `content/learn/ledger/`. Root integration includes actual API/database tests, terminal replay, strict dual-parser examples and responsive browser checks.
+- The Unit 7 Playwright exercises use a small CommonJS fixture adapter around compiled MambaScript journeys because Playwright inspects parameter syntax. Jest examples use the shipped MambaScript transform; database setup documents the verified MongoDB runtime-adapter workaround.
+- Local preview: `/learn/`; start at `/learn/1-1-welcome-to-the-new-world/`. Course writing is complete. Publishing npm packages, pushing the course and deploying the site are separate release work and were not performed in this course task.
+
+**Final acceptance:** `MAMBA_SITE_REQUIRE_BROWSER=1 npm test -- --strict` passed all **14 gates**, with zero failures and warnings. The run compiled **1,441 MambaScript blocks** strictly with both parsers (zero output mismatches), executed all **87 checkpoints**, and visited **94 pages at 1440, 834 and 390 pixels** in Chromium. All 79 course pages were included; all 25 live stages and course checkpoints ran in the browser. Privacy checked 450 generated text assets. The separate terminal replay covered all 37 scripts and 560 commands. Actual backend/model integration passed 18 Jest tests under both parsers, and the pure-function dojo passed 13 assertions.
+
+Final copy edits after that run changed the homepage completion wording and the cloud lesson's billing/backup references. A strict rebuild and focused checks cover those edits. External links were checked for valid local references and selected provider guidance was reviewed; the entire external web was not fetched. No real payment, AI-provider, cloud deployment or learner GitHub account was operated.
+
+---
+
 # Privacy remediation checkpoint — December 6, 2026
 
 Public examples now use curated descriptions. Private operational details, contact metadata and selected personal media have been removed from current content and rewritten histories across all eight projects. Previously published GitHub branches received privacy-only history updates; unfinished release work remains local. See the compiler repository's `docs/PRIVACY-REVIEW.md` for verification and the limits of cache/clone removal.
 
-Course writing is paused. The unfinished lessons are preserved in the site repository's `content/learn/drafts/`, outside the published session directory. The site still renders 153 of 232 planned pages; it is not a finished course.
+This historical checkpoint was superseded by the course completion checkpoint above. Privacy constraints remain in force.
 
 ---
 

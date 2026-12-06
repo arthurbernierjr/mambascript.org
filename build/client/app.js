@@ -315,7 +315,7 @@
       const code = inline ? inline.code : await approvedSource(src, mode);
       const eng = mode === 'worker' ? await engine() : '';
       if (disposed) return;
-      payload = { mode, code, lang, engine: eng, src, name, options: inline ? (inline.options || {}) : {}, html: box ? $('[data-stage-template]', box).innerHTML : '' };
+      payload = { mode, code, lang, engine: eng, src, name, options: inline ? (inline.options || {}) : {}, html: box ? $('[data-stage-template]', box).content.textContent : '' };
       frame = doc.createElement('iframe'); frame.className = 'example-sandbox'; frame.title = mode === 'live' ? `Interactive example: ${name}` : 'Isolated code runner';
       frame.setAttribute('sandbox', 'allow-scripts'); frame.setAttribute('referrerpolicy', 'no-referrer');
       frame.setAttribute('allow', "camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'; payment 'none'; usb 'none'");

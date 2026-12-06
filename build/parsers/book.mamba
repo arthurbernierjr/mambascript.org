@@ -46,7 +46,7 @@ parseChapter = (source :: String) ->
     keepGoing unless text.trim()
     if seg.kind is 'prose'
       out.push {kind: 'prose', text}
-    else
+    otherwise
       out.push {kind: 'code', code: text + '\n', exercise: seg.exercise}
   title = nothing
   if out[0]?.kind is 'prose'

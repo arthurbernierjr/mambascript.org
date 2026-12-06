@@ -12,7 +12,7 @@ PARSERS = ['fast', 'peg']
 
 # The fragment wrappers, tried in order: a fragment is a snippet of a program, so it is compiled
 # inside the smallest construct that makes it whole.
-indent = (code :: String) :: String -> (('  ' + line) for line in code.replace(/\n$/, '').split('\n')).join '\n'
+indent = (code :: String) :: String -> (('  ' + line) forEvery line in code.replace(/\n$/, '').split('\n')).join '\n'
 WRAPPERS = [
   {name: 'as written', wrap: (code) -> code}
   {name: 'inside a function body', wrap: (code) -> "fragment = ->\n#{indent code}\n"}
@@ -24,7 +24,7 @@ WRAPPERS = [
 # One diagnostic -> the shape `mamba --json` prints, with the CLI text rendering next to it.
 describeError = (error, source :: String, file :: String) ->
   file = path.basename file
-  d = error.diagnostic ? (if error.errors?.length then {error.errors[0]..., kind: 'TypeError', file} else nothing)
+  d = error.diagnostic ? (if error.errors?.length then {error.errors[0]..., kind: 'TypeError', file} otherwise nothing)
   if d?
     d = {d..., file: (d.file ? file), source: (d.source ? source), headline: (d.headline ? d.text ? error.message)}
     json = Diagnostics.toJSON d
@@ -58,7 +58,7 @@ compileBoth = (code :: String, options = {}) ->
 # carries `ok` and, on failure, the diagnostic for every parser that rejected it.
 compileBlock = (code :: String, options = {}) ->
   file = options.file ? '<block>'
-  wrappers = if options.fragment then WRAPPERS else WRAPPERS.slice 0, 1
+  wrappers = if options.fragment then WRAPPERS otherwise WRAPPERS.slice 0, 1
   failures = []
   forEvery wrapper in wrappers
     wrapped = wrapper.wrap code
@@ -75,7 +75,7 @@ explainFailure = (result, where) ->
   where = path.basename where
   first = failures[0] if (failures = result.failures)?.length
   return "#{where}: did not compile" unless first
-  lineNote = if first.e.line? then " (block line #{first.e.line})" else ''
+  lineNote = if first.e.line? then " (block line #{first.e.line})" otherwise ''
   "#{where}#{lineNote}, #{first.parser} parser, compiled #{first.wrapper}:\n#{first.e.text}"
 
 # The browser bundle: src/browser.mamba compiled with `mamba -c --bare`, rewired to the compiler

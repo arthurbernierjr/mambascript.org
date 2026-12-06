@@ -126,7 +126,7 @@ bubble = (orders) ->
       [list[i], list[i + 1]] = [list[i + 1], list[i]] if byTotal(list[i], list[i + 1]) > 0
   list
 
-orders = ({id: i, total: (i * 7919) % 1000} for i in [1..2000])
+orders = ({id: i, total: (i * 7919) % 1000} forEvery i in [1..2000])
 compares = 0
 bubble orders
 present "bubble sort, 2000 orders: #{compares} comparisons"
@@ -139,7 +139,7 @@ Prints `bubble sort, 2000 orders: 1999000 comparisons`, `built-in sort, 2000 ord
 
 ```mamba
 # a realistic one: the guild's daily report, written twice; the second keeps every step linear
-members = ({name: "hero#{i}", guild: "guild#{i % 500}", gold: i % 97} for i in [1..20_000])
+members = ({name: "hero#{i}", guild: "guild#{i % 500}", gold: i % 97} forEvery i in [1..20_000])
 
 reportSlow = (members) ->
   guilds = []
@@ -147,7 +147,7 @@ reportSlow = (members) ->
     guilds.push m.guild unless m.guild in guilds
   rows = []
   forEvery g in guilds
-    own = (m for m in members when m.guild is g)
+    own = (m forEvery m in members when m.guild is g)
     rows.push {guild: g, members: own.length, gold: own.reduce ((sum, m) -> sum + m.gold), 0}
   rows
 

@@ -63,7 +63,7 @@ blueprint Player
   constructor: (@name, @hp = 100) ->
   hit: (damage) ->
     @hp -= damage
-    this
+    @
   alive: -> @hp > 0
 
 ava = make Player "Ava"

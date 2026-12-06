@@ -86,7 +86,7 @@ guild =
   pay: (member, amount) ->
     @dues[member] ?= 0
     @dues[member] += amount
-    this
+    @
 
 guild.pay("Ava", 10).pay("Ava", 5).pay "Bo", 20
 present guild.describe()
@@ -142,7 +142,7 @@ Prints `undefined false`, `undefined`, `false`.
 o = {}
 o[1] = "one"
 present o["1"], Object.keys o
-m = new Map
+m = make Map
 m.set 1, "one"
 m.set "1", "text one"
 present m.get(1), m.get("1"), m.size

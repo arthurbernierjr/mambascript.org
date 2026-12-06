@@ -30,7 +30,7 @@ Some work takes time: reading a file, asking a server, waiting a second. Such a 
 ## Examples
 
 ```mamba
-wait = (ms, value) -> new Promise (resolve) -> setTimeout (-> resolve value), ms
+wait = (ms, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
 
 greeting = waitForIt wait 10, "hello after 10 ms"
 present greeting
@@ -38,7 +38,7 @@ present greeting
 Prints `hello after 10 ms`. `wait` wraps a timer in a promise; `waitForIt` turns the promise back into its value.
 
 ```mamba
-wait = (ms, value) -> new Promise (resolve) -> setTimeout (-> resolve value), ms
+wait = (ms, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
 
 loadPlayer = (name) ->
   waitForIt wait 5
@@ -52,7 +52,7 @@ present waitForIt loadPlayer "Ava"
 Prints `true`, `{ name: 'Bo', level: 2 }`, `{ name: 'Ava', level: 3 }`. Because `loadPlayer` waits inside, it hands back a promise; the caller waits for it in turn.
 
 ```mamba
-wait = (ms, value) -> new Promise (resolve) -> setTimeout (-> resolve value), ms
+wait = (ms, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
 
 start = Date.now()
 forEvery i in [1..3]
@@ -64,12 +64,12 @@ waitForAll [wait(20), wait(20), wait(20)]
 together = Date.now() - start
 
 present "one after another took longer: #{inTurn > together}"
-present waitForAll (wait 1, n * n for n in [1, 2, 3])
+present waitForAll (wait 1, n * n forEvery n in [1, 2, 3])
 ```
 Prints `one after another took longer: true` and `[ 1, 4, 9 ]`. A loop with `waitForIt` runs its rounds one at a time; `waitForAll` starts every job first and waits once, which is faster when the jobs do not depend on each other.
 
 ```mamba
-wait = (ms, value) -> new Promise (resolve) -> setTimeout (-> resolve value), ms
+wait = (ms, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
 
 fetchStock = (item) ->
   waitForIt wait 1
@@ -87,7 +87,7 @@ Prints `{ item: 'tea', count: 3 }` and `caught: no such item: unicorn`. A failur
 ```mamba
 grab {readFile, writeFile, unlink} from "fs/promises"
 
-wait = (ms) -> new Promise (resolve) -> setTimeout resolve, ms
+wait = (ms) -> make Promise (resolve) -> setTimeout resolve, ms
 
 blueprint OrderBook
   constructor: (@file) ->
@@ -99,11 +99,11 @@ blueprint OrderBook
     onFail err
       complain "starting fresh: #{err.code}"
       @orders = []
-    this
+    @
   add: (order) ->
     @orders.push order
     waitForIt writeFile @file, JSON.stringify @orders
-    this
+    @
   total: -> (o.total forEvery o in @orders).reduce ((a, b) -> a + b), 0
 
 file = "orders-demo-#{process.pid}.json"
@@ -122,7 +122,7 @@ Prints a warning `starting fresh: ENOENT` (the file did not exist yet) and then 
 **Forgetting `waitForIt` gives you the promise, not the value.** Nothing warns you; the value just looks wrong when printed or compared:
 
 ```mamba
-wait = (ms, value) -> new Promise (resolve) -> setTimeout (-> resolve value), ms
+wait = (ms, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
 load = -> waitForIt wait 1, 5
 
 present load() areYouA Promise
@@ -134,7 +134,7 @@ Prints `true`, `6`, `[object Promise]1`. If a value prints as `[object Promise]`
 **`waitForIt` binds tightly, like `not` or `-`.** `waitForIt load().name` waits for `load().name`, which is `missing`; parenthesise to reach into the result:
 
 ```mamba
-wait = (ms, value) -> new Promise (resolve) -> setTimeout (-> resolve value), ms
+wait = (ms, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
 load = -> waitForIt wait 1, {name: "Ava"}
 present (waitForIt load()).name
 ```
@@ -143,7 +143,7 @@ Prints `Ava`.
 **An `attempt` without `waitForIt` catches nothing.** The failure happens after the `attempt` has already finished:
 
 ```mamba
-wait = (ms) -> new Promise (resolve) -> setTimeout resolve, ms
+wait = (ms) -> make Promise (resolve) -> setTimeout resolve, ms
 fail = ->
   waitForIt wait 1
   panic "late failure"
@@ -160,7 +160,7 @@ Prints `caught late failure`. Without the `waitForIt` on `fail()`, the attempt w
 **`waitForAll` fails as soon as one job fails.** The other results are lost. When you need every outcome, successes and failures alike, use `Promise.allSettled` and look at each `status`:
 
 ```mamba
-wait = (ms, value) -> new Promise (resolve) -> setTimeout (-> resolve value), ms
+wait = (ms, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
 fail = ->
   waitForIt wait 1
   panic "nope"

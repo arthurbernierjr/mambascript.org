@@ -52,7 +52,7 @@ a = [2, 3]
 present [1, a..., 4, [5]...]
 word = "hey"
 present [word...]
-present [new Set([1, 1, 2])...]
+present [make Set([1, 1, 2])...]
 [first, others...] = [10, 20, 30]
 present first, others
 ```
