@@ -23,6 +23,7 @@ WRAPPERS = [
 
 # One diagnostic -> the shape `mamba --json` prints, with the CLI text rendering next to it.
 describeError = (error, source :: String, file :: String) ->
+  file = path.basename file
   d = error.diagnostic ? (if error.errors?.length then {error.errors[0]..., kind: 'TypeError', file} else nothing)
   if d?
     d = {d..., file: (d.file ? file), source: (d.source ? source), headline: (d.headline ? d.text ? error.message)}
@@ -36,8 +37,8 @@ compileOnce = (code :: String, parser :: String, options = {}) :: String ->
     optimise: yes
     parser
     typeCheck: 'error'
-    filename: options.file ? '<block>'
-    inputSource: options.file ? '<block>'
+    filename: path.basename(options.file ? '<block>')
+    inputSource: path.basename(options.file ? '<block>')
     warn: (-> return)
     modules: options.modules ? 'cjs'
   }
@@ -71,6 +72,7 @@ compileBlock = (code :: String, options = {}) ->
 # Plain-text rendering of a failure the build prints: the file and line of the fence, then the
 # compiler's own frame.
 explainFailure = (result, where) ->
+  where = path.basename where
   first = failures[0] if (failures = result.failures)?.length
   return "#{where}: did not compile" unless first
   lineNote = if first.e.line? then " (block line #{first.e.line})" else ''

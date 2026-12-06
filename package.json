@@ -20,7 +20,8 @@
     "test:ydkjs": "mamba build/test/ydkjs.mamba",
     "test:examples": "mamba build/test/examples.mamba",
     "test:unit": "mamba build/test/unit.mamba",
-    "screenshots": "mamba scripts/screenshots.mamba"
+    "screenshots": "mamba scripts/screenshots.mamba",
+    "test:privacy": "mamba build/test/privacy.mamba"
   },
   "license": "UNLICENSED",
   "dependencies": {

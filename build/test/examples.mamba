@@ -1,7 +1,7 @@
 # Gate: the example applications. For every rendered T-EXAMPLE page the repository is re-checked:
 # its own `check.js` (every .mamba file, both parsers, byte-identical JavaScript) is run when the
 # repository can resolve the compiler; otherwise every .mamba file is compiled here with the site's
-# compiler, both parsers, --strict. The page's code tour must name the files the repository has today.
+# compiler, both parsers, --strict. Public descriptions do not expose repository inventories.
 grab fs from 'fs'
 grab path from 'path'
 grab {spawnSync} from 'child_process'
@@ -23,12 +23,9 @@ forEvery p in examples
     g.fail "#{p.id}: repository #{repo} not found"
     keepGoing
   mambaFiles = U.listFiles repo, (f) -> /\.mamba$/.test(f) and not /node_modules|\/lib\/|\/public\//.test(f)
-  # The page's code tour names today's files.
+  # Compilation is a build check; public examples never expose repository inventories.
   html = fs.readFileSync path.join(sources.PUBLIC, p.url.replace(/^\//, ''), 'index.html'), 'utf8'
-  tour = (L.decode(m[1]) for m in Array.from html.matchAll(/<ul class="code-tour">[\s\S]*?<\/ul>/g)).join ''
-  listed = (L.decode(m[1]) for m in Array.from (html.match(/<ul class="code-tour">([\s\S]*?)<\/ul>/) ? ['', ''])[1].matchAll(/<code>([^<]+)<\/code>/g))
-  now = (path.relative(repo, f) for f in mambaFiles).sort()
-  g.check JSON.stringify(listed.sort()) is JSON.stringify(now), "#{p.id}: the code tour lists #{listed.length} files, the repository has #{now.length} (rebuild)"
+  g.check not html.includes('class="code-tour"'), "#{p.id}: repository inventory exposed"
   checkJs = path.join repo, 'check.js'
   resolvable = no
   attempt

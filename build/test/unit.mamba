@@ -9,7 +9,7 @@ grab {outline, section, shiftHeadings, tables} from '../parsers/sections'
 grab {parseChapter} from '../parsers/book'
 grab {fenceLines, parseInfo, renderMarkdown} from '../parsers/markdown'
 grab {parseRegistry, groupRedirects} from '../registry'
-grab {compileBlock, describeError, WRAPPERS, compileBoth} from '../compiler'
+grab {compileBlock, describeError, explainFailure, WRAPPERS, compileBoth} from '../compiler'
 grab {normalizeLang, langLabel} from '../highlight'
 grab U from '../util'
 grab L from './lib'
@@ -109,5 +109,14 @@ test 'util: slugs, truncation, sentences', ->
   assert.equal U.sentences('One. Two. Three.', 2), 'One. Two.'
   assert.equal U.plural(1, 'page'), '1 page'
   assert.equal U.plural(2, 'page'), '2 pages'
+
+test 'public compiled examples do not embed build-machine paths', ->
+  r = compileBoth 'present __FILENAME__\n', {file: '/private-build/work/lesson.mamba'}
+  assert.ok r.js.includes('lesson.mamba')
+  assert.ok not r.js.includes('/private-build/')
+  failed = compileBlock 'x =\n', {file: '/private-build/work/lesson.mamba'}
+  assert.ok not failed.ok
+  assert.ok not explainFailure(failed, '/private-build/work/lesson.mamba:2').includes('/private-build/')
+  return
 
 g.done 'parsers · compiler · registry · helpers'

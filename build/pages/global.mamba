@@ -67,9 +67,9 @@ renderListPage = (ctx, page) ->
       "<article class=\"ecosystem-card\">#{badge}<h2 id=\"tool-#{p.id.toLowerCase()}\"><a href=\"#{p.url}\">#{escapeHtml p.title}</a></h2><p>#{escapeHtml(LIST_DESCRIPTIONS[p.id] ? '')}</p></article>"
     body = "<div class=\"ecosystem-grid\">#{cards.join ''}</div>"
   if page.id is 'EX'
-    images = {'EX-CAFE': 'cafe', 'EX-KINGCHRISSY': 'kingchrissy', 'EX-ELEVEN28': 'eleven28', 'EX-DEVONIE': 'devonie'}
+    images = {'EX-CAFE': 'cafe', 'EX-KINGCHRISSY': 'kingchrissy', 'EX-ELEVEN28': 'eleven28', 'EX-DEVONIE': 'travel-concept'}
     cards = (p for p in available when images[p.id]?).map (p) ->
-      "<a class=\"example-card\" href=\"#{p.url}\"><img src=\"/assets/examples/#{images[p.id]}.jpg?v=#{ctx.buildId}\" width=\"1440\" height=\"900\" alt=\"#{escapeHtml p.title}: the running MambaScript reference application\" loading=\"lazy\"><div class=\"example-copy\"><h2 id=\"example-#{p.id.toLowerCase()}\">#{escapeHtml p.title}</h2><p>See the application. Read how it was built. →</p></div></a>"
+      "<a class=\"example-card\" href=\"#{p.url}\"><img src=\"/assets/examples/#{images[p.id]}.jpg?v=#{ctx.buildId}\" width=\"1440\" height=\"900\" alt=\"#{escapeHtml p.title}: MambaScript example project preview\" loading=\"lazy\"><div class=\"example-copy\"><h2 id=\"example-#{p.id.toLowerCase()}\">#{escapeHtml p.title}</h2><p>Explore the project and what it demonstrates. →</p></div></a>"
     api = ctx.reg.byId['EX-COOKOUT']
     cards.push "<a class=\"example-card\" href=\"#{api.url}\"><div class=\"api-preview\"><span>COOKOUT API</span><code>GET /health</code><code>200 OK</code><code>{ ok: true, uptime: … }</code></div><div class=\"example-copy\"><h2 id=\"example-cookout\">Cookout API</h2><p>Express, authentication and a tested route for every resource. →</p></div></a>" if api?.available
     body = "<div class=\"example-gallery\">#{cards.join ''}</div>" + body

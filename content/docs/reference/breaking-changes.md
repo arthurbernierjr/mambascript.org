@@ -10,7 +10,7 @@ MambaScript 2.0 is the "final form" release: sentence keywords, a type checker t
 zero runtime dependencies, a hand-written parser, and the 2026-12-05 language additions (destructuring
 defaults, object rest and spread, numeric separators and BigInt, computed keys, labeled loops, generators,
 tagged templates, ES-module output). Most 0.5.5 programs compile unchanged; the compiler's own
-compatibility gate compiles the sister projects and the original 43-file `private-reference-api` on every build, and
+compatibility gate compiles the sister projects on every build, and
 the output for them is byte-identical to 0.5.5 unless a change is listed in `scripts/golden-allow.txt`.
 This page is the list of what can break, taken from the CHANGELOG's Breaking and Changed sections, the
 legacy test-suite triage, and the parser-update notes.
