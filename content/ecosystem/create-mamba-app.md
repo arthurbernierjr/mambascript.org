@@ -13,7 +13,16 @@ Start a MambaScript 2.0 project from a working template. Choose a static site, a
 - **Full-stack app:** a Decision and React interface connected to an Express API.
 - **API:** Express request handlers, validation, and automated tests.
 
-The templates demonstrate the same techniques used in the [example applications](/examples/). Each gives you application code you can read, change, and test.
+The static and full-stack starters are minimal shells with MambaScript branding, plain CSS and a counter. The full-stack screen also fetches a greeting from `/api/hello`. The separate API template includes authentication and optional MongoDB support. Finished [example applications](/examples/) are larger projects, not the generated starter screens.
+
+Use Node.js 22.11 or newer and choose one:
+
+```bash
+npx create-mamba-app@latest --template static --yes my-site
+npx create-mamba-app@latest --template fullstack --yes my-app
+```
+
+Enter the generated directory and run `npm run dev`. See [project templates](/docs/basics/project-templates/) for commands, file structure and API options.
 
 ## Learn the pieces
 

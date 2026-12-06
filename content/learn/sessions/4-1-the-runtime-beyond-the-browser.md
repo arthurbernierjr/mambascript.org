@@ -171,24 +171,24 @@ Make the door yours. The folder is the one you just made, `~/projects/guild-door
 
 If `npm install` fails, read the first error, not the last twenty lines of warnings. A warning about an old engine is not the failure. A missing network, a typo in the package name, or a `package.json` you edited into invalid JSON is the failure.
 
-### Cafe build, chapter 1: make the application reproducible
+### Full-stack build, chapter 1: make the application reproducible
 
-The guild door is the small application you build line by line. Alongside it, build a second project from the maintained full-stack template. This is the [MambaScript Cafe](/examples/mambascript-cafe/) reference: an Express API and a React client written with Decision. Keep it in its own `cafe-lab` directory; it has its own manifest, store, and tests. The next sessions use its nine build chapters to show the same boundaries in a complete application without replacing the guild-door history.
+Alongside guild-door, create an independent `fullstack-lab` from the minimal starter. It contains a React + Decision screen, a counter and an Express greeting endpoint. The [MambaScript Cafe](/examples/mambascript-cafe/) is a finished example of a larger application; the starter does not copy its menu, accounts or ordering flows.
 
 ```bash
-npx create-mamba-app --template fullstack --yes --no-mongo cafe-lab
-cd cafe-lab
+npx create-mamba-app@latest --template fullstack --yes fullstack-lab
+cd fullstack-lab
 npm run build
 npm run check
 npm test -- --runInBand
 npm start
 ```
 
-Follow the local URL printed by the running server. The generated `.env` is ignored runtime configuration. `.env.example` documents the names with blank secrets; never copy the generated key into a tracked example. The default memory store makes the build reproducible without a database service, but restarting loses changes. Record that limitation before creating your first account. Production requires explicit secrets and a deliberate persistent store.
+Open the printed URL. Click the counter and confirm the API greeting loads. The counter is browser state; the greeting is a server response. Neither requires a database or login. Keep generated runtime configuration ignored.
 
-Create `CAFE-BUILD.md` with nine rows: setup, backend foundation, authentication, models, controllers/routes, frontend setup, services, component state, and end-to-end flow. For this first row record the install, build, and check commands, the entry file `server.mamba`, and the difference between a source file and a generated browser bundle. A working homepage proves the assembly starts. The later rows must prove its behavior. Stop this server before returning to guild-door; each project stays separate.
+Create `FULLSTACK-BUILD.md` with nine rows: setup, backend foundation, authentication, models, controllers/routes, frontend setup, services, component state and end-to-end flow. Later chapters ask you to implement features beyond the starter. Record commands, observed results and the owning files; leave unfinished rows clearly marked. Stop this server before returning to guild-door.
 
-The generated tests already use the `mambascript/jest` transformer. In `package.json`, find the transform matching `.mamba`, the `testMatch` pattern for `tdd/**/*.spec.mamba`, and `moduleFileExtensions` including `mamba`. Jest does not parse MambaScript by itself. `npm run test:peg` repeats the suite with the fallback parser, and `npm run test:strict` enables strict typing. A browser suite may require a separate Chromium installation; a skipped browser test is not evidence that checkout works. Record which checks ran, and which still need that browser.
+Inspect the `mambascript/jest` transform in `package.json`. Run `npm run test:peg` and `npm run test:strict` too. The generated tests exercise API contracts; browser interaction is a separate check. Do not claim a complete user journey from an API assertion alone.
 
 ## The quest
 

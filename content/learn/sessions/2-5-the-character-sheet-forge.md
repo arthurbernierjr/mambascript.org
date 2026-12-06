@@ -622,14 +622,14 @@ If step 7 prints the address and `building` for more than a few minutes, open th
 Keep your handwritten landing page as the evidence for semantic HTML and CSS. Now create a separate `character-sheet-mamba` folder with the static generator. A generator gives you a working assembly to inspect; it does not replace the decisions you just practiced. Keep both folders so you can explain the difference between source markup and markup produced by a template.
 
 ```bash
-npx create-mamba-app --template static --yes --no-music --no-gate character-sheet-mamba
+npx create-mamba-app@latest --template static --yes character-sheet-mamba
 cd character-sheet-mamba
 npm run build
 npm test -- --runInBand
 npm start
 ```
 
-Open the local URL printed by the server. Read `pages/Index.mamba` beside the HTML your browser receives. `pages/Layout.mamba` owns the shared document shell. `client/app.mamba` owns browser interactions; the compiler produces the browser JavaScript during the build. `public/styles.css` owns the visual tokens and layout. Source files and generated files have different jobs. Change the visible heading in the template, rebuild, and reload. Change a color token in the stylesheet and reload again. Record which change required compilation and which file the browser fetched.
+Open the local URL printed by the server. Read `pages/Index.mamba` beside the HTML your browser receives. `pages/Layout.mamba` owns the shared document shell. `client/app.mamba` owns browser interactions; the compiler produces the browser JavaScript during the build. `public/styles.css` owns the visual tokens and layout. Source files and generated files have different jobs. Change the visible heading in the template, rebuild, and reload. Change a color in the stylesheet and reload again. Record which change required compilation and which file the browser fetched.
 
 The generated project includes its own scripts and checks; inspect `package.json` before guessing a command. `npm run check` compiles its MambaScript under both parsers in strict mode. The tests cover its DOM behavior. A green compile proves the language is valid; a passing interaction test proves the handler has the expected effect; neither proves a paragraph is readable on a phone. Repeat the narrow-screen, keyboard, contrast, and reduced-motion checks from your handwritten page.
 

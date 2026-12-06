@@ -501,15 +501,13 @@ Do not "fix" an expired token by catching the error and calling `next()`. That i
 
 If curl shows 401 on a token you just issued, compare the secrets used to sign and to verify before you change bcrypt. The hash is not involved in `/api/me` once login has returned.
 
-### Cafe build, chapter 3: authenticate the same boundary
+### Full-stack build, chapter 3: add authentication deliberately
 
-The chapter numbers are a build map, not a demand to learn passwords before models. Return to the Cafe authentication row now. Trace `models/user.mamba`, `config/checkToken.mamba`, `config/ensureLoggedIn.mamba`, `controllers/api/users.mamba`, and `routes/api/users.mamba`. Identify the hashing operation, the token-signing operation, and the request field that the verified token populates. Keep those operations distinct in your notes.
+The chapter numbers are a build map, not a demand to learn passwords before models. Return to the authentication row of `FULLSTACK-BUILD.md` after finishing this lesson. The starter has no accounts or token middleware; implement them as new features using the boundaries you have just tested in guild-door.
 
-Read `config/security.mamba` before starting the server. The demo may use a random per-process signing key in memory mode; persistent or production operation requires an explicit secret. That choice explains why a restart can invalidate demo tokens. A blank `.env.example` documents the setting; the active key belongs only in ignored runtime configuration. A known fallback string is never an acceptable production key.
+Distinguish password hashing, token signing, token verification and ownership checks. Keep an explicitly configured signing key in ignored server configuration. Never bundle it into the client or put an active key in `.env.example`.
 
-Create two fictional accounts in the demo and prove the second account cannot read or change the first account's cart. Sign out and inspect what the client removes; then send an already-issued token directly to the API to understand the distinction between client sign-out and server revocation. Record the actual expiry policy and restart behavior. The test is the authority check, not merely whether a login screen disappears.
-
-Compare Cookout's authentication module too. Its bcrypt-over-HMAC password scheme is a different implementation contract. Existing hashes from one scheme cannot simply be copied into the other and expected to verify. Keep credentials and storage separate; write down the boundary you would have to migrate if changing schemes.
+Use two fictional accounts to test missing credentials, invalid credentials and access to another account's record. Verify a 401 for unauthenticated requests and a denied response for unauthorized access. Record expiry, sign-out and restart behavior, distinguishing client token removal from server revocation. A disappearing login screen is not proof of authorization.
 
 ## The quest
 

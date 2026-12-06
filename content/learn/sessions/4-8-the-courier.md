@@ -433,13 +433,13 @@ Confirm with `curl -i`, first line, after a create that used a fresh hero so a 4
 
 When a client library "almost works," read the status and the content type before you change the model. The model already stored quests in the ledger session. This session is the parcel around them.
 
-### Cafe build, chapter 5: trace the ordering API
+### Full-stack build, chapter 5: define your resource API
 
-Read the Cafe's `controllers/api/items.mamba`, `controllers/api/orders.mamba`, and the matching files in `routes/api/`. Trace one menu read and one cart write. For each, write the route, the token guard, the model method, and the JSON returned to the browser. Compare that trace with the quest contract you just exercised. The nouns differ; the input-validation-response boundary is the same.
+In `fullstack-lab`, keep `GET /api/hello` as a working baseline. After the main lesson, add routes for the fictional notes or quests you modeled. Decide the request body, success response and error status before connecting a form.
 
-Run the API tests, then exercise the cart with a fictional item. Send the same request without authentication, with a malformed identifier, and with a valid item identifier. Record the status and the stored state after each request. A failure response alone does not prove the handler avoided a write, so read the cart again. Locate the assertion that checks ownership and identify the request-derived field that must never choose another user's cart.
+Test creation, reading, invalid input and a missing record. Put the controller/model boundary and one sanitized request-response example in the controllers/routes row of `FULLSTACK-BUILD.md`. Authentication remains a separate feature to add in its chapter; the starter does not supply it.
 
-Keep a successful request and its response shape in the controllers/routes row of `CAFE-BUILD.md`, with all credentials removed. Reuse the shape when you inspect client services later. An API client should depend on that contract, not on knowledge of the memory store's internal arrays.
+The browser service should depend on the API contract, never on server storage internals. Preserve the generated unknown-API-route test as you add routes.
 
 ## The quest
 
