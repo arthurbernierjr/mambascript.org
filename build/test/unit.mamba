@@ -2,18 +2,20 @@
 # the book chapter parser, the registry, fence line numbers (front matter counted in), the fragment
 # wrapper cascade, the diagnostic shape, language normalisation and the slug helpers.
 grab path from 'path'
+grab fs from 'fs'
+grab {createHash} from 'crypto'
 grab assert from 'assert'
 grab vm from 'vm'
 grab {JSDOM} from 'jsdom'
 grab {stageBox} from '../render/path'
 grab {liveScript} from '../pages/learn'
-grab {sources} from '../sources.config'
+grab {sources, compilerFile} from '../sources.config'
 grab {parseFrontmatter} from '../parsers/frontmatter'
 grab {outline, section, shiftHeadings, tables} from '../parsers/sections'
 grab {parseChapter} from '../parsers/book'
 grab {fenceLines, parseInfo, renderMarkdown} from '../parsers/markdown'
 grab {parseRegistry, groupRedirects} from '../registry'
-grab {compileBlock, describeError, explainFailure, WRAPPERS, compileBoth} from '../compiler'
+grab {compileBlock, describeError, explainFailure, WRAPPERS, compileBoth, allowKey, allowedReason} from '../compiler'
 grab {normalizeLang, langLabel} from '../highlight'
 grab U from '../util'
 grab L from './lib'
@@ -26,6 +28,21 @@ test = (name :: String, body) ->
   onFail e
     g.fail "#{name}: #{e.message.split('\n')[0]}"
   return
+
+test 'standalone compiler resolution and reviewed documentation inputs', ->
+  installed = path.dirname require.resolve 'mambascript/package.json'
+  assert.equal sources.COMPILER, installed unless process.env.MAMBA_COMPILER_REPO
+  manifest = JSON.parse U.read path.join sources.COMPILER_CONTENT, 'manifest.json'
+  assert.equal manifest.compilerVersion, require(path.join(installed, 'package.json')).version
+  forEvery relative, expected of manifest.files
+    actual = createHash('sha256').update(fs.readFileSync(path.join sources.COMPILER_CONTENT, relative)).digest 'hex'
+    assert.equal actual, expected, relative
+  assert.ok fs.existsSync compilerFile 'book/src/03-Functions.mamba'
+  assert.ok fs.existsSync compilerFile 'docs/tests/README.md'
+  file = compilerFile 'docs/vs-coffeescript.md'
+  assert.equal allowKey(file, 327), 'compiler/docs/vs-coffeescript.md:327'
+  assert.ok allowedReason file, 327
+  assert.equal allowKey(path.join(sources.COMPILER_CONTENT, 'docs/test.md'), 4), 'compiler/docs/test.md:4'
 
 test 'front matter: scalars, lists, booleans, quoted strings', ->
   {data, body} = parseFrontmatter '---\ntitle: "Hello"\neditorial: true\ncourse: [1.1, 2.3]\ndeeper:\n  - A | /a/\n  - B | https://b\n---\n# H\n'

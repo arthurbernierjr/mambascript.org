@@ -78,7 +78,7 @@ explainFailure = (result, where) ->
   lineNote = if first.e.line? then " (block line #{first.e.line})" otherwise ''
   "#{where}#{lineNote}, #{first.parser} parser, compiled #{first.wrapper}:\n#{first.e.text}"
 
-# The browser bundle: src/browser.mamba compiled with `mamba -c --bare`, rewired to the compiler
+# The browser bundle: the published lib/browser.js, rewired to the compiler
 # core (lib/light-module.js plus the standard library), bundled by esbuild with tiny shims for the
 # Node modules the core mentions but never uses in a browser.
 SHIMS =
@@ -109,7 +109,7 @@ buildBrowserBundle = (outFile :: String, options = {}) ->
   forEvery name, text of SHIMS
     shimFiles[name] = path.join work, "shim-#{name}.js"
     U.write shimFiles[name], text
-  entrySource = MambaScript.cs2js U.read(path.join sources.COMPILER_SRC, 'browser.mamba'), {bare: yes, typeCheck: 'off', filename: 'browser.mamba'}
+  entrySource = U.read path.join sources.COMPILER_LIB, 'browser.js'
   core = path.join(sources.COMPILER_LIB, 'light-module.js').replace /\\/g, '/'
   stdlib = path.join(sources.COMPILER_LIB, 'underscore.js').replace /\\/g, '/'
   entrySource = entrySource.replace /require\(['"]\.\/module['"]\)/, "require('#{core}')"
@@ -145,6 +145,12 @@ buildBrowserBundle = (outFile :: String, options = {}) ->
 # A block is listed only when it shows a wrong spelling on purpose (a style guide's "# no").
 ALLOW_FILE = path.join sources.BUILD, 'codeblock-allow.txt'
 allowList = nothing
+allowKey = (file :: String, line) ->
+  forEvery root in [sources.COMPILER, sources.COMPILER_CONTENT]
+    rel = path.relative root, file
+    return "compiler/#{rel.replace /\\/g, '/'}:#{line}" unless rel.startsWith('..') or path.isAbsolute rel
+  "#{path.relative(sources.SITE, file).replace /\\/g, '/'}:#{line}"
+
 allowedReason = (file :: String, line) ->
   allowList ?= do ->
     out = {}
@@ -153,9 +159,8 @@ allowedReason = (file :: String, line) ->
       m = row.match /^(\S+?):(\d+)\s+(.*)$/
       out["#{m[1]}:#{m[2]}"] = m[3] if m
     out
-  rel = path.relative(sources.SITE, file).replace /\\/g, '/'
-  allowList["#{rel}:#{line}"] ? nothing
+  allowList[allowKey(file, line)] ? nothing
 
 version = -> MambaScript.VERSION
 
-share {MambaScript, Diagnostics, PARSERS, WRAPPERS, compileOnce, compileBoth, compileBlock, describeError, explainFailure, buildBrowserBundle, version, allowedReason, ALLOW_FILE}
+share {MambaScript, Diagnostics, PARSERS, WRAPPERS, compileOnce, compileBoth, compileBlock, describeError, explainFailure, buildBrowserBundle, version, allowedReason, allowKey, ALLOW_FILE}

@@ -1,0 +1,2 @@
+# Captured program output preserves prompt spacing and trailing blank lines.
+build/compiler-content/book/expected/*.txt -whitespace

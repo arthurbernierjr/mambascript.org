@@ -3,7 +3,7 @@
 # codes come from the built tables (lib/syntax-tables.js, lib/diagnostics.js), so they can never
 # drift from the compiler that is installed.
 grab path from 'path'
-grab {sources} from '../sources.config'
+grab {sources, compilerFile} from '../sources.config'
 grab site from '../site.config'
 grab {loadLearn} from '../learn'
 grab U from '../util'
@@ -15,13 +15,15 @@ grab {escapeHtml} from '../render/components'
 syntaxTables = -> require path.join(sources.COMPILER_LIB, 'syntax-tables.js')
 diagnostics = -> require path.join(sources.COMPILER_LIB, 'diagnostics.js')
 
-docFile = (name :: String) :: String -> path.join sources.COMPILER_DOCS, name
+docFile = (name :: String) :: String -> compilerFile 'docs/' + name
 readDoc = (name :: String) :: String -> U.read docFile(name)
 # a compiler doc that may not be written yet renders a note instead of failing the build
 docOrNote = (name :: String) :: String ->
   if U.fileExists docFile(name) then readDoc name otherwise "# Coming\n\nThis page is generated from `docs/#{name}` in the compiler repository, which is being written.\n"
 readme = -> U.read path.join(sources.COMPILER, 'README.md')
-repoLink = (rel :: String) :: String -> "#{site.links.compiler}/blob/master/#{rel}"
+repoLink = (rel :: String) :: String ->
+  return 'https://github.com/arthurbernierjr/mambascript.org/blob/main/build/compiler-content/docs/unsupported.md' if rel is 'docs/unsupported.md'
+  "#{site.links.compiler}/blob/master/#{rel}"
 
 compilerSource = (rel :: String, extra = {}) ->
   sourceCard {
@@ -44,7 +46,7 @@ naturalShift = (markdown :: String) :: Number ->
 compilerDocPage = (ctx, page, markdown :: String, rel :: String, options = {}) ->
   renderMarkdownPage ctx, page, {
     markdown
-    file: path.join(sources.COMPILER, rel)
+    file: compilerFile(rel)
     keepTitle: yes
     source: compilerSource(rel, options)
     eyebrow: options.eyebrow ? "#{page.navTitle} · #{page.group}"
@@ -187,14 +189,7 @@ unsupportedMarkdown = ->
   parts = []
   roadmap = section readme(), 'Roadmap', {optional: yes}
   parts.push "## Roadmap\n\n#{roadmap.body}" if roadmap?
-  todos = U.readIf path.join(sources.COMPILER, 'todos.md')
-  if todos?
-    output = section todos, 'Output target', {optional: yes}
-    parts.push "## Output target\n\n#{output.body}" if output?
-    principle = (h forEvery h in outline(todos) when /^Principle/.test h.text)[0]
-    parts.push "## #{principle.text}\n\n#{principle.body}" if principle?
-  gaps = section todos, 'Type checker regressions found by the resurrected 0.x suites (2026-12-05)', {optional: yes} if todos?
-  parts.push "## Type checker gaps\n\nFrom todos.md, \"#{gaps.text}\".\n\n#{gaps.body}" if gaps?
+  parts.push readDoc 'unsupported.md'
   legacy = """
   ## Not supported, on purpose or not yet
 
@@ -265,7 +260,7 @@ GENERATORS =
   'R-API': (ctx) -> {markdown: shiftHeadings(section(readDoc('reference.md'), 'API').body, -1), rel: 'docs/reference.md', status: 'the "API" section'}
   'R-ENV': (ctx) -> {markdown: section(readDoc('reference.md'), 'Environment variables').body, rel: 'docs/reference.md', status: 'the "Environment variables" section'}
   'R-RESERVED': (ctx) -> {markdown: reservedMarkdown(), rel: 'src/syntax-tables.mamba', status: 'the "Reserved words" section plus the built table'}
-  'R-UNSUPPORTED': (ctx) -> {markdown: unsupportedMarkdown(), rel: 'todos.md', status: 'the README roadmap, the todos, and the legacy triage'}
+  'R-UNSUPPORTED': (ctx) -> {markdown: unsupportedMarkdown(), rel: 'docs/unsupported.md', status: 'reviewed compiler limitations'}
   'R-BREAKING': (ctx) -> {markdown: breakingMarkdown(), rel: 'CHANGELOG.md', status: 'the "Breaking" sections'}
   'R-VS-TS': (ctx) -> {markdown: readDoc('vs-typescript.md'), rel: 'docs/vs-typescript.md'}
   'R-FEATURES': (ctx) -> {markdown: docOrNote('features.md'), rel: 'docs/features.md', wide: yes}

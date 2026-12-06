@@ -74,7 +74,7 @@ sitemapXml = (reg) :: String ->
 
 main = ->
   t0 = Date.now()
-  panic make Error("the compiler repository was not found at #{sources.COMPILER} (set MAMBA_COMPILER_REPO)") unless compilerPresent()
+  panic make Error("the compiler is unavailable; run npm ci --include=dev (or check MAMBA_COMPILER_REPO if set)") unless compilerPresent()
   reg = parseRegistry()
   learn = loadLearn reg
   buildId = make Date().toISOString().replace(/[-:T]/g, '').slice 0, 12

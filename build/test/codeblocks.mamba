@@ -8,7 +8,7 @@ grab path from 'path'
 grab vm from 'vm'
 grab {spawnSync} from 'child_process'
 grab {sources} from '../sources.config'
-grab {compileBlock, explainFailure, allowedReason, ALLOW_FILE} from '../compiler'
+grab {compileBlock, explainFailure, allowedReason, allowKey, ALLOW_FILE} from '../compiler'
 grab L from './lib'
 
 g = L.gate 'codeblocks'
@@ -31,7 +31,7 @@ forEvery b in mamba
   if b.skipped?
     skipped += 1
     reason = allowedReason(b.file, b.line) if b.file?
-    usedAllow.add "#{path.relative(sources.SITE, b.file).replace /\\/g, '/'}:#{b.line}" if reason?
+    usedAllow.add allowKey(b.file, b.line) if reason?
     g.check b.skipped is 'nocompile' or reason?, "#{where} was skipped without a codeblock-allow.txt entry"
     keepGoing
   fragments += 1 if b.fragment
