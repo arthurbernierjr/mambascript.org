@@ -49,12 +49,12 @@ renderLearnIndex = (ctx, page) ->
   </section>
   """
   headingHtml = '<span class="course-kicker">I RESPAWNED AS A</span><span class="course-title">SUPER CODER</span><span class="course-kicker">IN A WORLD WITH</span><span class="course-correction"><s>Magic</s><ins>AI</ins></span>'
-  intro = "<p>From your first line of code to a product you can put in someone’s hands. MambaScript is the language; building things is the point.</p>"
+  intro = "<p>From your first line of code to a product you can put in someone’s hands. MambaScript 2.0 is the language, from your first function to your full-stack app.</p>"
   acts = '<div class="act-cards"><article><span>ACT I · FOUNDATION</span><p>Learn the tools. Write the words. Build your first app.</p></article><article><span>ACT II · THE CHEAT SKILL</span><p>Work with AI. Deploy, test and plan with purpose.</p></article><article><span>ACT III · THE KINGDOM</span><p>Go deeper. Build a product. Show what you can do.</p></article></div>'
   html = renderLanding ctx, {
     page
     coverHtml: headingHtml
-    eyebrow: 'THE SUPER CODER COURSE'
+    eyebrow: 'THE SUPER CODER COURSE · MAMBASCRIPT 2.0'
     intro
     ctas: ctas + '<a class="pill ghost" href="#the-route">Explore the route</a>'
     context: acts
