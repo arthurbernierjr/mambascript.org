@@ -5,8 +5,6 @@ description: A fashion collection presented through film, photography, and a res
 
 # Eleven28
 
-A fashion collection presented through film, photography, and a responsive product story.
-
 ## The project
 
 Eleven28 is a fashion showcase built around the collection’s visual identity. Large images and deliberate typography put the clothing at the center of the page.

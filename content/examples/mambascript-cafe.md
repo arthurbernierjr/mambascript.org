@@ -5,8 +5,6 @@ description: A full-stack cafe ordering example with a menu, shopping cart, and 
 
 # MambaScript Cafe
 
-A full-stack cafe ordering example with a menu, shopping cart, and order history.
-
 ## The project
 
 MambaScript Cafe follows a familiar ordering journey: browse the menu, choose items, adjust the cart, and place an order. Its dark palette, warm gold accents, and clear typography keep the food and the next action easy to find.

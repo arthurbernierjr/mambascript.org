@@ -1,3 +1,11 @@
+# Privacy remediation checkpoint — December 6, 2026
+
+Public examples now use curated descriptions. Private operational details, contact metadata and selected personal media have been removed from current content and rewritten histories across all eight projects. Previously published GitHub branches received privacy-only history updates; unfinished release work remains local. See the compiler repository's `docs/PRIVACY-REVIEW.md` for verification and the limits of cache/clone removal.
+
+Course writing is paused. The unfinished lessons are preserved in the site repository's `content/learn/drafts/`, outside the published session directory. The site still renders 153 of 232 planned pages; it is not a finished course.
+
+---
+
 # Current checkpoint: site finish completed (December 5, 2026, America/New_York)
 
 This checkpoint supersedes the starting handoff below. The agreed first work package (design,

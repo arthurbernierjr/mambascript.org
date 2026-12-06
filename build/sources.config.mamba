@@ -31,8 +31,6 @@ sources =
     'EX-KINGCHRISSY': path.join OBELISK, 'mamba-sites', 'kingchrissy'
     'EX-ELEVEN28': path.join OBELISK, 'mamba-sites', 'eleven28'
     'EX-DEVONIE': path.join OBELISK, 'mamba-sites', 'devonie'
-  ECOSYSTEM:
-    'ECO-CREATE': path.join OBELISK, 'create-mamba-app', 'README.md'
   AUTHOR: 'Arthur Bernier Jr'
   AUTHOR_LINE: 'Arthur Bernier Jr (Big Poppa Code)'
 

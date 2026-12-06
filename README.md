@@ -49,7 +49,7 @@ Everything on a page comes from its registry source: a content file, a compiler 
 `docs/coverage.md`, `docs/perf.md`, `docs/vs-typescript.md`, `README.md`, `CHANGELOG.md`, `todos.md`), the
 compiler's built tables (`lib/syntax-tables.js` for keywords, operators and reserved words; `lib/diagnostics.js`
 for the error catalogue, one `#msNNNN` anchor per code, where the compiler's `See` links land), the book
-(`book/src/*.mamba` with `book/expected/*.txt`), or a sibling repository's README (examples, ecosystem).
+(`book/src/*.mamba` with `book/expected/*.txt`), or reviewed public content in `content/examples/` and `content/ecosystem/`.
 
 Every ```` ```mamba ```` block compiles at build time with the hand-written parser and the PEG parser under
 `--strict`; the page shows the MambaScript and the compiled JavaScript as two tabs. A block marked
@@ -89,7 +89,8 @@ errors render exactly as `mamba` prints them. `live=<name>` blocks run against a
 | search | one index entry per rendered page with title, section, url, headings; MiniSearch answers known queries |
 | coverage | docs/coverage.md's features map to registry docs pages (the Site column); quoted reference headings exist |
 | ydkjs | every page citing You Don't Know JS carries the attribution line and the link, never its code |
-| examples | each example repository's own `check.js` (every file, both parsers, identical output) re-run; the code tour matches the repository |
+| privacy | generated pages, search and compiled assets contain no private workspace details, deployment mappings or credential patterns |
+| examples | each example repository's own `check.js` (every file, both parsers, identical output) re-run; internal inventories stay out of public descriptions |
 | a11y | landmarks, skip link, one H1, no skipped heading levels, alt, button and input names, ARIA on tabs and trees, unique ids, focus style, reduced motion, token contrast ≥ 4.5:1 |
 | ui | Chromium at 1440/834/390: HTTP 200, no horizontal overflow, no broken images, tap targets ≥ 44 px, ⌘K search by keyboard, the mobile menu with focus restored, the MambaScript/JavaScript tabs, the playground compiling and running in the browser, live stages, reduced motion, 404 and redirects. Without Chromium: a DOM-level check with jsdom, and it says so |
 

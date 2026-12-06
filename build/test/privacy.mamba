@@ -26,5 +26,5 @@ forEvery page in reg.available when page.template is 'T-EXAMPLE'
   main = L.text L.mainOf html
   g.check page.sourceFile.startsWith(path.join(sources.CONTENT, 'examples') + path.sep), "#{page.id}: must use curated example content"
   g.check not /localhost|127\.0\.0\.1|\bPORT=|deployment|subdomain|git@|\.env\b|\b(?:31(?:000|801|802))\b/i.test(main), "#{page.id}: operational detail in public description"
-  g.check not /code-tour|site-parity-proof/.test(html), "#{page.id}: internal repository inventory rendered"
+  g.check not /code-tour|site-parity-proof|class="source card creator"/.test(html), "#{page.id}: internal repository inventory rendered"
 g.done "#{files.length} public text assets inspected"

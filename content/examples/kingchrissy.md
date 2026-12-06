@@ -5,8 +5,6 @@ description: A creator portfolio with bold typography, a gold-on-black palette, 
 
 # King Chrissy
 
-A creator portfolio with bold typography, a gold-on-black palette, and a gallery-led layout.
-
 ## The project
 
 King Chrissy brings a creator’s work, shop, and social channels together in a single page. A clear visual hierarchy gives visitors a quick introduction and a direct route to the content they came to see.
