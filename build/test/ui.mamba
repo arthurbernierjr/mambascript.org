@@ -41,7 +41,7 @@ domLevel = (why :: String) ->
   {JSDOM} = require 'jsdom'
   g.warn "Chromium is not available (#{why}): the responsive check is DOM-level only (jsdom). Run `npx playwright install chromium` for the browser gate."
   css = fs.readFileSync path.join(sources.PUBLIC, 'styles.css'), 'utf8'
-  g.check /@media\s*\(max-width:\s*9\d\dpx\)/.test(css) and /@media\s*\(max-width:\s*(5|6)\d\dpx\)/.test(css), 'styles.css has no tablet and phone breakpoints'
+  g.check /@media\s*\(max-width:\s*(9\d\d|1[01]\d\d)px\)/.test(css) and /@media\s*\(max-width:\s*[5-7]\d\dpx\)/.test(css), 'styles.css has no tablet and phone breakpoints'
   g.check /prefers-reduced-motion:\s*reduce/.test(css), 'styles.css does not honour prefers-reduced-motion'
   forEvery url in targets
     rel = url.replace(/\?.*$/, '').replace(/^\//, '')

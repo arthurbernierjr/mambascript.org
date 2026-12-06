@@ -29,6 +29,9 @@ REPO_PAGES =
   '../mamba-cookout': 'EX-COOKOUT'
   '../mamba-goat-cafe': 'EX-CAFE'
   '../goat-cafe': 'EX-CAFE'
+  # mamba-goat-cafe/README.md links the original course as ../../goat-cafe, which is two
+  # directories above the compiler repository
+  '../../goat-cafe': 'EX-CAFE'
   '../create-mamba-app': 'ECO-CREATE'
   '../mamba-loader': 'ECO-LOADER'
   '../mamba-playground': 'EX-PLAYGROUND'
@@ -38,10 +41,22 @@ REPO_PAGES =
   '../mamba-sites/devonie': 'EX-DEVONIE'
   '../mamba-sites': 'EX'
 
+# A mapped page that is not written yet. The link still has a public home.
+REPO_GITHUB =
+  '../mambascript-vscode-extension': 'https://github.com/mambascript/language-mambascript'
+
+registryLink = (ctx, id, hash) ->
+  hit = ctx.reg.byId[id]
+  return hit.url + hash if hit?.available
+  nothing
+
 repoLink = (ctx, file, clean :: String, hash :: String) ->
   return nothing unless file? and not file.startsWith(sources.CONTENT)
+  # `docs/reference.md` inside a page generated from another file (the keywords page
+  # quotes the README, whose links are written from the compiler root).
+  if REPO_PAGES[clean]? and clean.includes('/') and not clean.startsWith('.')
+    return registryLink(ctx, REPO_PAGES[clean], hash) ? "#{site.links.compiler}/blob/master/#{clean}#{hash}"
   # Paths are taken relative to the compiler repository, whichever sibling the file lives in.
-  repoDir = if file.startsWith(sources.COMPILER) then sources.COMPILER else path.dirname(file)
   abs = path.resolve path.dirname(file), clean
   rel = path.relative(sources.COMPILER, abs).replace /\\/g, '/'
   rel = rel.replace /\/(README\.md|index\.md)$/, '' unless REPO_PAGES[rel]?
@@ -49,8 +64,9 @@ repoLink = (ctx, file, clean :: String, hash :: String) ->
   rel = 'README.md' if rel is ''
   key = (k for k in Object.keys(REPO_PAGES) when rel is k or rel.startsWith(k + '/'))[0]
   if key?
-    hit = ctx.reg.byId[REPO_PAGES[key]]
-    return (if hit?.available then hit.url + hash else nothing)
+    linked = registryLink ctx, REPO_PAGES[key], hash
+    return linked if linked?
+    return "#{REPO_GITHUB[key]}#{hash}" if REPO_GITHUB[key]?
   # A file of the compiler repository that no page reproduces: link to it on GitHub.
   return "#{site.links.compiler}/blob/master/#{rel}#{hash}" if not rel.startsWith('..') and U.fileExists(abs)
   nothing
