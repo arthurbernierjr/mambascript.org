@@ -1,7 +1,7 @@
 ---
 title: Start here
 section: start
-description: Install MambaScript, run a first program, and pick one of the three ways to learn the language, the course, the docs or the book.
+description: Install MambaScript 2.0, run a first program, and pick one of the three ways to learn the language, the course, the docs or the book.
 ---
 # Start here
 
@@ -10,7 +10,7 @@ orders`, `unless user exists`, `attempt` … `onFail`. It was built by a coding 
 understood the ideas but tripped over the symbols, and it has run production code at a startup, for
 clients, and at a space company. [The story](/story/) tells why in the author's own words.
 
-This page gets you from nothing to a running program in a few minutes, then points you at the three ways
+This site covers **MambaScript 2.0**. This page gets you from nothing to a running program in a few minutes, then points you at the three ways
 to learn the rest.
 
 ## Install

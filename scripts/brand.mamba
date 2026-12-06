@@ -3,6 +3,7 @@
 grab fs from 'fs'
 grab path from 'path'
 grab {chromium} from 'playwright'
+grab site from '../build/site.config'
 
 root = path.resolve __dirname, '..'
 out = path.join root, 'build', 'assets', 'brand'
@@ -28,7 +29,7 @@ main = ->
     body{margin:0;padding:68px;background:radial-gradient(ellipse at 100% 20%,#17472c,transparent 65%),#08080a;color:#f7f9fa;font-family:Clash;height:630px;box-sizing:border-box}
     svg{width:112px;height:112px}h1{font-size:104px;letter-spacing:-3px;margin:34px 0 8px}
     p{font-size:32px;color:#3ddc84;margin:0}.foot{margin-top:60px;color:#8b96a3;font:18px monospace;letter-spacing:2px}
-    </style>#{mark}<h1>MambaScript</h1><p>code that reads like a sentence</p><div class="foot">WORDS. PROGRAMS. POSSIBILITIES.</div>
+    </style>#{mark}<h1>#{site.name}</h1><p>code that reads like a sentence</p><div class="foot">WORDS. PROGRAMS. POSSIBILITIES.</div>
     """
     waitForIt page.evaluate(-> document.fonts.ready)
     waitForIt page.screenshot {path: path.join(out, 'og-image.png')}

@@ -37,9 +37,9 @@ way to understand a control. Main section rhythm: 112px desktop, 80px tablet, 64
 The author selected A, the folded M, on December 5, 2026. Three SVG proposals in `design/brand/`
 explore a folded snake M, a snake inside script brackets, and a coiled script S. Review each at
 16px, 32px, nav size and 1200×630 social-card size before adoption. Use the folded M throughout. Export the SVG, 16/32px favicons, 180px touch icon,
-and 1200×630 social image. The accessible name is always “MambaScript, home”.
+and 1200×630 social image. The accessible name includes the compiler version: “MambaScript 2.0.0, home”.
 
-The home lockup is live text: MambaScript in Clash, followed by “code that reads like a
+The home lockup is live text: MambaScript in Clash with a visible 2.0 badge, followed by “code that reads like a
 sentence” in Fraunces. It must fit without breaking the name. The Learn cover uses the
 Super Coder name with Magic struck through and AI written over it; prose uses the plain name.
 

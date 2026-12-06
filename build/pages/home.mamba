@@ -83,7 +83,7 @@ renderHomePage = (ctx, page) ->
     <div class="container hero-grid">
       <div class="hero-copy">
         <p class="eyebrow"><span>MAMBASCRIPT #{escapeHtml ctx.version}</span><span>ZERO RUNTIME DEPENDENCIES</span></p>
-        <h1 class="lockup"><span class="lockup-name">MambaScript</span><span class="lk-tag">code that reads like a sentence</span></h1>
+        <h1 class="lockup"><span class="lockup-title"><span class="lockup-name">MambaScript</span> <span class="lockup-version">#{site.release}</span></span><span class="lk-tag">code that reads like a sentence</span></h1>
         #{ledeHtml}
         <div class="hero-ctas">
           #{pill 'Start here', startTarget}

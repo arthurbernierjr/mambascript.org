@@ -204,7 +204,7 @@ renderSessionPage = (ctx, page) ->
     source: creatorCard({})
     railActions: "<a href=\"/learn/#week-#{s.week}\">#{icon 'flag'}Week #{s.week} on the route</a><a href=\"#docs\">#{icon 'book'}Docs for this session</a>"
     description: fm.hook
-    docTitle: "#{s.id} #{page.title} · Learn · MambaScript"
+    docTitle: "#{s.id} #{page.title} · Learn · #{site.name}"
     extraScripts: (if terms.length then "<script src=\"/term.js?v=#{ctx.buildId}\" defer></script><script src=\"/git.js?v=#{ctx.buildId}\" defer></script>" else '') + "<script src=\"/save-point.js?v=#{ctx.buildId}\" defer></script>"
   }
   {

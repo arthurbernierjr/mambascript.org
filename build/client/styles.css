@@ -1294,7 +1294,9 @@ details.solution .code{margin:0 12px 12px}
 .hero-copy>.eyebrow{display:flex;flex-wrap:wrap;gap:12px;letter-spacing:.12em;line-height:1.6}
 .hero-copy>.eyebrow span{white-space:nowrap}
 .hero-copy>.eyebrow::before{width:24px}
+.lockup-title{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
 .lockup-name{white-space:nowrap}
+.lockup-version{display:inline-block;padding:6px 10px;border:1px solid var(--green);border-radius:8px;color:var(--green);font:600 24px/1 var(--font-display);letter-spacing:0}
 .lockup .lk-tag{font-size:clamp(24px,2.3vw,30px);max-width:22ch;line-height:1.25;margin-top:18px}
 .hero-lift{right:auto;left:-120px;top:0;opacity:.65;animation:hero-drift 14s ease-in-out infinite alternate}
 .hero-side{min-width:0}
