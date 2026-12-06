@@ -1,6 +1,6 @@
 # Small regression guard for translation artifacts. Compilation and editorial review
 # still decide whether parentheses, early returns or object braces are necessary.
-grab {keywordReplacements, builtinBindingIssues, outputCallIssues, codeForStylePatterns} from '../../mambascript/scripts/qa-native'
+grab {keywordReplacements, builtinBindingIssues, outputCallIssues, codeForStylePatterns} from './qa-native'
 
 courseStyleIssues = (code :: String) ->
   issues = []

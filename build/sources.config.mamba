@@ -1,16 +1,23 @@
-# Where everything lives. The compiler repository is read only; nothing here is ever written
-# outside this site's own public/ directory.
+# Resolve the installed compiler by default. An explicit checkout override is for compiler development.
 grab path from 'path'
 grab fs from 'fs'
 
 SITE = path.resolve __dirname, '..'
-COMPILER = process.env.MAMBA_COMPILER_REPO ? path.resolve SITE, '..', 'mambascript'
+COMPILER = if process.env.MAMBA_COMPILER_REPO then path.resolve process.env.MAMBA_COMPILER_REPO otherwise path.dirname require.resolve 'mambascript/package.json'
+COMPILER_CONTENT = path.join SITE, 'build', 'compiler-content'
+
+# The npm package supplies runtime code and public reference docs. The site carries the
+# reviewed book and test-guide sources that are intentionally absent from that package.
+compilerFile = (relative :: String) :: String ->
+  installed = path.join COMPILER, relative
+  if fs.existsSync installed then installed otherwise path.join COMPILER_CONTENT, relative
 OBELISK = path.resolve SITE, '..'
 
 sources =
   SITE: SITE
   OBELISK: OBELISK
   COMPILER: COMPILER
+  COMPILER_CONTENT: COMPILER_CONTENT
   PUBLIC: path.join SITE, 'public'
   CONTENT: path.join SITE, 'content'
   BUILD: path.join SITE, 'build'
@@ -20,10 +27,9 @@ sources =
   # Compiler repository material the reference pages are generated from.
   COMPILER_DOCS: path.join COMPILER, 'docs'
   COMPILER_LIB: path.join COMPILER, 'lib'
-  COMPILER_SRC: path.join COMPILER, 'src'
-  BOOK_SRC: path.join COMPILER, 'book', 'src'
-  BOOK_EXPECTED: path.join COMPILER, 'book', 'expected'
-  BOOK_README: path.join COMPILER, 'book', 'README.md'
+  BOOK_SRC: compilerFile 'book/src'
+  BOOK_EXPECTED: compilerFile 'book/expected'
+  BOOK_README: compilerFile 'book/README.md'
   # Sibling repositories the Examples and Ecosystem pages describe (read when present).
   EXAMPLES:
     'EX-CAFE': path.join OBELISK, 'mamba-goat-cafe'
@@ -36,4 +42,4 @@ sources =
 
 compilerPresent = -> fs.existsSync path.join(COMPILER, 'lib', 'module.js')
 
-share {sources, compilerPresent}
+share {sources, compilerPresent, compilerFile}

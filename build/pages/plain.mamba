@@ -58,7 +58,8 @@ repoLink = (ctx, file, clean :: String, hash :: String) ->
     return registryLink(ctx, REPO_PAGES[clean], hash) ? "#{site.links.compiler}/blob/master/#{clean}#{hash}"
   # Paths are taken relative to the compiler repository, whichever sibling the file lives in.
   abs = path.resolve path.dirname(file), clean
-  rel = path.relative(sources.COMPILER, abs).replace /\\/g, '/'
+  root = if file.startsWith(sources.COMPILER_CONTENT + path.sep) then sources.COMPILER_CONTENT otherwise sources.COMPILER
+  rel = path.relative(root, abs).replace /\\/g, '/'
   rel = rel.replace /\/(README\.md|index\.md)$/, '' unless REPO_PAGES[rel]?
   rel = rel.replace /\/$/, ''
   rel = 'README.md' if rel is ''
@@ -68,7 +69,7 @@ repoLink = (ctx, file, clean :: String, hash :: String) ->
     return linked if linked?
     return "#{REPO_GITHUB[key]}#{hash}" if REPO_GITHUB[key]?
   # A file of the compiler repository that no page reproduces: link to it on GitHub.
-  return "#{site.links.compiler}/blob/master/#{rel}#{hash}" if not rel.startsWith('..') and U.fileExists(abs)
+  return "#{site.links.compiler}/blob/master/#{rel}#{hash}" if not rel.startsWith('..') and not path.isAbsolute rel
   nothing
 
 linkResolver = (ctx, page, file = page.sourceFile) ->

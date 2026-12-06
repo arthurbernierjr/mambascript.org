@@ -27,7 +27,7 @@
   "license": "UNLICENSED",
   "dependencies": {
     "express": "^5.2.1",
-    "mambascript": "file:../mambascript"
+    "mambascript": "2.0.1"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",

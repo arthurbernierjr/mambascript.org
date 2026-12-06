@@ -5,16 +5,30 @@ The registry-driven static site for MambaScript 2.0, built with MambaScript. One
 exists; the gates check both directions and the global acceptance criteria.
 
 ```bash
-npm install          # the compiler is ../mambascript (file: dependency); dev deps: marked, shiki, minisearch, esbuild, jsdom, playwright
-npm run build        # SITEMAP-AND-USER-STORIES.md + content/ + ../mambascript -> public/
+npm ci --include=dev # install the locked compiler and build tools from npm
+npm run build        # registry + content + installed compiler -> public/
 npm test             # build, then every gate; non-zero when one fails
-npm start            # Express 5 on http://localhost:31999 (public/, clean URLs, the registry's 404 page)
+npm start            # serve public/ with Express (set PORT as needed)
 npm run screenshots  # public/ at 1440 / 834 / 390 -> screenshots/ (needs `npx playwright install chromium`)
 ```
 
 `npm run build -- --strict` (or `npm run build:strict`) fails when a registry page has no source or any
 warning fires; without it the missing pages are listed. `npm test -- --strict` does the same for the
 gates, and `npm test -- --external` makes the links gate fetch every external URL.
+
+## Building a standalone checkout
+
+The build uses the pinned `mambascript` npm dependency. No sibling compiler checkout or globally installed CLI is required. Include dev dependencies even when building for production: the renderer and browser bundler are build tools. Set `PORT` when starting the server if your host assigns one.
+
+```bash
+git pull --ff-only
+npm ci --include=dev
+npm run build:strict
+```
+
+The reviewed book chapters and test guides absent from the npm package live in `build/compiler-content/`, with source revision, licenses and file checksums. Reference docs and the README come from the installed package. See that directory's README when updating the compiler version. `MAMBA_COMPILER_REPO` is an optional explicit override for compiler development; leave it unset for deployment.
+
+For the standalone site gates, run `MAMBA_SITE_SKIP=examples npm test -- --strict`. The separate `examples` integration gate requires the example application repositories; those repositories are not needed to build or serve the docs. Browser checks also require `npx playwright install chromium`.
 
 ## Architecture
 
@@ -25,7 +39,7 @@ build/
   index.mamba                 the build: registry -> pages -> public/, manifest, search index, sitemap, redirects
   registry.mamba              parses the registry; expands LEARN-n.m (content/learn/PLAN.md), BOOK-nn (book/src), PR-*
   site.config.mamba           name, navigation (the registry's order), tiers, acts, attributions
-  sources.config.mamba        where everything lives (the compiler repo is read only)
+  sources.config.mamba        installed compiler and reviewed documentation sources
   compiler.mamba              every ```mamba block compiled with both parsers under --strict; the fragment
                               wrapper cascade; diagnostics in the CLI's shape; the browser bundle (esbuild)
   highlight.mamba             Shiki with a grammar generated from the compiler's syntax tables
@@ -46,8 +60,8 @@ legacy/                       the 0.5.5 site, kept as it was
 ```
 
 Everything on a page comes from its registry source: a content file, a compiler document (`docs/reference.md`,
-`docs/coverage.md`, `docs/perf.md`, `docs/vs-typescript.md`, `README.md`, `CHANGELOG.md`, `todos.md`), the
-compiler's built tables (`lib/syntax-tables.js` for keywords, operators and reserved words; `lib/diagnostics.js`
+`docs/coverage.md`, `docs/perf.md`, `docs/vs-typescript.md`, `README.md`, `CHANGELOG.md`, plus the reviewed limitations guide), the
+installed compiler's built tables (`lib/syntax-tables.js` for keywords, operators and reserved words; `lib/diagnostics.js`
 for the error catalogue, one `#msNNNN` anchor per code, where the compiler's `See` links land), the book
 (`book/src/*.mamba` with `book/expected/*.txt`), or reviewed public content in `content/examples/` and `content/ecosystem/`.
 
@@ -58,7 +72,7 @@ before compiling. A block that does not compile renders a "did not compile" call
 file and fence line with the compiler's own frame, and exits non-zero after every page has rendered.
 
 `run=<name>` blocks (and the playground) compile and run in the browser: `public/assets/mamba-browser.js` is
-`src/browser.mamba` compiled with the compiler and bundled by esbuild; app.js runs it in an opaque-origin
+the published `lib/browser.js` bundled by esbuild; app.js runs it in an opaque-origin
 sandbox frame (`/sandbox/runner`) inside a Web Worker, with Node's assert/util/events/url shimmed; compile
 errors render exactly as `mamba` prints them. `live=<name>` blocks run against an `html stage=<name>` fence;
 `bash term=<name>` fences replay in the simulated terminal.
