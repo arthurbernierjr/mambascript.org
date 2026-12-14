@@ -13,8 +13,7 @@ is the data you pass. `MambaView.compile` goes one step further and returns a st
 `(data) -> html`, that no longer needs the compiler. The `hardcode` option is for the things that never
 change between renders: a site name, a list of navigation links, a `money` formatter. Instead of looking
 them up in the data on every render, the compiler writes their values straight into the compiled function's
-source. The template runs faster and is self-contained, at the price of a template whose behaviour depends
-on an option passed at compile time rather than on anything visible in the template itself.
+source. Keep secrets and request-specific values out of generated source. Measure render time on your templates before assuming a speedup.
 
 > **If you already know JavaScript:** `hardcode: {tax: 0.08}` emits `var tax = 0.08;` at the top of the
 > generated template function; a function value is emitted as a wrapper that calls it with `this` set to

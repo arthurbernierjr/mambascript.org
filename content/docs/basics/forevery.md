@@ -71,7 +71,7 @@ orders = [
   {id: 3, customer: "Ava", total: 45, paid: yes}
 ]
 
-byCustomer = {}
+byCustomer = Object.create nothing
 forEvery order in orders when order.paid
   byCustomer[order.customer] ?= 0
   byCustomer[order.customer] += order.total
@@ -82,7 +82,7 @@ forEvery customer, total of byCustomer
 unpaid = (order.id forEvery order in orders when not order.paid)
 present "unpaid orders: #{unpaid.join ', '}"
 ```
-Prints `Ava has paid $57.50` and `unpaid orders: 2`. A loop with a filter builds a running total per customer; a collecting loop with a filter picks out the ids that need chasing. The `?= 0` line creates the total the first time a customer appears.
+Prints `Ava has paid $57.50` and `unpaid orders: 2`. A loop with a filter builds a running total per customer; a collecting loop with a filter picks out the ids that need chasing. A record with no prototype keeps customer names separate from inherited properties. The `?= 0` line creates the total the first time a customer appears.
 
 ## Where it breaks
 
@@ -142,7 +142,7 @@ Prints `[ 'tea', 'soup', 'pie' ] 4`. The original is untouched; `kept` is the an
 
 - 3.1 Mana Basics: Variables, Data Types, Operators, and Control Flow (/learn/3-1-mana-basics/)
 - 3.2 Spell Crafting: Functions, Scope, Closures, and Array Methods (/learn/3-2-spell-crafting/)
-- 3.9 Comprehensions, ranges and slices: `(x for x in xs when …)`, `[1..n]`, `by`, `list[1..3]` (/learn/3-9-comprehensions-ranges-and-slices/)
+- 3.9 Comprehensions, ranges and slices: `(x forEvery x in xs when …)`, `[1..n]`, `by`, `list[1..3]` (/learn/3-9-comprehensions-ranges-and-slices/)
 
 ## Go deeper
 

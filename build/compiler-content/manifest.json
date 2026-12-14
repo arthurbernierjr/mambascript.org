@@ -47,7 +47,7 @@
     "book/src/10-SeedLife.mamba": "68c809cb38b7f5442a742d30edd50d92ffe0286a4d66adfb8bdbe42329a19ae9",
     "book/src/10-TestWebSockets.mamba": "bdf9ee62c20bad65de0132f7bb3d7e6976c2ee1d863a6cd499e7185515f80240",
     "book/src/10-WebSocketLife.mamba": "2a6890eea90b7022e54adace704cf95fa55b9f99724fcf91ef8d361aae37aec1",
-    "book/src/A1-LanguageExtras.mamba": "1a5d9c77c1f71b8588f581a8d15d6f95d5d88272268c81fd286704b763906b63",
+    "book/src/A1-LanguageExtras.mamba": "8884054a354f572f9a3a7edddd11f7c32dd7b5a454bf5d2260fa4b057b42fda3",
     "book/src/A2-BinaryHeap.mamba": "751cab90dd2f8b00228d2f3fd9e6c0e730804900aa00dbc105607d22b203b9b9",
     "book/src/A2-BinaryHeapTest.mamba": "db78de591d56e04aeda4f190574ada68715edad5df93452e5e9e69577f16b740",
     "book/src/A3-Microbench.mamba": "408951bec214efb76aa6986a18929fbbd768c38e6025df7be9559c9979bb7100",
@@ -55,11 +55,17 @@
     "book/src/A4-NoSolutions.mamba": "73afa3840fa71370399a231ed81b1e5942979ea22c13a8c2d8bfc31027a538e1",
     "docs/tests/README.md": "9657b4c6aa43e01ea4cb035ce61afc4a1a9a2115cf6b704b6b250ce098768360",
     "docs/tests/classic.md": "349e210da1c30a8edf5a3d78b4da2de2c5aac79dacc708cf3cb142dd7d2822ab",
-    "docs/tests/corpora.md": "413908feff8d02885616a3c42c1dd314c8bddb9497b9bc1d77e3fb87d1833fc1",
-    "docs/tests/gates.md": "bee54e527cc455662c8c5e578feb2123f2f53e66ffe66a45a9893c05e50c6fe3",
-    "docs/tests/lang.md": "ccb1e5f9172aeee10a3cc45543944c6eead6753770dbc15be7cdfd8251d6cb23",
-    "docs/tests/legacy-language.md": "3edeb81bc708fb0331622c1c85878a9fedbeb3ecd2f1c2afde76f22fdfc4f2ca",
+    "docs/tests/corpora.md": "4dd8fbb6d76b61093d4c6fde7d58aeb23e27f3554d54ced81d83c96f6fef76a8",
+    "docs/tests/gates.md": "88ce936140e213eef5feddf8452bd5091f3e87a90086a5126d11eefbe4a2e98f",
+    "docs/tests/lang.md": "9d2028c8e6b60546784544a113b1c3227a886bf33f2d4eeebd3f6ff505e6b09d",
+    "docs/tests/legacy-language.md": "f9b3474921333013897791e28cd6cd2b48b740f989bd0299bbd3e5b141001f01",
     "docs/tests/legacy-types-and-repl.md": "e514467c11c17fde52a56b17163858b16745c035405dc2b5ae04a6b6c7315b9a",
     "docs/unsupported.md": "19910cb03c382d17391c62119022bf9c938e5e20031d3e8a350cc9745c21b672"
-  }
+  },
+  "reviewedUpdates": [
+    "docs/tests/gates.md",
+    "docs/tests/legacy-language.md",
+    "docs/tests/corpora.md",
+    "docs/tests/lang.md"
+  ]
 }

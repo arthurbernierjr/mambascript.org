@@ -1,7 +1,7 @@
 # mambascript.org
 
 The registry-driven static site for MambaScript 2.0, built with MambaScript. One document,
-`SITEMAP-AND-USER-STORIES.md`, names every page; the build renders exactly those pages whose source
+`build/pages.md`, names every page; the build renders exactly those pages whose source
 exists; the gates check both directions and the global acceptance criteria.
 
 ```bash
@@ -33,11 +33,11 @@ For the standalone site gates, run `MAMBA_SITE_SKIP=examples npm test -- --stric
 ## Architecture
 
 ```
-SITEMAP-AND-USER-STORIES.md   the registry: sections, page IDs, URLs, templates, sources, gates
+build/pages.md   the registry: sections, page IDs, URLs, templates, sources, gates
 content/                      markdown pages (front matter: title, description, lede, course, deeper, ydkjs, editorial)
 build/
   index.mamba                 the build: registry -> pages -> public/, manifest, search index, sitemap, redirects
-  registry.mamba              parses the registry; expands LEARN-n.m (content/learn/PLAN.md), BOOK-nn (book/src), PR-*
+  registry.mamba              parses the registry; expands LEARN-n.m (content/learn/schedule.md), BOOK-nn (book/src), PR-*
   site.config.mamba           name, navigation (the registry's order), tiers, acts, attributions
   sources.config.mamba        installed compiler and reviewed documentation sources
   compiler.mamba              every ```mamba block compiled with both parsers under --strict; the fragment
@@ -79,7 +79,7 @@ errors render exactly as `mamba` prints them. `live=<name>` blocks run against a
 
 ## Adding a page
 
-1. Add the row to `SITEMAP-AND-USER-STORIES.md` first (ID, URL, template, source). The build renders only
+1. Add the row to `build/pages.md` first (ID, URL, template, source). The build renders only
    registry pages, and the registry gate fails on a page that is rendered but not listed, or listed
    with a source but not rendered.
 2. Write the source: `content/<url>.md` or `content/<url>/index.md` (front matter `title`,

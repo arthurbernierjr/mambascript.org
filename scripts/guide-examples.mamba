@@ -1,0 +1,81 @@
+# Run the 15 reviewed, complete MambaScript fences as a maintainer check.
+# Kofu's split packages must already be built. No install or database is needed.
+grab fs from 'node:fs'
+grab os from 'node:os'
+grab path from 'node:path'
+grab assert from 'node:assert/strict'
+grab {execFileSync} from 'node:child_process'
+
+base = path.resolve __dirname, '../..'
+compiler = path.join base, 'mambascript'
+folder = path.join __dirname, '../content/docs/reference'
+expected =
+  'inside-the-compiler': ['14','AssignOp total\nPlusOp MultiplyOp','12',/total = \(2 \+ 3\) \* 4;/]
+  'how-frameworks-work': ['Empty bag\n1 in bag · $4']
+  'inside-kofu': ['counter passed']
+  'mambascript-guide': ['special\npork chop',/return n \* n;/,'[ 8, 4, 8 ]\n10','Tea costs 250 cents','<p>Coffee is ready</p>']
+  'kofu-guide': ['Coffee\nTea','12\n20','7','action passed']
+
+# Test · component
+# A visible button alone does not prove the handler works. Click it and
+# wait for the component's queued presentation. Example    source + component
+component = '''
+grab {JSDOM} from 'jsdom'
+grab {mount} from '@kofu/core'
+grab assert from 'node:assert/strict'
+window = (make JSDOM '<main></main>').window
+global.document = window.document
+host = document.querySelector 'main'
+root = mount Counter, host
+assert.equal host.textContent, '0'
+host.querySelector('button').click()
+queueMicrotask ->
+  assert.equal host.textContent, '1'
+  root.unmount()
+  window.close()
+  present 'counter passed'
+'''
+
+# Test · action
+# Both a trimmed name and an empty submission must reach their own branch.
+# Example    source + action
+action = '''
+grab assert from 'node:assert/strict'
+checkGreeting = ->
+  assert.equal (waitForIt greet ' Ari ', {}), 'Hello, Ari'
+  waitForIt assert.rejects greet('  ', {}), /Enter a name/
+  present 'action passed'
+checkGreeting()
+'''
+
+# Function · verify
+# Keep each program in a fresh process so imports and state cannot leak
+# between examples. Example    verify sandbox, 'inside-kofu'
+verify = (sandbox, slug) ->
+  text = fs.readFileSync path.join(folder, "#{slug}.md"), 'utf8'
+  blocks = Array.from text.matchAll(/^```mamba\n([\s\S]*?)^```$/gm)
+  assert.equal blocks.length, expected[slug].length, slug
+  forEvery block, i in blocks
+    fixture = path.join sandbox, "#{slug}-#{i}.mamba"
+    source = block[1]
+    source += "\n" + component if slug is 'inside-kofu'
+    source += "\n" + action if slug is 'kofu-guide' and i is 3
+    fs.writeFileSync fixture, source
+    answer = expected[slug][i]
+    forEvery parser in ['fast','peg']
+      env = {process.env..., MAMBA_PARSER: parser}
+      output = execFileSync process.execPath, [path.join(compiler,'bin/mamba'), '--strict', fixture], {env, cwd: sandbox, encoding: 'utf8', timeout: 15000}
+      if answer areYouA RegExp then assert.match output, answer otherwise assert.equal output.trim(), answer, "#{slug} #{i} #{parser}"
+  present "#{slug} · #{blocks.length} examples passed on both parsers."
+
+sandbox = fs.mkdtempSync path.join(os.tmpdir(), 'guide-check-')
+attempt
+  modules = path.join sandbox,'node_modules'
+  fs.mkdirSync path.join(modules,'@kofu'), {recursive:yes}
+  fs.symlinkSync compiler, path.join(modules,'mambascript'), 'dir'
+  fs.symlinkSync path.join(__dirname,'../node_modules/jsdom'), path.join(modules,'jsdom'), 'dir'
+  forEvery pkg in ['core','router','view','server']
+    fs.symlinkSync path.join(base,'kofujs/packages',pkg), path.join(modules,'@kofu',pkg), 'dir'
+  verify sandbox, slug forEvery slug in Object.keys expected
+regardless
+  fs.rmSync sandbox, {recursive:yes, force:yes}

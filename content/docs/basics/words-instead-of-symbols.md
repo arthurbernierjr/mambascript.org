@@ -8,7 +8,7 @@ go-deeper: ["YDKJS: Get Started ch2 — https://github.com/getify/You-Dont-Know-
 ---
 # Words instead of symbols
 
-MambaScript was built so that a program can be read out loud. Where most languages reach for punctuation (`===`, `&&`, `!`, `new`, `null`), MambaScript has a word: `is`, `and`, `not`, `make`, `nothing`. The words are not abbreviations; they were chosen to be remembered. The symbols still compile, but the words are the language, and the [style guide](/docs/reference/style-guide/) asks for them everywhere.
+MambaScript was built so that a program can be read out loud. Where JavaScript uses operators and keywords (`===`, `&&`, `!`, `new`, `null`), MambaScript has a word: `is`, `and`, `not`, `make`, `nothing`. The words are not abbreviations; they were chosen to be remembered. The symbols still compile, but the words are the language, and the [style guide](/docs/reference/style-guide/) asks for them everywhere.
 
 > **If you already know JavaScript:** every row in the table compiles to the JavaScript in its right-hand column; `is` is always `===` (there is no loose `==`), `in` is array membership rather than key membership, and `of`/`has` are JavaScript's `in`.
 
@@ -39,7 +39,7 @@ MambaScript was built so that a program can be read out loud. Where most languag
 | `grab`, `share` | modules | [Modules](/docs/basics/modules/) |
 | `present`, `complain` | print, warn | [present and complain](/docs/basics/present-and-complain/) |
 
-All the words are reserved: none of them can be a variable name. `from` is the one exception; it is a keyword only after `grab` or in a `forEvery … from` loop.
+Many of these words are reserved. Others depend on context. For example, `from` introduces a source in `grab` or `forEvery … from`. Leave the built-in names `present` and `complain` available for output even though you can reassign them.
 
 ## Examples
 
@@ -49,7 +49,7 @@ present hp is 0, hp isnt 0, hp aint 0
 present hp is 0 and not (hp > 10)
 present nothing exists, 5 exists
 ```
-Prints `true false false`, `true`, `false true`. Read it aloud: "hp is zero and not hp greater than ten".
+Prints `true false false`, `true`, `false true`. Prefer `isnt` for inequality. The equivalent `aint` spelling produces the same result.
 
 ```mamba
 blueprint Player
@@ -104,7 +104,7 @@ Prints `Ava joined Night Owls`, `Ava is already in Night Owls`, a warning `nobod
 
 ## Where it breaks
 
-**`in` is for lists; `of` and `has` are for records.** Using `in` on a record asks whether the record is an item of a list, which is almost never the question:
+**`in` is for lists; `of` and `has` are for records.** Use `in` with `Object.values` to search values. Use `of` or `has` to check keys, including inherited ones:
 
 ```mamba
 prices = {tea: 2}

@@ -1,6 +1,6 @@
 ---
 title: waitForIt
-subtitle: async without the keyword, waitForAll, errors in async code
+subtitle: Joining promises with waitForAll and handling asynchronous errors
 hook: "The function that waits becomes async by itself; one word in the right place and the callbacks are gone."
 read: 55
 artifact: "async-board.mamba: controlled promise flow, ordered results and explicit failures"
@@ -30,7 +30,7 @@ The following reading laboratory brings the relevant language rules and complete
 
 ### Reading laboratory: waitforit
 
-Some work takes time: reading a file, asking a server, waiting a second. Such a job hands back a promise, a placeholder for a value that is not ready yet. `waitForIt promise` pauses the current function until the value arrives and gives you the value itself, so `text = waitForIt readFile "menu.txt"` reads like any other assignment. A function that contains `waitForIt` becomes a waiting function automatically and itself returns a promise; the caller writes `waitForIt` again to get the result. `waitForAll [a, b, c]` runs several jobs at the same time and waits for all of them.
+Some work takes time: reading a file, asking a server, waiting a second. Such a job hands back a promise, a placeholder for a value that is not ready yet. `waitForIt promise` pauses the current function until the value arrives and gives you the value itself, so `text = waitForIt readFile "menu.txt", "utf8"` reads like any other assignment. A function that contains `waitForIt` becomes a waiting function automatically and itself returns a promise; the caller writes `waitForIt` again to get the result. Start independent jobs together, then use `waitForAll [a, b, c]` to wait for their promises.
 
 > **If you already know JavaScript:** `waitForIt` is `await`; any function whose body contains it is emitted as `async function` (there is no `async` keyword); `waitForAll xs` is `await Promise.all(xs)`; a top-level `waitForIt` wraps the program in an async function (or is a top-level `await` in an ES module); `waitForIt` in a constructor is a compile error.
 
@@ -88,7 +88,7 @@ together = Date.now() - start
 present "one after another took longer: #{inTurn > together}"
 present waitForAll (wait 1, n * n forEvery n in [1, 2, 3])
 ```
-Prints `one after another took longer: true` and `[ 1, 4, 9 ]`. A loop with `waitForIt` runs its rounds one at a time; `waitForAll` starts every job first and waits once, which is faster when the jobs do not depend on each other.
+Usually prints `one after another took longer: true` and `[ 1, 4, 9 ]`. Elapsed times can vary under load. A loop with `waitForIt` runs its rounds one at a time; the calls inside the array start the jobs and `waitForAll` waits once, which is faster when the jobs do not depend on each other.
 
 ```mamba
 wait = (ms :: Number, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
@@ -107,7 +107,9 @@ onFail err
 Prints `{ item: 'tea', count: 3 }` and `caught: no such item: unicorn`. A failure inside a waiting function arrives at the `waitForIt` that is waiting for it, where `attempt` / `onFail` catches it like any other error.
 
 ```mamba
-grab {readFile, writeFile, unlink} from "fs/promises"
+grab {readFile, writeFile, unlink, mkdtemp, rmdir} from "fs/promises"
+grab {tmpdir} from "os"
+grab {join} from "path"
 
 wait = (ms :: Number) -> make Promise (resolve) -> setTimeout resolve, ms
 
@@ -119,6 +121,7 @@ blueprint OrderBook
       text = waitForIt readFile @file, "utf8"
       @orders = JSON.parse text
     onFail err
+      panic err unless err.code is "ENOENT"
       complain "starting fresh: #{err.code}"
       @orders = []
     @
@@ -128,7 +131,8 @@ blueprint OrderBook
     @
   total: -> _.reduce @orders, ((sum, order) -> sum + order.total), 0
 
-file = "orders-demo-#{process.pid}.json"
+folder = waitForIt mkdtemp join(tmpdir(), "orders-demo-")
+file = join folder, "orders.json"
 book = make OrderBook file
 waitForIt book.load()
 waitForIt book.add {id: 1, total: 12.5}
@@ -136,8 +140,9 @@ waitForIt book.add {id: 2, total: 30}
 again = waitForIt (make OrderBook file).load()
 present again.orders.length, again.total()
 waitForIt unlink file
+waitForIt rmdir folder
 ```
-Prints a warning `starting fresh: ENOENT` (the file did not exist yet) and then `2 42.5`. Reading and writing a file are slow jobs; the methods that do them wait, the top level waits for the methods, and the second `OrderBook` proves the data really reached the disk. The `unlink` at the end removes the demo file.
+Prints a warning `starting fresh: ENOENT` (the file did not exist yet) and then `2 42.5`. Reading and writing a file are slow jobs; the methods that do them wait, the top level waits for the methods, and the second `OrderBook` proves the data really reached the disk. The example uses a new temporary folder. Only a missing file starts an empty book. Other read errors and malformed JSON propagate to the caller. A successful run removes the file and the folder.
 
 ### Where it breaks
 
@@ -162,7 +167,7 @@ present (waitForIt load()).name
 ```
 Prints `Ava`.
 
-**An `attempt` without `waitForIt` catches nothing.** The failure happens after the `attempt` has already finished:
+**An `attempt` around a call catches synchronous exceptions but can miss a later rejection.** The failure happens after the `attempt` has already finished:
 
 ```mamba
 wait = (ms :: Number) -> make Promise (resolve) -> setTimeout resolve, ms
@@ -177,9 +182,9 @@ onFail err
 ```
 Prints `caught late failure`. Without the `waitForIt` on `fail()`, the attempt would end at once and the failure would become an "unhandled rejection" that stops the program.
 
-**Waiting in a loop is sequential.** Three waits of 20 ms take 60 ms. When the jobs do not depend on each other, collect them and `waitForAll` them; when they do (each step needs the last result), the loop is right.
+**Waiting in a loop is sequential.** Three waits of 20 ms take about 60 ms or more. When the jobs do not depend on each other, collect them and `waitForAll` them; when they do (each step needs the last result), the loop is right.
 
-**`waitForAll` fails as soon as one job fails.** The other results are lost. When you need every outcome, successes and failures alike, use `Promise.allSettled` and look at each `status`:
+**`waitForAll` fails as soon as one job fails.** The combined promise rejects. Other operations can still finish, and you can inspect their individual promises if you kept them. When you need every outcome, successes and failures alike, use `Promise.allSettled` and look at each `status`:
 
 ```mamba
 wait = (ms :: Number, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
@@ -197,7 +202,7 @@ Prints `[ 'fulfilled', 'rejected' ]`.
 
 ### Reading laboratory: asynchrony
 
-A program runs one line at a time, on one thread, and it never waits. When it asks for something slow, a file, a network reply, a timer, it hands over a function to be called *later* and carries on with the next line. "Later" is organised by the *event loop*, which keeps a queue of work and runs each piece to completion before starting the next. A *promise* is an object standing in for a value that will exist later; `waitForIt` pauses one function until a promise settles, without pausing anything else, so that asynchronous code reads top to bottom like ordinary code. The hard part is the ordering: knowing which of several pending pieces runs first, and what happens to an error thrown after the function that scheduled it has already returned.
+On one event loop, the current piece of synchronous code runs to completion. When it asks for something slow, a file, a network reply, a timer, it hands over a function to be called *later* and carries on with the next line. "Later" is organised by the *event loop*, which keeps a queue of work and runs each piece to completion before starting the next. A *promise* is an object standing in for a value that will exist later; `waitForIt` pauses one function until a promise settles, without pausing anything else, so that asynchronous code reads top to bottom like ordinary code. The hard part is the ordering: knowing which of several pending pieces runs first, and what happens to an error thrown after the function that scheduled it has already returned.
 
 > **If you already know JavaScript:** `waitForIt` is `await`, and any function containing it is emitted `async` automatically; `waitForAll xs` is `await Promise.all(xs)`; `attempt`/`onFail`/`regardless` are `try`/`catch`/`finally` across awaits. A top-level `waitForIt` wraps a CommonJS program in an async function and becomes a true top-level `await` in ES-module output. Microtask and timer ordering are the engine's, unchanged.
 
@@ -209,7 +214,7 @@ A program runs one line at a time, on one thread, and it never waits. When it as
 | `f = -> waitForIt …` | a function that contains `waitForIt` returns a promise, always |
 | `waitForAll [p, q]` | wait for every promise in the list; results in input order; fails on the first rejection |
 | `make Promise (resolve, reject) -> …` | wrap a callback-style job as a promise |
-| `Promise.resolve v`, `Promise.reject err` | an already-settled promise |
+| `Promise.resolve v`, `Promise.reject err` | adopt the value or promise `v`, or reject with `err` |
 | `Promise.race`, `Promise.allSettled`, `Promise.any` | first to settle; every outcome; first to fulfil |
 | `attempt` / `onFail e` around a `waitForIt` | catch a rejection like an ordinary error |
 | `forEvery waitForIt x from source` | walk an asynchronous stream of values |
@@ -261,7 +266,7 @@ present a + b, c + d
 present sequential >= 55
 present together < 55
 ```
-Prints `ab cd`, `true`, `true`. Two 30 ms waits in a row cost about 60 ms; the same two started together cost about 30.
+Usually prints `ab cd`, `true`, `true`. A busy event loop may change those timing comparisons. Two 30 ms waits in a row cost about 60 ms; the same two started together cost about 30.
 
 ```mamba
 # errors cross the gap: a rejection becomes an ordinary exception at the waitForIt
@@ -314,9 +319,9 @@ Prints `Sera: 2 orders`, `Bran: vault offline` and `Kestrel: timed out after 20m
 
 ### The event loop and the two queues
 
-Every piece of work runs to completion. While one callback runs, no other callback can start, which is why a busy loop inside a timer delays every other timer, and why a program never has two pieces of its own code running at the same instant. Concurrency comes from *interleaving*: two chains of steps take turns, one step each, as their callbacks come due.
+One event loop runs one scheduled callback at a time. A busy loop inside a timer delays other timers on that thread. Workers on other threads can still run. Concurrency comes from *interleaving*: two chains of steps take turns, one step each, as their callbacks come due.
 
-There are two queues, and the order between them is fixed. **Microtasks** (promise reactions, `queueMicrotask`) run as soon as the current piece of code finishes, all of them, before the loop looks at anything else. **Timers and I/O callbacks** (`setTimeout`, network replies) run only after the microtask queue is empty. A `then` attached to an already-settled promise still runs later, never synchronously, and a `setTimeout` with a delay of zero still runs after every pending microtask:
+For these examples, group the pending work into two categories. **Microtasks** (promise reactions, `queueMicrotask`) run as soon as the current piece of code finishes, all of them, before the loop looks at anything else. **Timers and I/O callbacks** (`setTimeout`, network replies) run only after the microtask queue is empty. A `then` attached to adopt the value or promise `v`, or reject with `err` still runs later, never synchronously, and a `setTimeout` with a delay of zero still runs after every pending microtask:
 
 ```mamba
 log = []
@@ -338,21 +343,21 @@ Prints `[ 'start', 'async body', 'end of sync', 'micro 1', 'micro 2', 'after awa
 
 ### Promises
 
-A promise is a placeholder for a future value with three states: pending, fulfilled with a value, or rejected with a reason. Once settled it never changes: a second `resolve` is ignored, and `then` on a settled promise still hands over the same value. Those two guarantees are what callbacks never gave you. A callback-taking function can call you back twice, never, synchronously when you expected later (the "Zalgo" problem), or with an error you have no way to catch; a promise settles exactly once, always asynchronously, and turns a throw inside its executor or handler into a rejection.
+A promise is a placeholder for a future value with three states: pending, fulfilled with a value, or rejected with a reason. Once settled it never changes: a second `resolve` is ignored, and `then` on a settled promise still hands over the same value. Those two guarantees are what callbacks never gave you. A callback-taking function can call you back twice, never, synchronously when you expected later (the "Zalgo" problem), or with an error you have no way to catch; a promise settles at most once and may stay pending. It can settle immediately, but its handlers run asynchronously. A throw inside a handler rejects the promise returned by `then`.
 
-Promises chain. Each `then` returns a new promise; returning a plain value passes it along, returning a promise makes the chain wait for it, and throwing turns the chain into a rejection that skips every later `then` until a `catch`, which may recover by returning a value. `finally` runs either way and passes the outcome through. Anything with a `then` method (a "thenable") is adopted by `Promise.resolve` and by `waitForIt`.
+Promises chain. Each `then` returns a new promise; returning a plain value passes it along, returning a promise makes the chain wait for it, and throwing turns the chain into a rejection that skips every later `then` until a `catch`, which may recover by returning a value. `finally` runs either way and preserves the outcome unless its handler throws or returns a rejected promise. Anything with a `then` method (a "thenable") is adopted by `Promise.resolve` and by `waitForIt`.
 
 The combinators: `Promise.all` (all results, in input order, fail-fast), `Promise.allSettled` (every outcome as `{status, value}` or `{status, reason}`), `Promise.race` (the first to settle, which is how a timeout is written), `Promise.any` (the first to fulfil; an `AggregateError` if none does).
 
 ### waitForIt, and what it compiles to
 
-`waitForIt` is sugar over `then`. A function that contains it is emitted as an `async function`, which means three things: it always returns a promise; `waitForIt p` inside it suspends the function until `p` settles and then yields `p`'s value or throws its reason; and the code after a `waitForIt` runs as a microtask, after the caller has continued. The caller is never blocked; only this one function pauses.
+`waitForIt` compiles to native `await`. A function that contains it is emitted as an `async function`, which means three things: it always returns a promise; `waitForIt p` inside it suspends the function until `p` settles and then yields `p`'s value or throws its reason; and the code after a `waitForIt` runs as a microtask, after the caller has continued. The caller is never blocked; only this one function pauses.
 
-Because the function returns a promise, a caller that wants the value must itself `waitForIt`, so the keyword tends to spread upward through the call chain until it reaches the top of the file. At the top level, a `waitForIt` wraps a CommonJS program in an immediately-called async function, and in an ES module becomes a genuine top-level `await`.
+Because the function returns a promise, a caller that wants the value can use `waitForIt` or attach a handler with `then`, so the keyword tends to spread upward through the call chain until it reaches the top of the file. At the top level, a `waitForIt` wraps a CommonJS program in an immediately-called async function, and in an ES module becomes a genuine top-level `await`.
 
 Precedence is that of a unary operator: `(waitForIt p).name` and `waitForIt a + b` do what they say. Comprehensions, `consider` and `attempt` used as values that contain a `waitForIt` become awaited async function calls. A `waitForIt` inside a `blueprint` constructor is a compile error, because a constructor cannot return a promise.
 
-`waitForAll list` is `waitForIt Promise.all list`: the readable spelling for "start them all, then wait". A loop that awaits each item in turn is the other choice, and the right one when the order matters or the items must not run at the same time:
+`waitForAll list` is `waitForIt Promise.all list`: a way to join promises for work you have already started. A loop that awaits each item in turn is the other choice, and the right one when the order matters or the items must not run at the same time:
 
 ```mamba
 later = (value, ms :: Number = 1) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
@@ -417,7 +422,7 @@ Prints `[ 2, 4, 6 ]`.
 
 **Shared state and the last writer.** Two requests that both write `state.answer` finish in the order the network decides, not the order you started them. Collect results with `waitForAll` and assign once, or key them by request.
 
-**Run-to-completion is a promise and a threat.** No callback interrupts another, so you never need a lock; but a long synchronous computation stops every timer, request and click until it ends. Chunk long work with `setTimeout … 0` between slices, or move it to a worker thread.
+**Run-to-completion is a promise and a threat.** On one event loop, a long synchronous computation can delay timers, requests and clicks. Shared state can still change between two awaits. Chunk long work with `setTimeout … 0` between slices, or move it to a worker thread.
 
 ### Checkpoint: async-board
 
@@ -464,7 +469,7 @@ Build an asynchronous arena summary from separate profile and score functions. T
 
 ## Side quests
 
-Read [Waitforit](/docs/basics/waitforit/), [Asynchrony](/docs/hard-parts/asynchrony/) when a specific rule needs a second pass. Choose the smallest example that answers your question, change one input and explain the result. The reference is a tool for resolving a question, not another checklist to scroll past.
+Read [waitForIt](/docs/basics/waitforit/), [Asynchrony](/docs/hard-parts/asynchrony/) when a specific rule needs a second pass. Choose the smallest example that answers your question, change one input and explain the result. The reference is a tool for resolving a question, not another checklist to scroll past.
 
 ## Before next session
 

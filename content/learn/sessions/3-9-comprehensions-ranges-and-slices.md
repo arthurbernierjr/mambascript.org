@@ -1,6 +1,6 @@
 ---
 title: Comprehensions, Ranges and Slices
-subtitle: (x for x in xs when ...), [1..n], by, list[1..3]
+subtitle: Filtered forEvery loops, inclusive and exclusive ranges, steps and slices
 hook: "One sentence that builds a list, counts a range in either direction, or copies a stretch of a list without touching the original."
 read: 55
 artifact: "round-planner.mamba: selected rounds, batches and nonmutating previews"
@@ -24,7 +24,7 @@ Write down whether you are generating values or selecting from existing values. 
 
 Before opening the reference laboratory, make the prediction below in your own notes. Keep the prediction when it is wrong and add the correction beside it. A corrected prediction is evidence of a changed model; replacing it with the answer hides the part you need to practice.
 
-Predict [1..3], [1...3], and a slice selecting positions one through three from a five-element array. For a variable upper bound, test n equal to zero as well as three. A written by 1 pins an ascending loop; without that direction, dynamic bounds can produce a descending range. Predict the result before you run, then explain why an exclusive upper bound is useful for indices but an inclusive range may be clearer for numbered game rounds.
+Predict `[1..3]`, `[1...3]`, and a slice selecting positions one through three from a five-element array. For a variable upper bound, test n equal to zero as well as three. Writing `by 1` pins an ascending loop; without that direction, dynamic bounds can produce a descending range. Predict the result before you run, then explain why an exclusive upper bound is useful for indices but an inclusive range may be clearer for numbered game rounds.
 
 ## The demonstration
 
@@ -58,7 +58,7 @@ present [1...5]
 present [5..1]
 present [1...1]
 ```
-Prints `[ 1, 2, 3, 4, 5 ]`, `[ 1, 2, 3, 4 ]`, `[ 5, 4, 3, 2, 1 ]`, `[]`. Two dots include the end, three exclude it, a larger first end counts down, and a range with nothing between its ends is empty.
+Prints `[ 1, 2, 3, 4, 5 ]`, `[ 1, 2, 3, 4 ]`, `[ 5, 4, 3, 2, 1 ]`, `[]`. Two dots include the end, three exclude it, a larger first end counts down, and an exclusive range with equal bounds is empty.
 
 ```mamba
 printRound = (round :: Int) :: () -> present "round #{round}"
@@ -78,7 +78,7 @@ present (n forEvery n in [0..10] by 5)
 present (n forEvery n in [10..0] by -5)
 present (n forEvery n in [1..10] by 3)
 ```
-Prints `[ 0, 5, 10 ]`, `[ 10, 5, 0 ]`, `[ 1, 4, 7, 10 ]`. The step may be any size, and a negative step walks down.
+Prints `[ 0, 5, 10 ]`, `[ 10, 5, 0 ]`, `[ 1, 4, 7, 10 ]`. Choose a nonzero step. A negative step walks down.
 
 ```mamba
 levels = 5
@@ -90,7 +90,7 @@ printRequirement level forEvery level in [1..levels]
 
 countdown = (seconds :: Int) :: () ->
   printSecond = (second :: Int) :: () -> present "#{second}..."
-  printSecond second forEvery second in [seconds..1]
+  printSecond second forEvery second in [seconds..1] by -1
   present "go!"
   return
 
@@ -209,7 +209,7 @@ pairs = ([k, v] forEvery [k, v] from make Map [['a', 1], ['b', 2]])
 present pairs
 ```
 It prints `[ '0:x', '1:y' ]`, `[ 'H', 'E', 'Y' ]` and `[ [ 'a', 1 ], [ 'b', 2 ] ]`. The loop variable
-can be a pattern, and `from` walks strings and Maps that `in` would not.
+can be a pattern. Use `from` to consume a string or Map through its iterator. A string can also be indexed with `in`.
 
 ```mamba
 grid = [[1, 2], [3, 4]]
@@ -306,7 +306,7 @@ It prints `[ 10, 30 ]`.
 A *slice* is a range written inside the square brackets of a list or a string: `hand[0..2]` is the first
 three cards, `hand[2..]` is everything from the third card on, `hand[-2..]` is the last two. Two dots
 include the end position, three dots leave it out, and a negative number counts from the end. A slice
-always makes a new list; the original is untouched. Written once, with literal numbers, a slice reads
+of an array makes a new array. A string slice returns text. Neither alters the source. Written once, with literal numbers, a slice reads
 well. Written with a computed start, a computed end and a negative somewhere, it is a small arithmetic
 puzzle, which is why the agent skill comments it.
 
@@ -322,7 +322,7 @@ puzzle, which is why the agent skill comments it.
 | `list[a...b]` | positions `a` up to but not including `b` |
 | `list[a..]` | from `a` to the end |
 | `list[..b]` | from the start through `b` |
-| `list[-n..]` | the last `n` items |
+| `list[-n..]` | the last `n` items for positive `n`. Zero selects the whole list |
 | `list[a...-1]` | from `a` to the item before the last |
 | `list[..]` | a copy of the whole list |
 | `text[a..b]` | the same on a string; the result is a string |
@@ -380,7 +380,7 @@ present pageOf 4
 present items[-3..]
 ```
 It prints `[ 1, 2, 3 ]`, `[ 4, 5, 6 ]`, `[ 10 ]` and `[ 8, 9, 10 ]`. Paging is the realistic slice:
-the three-dot form makes "size items starting at the offset" come out right without a `- 1` anywhere.
+the three-dot form makes "size items starting at the offset" come out right without subtracting one from the end position.
 
 ```mamba
 queue = ['Ada', 'Bo', 'Cy', 'Dee']
@@ -394,8 +394,8 @@ produce the same list; they are two different copies, so `is` says `false`.
 
 ### Where it breaks
 
-**A slice is a copy; changing it never changes the original.** That is usually what you want, and it is
-the trap when you meant to work on the list itself.
+**A slice copies the outer list.** Replacing an entry in the slice leaves the original entry alone.
+If the entry is a record, both lists still point to the same record. Editing a field affects both.
 
 ```mamba
 hand = ['A', 'K', 'Q']
@@ -470,7 +470,7 @@ present 'ok: round-planner'
 
 ## Where it breaks
 
-Off-by-one errors hide when your example happens to have exactly three items. Mutation hides when your records have only primitive properties. A direction bug hides when the upper bound is positive. Include all three failure classes in the same test set. A slice assignment is not the supported splice operation: use splice deliberately if you intend to change the source array. Keep a snapshot of the original order and compare it after every preview calculation.
+Off-by-one errors hide when your example happens to have exactly three items. A shallow copy can hide shared references until you edit a nested field. A direction bug hides when the upper bound is positive. Include all three failure classes in the same test set. A slice assignment is not the supported splice operation: use splice deliberately if you intend to change the source array. Keep a snapshot of the original order and compare it after every preview calculation.
 
 ## Your turn
 
@@ -494,6 +494,6 @@ A plain `bail` leaves the nearest loop; a labeled loop lets `bail rounds` leave 
 
 Comprehensions are the subject here, so their examples remain visible instead of being replaced wholesale. For an ordinary veteran query, `eligible = _.filter players, (player) -> player.level >= 10` followed by `_.pluck eligible, 'name'` expresses the data operation directly. Both variants preserve input order and return an empty list when nothing matches. Use the named-function single-line `forEvery` form for one printing action; retain an indented body for several steps or nested teaching examples. `_.flatten` recursively flattens this numeric grid; it has no shallow-depth option in the shipped library.
 
-Explain the difference between creating [1..3] and taking roster[1..3]. State the size of each result before opening the terminal. Keep the boundary table and the unchanged-roster assertion in the same file. When you later paginate API results, the same questions about exclusive bounds and partial batches will return.
+Explain the difference between creating `[1..3]` and taking `roster[1..3]` from the checkpoint’s three-item roster. State the size of each result before opening the terminal. Keep the boundary table and the unchanged-roster assertion in the same file. When you later paginate API results, the same questions about exclusive bounds and partial batches will return.
 
 Your save point is the source file, the predictions and the evidence from the quest. Record which case failed first, what rule explained it and what changed. If you cannot explain the repair without reading the final code, repeat that case with different values before continuing. Commit the accepted source and notes in your own learning repository; keep generated inspection output clearly labeled so you know which file to edit next time.

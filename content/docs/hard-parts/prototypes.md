@@ -8,9 +8,9 @@ go-deeper: ["YDKJS: this & Object Prototypes (1st ed.) ch4–ch6 — https://git
 ---
 # Prototypes
 
-Every object carries a hidden link to one other object, its *prototype*. When you ask an object for a property it does not have, the lookup follows the link and asks the prototype, then the prototype's prototype, until something answers or the chain runs out. That one mechanism is how a thousand knights share a single `attack` method, how `blueprint` works underneath, how `inheritsFrom` connects a child to its parent, and why a method you add to a blueprint after the fact appears on objects that already exist. There are no copies anywhere: there is a chain of links, and `@` is always the object you started from.
+An object’s *prototype* is another object or `nothing`, which ends the lookup chain. When you ask an object for a property it does not have, the lookup follows the link and asks the prototype, then the prototype's prototype, until something answers or the chain runs out. That one mechanism is how a thousand knights share a single `attack` method, how `blueprint` works underneath, how `inheritsFrom` connects a child to its parent, and why a method you add to a blueprint after the fact appears on objects that already exist. When you call an inherited plain method through an instance, `@` refers to that instance.
 
-> **If you already know JavaScript:** this is `[[Prototype]]`, `Object.create`, `Object.getPrototypeOf` and `F.prototype`, unchanged. `blueprint` compiles to a constructor function plus prototype methods (ES5 style, no `class` keyword in the output), `inheritsFrom` to `Object.create(Parent.prototype)` with the constructor restored, `A::m` to `A.prototype.m`, and `areYouA` to `instanceof`. There are no getter/setter or `#private` syntaxes: use `Object.defineProperty`, `_name` properties or a closure.
+> **If you already know JavaScript:** this is `[[Prototype]]`, `Object.create`, `Object.getPrototypeOf` and `F.prototype`, unchanged. `blueprint` compiles to a constructor function plus prototype methods (ES5 style, no `class` keyword in the output), `inheritsFrom` to a helper that links the prototypes and restores the constructor, `A::m` to `A.prototype.m`, and `areYouA` to `instanceof`. There are no getter/setter or `#private` syntaxes: use `Object.defineProperty`, `_name` properties or a closure.
 
 ## Syntax
 
@@ -112,21 +112,21 @@ present Item.registry.map (item) -> item.name
 present typeof Weapon.register
 present potion.describe?()
 ```
-Prints `sword (3kg) +7 in slot 1`, `[ 'sword', 'potion' ]`, `function` and `undefined`. Statics declared with `@` on `Item` are reachable through `Weapon` because constructors are linked too; the `Describable` mixin was copied onto `Weapon.prototype` only, so a plain `Item` has no `describe` and the soak `?()` returns `undefined` instead of throwing.
+Prints `sword (3kg) +7 in slot 1`, `[ 'sword', 'potion' ]`, `function` and `undefined`. The compiler copies the parent’s own enumerable static properties onto `Weapon` when it defines the child. In contrast, the `Describable` mixin was copied onto `Weapon.prototype` only, so a plain `Item` has no `describe` and the soak `?()` returns `undefined` instead of throwing.
 
 ## How the chain is built
 
-Every function has a `prototype` property, an ordinary object whose `constructor` points back at the function. `make F` does three things: creates a new object, sets its hidden link to `F.prototype`, and calls `F` with `@` set to the new object. Nothing is copied from `F.prototype`; the link is the whole inheritance.
+An ordinary constructor function has a `prototype` property, an ordinary object whose `constructor` points back at the function. `make F` does three things: creates a new object, sets its hidden link to `F.prototype`, and calls `F` with `@` set to the new object. Nothing is copied from `F.prototype`; the link is the whole inheritance.
 
-A `blueprint` is the readable spelling of exactly that. `blueprint Vehicle` with a `constructor:` and some methods compiles to a constructor function named `Vehicle` and a set of assignments onto `Vehicle.prototype`. `inheritsFrom Animal` adds one step: `Dog.prototype` is created with `Object.create Animal.prototype` and gets its `constructor` restored, and `Dog` itself is linked to `Animal` so that statics are found through the child. `super` inside a method calls the method of the same name on the prototype above.
+A `blueprint` is the readable spelling of exactly that. `blueprint Vehicle` with a `constructor:` and some methods compiles to a constructor function named `Vehicle` and a set of assignments onto `Vehicle.prototype`. `inheritsFrom Animal` adds one step: the compiler links `Dog.prototype` to `Animal.prototype` using a temporary constructor. It also copies the parent’s own enumerable static properties. A static added later to `Animal` does not automatically appear on `Dog`. `super` inside a method calls the method of the same name on the prototype above.
 
-Statics are properties of the constructor function: `@registry = []` in the blueprint body runs with `@` equal to the blueprint, so `Item.registry` exists and `Weapon.registry` is found through the constructor link. Per-instance state belongs in the constructor; a line like `count = 0` in a blueprint body is a local variable of the body, not a field.
+Statics are properties of the constructor function: `@registry = []` in the blueprint body runs with `@` equal to the blueprint, so `Item.registry` exists and `Weapon.registry` initially holds a reference to that same array. Per-instance state belongs in the constructor; a line like `count = 0` in a blueprint body is a local variable of the body, not a field.
 
 The chain ends at `Object.prototype`, which is where `toString`, `hasOwnProperty` and `valueOf` come from, and whose own prototype is `nothing`. `Object.create nothing` makes an object with no chain at all: a safe dictionary for untrusted keys, where `dict.constructor` is just a key like any other.
 
 ## Shadowing and where writes land
 
-Reading walks the chain; **writing does not**. `child.level = 'child'` creates an own property on `child` even when `proto.level` exists, and from then on `child.level` is answered before the chain is consulted. This is called *shadowing*. It has a quiet consequence for `+=`:
+A read can find a property on the prototype. Assigning to an inherited, writable data property normally creates a local copy. `child.level = 'child'` creates an own property on `child` even when `proto.level` exists, and from then on `child.level` is answered before the chain is consulted. This is called *shadowing*. It has a quiet consequence for `+=`:
 
 ```mamba
 proto = {count: 1}
@@ -136,9 +136,9 @@ present child.count
 present proto.count
 present Object.hasOwn child, 'count'
 ```
-Prints `2`, `1`, `true`. The read found `1` on `proto`; the write created `count` on `child`. Shared state on a prototype is therefore read-only in practice, which is exactly what you want for methods and exactly what you do not want for counters.
+Prints `2`, `1`, `true`. The read found `1` on `proto`; the write created `count` on `child`. An inherited array behaves differently. Calling `child.items.push x` changes the shared array because the operation never assigns a new value to `child.items`.
 
-Two cases do not shadow: a property up the chain that is marked read-only makes the write fail silently, and a property up the chain that has a setter sends the write to the setter instead. Both are set up with `Object.defineProperty`.
+Two cases do not shadow: a property up the chain that is marked read-only makes the write fail silently in non-strict code or throw in strict code, and a property up the chain that has a setter sends the write to the setter instead. Both are set up with `Object.defineProperty`.
 
 ## Delegation without blueprints
 

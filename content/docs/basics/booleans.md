@@ -18,13 +18,13 @@ A boolean is an answer to a yes-or-no question, and MambaScript spells the two a
 |---|---|
 | `yes`, `on`, `true` | the positive answer |
 | `no`, `off`, `false` | the negative answer |
-| `a and b` (also `a also b`) | `yes` only when both are; stops at the first `no` |
-| `a or b` | `yes` when either is; stops at the first `yes` |
+| `a and b` (also `a also b`) | returns the first falsy operand or the last operand if both are truthy |
+| `a or b` | returns the first truthy operand or the last operand if both are falsy |
 | `not a` | the opposite answer |
 | `not not a`, `Boolean(a)` | turn any value into a plain `yes` or `no` |
 | `flag and= other`, `flag or= other` | update a flag in place |
 
-When a value that is not a boolean is used as a question, exactly six values count as `no`: `no`, `0`, `""` (empty text), `nothing`, `missing` and `NaN`. Everything else counts as `yes`, including an empty list and the text `"0"`. Use `and`, `or`, `not` in prose-shaped code; the symbols `&&`, `||`, `!` compile to the same thing but the [style guide](/docs/reference/style-guide/) asks for the words.
+Common falsy values are `no`, numeric zero (including negative zero), BigInt zero, `""` (empty text), `nothing`, `missing` and `NaN`. An empty list and the text `"0"` both count as `yes`. Prefer `and`, `or` and `not` as shown in the [style guide](/docs/reference/style-guide/).
 
 ## Examples
 
@@ -94,14 +94,14 @@ present Boolean(0 or "fallback")
 ```
 Prints `2 fallback 0`, `true`, `true`. For "use this unless it is `nothing` or `missing`", prefer `orElse` (see [Comparisons](/docs/basics/comparisons/)): `or` would also replace `0` and `""`.
 
-**Only six values are `no`-like.** An empty list, an empty record and the text `"0"` all count as `yes`:
+**Check all seven falsy cases below, including BigInt zero.** An empty list, an empty record and the text `"0"` all count as `yes`:
 
 ```mamba
-forEvery value in [0, "", nothing, missing, NaN, no]
+forEvery value in [0, BigInt(0), "", nothing, missing, NaN, no]
   present "no-like" unless value
 present not not [], not not {}, not not "0", not not "no"
 ```
-Prints `no-like` six times, then `true true true true`. To test whether a list is empty, ask `list.length is 0`; to test for an empty record, ask `Object.keys(record).length is 0`.
+Prints `no-like` seven times, then `true true true true`. To test whether a list is empty, ask `list.length is 0`; to test for an empty record, ask `Object.keys(record).length is 0`.
 
 **`0` and `""` are real values that happen to be `no`-like.** `if quantity` skips a quantity of zero, which may be exactly the order you wanted to see:
 
@@ -126,7 +126,7 @@ Prints `false true` and `false true`. Compare booleans to booleans, and write `i
 
 - 3.1 Mana Basics: Variables, Data Types, Operators, and Control Flow (/learn/3-1-mana-basics/)
 - 3.7 Words instead of symbols: `is`, `isnt`, `and`, `or`, `not`, `has`, `yes`/`no`, `nothing`/`missing`, `make`, `areYouA` (/learn/3-7-words-instead-of-symbols/)
-- 3.15 Types and coercion: `is` is strict, truthiness, `NaN`, why there is no `==` (/learn/3-15-types-and-coercion/)
+- 3.15 Types and coercion: `is` is strict, truthiness, `NaN`, why `==` also compares strictly (/learn/3-15-types-and-coercion/)
 
 ## Go deeper
 

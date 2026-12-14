@@ -29,7 +29,7 @@ An object is a record: a group of named members, each a key with a value. `{name
 | `{name, level} = player` | take members out into variables ([Destructuring](/docs/basics/destructuring/)) |
 | `greet: (who) -> "hi #{who}, I am #{@name}"` | a member that is a function: a method; `@` is the object it was called on |
 
-Keys may be any word, including reserved ones (`{class: 1, if: 2}` is fine), a number, or a quoted string. A member whose value is `missing` and a member that does not exist both read as `missing`; `has` tells them apart.
+Prefer descriptive names such as `role` or `level`. Numeric and quoted keys work too. A member whose value is `missing` and a member that does not exist both read as `missing`; `has` tells them apart.
 
 ## Examples
 
@@ -111,7 +111,7 @@ copy.name = "Only the copy"
 copy.stats.hp = 1
 present player.name, player.stats.hp
 ```
-Prints `Changed`, then `Only the copy 1`. A spread copy is shallow: the inner `stats` object is still shared. Copy inner objects too (`{player..., stats: {player.stats...}}`), or use `_.cloneDeep` from the [standard library](/docs/basics/standard-library/).
+Prints `Changed`, then `Changed 1`. A spread copy is shallow: the inner `stats` object is still shared. Copy inner objects too (`{player..., stats: {player.stats...}}`), or use `_.cloneDeep` from the [standard library](/docs/basics/standard-library/).
 
 **A brace-less object passed to a call ends at the line.** A trailing comma does not continue it; the next line becomes a second argument:
 
@@ -136,7 +136,7 @@ present player has "title"
 ```
 Prints `undefined false`, `undefined`, `false`.
 
-**Keys are always text.** `o[1]` and `o["1"]` are the same member, and a list used as a key becomes its text form. For keys that are not text, use a `Map`:
+**Numeric keys become text.** Object keys can also be symbols. `o[1]` and `o["1"]` are the same member, and a list used as a key becomes its text form. For keys that are not text, use a `Map`:
 
 ```mamba
 o = {}
@@ -149,16 +149,16 @@ present m.get(1), m.get("1"), m.size
 ```
 Prints `one [ '1' ]` and `one text one 2`.
 
-**Writing to a frozen object fails silently.** Compiled programs do not run in strict mode, so `frozen.x = 2` is ignored rather than throwing:
+**Writing to a frozen object may fail silently.** In this non-strict CommonJS example the assignment is ignored. In an ES module the same assignment throws:
 
 ```mamba
 frozen = Object.freeze {x: 1}
 frozen.x = 2
 present frozen.x
 ```
-Prints `1`. Treat `Object.freeze` as documentation of intent, not as a guard.
+Prints `1`. `Object.freeze` protects the object’s own properties. Nested objects can still change.
 
-**An object literal in an expression position needs braces or parentheses.** `x = a: 1` is a parse error; write `x = {a: 1}`. Getters (`get size()`) and `#private` members are not part of the language: use a method and a `_name` member by convention.
+**Use braces for an inline record.** The 2.0.2 candidate accepts `x = a: 1`. Write `x = {a: 1}` for clarity and compatibility. Getters (`get size()`) and `#private` members are not part of the language: use a method and a `_name` member by convention.
 
 ## In the course
 

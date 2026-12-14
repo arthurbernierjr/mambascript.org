@@ -25,7 +25,7 @@ The whole language rests on four habits. Each has its own page; this one shows t
 
 How to read these docs: the docs come in three tiers. **Language Basics** (this tier, 31 pages) covers everything you need to write a complete program; read them in order the first time, then use them as a lookup. **The Hard Parts** are the places where a sentence has to slow down: scope, `this`, coercion, asynchrony, generators. **Fancy Stuff** holds the powerful forms that are harder to read; the style guide asks you to put a comment above each one. Every page has the same shape: a plain summary, the syntax, runnable examples with their compiled JavaScript, the ways it breaks, the course sessions that use it, and where to go deeper.
 
-Installing and running:
+Save the first example below as `hello.mamba`. Install the compiler, then try the commands that follow.
 
 ```bash
 npm install -g mambascript     # needs Node 18 or newer, nothing else
@@ -98,7 +98,7 @@ app.mamba:2:3  SyntaxError  this line is indented but nothing opened a block
 
 The fix is to line the second line up with the first, or to end the first line with something that opens a block (`->`, `then`, `:`, `if …`). The [Indentation](/docs/basics/indentation/) page has the full rules.
 
-**A name you have not assigned yet is `missing`, not an error.** Variables exist from the top of the function they are assigned in, so reading one before its first assignment gives `missing` (undefined) rather than stopping the program:
+**Reading a local variable before its first assignment gives `missing`.** Reading a completely undeclared name directly can throw a `ReferenceError`. Variables exist from the top of the function they are assigned in, so reading one before its first assignment gives `missing` (undefined) rather than stopping the program:
 
 ```mamba
 present typeof total

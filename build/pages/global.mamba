@@ -24,7 +24,7 @@ renderSearchPage = (ctx, page) ->
 
 render404Page = (ctx, page) ->
   file = page.sourceFile
-  intro = if file? then (waitForIt renderMarkdown U.read(file), {file, dropH1: yes}).html otherwise '<p>That page is not in the registry. Every page of this site is listed in SITEMAP-AND-USER-STORIES.md; if it is not there, it does not exist. Search, or pick a section.</p>'
+  intro = if file? then (waitForIt renderMarkdown U.read(file), {file, dropH1: yes}).html otherwise '<p>We could not find that page. Search the site or choose a section to keep learning.</p>'
   body = """
   <form class="inline-search" action="/search/" method="get" role="search">
     #{icon 'search'}<label class="sr-only" for="q404">Search</label><input type="search" name="q" id="q404" placeholder="Search the site…" autocomplete="off">
@@ -38,7 +38,7 @@ render404Page = (ctx, page) ->
 # The Examples and Ecosystem index pages: the registry's list, with what exists linked.
 LIST_INTROS =
   EX: 'Real applications written in MambaScript 2.0, each with how it was built and the parity proof (every file compiles strictly under both parsers to identical JavaScript), plus the playground: the compiler running in your browser.'
-  ECO: 'Everything around the compiler: the generators, the bundler loaders, the jest transform, the editor packages, MambaView, Decision, the standard library, and KofuJS, the framework MambaScript deserves.'
+  ECO: 'Everything around the compiler: the generators, the bundler loaders, the jest transform, the editor packages, MambaView, Decision, the standard library, and Kofu, the full-stack framework.'
 
 LIST_DESCRIPTIONS =
   'EX-CAFE': 'The full-stack reference application (mamba-goat-cafe) and its nine-chapter build guide.'
@@ -53,9 +53,9 @@ LIST_DESCRIPTIONS =
   'ECO-JEST': 'Testing with jest: the mambascript/jest transform.'
   'ECO-EDITORS': 'Atom and VS Code packages; diagnostics as JSON with --json.'
   'ECO-MAMBAVIEW': 'HTML templates as MambaScript functions.'
-  'ECO-DECISION': 'React components as blueprints.'
+  'ECO-DECISION': 'Build React or Preact elements with tag functions.'
   'ECO-STDLIB': 'The standard library: the underscore functions behind `_`.'
-  'ECO-KOFU': 'KofuJS: the specification of the MambaScript-first framework.'
+  'ECO-KOFU': 'Kofu, the full-stack MambaScript framework. Start with the course examples and the preview setup.'
 
 renderListPage = (ctx, page) ->
   pages = (p forEvery p in (ctx.reg.bySection[page.section] ? []) when p isnt page)
@@ -63,7 +63,7 @@ renderListPage = (ctx, page) ->
   body = "<div class=\"groups\">#{groupCards ctx, pages, {describe: (p) -> LIST_DESCRIPTIONS[p.id] ? ''}}</div>"
   if page.id is 'ECO'
     cards = available.map (p) ->
-      badge = if p.id is 'ECO-KOFU' then '<span class="chip yellow">Specification · coming</span>' otherwise ''
+      badge = if p.id is 'ECO-KOFU' then '<span class="chip yellow">Development preview</span>' otherwise ''
       "<article class=\"ecosystem-card\">#{badge}<h2 id=\"tool-#{p.id.toLowerCase()}\"><a href=\"#{p.url}\">#{escapeHtml p.title}</a></h2><p>#{escapeHtml(LIST_DESCRIPTIONS[p.id] ? '')}</p></article>"
     body = "<div class=\"ecosystem-grid\">#{cards.join ''}</div>"
   if page.id is 'EX'

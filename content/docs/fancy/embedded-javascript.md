@@ -12,12 +12,11 @@ MambaScript compiles to JavaScript, the language browsers and Node run. A *backt
 piece of that target language directly inside a MambaScript program: `` mask = `0xFF & ~0x0F` ``. The text
 between the backticks is handed to the JavaScript engine where the line stands, and whatever it produces is
 the value of the expression. Local variables are visible to it. This is the hatch for the handful of things
-MambaScript deliberately does not have, such as loose equality or a native power operator for very large
-integers, and for demonstrating how JavaScript itself behaves. It is not a way to write faster code, and a
+MambaScript deliberately does not have, such as loose equality, and for demonstrating how JavaScript itself behaves. It is not a way to write faster code, and a
 program full of backticks is no longer MambaScript.
 
 > **If you already know JavaScript:** the literal compiles to a direct `eval('…')` call, so it sees the
-> enclosing function's variables and runs in the program's sloppy mode. A function expression inside it
+> enclosing function's variables and inherits the surrounding strictness. A function expression inside it
 > must be wrapped in parentheses, or `eval` reads it as a declaration.
 
 ## Syntax
@@ -68,7 +67,7 @@ It prints `42`. The parentheses turn the function into an expression; without th
 `function` as the start of a declaration and return nothing.
 
 ```mamba
-# MambaScript has no loose equality and ** is Math.pow, which refuses BigInt.
+# This example also works with 2.0.0 and 2.0.1, which use Math.pow for powers.
 present 1 is '1'
 present `1 == '1'`
 huge = `2n ** 64n`
@@ -76,7 +75,7 @@ present huge
 present `(() => { let x = 1; { let x = 2; } return x })()`
 ```
 It prints `false`, `true`, `18446744073709551616n` and then `1`. The last line shows block scoping, which
-MambaScript variables do not have; the second-to-last works around `**` for BigInt values.
+MambaScript variables do not have; the BigInt example uses embedded JavaScript for compatibility with 2.0.0 and 2.0.1. The 2.0.2 candidate supports native BigInt powers directly.
 
 ## Where it breaks
 
@@ -87,11 +86,9 @@ with `function` is a declaration with no value.
 good = `(function () { return 'js' })`
 present good()
 ```
-It prints `js`. Drop the parentheses and `good` is `missing`, so `good()` throws.
+It prints `js`. Without parentheses, this anonymous function is invalid as a declaration and raises a `SyntaxError` during evaluation.
 
-**It runs in sloppy mode, like all compiled output.** Writes to an undeclared name inside the literal create a
-global instead of throwing, and `this` in a plain function is the global object. Lessons about strict mode
-cannot be run through a backtick.
+**The surrounding mode matters.** This example uses the default CommonJS output. ES modules run in strict mode, where a plain function call has an undefined receiver. Keep embedded JavaScript limited to trusted source.
 
 ```mamba
 present `(function () { return typeof this })`()

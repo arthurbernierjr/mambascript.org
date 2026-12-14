@@ -26,7 +26,7 @@ what make code hard to follow, which is why the plain alternatives come first be
 | `keepGoing name` | skip to the next turn of the loop called `name` |
 | `bail name if condition` | the control words still take a trailing condition |
 
-The label must be on its own line in *statement* position, and `bail name` must sit inside the loop it
+Write the label directly before the loop header on the same line in *statement* position, and `bail name` must sit inside the loop it
 names (otherwise MS1131 lists the labels in scope).
 
 ## Readable alternative

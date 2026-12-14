@@ -19,7 +19,7 @@ say:
 
 ## The hook
 
-Nine sessions of documents sit in `~/projects/<capstone-name>/docs`: `research.md` with the interviews and the empathy map, `user-stories.md`, `sprint-plan.md`, `product-spec.md`, and last session's `system-design.md`. The folder has no `package.json`. Today that changes. You scaffold the capstone's API and client, and you do not invent a login from scratch. You copy the user model, `register`, `login`, and `requireUser` from `~/projects/hall-api`, because the hall is the code you have already proven with three accounts and a 403.
+The planning documents sit in `~/projects/<capstone-name>/docs`: `research.md` with the interviews and the empathy map, `user-stories.md`, `sprint-plan.md`, `product-spec.md`, and last session's `system-design.md`. The capstone has no `package.json` yet. Today that changes. You scaffold the capstone's API and client, and you do not invent a login from scratch. You copy the user model, `register`, `login`, and `requireUser` from `~/projects/hall-api`, because the hall is the code you have already proven with three accounts and a 403.
 
 Then you put the barrier up before there is anything behind it worth stealing. The order matters. A route that accepts `{ "role": "admin" }` on day one is still accepting it on the day you have real users, unless the validation chain was there first. By the end of the session the capstone answers `POST /api/register` with a 201 that contains only the fields you chose, answers a NoSQL operator with a 400, sends Helmet's headers on every response, returns 429 on the eleventh login attempt, and exits with one FATAL line when `JWT_SECRET` is missing.
 
@@ -35,7 +35,7 @@ The old names you will see in older posts, Broken Authentication, XSS, CSRF, SSR
 
 ### Boundaries first, then controls
 
-Start by listing what the capstone must protect: user records, password hashes, the JWT secret, and from next session on, payment state and a provider key. Then name where untrusted input crosses into an operation. The JSON body, the query string, the URL parameters, the `Authorization` header, and later a webhook body and a model's reply. Each of those is a boundary. A boundary has an ordinary request and an abuse request, and the server has to tell them apart without help from the screen. A user editing their own profile is ordinary. The same user changing the id in the URL to someone else's is abuse. Hiding the edit button in React does nothing to a `curl` command.
+Start by listing what the capstone must protect: user records, password hashes, the JWT secret, and from next session on, payment state and a provider key. Then name where untrusted input crosses into an operation. The JSON body, the query string, the URL parameters, the `Authorization` header, and later a webhook body and a model's reply. Each of those is a boundary. A boundary has an ordinary request and an abuse request, and the server has to tell them apart without help from the screen. A user editing their own profile is ordinary. The same user changing the id in the URL to someone else's is abuse. Hiding the edit button in Kofu does nothing to a `curl` command.
 
 Draw one request through the capstone and mark the boundary it crosses. `POST /api/register` carries a body. The body is bytes until `express.json()` parses it. After parsing it is an object with whatever keys the client chose. That object is not your data. It is a proposal. Validation is the step that turns a proposal into a shape you decided on, and that is the sentence to keep: validation builds a trusted shape, it does not clean a dirty one.
 
@@ -45,31 +45,31 @@ Draw one request through the capstone and mark the boundary it crosses. `POST /a
 
 Compare that with the habit of passing `req.body` straight into `User.create(req.body)`. Mongoose drops unknown keys that are not in the schema, so you might feel safe. Then one day you add `role` to the schema for an admin screen, and the register route starts accepting it the same afternoon. The chain is the place that says what register accepts, and it does not change because the schema grew.
 
-Validation and output encoding are different jobs. A `name` of `<script>` is valid text; it is not valid HTML. The capstone's client renders text through React, which escapes by default, so the API does not need to mangle the name on the way in. If a later feature needs rich HTML, that is the moment to add a maintained sanitizer with an allowlist, not a regular expression you wrote at midnight.
+Validation and output encoding are different jobs. A `name` of `<script>` is text from a user. Interpreting that text as markup would give it a different meaning. The capstone's client renders text through Kofu text children, so the API does not need to mangle the name on the way in. If a later feature needs rich HTML, that is the moment to add a maintained sanitizer with an allowlist, not a regular expression you wrote at midnight.
 
 ### The operator that is not a string
 
-A MongoDB query is an object, and so is a JSON body. That is the whole of NoSQL injection. The hall's login did `User.findOne({ email })` with `email` from the body. Send this body and read it as the query it becomes:
+A query can accidentally give user input the meaning of a database operator. The hall checked that `email` was a string before using it. Imagine skipping that check and passing the incoming `email` directly to `User.findOne({ email })`. Consider this request body.
 
 ```json
 { "email": { "$gt": "" }, "password": { "$gt": "" } }
 ```
 
-`{ email: { $gt: '' } }` matches every user whose email is greater than the empty string, which is every user. The hall was saved by `bcrypt.compare`, which needs a real string, and by the schema's string cast on the way in. Do not lean on that. Two defences are cheaper. The chain's `isString()` rejects an object before the handler runs. A small middleware that walks the body and refuses any key starting with `$` or containing a `.` rejects the shape itself. You will write both. The older `express-mongo-sanitize` package does the second job by assigning to `req.query`, and Express 5 made `req.query` a read-only getter, so write the twelve lines yourself.
+A comparison against an empty string could match many nonempty addresses. Reject invalid fields before any database or password operation. The capstone uses two checks. The chain's `isString()` rejects an object before the handler runs. A small middleware that walks the body and refuses any key starting with `$` or containing a `.` rejects the shape itself. You will write both. The older `express-mongo-sanitize` package does the second job by assigning to `req.query`, and Express 5 made `req.query` a read-only getter, so write the twelve lines yourself.
 
 ### Headers, origins, and the door you throttle
 
-[Helmet](https://helmetjs.github.io/) is one middleware that sets a bundle of response headers: `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, `Referrer-Policy`, and a few more. `app.use(helmet())` with no options is the right call for an API that serves JSON. The CSP it sets on a JSON response does not govern your React page, because the page comes from webpack-dev-server in development and from a static host in production. The page's CSP belongs to whoever serves the page. Do not spend the evening tuning `scriptSrc` on an API.
+[Helmet](https://helmetjs.github.io/) is one middleware that sets a bundle of response headers: `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, `Referrer-Policy`, and a few more. `app.use(helmet())` with no options is the right call for an API that serves JSON. The CSP it sets on a JSON response does not govern your Kofu page, because the page comes from webpack-dev-server in development and from Express in the deployment in 10.4. Check the CSP on the HTML response when Express starts serving the page.
 
 CORS you already know from 4-12. The origin is `PAGE_ORIGIN` from the environment, a single string, not `*`. A wildcard with credentials is a misconfiguration the browser will refuse anyway, and a wildcard without credentials permits cross-origin browser access. CORS is a browser policy, not authentication: an attacker holding a token can call the API outside a browser regardless of this setting. One origin in development, one in production, both from the environment.
 
-[express-rate-limit](https://express-rate-limit.mintlify.app/) counts requests per key inside a window and answers 429 once the count passes `limit`. The option is `limit`. Older tutorials write `max`, which was the name in version 6, and current versions accept it only as a deprecated alias. Two limiters are enough today: a general one on `/api` with a generous number, and a strict one on `/api/login` and `/api/register` with a number you can hit by hand in a loop. The login limiter is the control for A07. Ten attempts in fifteen minutes is a wall for a script and not a wall for a person who forgot a password twice.
+[express-rate-limit](https://express-rate-limit.mintlify.app/) counts requests per key inside a window and answers 429 once the count passes `limit`. The option is `limit`. Older tutorials write `max`, which was the name in version 6, and current versions accept it only as a deprecated alias. Two limiters are enough today: a general one on `/api` with a generous number, and a strict one on `/api/login` and `/api/register` with a number you can hit by hand in a loop. The login limiter is the control for A07. Here login and registration share ten attempts per IP address in fifteen minutes. People sharing a network may also share that limit.
 
 ### Secrets, and the process that refuses to start
 
-The capstone reads `.env` the way every project since 4-6 has: `node --require mambascript/register --env-file=.env server.mamba`. There is no package for it. The `dotenv` package you will see in other codebases does the same job from inside the program, with `require('dotenv').config()` as the first line; it is the library alternative, and you only need it when you cannot control the command line, which you can. What you add today is a check that runs before `app.listen`: a short list of required names, a loop that prints `FATAL: missing environment variable X` and exits with code 1 if one is absent. A process that starts without `JWT_SECRET` and signs tokens with `undefined` is a worse outcome than a process that refuses to start.
+The capstone reads `.env` the way every project since 4-6 has: `node --require mambascript/register --env-file=.env server.mamba`. There is no package for it. The `dotenv` package you will see in other codebases does the same job from inside the program, with `require('dotenv').config()` as the first line; it is the library alternative, and you only need it when you cannot control the command line, which you can. What you add today is a check that runs before `app.listen`: a short list of required names, a loop that prints `FATAL: missing environment variable X` and exits with code 1 if one is absent. A startup check makes a missing signing key visible before the first login request.
 
-The secret-handling rules fit on a card. `.env` is in `.gitignore` before the first commit, and `git check-ignore api/.env` proves it. A `.env.example` with names and empty values is the file that belongs in the repo. A secret that was ever committed is public, even if the next commit deleted it, because history keeps it; rotate first, then clean. Secrets never go in a log line and never in a URL. The bearer token lives in `sessionStorage` and in the `Authorization` header, which is a deliberate choice you record, not a cookie you forgot to set.
+The secret-handling rules fit on a card. `.env` is in `.gitignore` before the first commit, and `git check-ignore api/.env` proves it. A `.env.example` with names and empty values is the file that belongs in the repo. A secret that was ever committed is public, even if the next commit deleted it, because history keeps it; rotate first, then clean. Secrets never go in a log line and never in a URL. This exercise stores the token in `sessionStorage` and sends it in the `Authorization` header. Document that scripts running on your origin can read that storage.
 
 Here is the napkin version. Untrusted input crosses a boundary. A chain turns it into a trusted shape or a 400. A middleware rejects operator keys. Helmet and CORS set the envelope. A limiter guards the door that can be guessed at. The process checks its secrets before it listens. Authorization is still a separate check inside every handler, because none of the above knows who owns what.
 
@@ -87,16 +87,17 @@ mkdir -p api/models api/routes api/middleware
 cd api && npm init -y
 npm install mambascript@2 express mongoose bcrypt jsonwebtoken cors helmet express-rate-limit express-validator
 cd ..
-mkdir -p client/src client/tools
-cp ~/projects/hall-client/package.json ~/projects/hall-client/package-lock.json client/
+mkdir -p client/src client/tools client/public
+cp ~/projects/hall-client/package.json client/
 cp ~/projects/hall-client/webpack.config.mamba ~/projects/hall-client/index.html client/
-cp ~/projects/hall-client/tools/mamba-loader.mamba client/tools/
-cp ~/projects/hall-client/src/main.mamba ~/projects/hall-client/src/tags.mamba client/src/
-cd client && npm ci && cd ..
-printf 'node_modules/\n.env\ndist/\n' >> .gitignore
+cp ~/projects/hall-client/tools/{mamba-loader,copy-public}.mamba client/tools/
+cp ~/projects/hall-client/src/main.mamba client/src/
+cp ~/projects/kofujs-2.0.0-alpha.1.tgz .
+cd client && npm install ../kofujs-2.0.0-alpha.1.tgz && cd ..
+printf 'node_modules/\n.env\n.env.*\n!.env.example\ndist/\n' >> .gitignore
 ```
 
-The repo root `.gitignore` covers both halves: `node_modules/` and `.env` match at any depth. Run `git check-ignore api/.env` after you create the file. It prints the path back when the rule works, and prints nothing when it does not.
+The repo root `.gitignore` covers both halves: `node_modules/` and `.env` match at any depth. The extra patterns protect `.env.test` and `.env.demo` while allowing a blank `.env.example`. Ensure the Kofu archive from 4.10 is available at the same relative path in every build. Run `git check-ignore api/.env` before filling in any secrets. It prints the path back when the rule works, and prints nothing when it does not.
 
 Now the four pieces from the hall. Open `~/projects/hall-api` beside the capstone. The hall already uses MambaScript. Preserve its runtime boundary checks and carry useful structs and annotations into the new project. The following source is MambaScript 2.0 throughout. Copy the `userSchema` and the `User` model into `api/models/user.mamba`. Copy `requireUser` into `api/middleware/require-user.mamba`. Copy `register` and `login` into `api/routes/auth.mamba`. Change the token audience from `'guild'` to `'capstone'` and the database name from `guildhall` to `<capstone-name>`. Keep port 4100 as the local teaching default; stop the hall before starting this API.
 
@@ -215,7 +216,7 @@ rejectOperators = (req, res, next) ->
 share {validateRequest, rejectOperators}
 ```
 
-`api/routes/auth.mamba` is the hall's two handlers with chains in front of them and `matchedData` instead of `req.body`:
+In `api/routes/auth.mamba`, put validation before the handlers and read only `matchedData`. Check the UTF-8 byte length on both routes because [bcrypt uses only the first 72 bytes](https://www.npmjs.com/package/bcrypt#security-issues-and-concerns). Test a password with multibyte characters as well as one made of plain ASCII.
 
 ```mamba
 grab express from "express"
@@ -231,12 +232,8 @@ registerRules = [body("name").isString().trim().isLength({
   min: 1
   max: 60
 
-}).withMessage("name is 1 to 60 characters"), body("email").isString().trim().toLowerCase().isEmail().withMessage("email must be an address"), body("password").isString().isLength({
-  min: 8
-  max: 200
-
-}).withMessage "password is at least 8 characters"]
-loginRules = [body("email").isString().trim().toLowerCase().isEmail().withMessage("email must be an address"), body("password").isString().notEmpty().withMessage "password is required"]
+}).withMessage("name is 1 to 60 characters"), body("email").isString().trim().toLowerCase().isEmail().withMessage("email must be an address"), body("password").isString().bail().isLength({min: 8}).withMessage("password needs at least 8 characters").isByteLength({max: 72}).withMessage "password exceeds 72 bytes"]
+loginRules = [body("email").isString().trim().toLowerCase().isEmail().withMessage("email must be an address"), body("password").isString().bail().notEmpty().withMessage("password is required").isByteLength({max: 72}).withMessage "password exceeds 72 bytes"]
 
 signToken = (user) -> jwt.sign {
   sub: String user._id
@@ -367,7 +364,7 @@ app.use (err, req, res, next) ->
     return res.status(400).json {
       error: "body is not JSON"
     }
-  complain err.stack or err
+  complain 'Unexpected API error', err.name or 'Error'
   res.status(500).json {
     error: "server error"
   }
@@ -386,22 +383,22 @@ start = ->
     waitForIt mongoose.connect config.mongoUri
     app.listen config.port, -> present "listening on #{config.port}"
   onFail err
-    complain "mongo connect failed: #{err.message}"
+    complain 'MongoDB connection failed. Check the database settings.'
     process.exit 1
 
 start()
 ```
 
-`api/.env` holds the four values. Generate the secret; do not type one.
+`api/.env` holds the four values. Run `openssl rand -hex 32` privately and paste the result after `JWT_SECRET=`.
 
 ```dotenv
 PORT=4100
 MONGODB_URI=mongodb://127.0.0.1:27017/<capstone-name>
-JWT_SECRET=paste-the-output-of-openssl-rand-hex-32-here
+JWT_SECRET=
 PAGE_ORIGIN=http://localhost:5173
 ```
 
-Copy it to `api/.env.example` with the values blanked. Then start it from `api/`: `node --require mambascript/register --env-file=.env server.mamba`. The line is `listening on 4100`. Start it once more with `JWT_SECRET` commented out, and the line is `FATAL: missing environment variable JWT_SECRET`, and the prompt comes back, because the process exited. That is the fail-fast evidence. Put the secret back.
+Copy it to `api/.env.example` with the values blanked. Then start it from `api/`: `node --require mambascript/register --env-file=.env server.mamba`. The line is `listening on 4100`. Start it once more with `JWT_SECRET` commented out, and the line is `FATAL: missing environment variable JWT_SECRET`, and the prompt comes back, because the process exited. That is the fail-fast evidence. Restore the secret and restart the API before sending requests.
 
 Now the one worked example, the register boundary, with three curls. First the ordinary request with one extra key:
 
@@ -411,7 +408,7 @@ curl -i -H 'Content-Type: application/json' \
   http://localhost:4100/api/register
 ```
 
-The status is `201 Created`. The body has `id`, `name`, and `email`, with the email lowercased, and no `role`. The key was in the request and is absent from the document, and no line of code mentions `role`. That is `matchedData` doing the only thing it does.
+The status is `201 Created`. The body has `id`, `name`, and `email`, with the email lowercased, and no `role`. The response alone cannot prove what the server stored. Inspect the saved user separately and verify that only `name`, `email` and the computed hash reached `User.create`.
 
 Second, the operator:
 
@@ -434,9 +431,10 @@ done
 
 Ten lines of `401`, then one `429`. The eleventh attempt in the window is refused before the database is asked anything. Wait fifteen minutes or restart the process to reset the counter; the counter is in memory, which is fine for one process and is a thing you will note in the threat model.
 
-The client is the hall's login screen with the capstone's names. `client/src/api.mamba` keeps the token and builds every request. `_.extend {}, source` makes a shallow copy into a fresh target; using `source` as the first argument would mutate it. Free `_` loads the bundled standard library through the MambaScript compiler, and webpack includes that module in the client bundle:
+Restart the local API again before trying the form. Otherwise the shared limit will refuse your first login. The client is the hall’s login screen with the capstone’s names. `client/src/api.mamba` keeps the token and builds every request. `_.extend {}, source` makes a shallow copy into a fresh target; using `source` as the first argument would mutate it. Free `_` loads the bundled standard library through the MambaScript compiler, and webpack includes that module in the client bundle:
 
 ```mamba
+# file: src/api.mamba
 apiBase = if window.location.port is '5173' then 'http://localhost:4100' otherwise ''
 KEY = 'capstoneToken'
 
@@ -464,104 +462,90 @@ api = (path, options = {}) ->
 share {apiBase, getToken, setToken, clearToken, api}
 ```
 
-The copied webpack setup is the explicit setup from [4-10](/learn/4-10-the-illusionist-s-primer/), including its MambaScript loader and build scripts. Keep its mount file, remove imports of hall-only components, and replace `src/App.mamba` with the component below. This example calls React.createElement directly from MambaScript so the request flow stays visible; Decision from Unit 4 is an equivalent authoring layer over the same React elements. Each element is a named value, and the final expression returns the tree. The `->` callbacks need no bound `this`; they use the values in their enclosing function. The effect starts an async helper and returns a separate cleanup function, which React calls on unmount. Early `return` guards stop work after cancellation or a rejected login. There is no JSX source.
+Use the Kofu mount file and webpack tools from [the primer](/learn/4-10-the-illusionist-s-primer/). Place the same Kofu archive at the capstone root before installing the client. During development, run webpack on the origin allowed by your API. Only the server should read its environment file. Inspect the browser bundle for accidental imports from the server before relying on a clean login screen.
 
-`client/src/App.mamba` registers, logs in, and shows `/api/me`:
+In `client/src/App.mamba`, restore the identity on mount. A temporary outage and a rejected session need different responses. The former deserves a retry. The latter clears the stored token. When the owner leaves, a late response should never sign anyone back in. A busy form keeps a second click from submitting another copy while you wait.
 
 ```mamba
-grab React from 'react'
-grab {useEffect, useState} from "react"
-grab {api, setToken, clearToken, getToken} from "./api"
+# file: src/App.mamba
+grab {Komponent} from 'kofujs/core'
+grab {main, p, form, input, button} from 'kofujs/view'
+grab {api, setToken, clearToken, getToken} from './api'
 
-App = ->
-  [name, setName] = useState ""
-  [email, setEmail] = useState ""
-  [password, setPassword] = useState ""
-  [me, setMe] = useState nothing
-  [note, setNote] = useState ""
-  useEffect (->
-    unless getToken()
+blueprint App inheritsFrom Komponent
+  state: ->
+    {name: '', email: '', password: '', me: nothing, note: '', busy: no}
+
+  komponentDidMount: ->
+    if getToken()
+      @setState busy: yes
+      result = waitForIt api '/api/me'
+      unless @gone
+        if result.ok
+          @setState me: result.data
+        otherwise if result.status is 401
+          clearToken()
+        otherwise
+          @setState note: 'Unable to check account'
+        @setState busy: no
+
+  komponentWillUnmount: -> @gone = yes
+
+  submit: (event) =>
+    event.preventDefault()
+    if @state.busy
       return
-    cancelled = no
-    loadIdentity = ->
-      r = waitForIt api "/api/me"
-      return if cancelled
-      if r.ok
-        setMe r.data
-      otherwise
-        clearToken()
-    loadIdentity()
-    # React receives a cleanup function; the async work stays inside loadIdentity.
-    -> cancelled = yes
-  ), []
-  register = (event) ->
-    event.preventDefault()
-    r = waitForIt api "/api/register", {
-      method: "POST"
-      body: {
-        name
-        email
-        password
-      }
-    }
-    setNote if r.ok then "Registered. Now log in." otherwise r.data.error or "failed"
-  login = (event) ->
-    event.preventDefault()
-    r = waitForIt api "/api/login", {
-      method: "POST"
-      body: {
-        email
-        password
-      }
-    }
-    unless r.ok
-      return setNote r.data.error or "failed"
-    setToken r.data.token
-    setMe {
-      id: r.data.id
-      name: r.data.name
-      email: r.data.email
-    }
-    setNote ""
-  signOut = ->
-    clearToken()
-    setMe nothing
-  if me
-    identity = React.createElement 'p', {}, "Signed in as #{me.name} (#{me.email})"
-    exit = React.createElement 'button', {type: 'button', onClick: signOut}, 'Sign out'
-    return React.createElement 'main', {}, identity, exit
+    name = @state.name
+    email = @state.email
+    password = @state.password
+    signup = event.submitter?.value is 'register'
+    unless email.trim() and password and (not signup or name.trim())
+      return @setState note: 'Fill in the required fields'
+    path = if signup then '/api/register' otherwise '/api/login'
+    body = if signup then {name, email, password} otherwise {email, password}
+    @setState {busy: yes, note: ''}
+    result = waitForIt api path, {method: 'POST', body}
+    if @gone
+      return
+    @setState busy: no
+    unless result.ok
+      return @setState note: result.data.error or 'Request refused'
+    if signup
+      return @setState note: 'Registered. Now log in.'
+    setToken result.data.token
+    {id, name, email} = result.data
+    @setState {me: {id, name, email}, password: ''}
 
-  nameProps =
-    value: name
-    onChange: (event) -> setName event.target.value
-    'aria-label': 'Name'
-    placeholder: 'Name (register only)'
-  emailProps =
-    value: email
-    onChange: (event) -> setEmail event.target.value
-    'aria-label': 'Email'
-    placeholder: 'Email'
-  passwordProps =
-    type: 'password'
-    value: password
-    onChange: (event) -> setPassword event.target.value
-    'aria-label': 'Password'
-    placeholder: 'Password'
-  fields = [
-    React.createElement 'input', nameProps
-    React.createElement 'input', emailProps
-    React.createElement 'input', passwordProps
-    React.createElement 'button', {type: 'submit'}, 'Log in'
-    React.createElement 'button', {type: 'button', onClick: register}, 'Register'
-  ]
-  form = React.createElement 'form', {onSubmit: login}, fields...
-  notice = React.createElement 'p', {role: 'status'}, note
-  React.createElement 'main', {}, form, notice
+  exit: =>
+    clearToken()
+    @setState {me: nothing, note: ''}
+
+  field: (key, title, type = 'text') =>
+    change = (event) => @setState {[key]: event.target.value}
+    input {type, 'aria-label': title, placeholder: title, value: @state[key], oninput: change, disabled: @state.busy}
+
+  present: ->
+    me = @state.me
+    busy = @state.busy
+    note = @state.note
+    main =>
+      if me
+        p "Signed in as #{me.name} (#{me.email})"
+        button {onclick: @exit}, 'Sign out'
+      otherwise
+        form {onsubmit: @submit}, =>
+          @field 'name', 'Name'
+          @field 'email', 'Email', 'email'
+          @field 'password', 'Password', 'password'
+          button {disabled: busy}, 'Log in'
+          button {value: 'register', disabled: busy}, 'Register'
+        p {role: 'status'}, note
 
 share App
 ```
 
-`cd client && npm run dev` in a second terminal prints `http://localhost:5173`, the origin the API's `.env` allows. Log in with the Bran account you already created by curl (`bran@example.com`, password `correct horse`); the page says `Signed in as Bran`. Restarting the API did not erase the account, so registering that email again should return 409. To exercise the page's Register button, click Sign out and use a different email that is not yet in your database, then log in with that new account. Open the network panel: the request to `/api/me` carries `Authorization: Bearer` and the URL carries nothing.
+
+`cd client && npm run dev` in a second terminal prints `http://localhost:5173`, the origin the API's `.env` allows. Log in with the Bran account you already created by curl (`bran@example.com`, password `correct horse`); the page says `Signed in as Bran`. Restarting the API did not erase the account, so registering that email again should return 409. To exercise the page's Register button, click Sign out and use a different email that is not yet in your database, then log in with that new account. Open the network panel and reload the page. The request to `/api/me` carries `Authorization: Bearer` and the URL carries nothing.
 
 Here is a small model you can run here. It models the trusted-shape step, the operator check, and the limiter's window. It proves those three rules can be stated and tested. It does not prove your API sends the headers or that your `.env` is ignored by git; those are the curls and the `git check-ignore` on your machine.
 
@@ -654,7 +638,7 @@ You validated the string, you rejected the operator, and any logged-in user can 
 
 ### Secrets committed
 
-A key landed in a commit. You removed it in the next commit and feel fine. Anyone who clones the repo has the first commit. Rotate the secret first, so the leaked value stops working: a new `JWT_SECRET` logs everyone out, a new provider key is one click in the provider's dashboard. Then clean the history or accept that the old value is public forever. Add the ignore rule that would have kept the file out, confirm it with `git check-ignore api/.env`, and search history once: `git log --all -p | grep -n 'JWT_SECRET='` should print nothing but the example file's empty value. A rotation you skipped because you deleted the file is the incident still in progress.
+A key landed in a commit. You removed it in the next commit and feel fine. Anyone who clones the repo has the first commit. Rotate the secret first, so the leaked value stops working: a new `JWT_SECRET` logs everyone out, a new provider key is one click in the provider's dashboard. Then clean the history or accept that the old value is public forever. Add the ignore rule that would have kept the file out, confirm it with `git check-ignore api/.env`, and inspect candidate commits privately. `git log --all -G 'JWT_SECRET=.+' --format=%h --name-only` shows matching commit IDs and paths without printing the patch. A clean search for this one pattern cannot rule out other leaked secrets. A rotation you skipped because you deleted the file is the incident still in progress.
 
 ### Audit fix breaks behavior
 
@@ -664,13 +648,13 @@ A key landed in a commit. You removed it in the next commit and feel fine. Anyon
 
 Build the barrier in `~/projects/<capstone-name>`. Everything below is on your machine; Mongo is on 27017 and nothing else is on 4100.
 
-1. Scaffold `api/` and `client/` with the commands from the demonstration. `npm init -y` in `api/` prints a `package.json` with no `"type"` line, which is CommonJS, the same as the hall. `git check-ignore api/.env` prints `api/.env` once the file exists.
+1. Scaffold `api/` and `client/` with the commands from the demonstration. Check that `api/package.json` uses CommonJS like the hall. The `type` field can be absent or set to `commonjs`. `git check-ignore api/.env` prints `api/.env` once the file exists.
 2. Copy the four pieces from `hall-api` into `api/models/user.mamba`, `api/middleware/require-user.mamba`, and `api/routes/auth.mamba`. Rename the audience to `capstone`. Add `api/config.mamba` with the required-variables loop. Starting with a missing `JWT_SECRET` prints `FATAL: missing environment variable JWT_SECRET` and exits.
 3. Write `api/app.mamba` in the order shown: Helmet, CORS, logger, the two limiters, `express.json({ limit: '10kb' })`, `rejectOperators`, routes, 404, error handler. `node --require mambascript/register --env-file=.env server.mamba` prints `listening on 4100`.
 4. Register with an extra `role` key. The status is `201` and the body has no `role`. Register the same email again: `409`.
 5. Send the `$gt` login body. The status is `400` and the body is `{"error":"invalid input"}`.
 6. Read the headers on `/api/health`. `X-Content-Type-Options: nosniff` and `RateLimit-Remaining` are both there. Restart the API with Ctrl-C and `node --require mambascript/register --env-file=.env server.mamba` so the limiter's count is zero, then run the eleven-login loop. Ten `401` lines and one `429`.
-7. Start the client, register and log in on the page, and confirm the network panel shows the bearer header on `/api/me` and no token in any URL.
+7. Restart the local API to clear the test limit. Start the client, register a new account, log in and reload the page. Confirm the network panel shows the bearer header on `/api/me` and no token in any URL.
 8. Run `npm audit` in `api/` and in `client/`. Read the report. Fix what has a fix without `--force`, rerun the three curls, and commit the lockfiles separately.
 
 If step 3 fails with `Cannot find module 'express-rate-limit'`, you ran the install in the wrong folder. The API's dependencies live in `api/package.json`, not the repo root.
@@ -707,7 +691,7 @@ A filled row looks like this:
 | POST /api/register body | name, email, password | extra role key, $gt operator | registerRules + matchedData, rejectOperators | 201 without role (curl, 2026-11-11); 400 on $gt |
 ```
 
-The evidence column is the point. Each control points at a curl you ran, a header you read, or a command whose output you pasted. Commit `api/`, `client/`, `docs/threat-model.md`, and the two `.env.example` files. Leave both `.env` files out, and say in the Secrets section how you checked.
+The evidence column is the point. Each control points at a curl you ran, a header you read, or a command whose output you pasted. Commit `api/`, `client/`, `docs/threat-model.md`, and `api/.env.example`. Include the reviewed Kofu archive referenced by the client lockfile in the build context, or supply it separately before installation. Keep `api/.env` out of Git, and say in the Secrets section how you checked.
 
 - `docs/threat-model.md` with every boundary row filled and dated.
 - The four register and login statuses: 201, 409, 400, 401.
@@ -722,6 +706,6 @@ Broken access control is the diagnosis you cannot fix with a chain, injection is
 
 ## Before next session
 
-Next session the capstone takes money, in test mode, through a checkout page Stripe hosts, and a webhook that your server must verify before it believes. Create a Stripe account at [dashboard.stripe.com/register](https://dashboard.stripe.com/register) before you sit down; it asks for an email and nothing else to use test mode. Read the first page of the [webhooks guide](https://docs.stripe.com/webhooks) and notice the phrase about the raw body. That phrase is the reason next session's first edit to `app.mamba` goes above `express.json`.
+Next session the capstone takes money, in test mode, through a checkout page Stripe hosts, and a webhook that your server must verify before it believes. Create a Stripe account at [dashboard.stripe.com/register](https://dashboard.stripe.com/register) before the session and confirm you can access a test environment. Read the first page of the [webhooks guide](https://docs.stripe.com/webhooks) and notice the phrase about the raw body. That phrase is the reason next session's first edit to `app.mamba` goes above `express.json`.
 
 Nothing stays running between sessions. Stop the API and the webpack server with Ctrl-C. The capstone now has a barrier and a login, both committed, and `docs/threat-model.md` has a Known gaps section that says "webhook signature" and "paid feature" with next session's number beside them.

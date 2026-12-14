@@ -130,9 +130,9 @@ Prints `3`. This looks odd at first; the reason is that an indented line always 
 app.mamba:3:3  SyntaxError  this line is indented more than the block it ends and less than the block above it
 ```
 
-Line it up with one of the open blocks. Set your editor to insert two spaces for a tab and this never happens.
+Line it up with one of the open blocks. Configuring your editor to insert two spaces for a tab helps keep levels consistent.
 
-**A callback without parentheses swallows the next dotted line.** `.map (x) -> x * 2` followed by `.filter …` attaches `.filter` to `x * 2`, because the function body runs to the end of the chain:
+**A continued chain needs an unambiguous end to each callback.** The 2.0.2 candidate accepts this pattern without wrapping the callback. For earlier compilers, wrap it to keep the next method on the list.
 
 ```mamba
 right = [1, 2, 3]
@@ -144,7 +144,7 @@ Prints `[ 4, 6 ]`. Wrap each callback in parentheses when the chain continues on
 
 **Mixing tabs and spaces in one block is an error.** Two lines that look aligned may not be: a tab is one character, however wide the editor draws it. The compiler reports mixed indentation rather than guessing. Pick spaces (two is the convention) and let the editor convert tabs.
 
-**The file may end inside a block, but a block may not be empty.** Ending the file while a function body is still open is fine. An `if`, `forEvery` or `->` with nothing indented under it (or only a comment) is an error (MS1119: expected an indented block or `then`). Put a statement there, or delete the header.
+**The file may end inside a block, but a block may not be empty.** Ending the file while a function body is still open is fine. An `if` or `forEvery` with nothing indented under it (or only a comment) is an error (MS1119: expected an indented block or `then`). Put a statement there, or delete the header.
 
 ## In the course
 

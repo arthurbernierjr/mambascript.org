@@ -10,8 +10,7 @@ go-deeper: ["MDN: Array.prototype.slice — https://developer.mozilla.org/en-US/
 
 A *slice* is a range written inside the square brackets of a list or a string: `hand[0..2]` is the first
 three cards, `hand[2..]` is everything from the third card on, `hand[-2..]` is the last two. Two dots
-include the end position, three dots leave it out, and a negative number counts from the end. A slice
-always makes a new list; the original is untouched. Written once, with literal numbers, a slice reads
+include the end position, three dots leave it out, and a negative number counts from the end. Slicing a list makes a new list. Slicing text gives you text. Both leave the original untouched. Written once, with literal numbers, a slice reads
 well. Written with a computed start, a computed end and a negative somewhere, it is a small arithmetic
 puzzle, which is why the agent skill comments it.
 
@@ -99,8 +98,8 @@ produce the same list; they are two different copies, so `is` says `false`.
 
 ## Where it breaks
 
-**A slice is a copy; changing it never changes the original.** That is usually what you want, and it is
-the trap when you meant to work on the list itself.
+**A slice copies the outer list.** Replacing an entry in the slice leaves the original entry alone.
+If the entry is a record, both lists still point to the same record. Editing a field affects both.
 
 ```mamba
 hand = ['A', 'K', 'Q']

@@ -29,11 +29,9 @@ program: types are erased, and the output is the same as if the brackets were no
 | `struct Box<T>` with `value :: T` | a generic struct |
 | `b :: Box<Int> = {value: 1}` | the struct instantiated in an annotation |
 | `blueprint Cell<A>` with `constructor :: A -> ()` | a generic blueprint |
-| `make Cell<Int> 5`, `new Cell<String>('x')` | construct with the placeholder filled in |
+| `make Cell<Int> 5`, `make Cell<String>('x')` | construct with the placeholder filled in |
 
-In MambaScript 2.0 a generic function or blueprint must be given its type arguments at every call. The
-checker does not infer them from the arguments yet (that is on the roadmap as "generics at call sites" in a
-richer checker), and a call without them can crash the checker instead of reporting an error; see below.
+Write explicit type arguments at each call to a generic function or blueprint. Leaving them out can weaken checking or produce a diagnostic about the unresolved type parameter.
 
 ## Readable alternative
 
@@ -113,20 +111,11 @@ With `--strict` the compile fails; without it the message is a warning and the p
 `b is declared as Box<Int>, but this value is {value :: String}`, and `make Cell<Int> 'nope'` reports
 `expected Int, but this value is String` with the frame under the call.
 
-**Leaving the brackets off is not inference.** Calling a generic function without type arguments
-(`map [1, 2], (n) -> n * 2`) makes the 2.0 checker crash with `Cannot read properties of undefined (reading
-'identifier')` instead of a diagnostic, and `make Cell 5` on a generic blueprint reports `expected A, but this
-value is Int`, because the placeholder was never filled. Always write the brackets, or run with
-`--no-typecheck` while porting.
+**Supply the type arguments.** In the 2.0.2 candidate, `first [1]` can pass through an incorrect `String` annotation. Write `first<Int> [1]` so the compiler can check the result. Use `make Cell<Int> 5` for the same reason.
 
-**A structural return type on a generic function crashes the checker.** `pair<A, B> :: A * B -> {left :: A,
-right :: B}` stops the compiler with `Cannot read properties of undefined (reading 'typeRef')`. Name the shape
-as a struct and return the struct type instead.
+**Structural return types depend on your compiler version.** The 2.0.2 candidate accepts `pair<A, B> :: A * B -> {left :: A, right :: B}`. If an older release fails on that shape, use a concrete return type or upgrade when available.
 
-**A generic struct as a return type is not instantiated.** With `wrap<T> :: T -> Box<T>`, the call
-`wrap<Int> 3` is typed `Box<T>`, so `b :: Box<Int> = wrap<Int> 3` is rejected (`b is declared as Box<Int>, but
-this value is Box<T>`). Until the checker learns to substitute there, annotate the variable from the value
-(`b :: Box<Int> = {value: wrap<Int>(3).value}`) or leave the return type out.
+**Check the type inside a returned struct.** In the 2.0.2 candidate, `wrap<T> :: T -> Box<T>` makes `wrap<Int> 3` a `Box<Int>`. Assigning that result to `Box<String>` fails under `--strict`. Earlier releases can leave the placeholder unresolved.
 
 **The brackets must touch the name.** `first <Int> xs` with a space is a chained comparison, not a type
 argument: `a < b > c` compiles to `a < b and b > c`.

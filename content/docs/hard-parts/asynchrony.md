@@ -8,7 +8,7 @@ go-deeper: ["YDKJS: Async & Performance (1st ed.) ch1–ch3 — https://github.c
 ---
 # Asynchrony
 
-A program runs one line at a time, on one thread, and it never waits. When it asks for something slow, a file, a network reply, a timer, it hands over a function to be called *later* and carries on with the next line. "Later" is organised by the *event loop*, which keeps a queue of work and runs each piece to completion before starting the next. A *promise* is an object standing in for a value that will exist later; `waitForIt` pauses one function until a promise settles, without pausing anything else, so that asynchronous code reads top to bottom like ordinary code. The hard part is the ordering: knowing which of several pending pieces runs first, and what happens to an error thrown after the function that scheduled it has already returned.
+On one event-loop thread, synchronous code runs one step at a time. A blocking call can delay everything else on that thread. When it asks for something slow, a file, a network reply, a timer, it hands over a function to be called *later* and carries on with the next line. "Later" is organised by the *event loop*, which keeps a queue of work and runs each piece to completion before starting the next. A *promise* is an object standing in for a value that will exist later; `waitForIt` pauses one function until a promise settles, without pausing anything else, so that asynchronous code reads top to bottom like ordinary code. The hard part is the ordering: knowing which of several pending pieces runs first, and what happens to an error thrown after the function that scheduled it has already returned.
 
 > **If you already know JavaScript:** `waitForIt` is `await`, and any function containing it is emitted `async` automatically; `waitForAll xs` is `await Promise.all(xs)`; `attempt`/`onFail`/`regardless` are `try`/`catch`/`finally` across awaits. A top-level `waitForIt` wraps a CommonJS program in an async function and becomes a true top-level `await` in ES-module output. Microtask and timer ordering are the engine's, unchanged.
 
@@ -72,7 +72,7 @@ present a + b, c + d
 present sequential >= 55
 present together < 55
 ```
-Prints `ab cd`, `true`, `true`. Two 30 ms waits in a row cost about 60 ms; the same two started together cost about 30.
+Typically prints `ab cd`, `true`, `true`. Timer delays vary with system load. Two 30 ms waits in a row cost about 60 ms; the same two started together cost about 30.
 
 ```mamba
 # errors cross the gap: a rejection becomes an ordinary exception at the waitForIt
@@ -121,13 +121,13 @@ loadAll = (players) ->
 
 waitForIt loadAll ['Sera', 'Bran', 'Kestrel']
 ```
-Prints `Sera: 2 orders`, `Bran: vault offline` and `Kestrel: timed out after 20ms`. All three requests start at once; `allSettled` waits for each to finish one way or the other, so one failure does not hide the others.
+Prints `Sera: 2 orders`, `Bran: vault offline` and `Kestrel: timed out after 20ms`. All three requests start at once; `allSettled` waits for each to finish one way or the other, so one failure does not hide the others. A timeout settles the race without cancelling the original work.
 
 ## The event loop and the two queues
 
 Every piece of work runs to completion. While one callback runs, no other callback can start, which is why a busy loop inside a timer delays every other timer, and why a program never has two pieces of its own code running at the same instant. Concurrency comes from *interleaving*: two chains of steps take turns, one step each, as their callbacks come due.
 
-There are two queues, and the order between them is fixed. **Microtasks** (promise reactions, `queueMicrotask`) run as soon as the current piece of code finishes, all of them, before the loop looks at anything else. **Timers and I/O callbacks** (`setTimeout`, network replies) run only after the microtask queue is empty. A `then` attached to an already-settled promise still runs later, never synchronously, and a `setTimeout` with a delay of zero still runs after every pending microtask:
+For this example, group the work into microtasks and later callbacks. Real runtimes have additional queues and phases. **Microtasks** (promise reactions, `queueMicrotask`) run as soon as the current piece of code finishes, all of them, before the loop looks at anything else. **Timers and I/O callbacks** (`setTimeout`, network replies) run only after the microtask queue is empty. A `then` attached to an already-settled promise still runs later, never synchronously, and a `setTimeout` with a delay of zero still runs after every pending microtask:
 
 ```mamba
 log = []
@@ -149,9 +149,9 @@ Prints `[ 'start', 'async body', 'end of sync', 'micro 1', 'micro 2', 'after awa
 
 ## Promises
 
-A promise is a placeholder for a future value with three states: pending, fulfilled with a value, or rejected with a reason. Once settled it never changes: a second `resolve` is ignored, and `then` on a settled promise still hands over the same value. Those two guarantees are what callbacks never gave you. A callback-taking function can call you back twice, never, synchronously when you expected later (the "Zalgo" problem), or with an error you have no way to catch; a promise settles exactly once, always asynchronously, and turns a throw inside its executor or handler into a rejection.
+A promise is a placeholder for a future value with three states: pending, fulfilled with a value, or rejected with a reason. Once settled it never changes: a second `resolve` is ignored, and `then` on a settled promise still hands over the same value. Those two guarantees are what callbacks never gave you. A callback-taking function can call you back twice, never, synchronously when you expected later (the "Zalgo" problem), or with an error you have no way to catch; a promise can remain pending or settle once. It can settle immediately, but its handlers always run asynchronously. A throw in a handler rejects the promise that handler returns.
 
-Promises chain. Each `then` returns a new promise; returning a plain value passes it along, returning a promise makes the chain wait for it, and throwing turns the chain into a rejection that skips every later `then` until a `catch`, which may recover by returning a value. `finally` runs either way and passes the outcome through. Anything with a `then` method (a "thenable") is adopted by `Promise.resolve` and by `waitForIt`.
+Promises chain. Each `then` returns a new promise; returning a plain value passes it along, returning a promise makes the chain wait for it, and throwing turns the chain into a rejection that skips every later `then` until a `catch`, which may recover by returning a value. `finally` runs either way and passes the outcome through unless cleanup throws or returns a rejected promise. Anything with a `then` method (a "thenable") is adopted by `Promise.resolve` and by `waitForIt`.
 
 The combinators: `Promise.all` (all results, in input order, fail-fast), `Promise.allSettled` (every outcome as `{status, value}` or `{status, reason}`), `Promise.race` (the first to settle, which is how a timeout is written), `Promise.any` (the first to fulfil; an `AggregateError` if none does).
 
@@ -228,13 +228,13 @@ Prints `[ 2, 4, 6 ]`.
 
 **Shared state and the last writer.** Two requests that both write `state.answer` finish in the order the network decides, not the order you started them. Collect results with `waitForAll` and assign once, or key them by request.
 
-**Run-to-completion is a promise and a threat.** No callback interrupts another, so you never need a lock; but a long synchronous computation stops every timer, request and click until it ends. Chunk long work with `setTimeout … 0` between slices, or move it to a worker thread.
+**Run-to-completion is a promise and a threat.** Long synchronous work delays the next callback on that thread. Work split across multiple waits can still race, so coordinate writes to shared state. Chunk long work with `setTimeout … 0` between slices, or move it to a worker thread.
 
 ## In the course
 
 - 4.2 The Waiting Room (Promises, await, and the three ways a request ends): a request leaves your process and nothing comes back for a while — /learn/4-2-the-waiting-room/
 - 4.3 The Listening Door (Create a server with Express): route handlers that `waitForIt` the database and answer once — /learn/4-3-the-listening-door/
-- 4.12 The Quest Slate (A React todo on your API, with JWT auth): the screen waits for the server before it says saved — /learn/4-12-the-quest-slate/
+- 4.12 The Quest Slate (A Kofu todo app with JWT authentication): the screen waits for the server before it says saved — /learn/4-12-the-quest-slate/
 - 7.2 Dungeon Trials (Supertest, API Testing, and Integration Tests): every test body is a `waitForIt` chain the runner awaits — /learn/7-2-dungeon-trials/
 - Unit 3 addition, "`waitForIt`" (async functions without the keyword, `waitForAll`, errors in async code): this page is its deep reading.
 

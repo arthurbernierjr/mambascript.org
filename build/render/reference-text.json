@@ -1,0 +1,82 @@
+{
+  "syntax": {
+    "body": "A parser groups tokens according to grammar rules. Each call starts a fresh parser for one source string and returns a program tree. Request raw mode to inspect source spelling and positions. An unfinished expression produces a syntax error before any JavaScript runs.",
+    "example": "tree = parse 'present 42', {raw: yes}"
+  },
+  "api": {
+    "body": "This convenience call takes MambaScript text and returns JavaScript text. It parses, translates and prints in order. Optimization defaults to on. Give each call a fresh options object because the compiler fills in defaults. The caller decides whether to run the result.",
+    "example": "code = MambaScript.cs2js 'total = 2 + 3', {bare: yes}"
+  },
+  "map": {
+    "body": "Map applies a transformation to each item and collects the returned values in a new array. Use it when every input should have a corresponding output. A callback that edits a shared object can still affect the original data. Use filter first when some items should disappear.",
+    "example": "squares = _.map [2, 3], (n) -> n * n"
+  },
+  "types": {
+    "body": "The type walker visits a parsed program and records what names mean in each scope. It resets information from the previous traversal so unrelated programs cannot lend each other variables. An interactive session can explicitly preserve its scope between submissions.",
+    "example": "root = checkNodes program, {persistScope: no}"
+  },
+  "lexer": {
+    "body": "Start one scanner per source string so a previous file cannot leave an open quote or indentation level behind. The scanner recognizes tokens and records positions for the parser. The caller gets a token stream and can inspect it before any grouping takes place.",
+    "example": "tokens = tokenize 'price = 4', {}"
+  },
+  "html": {
+    "body": "Render a trusted template to an HTML string with the supplied data. Reusing a compiled template can save repeated work, but code that captured one caller’s constants or local bindings must stay separate. Keep user input in data fields and escape it for its destination.",
+    "example": "html = black.render 'p @body', {body: 'Hello'}"
+  },
+  "decision": {
+    "body": "Give Decision a compatible element library. It creates a fresh builder and returns bound tag functions that keep that library even when passed around. Each call describes an element. A renderer supplied by the host application must still display it.",
+    "example": "tags = module.exports Pragma"
+  },
+  "cli": {
+    "body": "Running a script means resolving its file, compiling the source and starting a module with the remaining arguments. Use this path for trusted programs whose effects you want. To inspect output without executing the application, choose the compile command instead.",
+    "example": "execute fpath, positional.concat(argv.literals)"
+  },
+  "diagnostic": {
+    "body": "Attach structured diagnostic fields to an existing error and render a message for people reading the terminal. Editors can use the code and location directly without guessing where a line number appears in a sentence. The same error object carries both representations.",
+    "example": "@attach err, diagnostic"
+  },
+  "internals": {
+    "body": "Create a fresh compiler instance for each translation. Its rules turn a MambaScript syntax tree into a JavaScript tree and keep temporary names local to that compilation. A separate printer turns that tree into text, allowing tools to inspect the intermediate structure.",
+    "example": "target = Compiler.compile parsed, {bare: yes}"
+  },
+  "component": {
+    "body": "Pass an object or a function of current state and props. Kofu creates a new state object by merging the returned fields at the top level, then asks the mounted renderer to present again. Passing yes as the second argument remembers the previous state for prevState().",
+    "example": "@setState {count: @state.count + 1}, yes"
+  },
+  "collection": {
+    "body": "Add one model or a set of attributes and return the stored model. The collection requires a unique string or numeric ID. An optional position chooses where to insert before sorting. The add event reports the final position, which can differ when a comparator is configured.",
+    "example": "row = rows.add {id: 7, title: 'Coffee'}, {at: 0}"
+  },
+  "event": {
+    "body": "Give the listening object ownership of a subscription. Supply the event source, one or more space-separated names and a callback. This lets a component detach its own listeners with stopListening without removing another component’s subscriptions.",
+    "example": "@listenTo @tasks, 'add remove change reset', @rePresent"
+  },
+  "routing": {
+    "body": "Describe which page belongs at a path. A colon marks a named parameter. An options object can supply converters, guards, loaders and child routes. Kofu rejects an invalid pattern at setup so a bad declaration surfaces before a visitor tries to navigate.",
+    "example": "route '/tasks/:id', Task, {params: {id: 'Int'}}"
+  },
+  "ssr": {
+    "body": "Render a component and its props to HTML in an isolated synchronous tree. A request owns its component instances and listeners. The renderer releases temporary subscriptions even if presentation fails. Finish asynchronous data loading before this step.",
+    "example": "html = render Page, {data: tasks}"
+  },
+  "hydration": {
+    "body": "Start the browser router and mount the selected page into an existing host. A usable page snapshot lets the first render adopt the server HTML. Without a host, startup fails. On a startup error Kofu stops the router so a failed attempt cannot keep receiving navigation events.",
+    "example": "root = waitForIt hydrate {routes}"
+  },
+  "action": {
+    "body": "Wrap a handler so the action registry can recognize it. The handler receives input and a server context. An optional validator must approve the input before the handler runs. The handler still has to check whether the current viewer may perform this operation.",
+    "example": "load = serverFn (input, context) -> context.list()"
+  },
+  "mongo": {
+    "body": "Change a Todo only if its ID, owner and revision all match the stored row. The database applies the fields and increments the revision in a single update. Return the public projection of the updated row or nothing when no row matched. A caller can ask the user to refresh instead of overwriting a newer edit.",
+    "example": "saved = waitForIt @change owner, item, {done: yes}"
+  },
+  "starter": {
+    "body": "Create a new directory from the basic or fullstack starter. The first argument names the destination. The template flag chooses its files. An existing directory is rejected so a second invocation cannot silently overwrite work. Dependency installation is a separate step.",
+    "example": "create ['coffee', '--template', 'fullstack']"
+  },
+  "build": {
+    "body": "Build the server and browser entries with the action plugin enabled. In the browser bundle, imports of named server actions become calls to the server. Keep database access in the server module and verify that the client receives only the public result.",
+    "example": "buildApp options"
+  }
+}

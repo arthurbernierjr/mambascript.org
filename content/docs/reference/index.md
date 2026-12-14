@@ -6,12 +6,15 @@ description: The lookup tables: every keyword, operator, error code, command-lin
 ---
 # Reference
 
-The Reference is the tier you look things up in. The other three tiers teach; this one lists. Most of its
-pages are generated from the compiler itself (the keyword table from `src/syntax-tables.mamba`, the error
-catalogue from `src/diagnostics.mamba`, the long reference from `docs/reference.md`), so they cannot
-drift from what the compiler does. The hand-written pages (unsupported features, breaking changes, the
-style guide) are checked the same way: every MambaScript block on them compiles with `--strict` under both
-parsers.
+Use these tables to look up syntax, check a command or understand an error. The keyword and diagnostic tables come from the compiler. The migration guides explain what to change in older programs.
+
+## Visual guides
+
+- [Inside the compiler](/docs/reference/inside-the-compiler/) — change the order of a calculation and explore its syntax tree.
+- [How frameworks work](/docs/reference/how-frameworks-work/) — compare six ways of updating a counter and three ways of delivering HTML.
+- [Inside Kofu](/docs/reference/inside-kofu/) — follow a Todo from the database to a checkbox and back.
+
+For individual calls, open the [MambaScript guide](/docs/reference/mambascript-guide/) or the [Kofu guide](/docs/reference/kofu-guide/).
 
 ## The pages
 
@@ -29,21 +32,25 @@ parsers.
 | [Breaking changes](/docs/reference/breaking-changes/) | everything that changed from 0.5.5 that can break a program, with its fix |
 | [Style guide](/docs/reference/style-guide/) | how to write MambaScript that reads well; the rules every example repository follows |
 | [vs TypeScript](/docs/reference/vs-typescript/) | types, syntax, output, tooling and speed, honest about where TypeScript wins |
-| [Coverage matrix](/docs/reference/coverage/) | one row per language feature: reference heading, specs, example, docs page, course session, book chapter; the gate |
+| [Coverage matrix](/docs/reference/coverage/) | one row per language feature: reference heading, specs, example, docs page, course session, book chapter; verification |
+| [Features](/docs/reference/features/) | Examples and explanations grouped by language feature |
+| [Tests](/docs/reference/tests/) | How the compiler and language tests are organized |
+| [vs CoffeeScript](/docs/reference/vs-coffeescript/) | Compare syntax and behavior |
+| [vs IcedCoffeeScript](/docs/reference/vs-iced-coffeescript/) | Compare asynchronous control flow |
 
 ## How to read this tier
 
-Use the search (press the slash key) or the "On this page" rail; these pages are long on purpose. When a
+Press the slash key to search, or jump to a topic using “On this page”. When a
 compiler message ends in `See https://mambascript.org/docs/reference/errors#ms1107`, that link opens the
 entry for the code with the same `Fix:` the terminal printed. When you want to know what a line compiles
 to, find the construct in the long reference below or paste the line into the
 [playground](/examples/playground/), which shows the JavaScript as you type.
 
 ```mamba
-present "the reference lists #{19} new words and #{27} classic ones"
+word = 'unless'
+present "Look up #{word} in the keyword table."
 ```
-It prints `the reference lists 19 new words and 27 classic ones`: the two lists are on
-[Reserved words](/docs/reference/reserved-words/).
+It prints `Look up unless in the keyword table.` Check [Keywords](/docs/reference/keywords/) for its meaning and [Reserved words](/docs/reference/reserved-words/) before choosing a variable name.
 
 ## The long reference
 

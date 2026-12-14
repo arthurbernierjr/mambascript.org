@@ -39,28 +39,28 @@ By the end of this session you will have warriors hitting mages, healers patchin
 
 There is one idea in this session and three ways of saying it.
 
-**An object is state plus behaviour, kept together.** State is the data: `hp: 200`. Behaviour is what the thing can do: `takeDamage(50)`. Before today you kept those apart: data in variables, behaviour in functions that took the data as arguments. An object glues them so that `hero.takeDamage(50)` reads like a sentence and the function already knows whose `hp` to touch.
+**An object is state plus behaviour, kept together.** State is the data: `hp: 200`. Behaviour is what the thing can do: `takeDamage 50`. Before today you kept those apart: data in variables, behaviour in functions that took the data as arguments. An object glues them so that `hero.takeDamage 50` reads like a sentence and the function already knows whose `hp` to touch.
 
 That is the whole idea. Everything else is about how to make *many* of them without copying.
 
 
-Look at the card grid. Five hundred players, and on every single card there is a copy of the same `attack()` function. It works. It is also a trap, and here is the trap in one sentence: **a bug in `attack()` is now five hundred bugs.** You fix card 017 and card 018 is still wrong. Memory is the small cost; the big cost is that nobody can say what "the attack function" is any more, because there are five hundred of them.
+Imagine drawing a grid of character cards by hand. Five hundred players, and on every single card there is a copy of the same `attack()` function. It works. It is also a trap, and here is the trap in one sentence: **a bug in `attack()` is now five hundred bugs.** You fix card 017 and card 018 is still wrong. Memory is the small cost; the big cost is that nobody can say what "the attack function" is any more, because there are five hundred of them.
 
 So the second way of saying the idea is: **a class is a blueprint, an instance is a thing built from it.**
 
 
-The yellow sheet is the blueprint. It says: every `Character` has a name, hp, and an attack value, and every `Character` can `takeDamage`, `heal`, and `attackTarget`. The three cards on the right are instances, built from the sheet with the `make` keyword. Notice what is on the cards and what is not. Each card has its *own* name and its *own* numbers. Not one of them carries a copy of `takeDamage`. The methods are written once, on the blueprint, and every card can reach them.
+Imagine the shared instructions on a yellow sheet. That sheet is the blueprint. It says: every `Character` has a name, hp, and an attack value, and every `Character` can `takeDamage`, `heal`, and `attackTarget`. The three cards on the right are instances, built from the sheet with the `make` keyword. Notice what is on the cards and what is not. Each card has its *own* name and its *own* numbers. Not one of them carries a copy of `takeDamage`. The methods are written once, on the blueprint, and every card can reach them.
 
 How can a card reach a method it does not have? That is the third way of saying the idea, and it is the one that makes JavaScript different from Java or C#. **MambaScript blueprints compile to JavaScript constructor functions and linked prototypes.**
 
 
-Every object carries a hidden link to another object called its prototype. When you ask `conan.berserk()`, JavaScript looks on `conan` first. Not there. It follows the hidden link to `Warrior.prototype`. There it is: one hop, done. When you ask `conan.toString()`, the walk is longer: `conan`, no; `Warrior.prototype`, no; `Character.prototype`, no; `Object.prototype`, yes. That is where the "free" methods every object seems to have come from. They are not free, they are at the top of the chain. The chain ends at `nothing`, and if the walk gets there, you get `missing`.
+Each instance here has a hidden link to an object called its prototype. When you call `conan.berserk target`, JavaScript looks on `conan` first. Not there. It follows the hidden link to `Warrior.prototype`. There it is: one hop, done. When you ask `conan.toString()`, the walk is longer: `conan`, no; `Warrior.prototype`, no; `Character.prototype`, no; `Object.prototype`, yes. That is where the "free" methods every object seems to have come from. They are not free, they are at the top of the chain. The chain ends at `nothing`, and if the walk gets there, you get `missing`.
 
 When you write `blueprint Warrior inheritsFrom Character`, the compiler creates a child constructor and links its prototype to the parent prototype. Inheritance adds that link; it does not copy every parent method onto every instance. `super()` inside an overriding method invokes the parent implementation of that same method. You can recognize constructor functions and prototypes in generated JavaScript without needing to write those mechanics yourself.
 
 > **Say:** "An object is state plus behaviour. A class is the blueprint, an instance is the thing built from it. Methods live once, on the prototype, and instances reach them through the chain."
 
-One more tool before we build, because you will reach for it in the lab. A **factory function** is a plain function that builds and returns an object. No `blueprint`, no `make`, no `@`. Combined with a closure from Session 3.2, a factory gives you something classes cannot give you as easily: state that is truly private, because it lives in the closure and nothing outside can touch it. The trade is that every object gets its own copy of each method (the card grid again, on purpose this time) and `areYouA` does not work. Use classes when you want many instances or inheritance; use a factory when you want a small object with a secret.
+One more tool before we build, because you will reach for it in the lab. A **factory function** is a plain function that builds and returns an object. No `blueprint`, no `make`, no `@`. Combined with a closure from Session 3.2, a factory gives you something classes cannot give you as easily: state that is truly private, because it lives in the closure and nothing outside can touch it. The factory below creates new methods for each object so they can share that object’s private state. The returned plain object has no factory-specific prototype for `areYouA` to identify. Use classes when you want many instances or inheritance; use a factory when you want a small object with a secret.
 
 The loop runs a block more than once. `forEvery i in [0...3]` walks zero, one and two; the exclusive range leaves out three. `forEvery orc in orcs` walks array values without a manual counter. `while hero.isAlive and not monster.isDefeated` repeats until the condition becomes false. Something in the body must change that condition, or the fight never ends. `keepGoing` skips the rest of one pass and `bail` leaves the loop. Prefer an array method when you are describing a transformation; prefer a loop when early exit or changing battle state makes the steps clearer.
 
@@ -95,7 +95,7 @@ Four files, in the order you would write them at the desk. Run each one.
 
 ### 1. A single hero, as an object literal
 
-An object literal is key-value pairs wrapped in braces. A value can be anything, including a function, and a function that lives on an object is called a method.
+An object literal groups keys and values. In MambaScript you can indent those pairs under an assignment or put a short record inside braces. A value can be anything, including a function, and a function that lives on an object is called a method.
 
 ```mamba run=hero
 hero =
@@ -133,7 +133,7 @@ present hero.defend(), "| alive flag:", hero.isAlive
 present "ok: hero"
 ```
 
-Two things to say out loud while this runs. First, `hero.takeDamage(50)` never mentions which hero. It does not have to; `@` is the object before the dot. Second, bracket notation is not a style choice. `hero[stat]` works because `stat` is a variable holding the string `'attack'`; `hero.stat` would look for a property literally called `stat` and find nothing.
+Two things to say out loud while this runs. First, `hero.takeDamage 50` passes just one argument. Inside the method, `@` refers to `hero`, the object before the dot. Second, bracket notation is not a style choice. `hero[stat]` works because `stat` is a variable holding the string `'attack'`; `hero.stat` would look for a property literally called `stat` and find nothing.
 
 ### 2. An inventory, where the keys are data
 
@@ -141,7 +141,7 @@ The inventory is the moment bracket notation stops being optional. Item names ar
 
 ```mamba run=inventory
 inventory =
-  items: {}
+  items: Object.create nothing
   add: (itemName, quantity = 1) ->
     if @items[itemName]
       @items[itemName] += quantity
@@ -157,7 +157,7 @@ inventory =
       return "#{itemName} removed from inventory."
     "Removed #{quantity}x #{itemName}. Remaining: #{@items[itemName]}"
   has: (itemName) ->
-    itemName in @items
+    Object.hasOwn @items, itemName
   list: ->
     entries = Object.entries @items
     if entries.length is 0
@@ -171,10 +171,11 @@ present inventory.add "Health Potion", 3
 present inventory.list()
 present inventory.remove "Health Potion", 2
 present inventory.has("Sword"), inventory.has "Shield"
+panic "inventory lookup failed" unless inventory.has("Sword") and not inventory.has("Shield")
 present "ok: inventory"
 ```
 
-`Object.entries` turns the inner object into an array of `[name, qty]` pairs, and from there `_.map` formats each pair and `join` combines the labels. That is the pattern you will use for the rest of your life: objects hold the state, arrays carry it through a transformation.
+`Object.create nothing` makes a dictionary without inherited properties. `Object.hasOwn` checks whether a name is a key. The last pair should print `true false`. The `in` operator would search a list for a value instead. `Object.entries` turns the inner object into an array of `[name, qty]` pairs, and from there `_.map` formats each pair and `join` combines the labels. That is the pattern you will use for the rest of your life: objects hold the state, arrays carry it through a transformation.
 
 ### 3. The blueprint, and three classes built on it
 
@@ -271,15 +272,15 @@ present conan areYouA Warrior, conan areYouA Character, merlin areYouA Warrior
 present "ok: characters"
 ```
 
-Read the last block of output slowly, because it is the corresponding demonstration printed by the engine itself. `hp` is *own* data on `conan`; `berserk` is not, it is on `Warrior.prototype`. Each `getPrototypeOf` is one hop up the chain, and the final one prints `nothing`. `areYouA` is just asking "is this prototype anywhere in the chain?"
+Read the last block of output slowly, because it is the corresponding demonstration printed by the engine itself. `hp` is *own* data on `conan`; `berserk` is not, it is on `Warrior.prototype`. Each `getPrototypeOf` is one hop up the chain, and the final one prints `null`, the runtime spelling of `nothing`. `areYouA` is just asking "is this prototype anywhere in the chain?"
 
 Three rules of the `blueprint` syntax you will trip on in the lab:
 
-- `super(...)` must run before you touch `@` in a child constructor. The parent builds the object; you decorate it. Reversing the order throws a `ReferenceError`.
+- Call `super` with the parent’s arguments before assigning child-specific fields. The parent can overwrite earlier assignments, so initialise shared state first.
 - An override is a method with the same name. If you want the parent's behaviour *plus* something, call `super()` inside that overriding method, the way `Mage.getStatus` does.
-- `make` is not optional. `Warrior('Conan')` without it throws, because class constructors refuse to run as plain functions.
+- Use `make Warrior 'Conan'` to create an instance. Calling the generated constructor as a plain function skips instance creation. Depending on the receiver and execution mode, that can throw or write to the wrong object.
 
-While we are on `make`: it does four things, in order, every time. It creates a fresh empty object. It points that object's hidden prototype link at `Warrior.prototype`. It runs the constructor with `@` set to the new object. Then it hands the object back to you. Nothing in that list is magic; it is the same four steps the engine ran before 2015, when the blueprint had to be spelled by hand:
+For these constructors, `make` does four things in order. It creates a fresh empty object. It points that object's hidden prototype link at `Warrior.prototype`. It runs the constructor with `@` set to the new object. Then it hands the object back to you. Nothing in that list is magic; it is the same four steps the engine ran before 2015, when the blueprint had to be spelled by hand:
 
 ```mamba
 Knight = (name, hp) ->
@@ -343,11 +344,11 @@ Objects with state and behaviour (characters, users, UI widgets) want classes. P
 
 **The word that keeps losing its character.**
 
-Everything above leaned on `@`, MambaScript’s shorthand for the current receiver. For an ordinary `->` function, the call determines that receiver: method call, explicit call or binding, constructor call, or plain call. A bound `=>` preserves the surrounding receiver instead. The next checkpoint includes a strict-mode directive so a plain detached call has `missing` as its receiver; without strict mode, the runtime can supply a global object. Neither behavior supplies the hero you intended.
+Everything above leaned on `@`, MambaScript’s shorthand for the current receiver. For an ordinary `->` function, the call determines that receiver: method call, explicit call or binding, constructor call, or plain call. A bound `=>` preserves the surrounding receiver instead. In strict JavaScript, a detached call supplies `missing` as its receiver. Without strict mode the runtime can supply the global object instead. The compiler’s `--strict` flag checks types and does not change this runtime rule. Neither behavior supplies the hero you intended.
 
 
 ```mamba run=this-rules
-"use strict"
+# Compare the detached receiver with the original hero.
 hero =
   name: "Aria"
   introduce: ->
@@ -381,11 +382,11 @@ present party.rallyFixed()
 present "ok: this-rules"
 ```
 
-Watch the output. Rule 1 works. Rule 2 throws, because `loose` is the same function but nothing is standing before the dot, so `@` is `missing` and `undefined.name` is a `TypeError`. The method lost its character. Rule 3 ties it back on with `bind`. Rule 4 is what `make` has been doing for you all session.
+Watch the output. Rule 1 works. Rule 2 calls `loose` without a receiver. A strict function throws a `TypeError` while reading `@name`. A non-strict function reads the global object’s `name`, which may be empty or absent. The method lost its character. Rule 3 ties it back on with `bind`. Rule 4 is what `make` has been doing for you all session.
 
 Then the real-world version. `rallyBroken` passes an ordinary `->` callback to `map`; the callback’s call has no party receiver. `rallyFixed` passes a bound `=>` callback created inside the method, preserving that method’s `@`. Both arrows are functions and both have implicit return. Their important difference here is receiver binding, not whether the function is short. Use the bound arrow only when preserving the surrounding receiver is part of the operation.
 
-That gives you the two-line rule for the week:
+Keep this rule handy when you wire up callbacks.
 
 - Ordinary object methods use `introduce: ->` so a call such as `hero.introduce()` supplies the hero receiver. A blueprint method can use `=>` deliberately when you need a bound callback; understand the per-instance binding rather than applying a blanket ban.
 
@@ -397,11 +398,11 @@ Two short builds before the quest. Keep the Run output from the demos open besid
 
 **1. The pet (15 minutes).** In `pet.mamba`, write a `pet` object literal with `name`, `species`, `hunger`, `happiness` and `energy`, each stat between 0 and 100. Give it four methods. `feed()` lowers hunger and raises energy. `play()` raises happiness, raises hunger, lowers energy. `sleep()` raises energy and lowers happiness a little. `getStatus()` returns one readable line. Clamp every stat with `Math.max` / `Math.min` so nothing goes below 0 or above 100. Call each method a few times and watch the numbers move. If a method ever prints `NaN`, you reached for a property that is not there; check your spelling against the literal.
 
-**2. The RPG class system (35 minutes).** In `rpg-classes.mamba`, write a base `Character` with `name`, `hp`, `maxHp`, `attack`, `defense`, `level`, `isAlive` and the three methods `takeDamage`, `heal`, `getStatus`. Then at least three subclasses from this list: Warrior, Mage, Archer, Healer, Assassin, Paladin, Necromancer. Every subclass must call `super()` with stats that fit the role, add at least one unique property (rage, mana, arrows, stealth), add at least one unique method (berserk, fireball, snipe, backstab), and override at least one parent method. Build one of each and run a three-round battle (a counting `forEvery` over the rounds), printing every character's status after each round.
+**2. The RPG class system (35 minutes).** In `rpg-classes.mamba`, write a base `Character` with `name`, `hp`, `maxHp`, `attack`, `defense`, `level`, `isAlive` and the three methods `takeDamage`, `heal`, `getStatus`. Then at least three subclasses from this list: Warrior, Mage, Archer, Healer, Assassin, Paladin, Necromancer. Every child constructor must call `super` with stats that fit the role, add at least one unique property (rage, mana, arrows, stealth), add at least one unique method (berserk, fireball, snipe, backstab), and override at least one parent method. Build one of each and run a three-round battle (a counting `forEvery` over the rounds), printing every character's status after each round.
 
 Success looks like: the battle runs with no errors, the three classes behave visibly differently, and you can point at one line and say "that is the override."
 
-> **Tip:** Print `Object.getPrototypeOf(yourInstance) is YourClass.prototype` once. Seeing `yes` with your own class names in it makes the corresponding demonstration permanent.
+> **Tip:** Print `Object.getPrototypeOf(yourInstance) is YourClass.prototype` once. The printed result should be `true`, the runtime spelling of `yes`.
 
 ## The quest
 
@@ -409,7 +410,7 @@ Success looks like: the battle runs with no errors, the three classes behave vis
 
 **The Monster Manual.** Create `monster-manual.mamba` and build the bestiary.
 
-1. A base `Monster` class with `name`, `type`, `hp`, `attack`, `defense`, `speed`, `loot` (an array of strings) and `isDefeated`.
+1. A base `Monster` blueprint with `name`, `type`, `hp`, `maxHp`, `attack`, `defense`, `speed`, `loot` (an array of strings) and `isDefeated`.
 2. Methods: `takeDamage(amount)`, `attackTarget(target)`, `dropLoot()` (returns one random item from `loot` once the monster is defeated) and `getStatus()`.
 3. At least five subclasses, for example Slime, Wolf, Skeleton, Dragon, DarkKnight. Each one gets a special attack with its own damage formula.
 4. A `Boss` subclass with a `phase` property. Below 50% HP it enters phase 2; below 25% it enters phase 3; later phases hit harder. Check the threshold inside `takeDamage`, right after the HP changes, because that is the one place every hit passes through.

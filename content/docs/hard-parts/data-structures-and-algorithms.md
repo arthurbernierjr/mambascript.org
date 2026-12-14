@@ -79,7 +79,7 @@ versions = [1...2000]
 present versions[firstBad versions, isBad]
 present checks
 ```
-Prints `1377` and `11`. Eleven checks for two thousand versions; the shape is "find the first index where a yes/no question flips", and the same loop answers "minimum speed that finishes in time" when the predicate is a feasibility test.
+Prints `1377` and `11`. Eleven checks for 1,999 versions; the shape is "find the first index where a yes/no question flips", and the same loop answers "minimum speed that finishes in time" when the predicate is a feasibility test.
 
 ```mamba
 # A heap, because the platform has none: O(log n) push and pop, O(1) peek, and the k-largest idiom
@@ -146,7 +146,8 @@ topoOrder = (graph) ->
   forEvery name, needs of graph
     indegree.set name, needs.length
     forEvery need in needs
-      dependents.set need, (dependents.get(need) ? []).concat [name]
+      dependents.set need, [] unless dependents.has need
+      dependents.get(need).push name
   queue = []
   forEvery name, needs of graph when needs.length is 0
     queue.push name
@@ -189,11 +190,11 @@ Each entry names the corpus file that proves it (`tdd/course/algorithms-<name>.s
 
 **Binary search** (`binary-search`). Halve a monotonic search space: the classic template, lower and upper bound, rotated arrays, a peak, and "binary search on the answer" when a feasibility predicate is monotone (minimum capacity, minimum speed, split into k parts). *Tell:* "sorted", "O(log n)", "minimum X such that". *Say:* O(log n); on the answer, O(n log range).
 
-**Sorting** (`sorting`). Merge sort (stable, O(n log n), O(n) space), quick sort and quickselect (O(n) average for the kth element), counting and bucket sort (linear on constrained keys), insertion sort for nearly sorted input, heap sort. *Tell:* "kth smallest", "small integer range", "nearly sorted", "stable". `Array::sort` is a stable TimSort, and its default comparator is *string* order: always pass `(a, b) -> a - b` for numbers.
+**Sorting** (`sorting`). Merge sort (stable, O(n log n), O(n) space), quick sort and quickselect (O(n) average for the kth element), counting and bucket sort (linear on constrained keys), insertion sort for nearly sorted input, heap sort. *Tell:* "kth smallest", "small integer range", "nearly sorted", "stable". `Array::sort` is stable, and its default comparator is *string* order: always pass `(a, b) -> a - b` for numbers.
 
 **Heaps** (`heaps`). The structure above: top-k, kth largest, merging k sorted lists, a running median with two heaps, scheduling by priority, meeting rooms. *Tell:* "k largest", "top k", "merge k sorted", "running median". *Say:* O(log n) push and pop, O(n) to build, top-k in O(n log k).
 
-**Intervals** (`intervals`). Sort by start to merge; sort by end for the greedy maximum of non-overlapping intervals; a min-heap of end times for rooms. *Tell:* "intervals", "meetings", "overlap", "rooms". *Say:* O(n log n) for the sort, O(n) for the sweep. The overlap test is `a.start <= b.end and b.start <= a.end`.
+**Intervals** (`intervals`). Sort by start to merge; sort by end for the greedy maximum of non-overlapping intervals; a min-heap of end times for rooms. *Tell:* "intervals", "meetings", "overlap", "rooms". *Say:* O(n log n) for the sort, O(n) for the sweep. For closed intervals the overlap test is `a.start <= b.end and b.start <= a.end`.
 
 **Strings** (`strings`). Character-code arithmetic (`'a'.charCodeAt(0)` is 97), a frequency array of 26, expand-around-centre for palindromes, run-length compression, a sorted key for anagrams, the KMP failure table. *Tell:* "palindrome", "anagram", "lowercase letters only" (which means an array of 26). *Say:* O(n) scans, O(n²) for expand-around-centre.
 
@@ -203,9 +204,9 @@ Each entry names the corpus file that proves it (`tdd/course/algorithms-<name>.s
 
 **Backtracking** (`backtracking`). Depth-first search over a decision tree: choose, explore, un-choose. Subsets, permutations, combinations, combination sum, parentheses, N-Queens, word search, palindrome partitioning, Sudoku. *Tell:* "all possible", "generate all", "place N", small constraints. *Say:* output-sensitive: subsets O(2ⁿ·n), permutations O(n!·n).
 
-**Dynamic programming** (`dynamic-programming`). Overlapping subproblems solved once: a state, a recurrence, a base case; top-down with a memo or bottom-up with a table, often rolled to one row. Climbing stairs, house robber, coin change (coins outer for combinations), longest increasing and common subsequence, edit distance, 0/1 knapsack (capacity descending so each item is used once), grid paths, word break, partition equal subset sum. *Tell:* "number of ways", "minimum cost", "longest … subsequence", "can you reach". *Say:* states times work per transition.
+**Dynamic programming** (`dynamic-programming`). Overlapping subproblems solved once: a state, a recurrence, a base case; top-down with a memo or bottom-up with a table, often rolled to one row. Climbing stairs, house robber, coin change (coins outer for combinations), longest increasing and common subsequence, edit distance, 0/1 knapsack (capacity descending so each item is used once), grid paths, word break, partition equal subset sum. *Tell:* "number of ways", "minimum cost", "longest … subsequence", "can you reach". *Say:* number of states times the total work per state.
 
-**Graphs** (`graphs`). An adjacency list from an edge list; breadth-first search for shortest unweighted paths; depth-first search for components and cycles (three colours for directed graphs, a parent check for undirected); topological sort by Kahn's queue or depth-first post-order; Dijkstra with a min-heap; union-find with path compression; Kruskal; two-colouring for bipartite checks; word ladder on an implicit graph. *Tell:* "edges", "prerequisites", "shortest path", "islands", "can reach". *Say:* O(V + E) for traversals, O((V + E) log V) for Dijkstra.
+**Graphs** (`graphs`). An adjacency list from an edge list; breadth-first search for shortest unweighted paths; depth-first search for components and cycles (three colours for directed graphs, a parent check for undirected); topological sort by Kahn's queue or depth-first post-order; Dijkstra with a min-heap for non-negative edge weights; union-find with path compression; Kruskal; two-colouring for bipartite checks; word ladder on an implicit graph. *Tell:* "edges", "prerequisites", "shortest path", "islands", "can reach". *Say:* O(V + E) for traversals, O((V + E) log V) for Dijkstra.
 
 **Trees and binary search trees** (`trees-bst`). Preorder, inorder and postorder (recursive and with an explicit stack), level order, views, depth and height, shape questions (invert, same, symmetric), path sums, lowest common ancestor, validate with bounds (checking only children is the classic wrong answer), kth smallest through "inorder is sorted", serialise with a sentinel for `nothing`. *Tell:* "root", "leaf", "ancestor", "sorted order with inserts". *Say:* O(n) traversals, O(h) for search in a balanced tree.
 
@@ -215,7 +216,7 @@ Each entry names the corpus file that proves it (`tdd/course/algorithms-<name>.s
 
 ## Where it breaks
 
-**`shift` as a queue.** `queue.shift()` moves every remaining element, so a breadth-first search built on it is O(n²). Keep a `head` index and read `queue[head]`, as the quest example does, or use a linked-list deque.
+**`shift` as a queue.** `queue.shift()` can move every remaining element. Repeated shifts can turn a linear traversal into quadratic work. Keep a `head` index and read `queue[head]`, as the quest example does, or use a linked-list deque.
 
 ```mamba
 drainWithShift = (n) ->
@@ -230,7 +231,7 @@ drainWithHead = (n) ->
 time = (fn) -> start = performance.now(); fn(); performance.now() - start
 present time(-> drainWithShift 20_000) > time(-> drainWithHead 20_000)
 ```
-Prints `true`. On a typical machine the `shift` version is tens to hundreds of times slower at this size and the gap widens with n.
+Typically prints `true`. The exact gap depends on the engine and system load.
 
 **The default `sort`.** `[10, 9, 1].sort()` is `[1, 10, 9]`, because the comparator compares strings. Pass `(a, b) -> a - b`, and for objects compare the field.
 
@@ -251,7 +252,7 @@ Prints `[ true, true, false ]` twice; the second form is O(1) per question inste
 
 **Recursion depth.** Depth-first search on a long chain or a recursive list reversal panics with a `RangeError` past roughly ten thousand frames. Convert to an explicit stack when the input can be deep; a trampoline turns tail recursion into a loop.
 
-**Closures over the loop variable.** Memoising with `do (n) ->` or pushing thunks from a loop shares the variable unless you capture it. See [Scope and closures](/docs/hard-parts/scope-and-closures/).
+**Closures over the loop variable.** Callbacks created in a loop share the loop variable. Wrap each callback creation in `do (n) ->` to capture the current value. See [Scope and closures](/docs/hard-parts/scope-and-closures/).
 
 **A function that ends in a loop returns the collected list.** A `buildGraph` or `siftDown` whose last statement is a loop returns an array of body values, which is why the heap's methods end with `return`. See [Everything is an expression](/docs/hard-parts/everything-is-an-expression/).
 

@@ -56,7 +56,7 @@ share {greeting, shout}
 The file exports `greeting` and `shout`; `exclaim` is a helper nobody else can see.
 
 ```mamba fragment
-# main.mamba: three ways to grab, and a dynamic import for code you want loaded later
+# main.mamba: two static imports and one deferred import
 grab {greeting, shout} from './greet'
 grab * as g from './greet'
 present shout greeting
@@ -64,7 +64,7 @@ present g.greeting
 
 loadChart = -> waitForIt import('./chart')
 ```
-Prints `HI!` and `hi` when run next to `greet.mamba`. The same two files compile to CommonJS with `mamba main.mamba` and to ES modules with `mamba -c --esm` or a `"type": "module"` package.
+Prints `HI!` and `hi` when run next to `greet.mamba`. Run this version with `mamba main.mamba` in a CommonJS project. For the ES-module loader include `.mamba` on relative imports. For precompiled ES modules use `.js` to match the emitted files.
 
 ```mamba fragment
 # one default share, or several named ones; a re-export passes names through
@@ -78,7 +78,7 @@ grab {User, Order} from './models'
 share {User, Order} from './models'
 share * from './helpers'
 ```
-`share Router` is the file's single default; a file that uses it cannot also use named shares in CommonJS output (MS3003), so pick one style per file. The two `share … from` forms re-export without grabbing first.
+`share Router` is the file's single default; in CommonJS a default share after named shares would overwrite them (MS3003). Pick one style per file. The two `share … from` forms re-export without grabbing first.
 
 ```mamba fragment
 # a realistic one: the shape of an API project's files
@@ -99,8 +99,11 @@ share {save, find}
 
 # controllers/orders.mamba
 grab {save, find} from '../models/order'
-grab {SECRET} from '../config'
-create = (req, res) -> res.status(201).json save req.body
+create = (req, res) ->
+  {id, total} = req.body ? {}
+  unless typeof id is 'string' and id.trim() and Number.isSafeInteger(total) and total >= 0
+    return res.status(400).json error: 'invalid order'
+  res.status(201).json save {id, total}
 show = (req, res) ->
   order = find req.params.id
   return res.status(404).json {error: 'not found'} unless order?
@@ -117,7 +120,7 @@ app.post '/orders', orders.create
 app.get '/orders/:id', orders.show
 app.listen PORT, -> present "listening on #{PORT}"
 ```
-`config` fails fast when a secret is missing, and does so once, because a module body runs once. The in-memory `orders` map is private to its file, so the only ways to touch it are `save` and `find`, which the type annotations document. This is the layout `mamba init` and the reference applications follow: one concern per file, `grab` at the top, `share` at the bottom.
+`config` demonstrates a startup check. The routes here cover module boundaries only. They do not implement authentication or protect against duplicate IDs. The in-memory `orders` map is private to its file, so the only ways to touch it are `save` and `find`, which the type annotations document. This is the layout `mamba init` and the reference applications follow: one concern per file, `grab` at the top, `share` at the bottom.
 
 ## What the boundary is
 
@@ -135,7 +138,7 @@ The two systems differ in when they load and what they hand over.
 
 **ES modules** (`import`) are resolved before any code runs: the platform reads every `import` line of every file first, builds the whole graph, then runs the bodies in dependency order. Exports are *live bindings*: a consumer sees the current value of an exported variable, not a copy. `import` and `export` must be at the top level, which is why `grab` inside a function is an error in this output (MS3002), and why the compiler hoists every `grab` to the top of the file. A top-level `waitForIt` becomes a real top-level `await`, and the module's dependents wait for it. Node uses this system for `.mjs` files and for `.js` files in a package with `"type": "module"`.
 
-The same MambaScript compiles to both; the choice is `mamba -c --esm` (or `--cjs`), `modules: 'esm'` in the API, or a `"type": "module"` in the nearest `package.json`, which `mamba file.mamba` reads for you. The one dynamic form, `waitForIt import('./chart')`, is the same in both outputs and loads a module on demand, returning a promise of its namespace.
+The same MambaScript compiles to both; the choice is `mamba -c --esm` (or `--cjs`), `modules: 'esm'` in the API, or a `"type": "module"` in the nearest `package.json`, which `mamba file.mamba` reads for you. The one dynamic form, `waitForIt import('./chart')`, is the same in both outputs and waits for the dynamic import to resolve to the module namespace.
 
 ## Finding and loading a module
 
@@ -147,7 +150,7 @@ MambaScript files are loaded in three ways:
 - `node --import mambascript/esm.js app.mamba` runs `.mamba` files as ES modules through Node's loader hooks, with no compile step and no `mamba` command.
 - `mamba -c src/*.mamba -o lib` compiles to `.js` files beside or into a folder, for publishing or for a bundler. Add `--esm` or `--cjs` to choose the output.
 
-Under jest, the `mambascript/jest` transform compiles each `.mamba` file as it is required, in CommonJS normally and in ES modules when jest runs in ESM mode (`MAMBA_MODULES=esm` forces it).
+Under Jest, the `mambascript/jest` transform compiles each `.mamba` file as it is required, in CommonJS normally and in ES modules when Jest runs in ESM mode (`MAMBA_MODULES=esm` forces it).
 
 ## Where it breaks
 

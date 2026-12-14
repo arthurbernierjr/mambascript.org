@@ -17,7 +17,7 @@ say:
   - ".. is up, . is here, ~ is home, - is back"
   - "ls -la is the status screen"
   - "a pipe sends output into the next command; an arrow sends it into a file"
-  - "permission denied on your own script means chmod +x"
+  - "permission denied on your own script means check its mode"
 ---
 
 ## The hook
@@ -30,7 +30,7 @@ Today you learn to **see**.
 
 In the terminal the status screen is built from three commands you half-know already, `pwd`, `ls` and `cd`, plus the flags that make them tell the whole truth. After today you will never feel lost in a filesystem again. You will know where you are, what is around you, who owns it, how big it is, and how to get anywhere in one line.
 
-Then we go further than navigation. You will chain commands together with **pipes**, so the output of one becomes the input of the next: `history | grep mkdir` to find every folder you ever made, `ls -la | grep ".txt"` to see only the text files. You will learn **redirection** properly, the `>` and `>>` from the first session plus what they are actually doing. And you will meet **permissions**, the system that decides who may read, change and run every file on the machine, and `chmod`, the command that changes it, because the first time you write a script and the shell says *Permission denied* you need to know that it is not a bug, it is a lock, and you have the key.
+Then we go further than navigation. You will chain commands together with **pipes**, so the output of one becomes the input of the next: `history | grep mkdir` to find recent commands that mention `mkdir`, `ls -la | grep ".txt"` to find possible text files. You will learn **redirection** properly, the `>` and `>>` from the first session plus what they are actually doing. And you will meet **permissions**, the system that decides who may read, change and run every file on the machine, and `chmod`, the command that changes it, because the first time you write a script and the shell says *Permission denied* you need to know that it is not a bug, it is a lock, and you have the key.
 
 These are the skills that separate someone who can use a terminal from someone who understands it. By the end you will navigate anywhere, search inside files, build command pipelines, and make scripts executable. Your status screen is about to get a lot more detailed.
 
@@ -42,7 +42,7 @@ As on day one, the page carries terminals. Each has a script you can replay with
 
 ![](diagram:session-1-2/fig1-filesystem-tree)
 
-Every folder has exactly one parent and any number of children. That single fact is the whole of navigation. If you can see the tree, every path is just a route through it, and there are two ways to write a route.
+Each folder below the root has a parent and can contain any number of children. At the root, `cd ..` leaves you in place. That single fact is the whole of navigation. If you can see the tree, every path is just a route through it, and there are two ways to write a route.
 
 An **absolute path** starts at the root. `/tmp/navigation-practice/dungeon/floor-2/boss-room` is a complete address: it works from anywhere, the way GPS coordinates work from anywhere. You can recognise an absolute Unix path instantly: it begins with `/`. A path beginning with `~` is shell shorthand; the shell expands it to your absolute home path before running the command.
 
@@ -52,35 +52,35 @@ Three tiny names do most of the work. `.` is the directory you are in. `..` is i
 
 **`cd` is how you move.** `cd ~` or just `cd` goes home. `cd Desktop` goes down. `cd ..` goes up one; `cd ../..` up two. `cd /` goes to the root. `cd -` goes back. And `cd` followed by any path, absolute or relative, takes you there if it exists and tells you clearly if it does not.
 
-**`ls` is how you look, and the flags are its superpowers.** Every command has options, also called flags, that change how it behaves; in the first session they were a footnote, today they are the lesson. `ls` on its own gives you names. `ls -l` gives the long format: permissions, owner, size, date. `ls -a` shows *all* files, including the hidden ones whose names start with a dot. `ls -la` does both and is the single most-typed command in this programme. `ls -lh` prints sizes a human can read (`4.0K` instead of `4096`). `ls -lt` sorts newest first, `ls -lS` biggest first, and `ls -R` walks into every subfolder, which you discovered in the first session.
+**`ls` is how you look, and the flags are its superpowers.** Many commands have options, also called flags, that change how it behaves; in the first session they were a footnote, today they are the lesson. `ls` on its own gives you names. `ls -l` gives the long format: permissions, owner, size, date. `ls -a` shows *all* files, including the hidden ones whose names start with a dot. `ls -la` does both and is the single most-typed command in this programme. `ls -lh` prints sizes a human can read (`4.0K` instead of `4096`). `ls -lt` sorts newest first, `ls -lS` biggest first, and `ls -R` walks into every subfolder, which you discovered in the first session.
 
 ![](diagram:session-1-2/fig2-reading-ls-la)
 
 A long-format line looks like noise the first time. Read it left to right, once, with the picture. The first character is the type: `d` for a directory, `-` for a plain file. The next nine are the permissions, which we take apart later today. Then a link count you can ignore for now, the owner, the group, the size in bytes, the last-modified date, and the name. That is all it ever is.
 
-**Hidden files** are not secret and not dangerous. Any file whose name begins with a dot is skipped by plain `ls` to keep the listing tidy, because such files are almost always configuration: `.bashrc` and `.zshrc` set up your shell, `.gitignore` will matter next session, `.profile` runs when you log in. `ls -a` shows them. Count them in your own home today; there are more than you think.
+**Hidden files** are hidden from ordinary listings. They can still contain private settings, so check their contents before sharing them. Any file whose name begins with a dot is skipped by plain `ls` to keep the listing tidy, because such files are almost always configuration: `.bashrc` and `.zshrc` set up your shell, `.gitignore` will matter next session, `.profile` runs when you log in. `ls -a` shows them. Count them in your own home today; there are more than you think.
 
-**When a command confuses you, ask it.** `man ls` opens the manual page for `ls` (press `q` to leave). `ls --help` prints the short form on Linux and WSL; a Mac's `ls` does not understand `--help`, so there use `man ls`. And [explainshell.com](https://explainshell.com) labels every piece of any line you paste.
+**When a command confuses you, ask it.** `man ls` opens the manual page for `ls` (press `q` to leave). `ls --help` prints the short form on Linux and WSL; a Mac's `ls` does not understand `--help`, so there use `man ls`. For a public example, [explainshell.com](https://explainshell.com) can help identify flags. Keep real paths, keys and private arguments out of online tools.
 
-**Pipes.** This is where the terminal stops feeling like a list of tricks and starts feeling like a language. Every command has a *standard output*, the text it would print, which normally goes to your screen. The pipe character `|` sends that text somewhere else: into the *standard input* of the next command. `ls -la | grep ".txt"` runs `ls -la`, but instead of showing you the listing, hands it to `grep`, which keeps only the lines containing `.txt` and shows you those. `history | grep "mkdir"` finds every `mkdir` you have ever typed. `cat notes.txt | wc -l` counts the lines in a file.
+**Pipes.** This is where the terminal stops feeling like a list of tricks and starts feeling like a language. Every command has a *standard output*, the text it would print, which normally goes to your screen. The pipe character `|` sends that text somewhere else: into the *standard input* of the next command. `ls -la | grep ".txt"` runs `ls -la`, but instead of showing you the listing, hands it to `grep`, which shows lines that match the pattern. The dot is a wildcard here, as you’ll see below. `history | grep "mkdir"` searches your saved command history for `mkdir`. `cat notes.txt | wc -l` counts the lines in a file.
 
 ![](diagram:session-1-2/fig3-pipes-and-redirects)
 
-Nothing is moved or saved when you pipe. The text streams from one program to the next in memory and disappears unless you also send it to a file. Which brings back the arrows. `>` sends standard output into a file, replacing whatever was there. `>>` adds it to the end. They combine with pipes exactly as you would hope: `ls -la | grep ".txt" > text-files.txt` filters first, then saves.
+Nothing is moved or saved when you pipe. The text streams from one program to the next in memory and disappears unless you also send it to a file. Which brings back the arrows. `>` sends standard output into a file, replacing whatever was there. `>>` adds it to the end. They combine with pipes exactly as you would hope: `ls -la | grep ".txt" > text-files.txt` saves the filtered listing. The shell opens the output file first, so you may see `text-files.txt` in its own listing.
 
 `grep` deserves its own sentence because you will use it every day for the rest of your career. It searches text for a pattern and prints the matching lines. `grep "fire" goblin.txt` finds the lines in that file that mention fire. `grep -i` ignores case. `grep -r "TODO" .` searches every file under the current folder and tells you which file each hit came from. Its pattern is a *regular expression*, which for today means one thing: a dot matches any character, so `".txt"` also matches `my-txt-notes`. `"\.txt"` means a literal dot. You will see that bite in Where it breaks.
 
-**A few more tools for the belt**, each one small. `head file` prints the first ten lines; `head -3` the first three. `tail` prints the last ten. `wc` counts lines, words and characters; `wc -l` just lines. `cp a b` copies; `mv a b` moves or renames, which are the same operation to the machine. `rm file` deletes. `rm -r folder` deletes a folder and everything in it.
+**A few more tools for the belt**, each one small. `head file` prints the first ten lines; `head -3` the first three. `tail` prints the last ten. `wc` counts lines, words and bytes; `wc -l` just newline characters. `cp a b` copies; `mv a b` moves or renames, which are the same operation to the machine. `rm file` deletes. `rm -r folder` deletes a folder and everything in it.
 
-> **Note:** The terminal has no recycle bin. When you `rm` something it is gone, immediately, with no confirmation and no undo. `rm -r` on the wrong folder is the one genuinely destructive mistake a beginner can make. Read the line twice before Enter. Type the path with Tab so you cannot misspell it. And never, ever paste an `rm -rf` line from the internet without knowing exactly what every character means.
+> **Note:** The terminal has no recycle bin. When you `rm` something it is gone, immediately, with no confirmation and no undo. Deleting a folder or overwriting a file can cost you work. Read the line twice before Enter. Type the path with Tab so you cannot misspell it. And never, ever paste an `rm -rf` line from the internet without knowing exactly what every character means.
 
-> **Say:** "The filesystem is one tree; absolute paths start at the root, relative paths start where you stand. .. is up, . is here, ~ is home, - is back. ls -la is the status screen. A pipe sends output into the next command; an arrow sends it into a file. Permission denied on your own script means chmod +x."
+> **Say:** "The filesystem is one tree; absolute paths start at the root, relative paths start where you stand. .. is up, . is here, ~ is home, - is back. ls -la is the status screen. A pipe sends output into the next command; an arrow sends it into a file. Permission denied on your own script means check its mode."
 
 ## The demonstration
 
-Three walkthroughs: moving, chaining, unlocking. Press Run on each, then redo the parts that surprised you at the prompt.
+Four walkthroughs cover navigation, listings, pipelines and permissions. Press Run on each, then redo the parts that surprised you at the prompt.
 
-**Walkthrough 1: the navigation drill.** Build a small dungeon under your Desktop and walk it every way there is. Before each `pwd`, say out loud where you think you are. The picture is the map.
+**Walkthrough 1: the navigation drill.** Build a small dungeon under your Desktop and explore it. If your home directory has no `Desktop` folder, run `mkdir -p ~/Desktop` first. Before each `pwd`, say out loud where you think you are. The picture is the map.
 
 ![](diagram:session-1-2/fig4-dungeon-moves)
 
@@ -113,7 +113,7 @@ cd
 pwd
 ```
 
-Watch the prompt as much as the output: it shows your current folder after every move, with `~` standing for home. Three things to take from the drill. `cd ..` twice from `room-a` lands in `dungeon`, because each `..` is exactly one step up. `cd floor-2/boss-room` from `dungeon` is a relative path that goes down two branches at once; the same two words would fail from anywhere else. And the long `cd ~/Desktop/...` line is an absolute path, so it works from home, from the root, from inside another dungeon entirely. `cd -` then takes you back to wherever you were, and a bare `cd` is the same as `cd ~`. See how `.` is here and `..` is up? That is the whole trick. Once you have it, you can navigate anywhere.
+Watch the prompt as much as the output: it shows your current folder after every move, with `~` standing for home. Three things to take from the drill. `cd ..` twice from `room-a` lands in `dungeon`, because each `..` is exactly one step up. `cd floor-2/boss-room` from `dungeon` is a relative path that goes down two branches at once; the same path fails from your home folder in this example. And the long `cd ~/Desktop/...` line is an absolute path, so it works from home, from the root, from inside another dungeon entirely. `cd -` then takes you back to wherever you were, and a bare `cd` is the same as `cd ~`. See how `.` is here and `..` is up? That is the whole trick. Once you have it, you can navigate anywhere.
 
 **Walkthrough 2: the `ls` superpowers and the small tools.** Start at home, look at it properly, then build the `filesystem-quest` folder you will search in a moment.
 
@@ -142,7 +142,7 @@ ls filesystem-quest/enemies
 man ls
 ```
 
-The first three `ls` lines are the lesson in miniature: plain `ls` shows five folders; `ls -a` adds `.`, `..` and three dot-files that were there all along; `ls -la` shows each with its type, permissions, owner, size and date. Then the enemy files: `ls -l` gives you three ordinary files of 34 to 40 bytes, `-lS` reorders them biggest first, and `-R` walks the whole quest. `wc` reports lines, words and characters, and `wc -l` with a glob counts every text file in the folder at once and totals them. `cp` makes a second slime, `mv` renames it, `rm` removes it; `ls` between each step confirms what happened. The `man ls` at the end is a shortened page; the real one is longer and leaves with `q`.
+The first three `ls` lines are the lesson in miniature: plain `ls` shows five folders; `ls -a` adds `.`, `..` and three dot-files that were there all along; `ls -la` shows each with its type, permissions, owner, size and date. Then the enemy files: `ls -l` gives you three ordinary files of 34 to 40 bytes, `-lS` reorders them biggest first, and `-R` walks the whole quest. `wc` reports lines, words and bytes, and `wc -l` with a glob counts every text file in the folder at once and totals them. `cp` makes a second slime, `mv` renames it, `rm` removes it; `ls` between each step confirms what happened. The `man ls` at the end is a shortened page; the real one is longer and leaves with `q`.
 
 **Walkthrough 3: pipes and redirection.** Same folder, now searched and logged. Read each line as a sentence before the output arrives: *list everything, keep the text files; show my history, keep the mkdir lines; print the dragon file, count its lines.*
 
@@ -179,7 +179,7 @@ head -4 maps/inventory-report.txt
 
 Two moments to slow down on. First, the two ways of asking which enemy is weak to fire. `cat enemies/*.txt | grep "fire"` glues all three files into one stream and finds the line, but it cannot tell you which file the line came from, because by the time `grep` sees the text the filenames are gone. `grep -r "fire" enemies/`, or `grep "fire" enemies/*.txt`, hands `grep` the files themselves, so it prints `enemies/goblin.txt:` in front of the hit. When you want to know *where*, give `grep` the files; when you only want the lines, pipe.
 
-Second, the session log. Six lines, one `>` and five `>>`, and three of them use `$(...)` to drop the output of `date`, `whoami` and `pwd` into the text. The last `>>` appends an entire `ls -la` listing. This is a shell script written one line at a time, and it is exactly how you will write real ones in Session 1.4. Pipes and redirection are where the terminal starts to feel like a superpower: small commands that each do one thing, chained together like combo attacks.
+Second, the session log. Six lines, one `>` and five `>>`, and three of them use `$(...)` to drop the output of `date`, `whoami` and `pwd` into the text. The last `>>` appends an entire `ls -la` listing. The file holds the results of these commands. In the next walkthrough you’ll save the commands themselves as a script. Pipes and redirection are where the terminal starts to feel like a superpower: small commands that each do one thing, chained together like combo attacks.
 
 > **Tip:** When a long pipeline gives you nothing, cut it at the first pipe and run the left half alone. If that prints what you expected, add the next stage back. Debugging a pipeline is always the same move: find the stage where the text stopped looking like what you thought it was.
 
@@ -187,7 +187,7 @@ Second, the session log. Six lines, one `>` and five `>>`, and three of them use
 
 ![](diagram:session-1-2/fig5-permissions)
 
-`-rw-r--r--` is the most common string you will see: a plain file the owner can read and write, that the group and everyone else can only read, and that nobody can run. A brand-new file always looks like this, including a script you just wrote, which is why the first run of any script fails. `chmod` changes the mode. `chmod +x script.sh` adds execute permission for everyone; `chmod u+x script.sh` adds it for the owner only. The numeric form you will meet in tutorials adds `r`=4, `w`=2, `x`=1 per group: `755` is `rwxr-xr-x`, the normal mode for scripts and folders; `644` is `rw-r--r--`, the normal mode for files; `700` is private. Learn `+x` today; the numbers can wait until a tutorial hands you one.
+`-rw-r--r--` is the most common string you will see: a plain file the owner can read and write, that the group and everyone else can only read, and that nobody can run. New scripts usually lack execute permission. Your system’s default permissions can vary, so check the actual mode with `ls -l`. `chmod` changes the mode. `chmod +x script.sh` adds execute permission where the shell’s permission mask allows it. Use `chmod a+x script.sh` for everyone. `chmod u+x script.sh` adds it for the owner only. The numeric form you will meet in tutorials adds `r`=4, `w`=2, `x`=1 per group: `755` is `rwxr-xr-x`, the normal mode for scripts and folders; `644` is `rw-r--r--`, the normal mode for files; `700` is private. Learn `+x` today; the numbers can wait until a tutorial hands you one.
 
 ```bash term=permissions
 cd ~
@@ -254,9 +254,9 @@ cd
 
 **`cd` into a file.** `cd enemies/goblin.txt` answers `Not a directory`. You can only stand inside folders. The error is precise about it, so believe it.
 
-**The dot that means anything.** `touch my-txt-notes report.txt` and then `ls | grep ".txt"` lists *both*. In a `grep` pattern a dot matches any single character, so `.txt` fits `-txt` in `my-txt-notes` just as well as it fits the real `.txt` in `report.txt`. `grep "\.txt"` escapes the dot and keeps only the file that truly ends in `.txt`. You do not need regular expressions this week, only this: when `grep` finds more than you asked for, suspect the dot. Notice, too, that `ls` printed one name per line into the pipe, not the columns you see on the screen; programs know when they are talking to another program instead of to you.
+**The dot that means anything.** `touch my-txt-notes report.txt` and then `ls | grep ".txt"` lists *both*. In a `grep` pattern a dot matches any single character, so `.txt` fits `-txt` in `my-txt-notes` just as well as it fits the real `.txt` in `report.txt`. `grep "\.txt"` escapes the dot. To require `.txt` at the end of the filename, use `grep '\.txt$'`. You do not need regular expressions this week, only this: when `grep` finds more than you asked for, suspect the dot. Notice, too, that `ls` printed one name per line into the pipe, not the columns you see on the screen; programs know when they are talking to another program instead of to you.
 
-**The typo.** `grpe fire enemies/goblin.txt` is `command not found`. Nothing ran. Up arrow, fix two letters, Enter. You have seen this one before and will see it a thousand more times; it never gets more dangerous than this.
+**The typo.** `grpe fire enemies/goblin.txt` is `command not found`. Nothing ran. Up arrow, fix two letters, Enter. You have seen this one before and will see it a thousand more times; check the whole command again before rerunning it.
 
 **`rm` has no undo.** `cp` makes a backup, `rm` deletes it, `ls` confirms it is gone, and `cat` cannot bring it back: `No such file or directory`, permanently. There is no trash to fish it out of. Then `rm enemies` refuses with `Is a directory`, which is the shell doing you a favour: deleting a folder takes `-r`, on purpose, so that you have to mean it. And the four `cd ..` in a row: from `filesystem-quest` the first goes home, the second to `/home`, the third to `/`, and the fourth stays at `/` without complaint, because the root is its own parent. You cannot fall off the top of the tree. `cd` brings you home again.
 
@@ -280,7 +280,7 @@ echo "HP: 500, Attack: 50, Weakness: none" > filesystem-quest/enemies/dragon.txt
 
 From home, write one `ls` command with flags that shows *all* files in the `loot` folder in long format. Find which enemy is weak to fire, first with `cat filesystem-quest/enemies/*.txt | grep "fire"`, and notice it does not tell you which file; then with `grep -r "fire" filesystem-quest/enemies/`, which does. Save a complete listing of the quest to a report, `ls -lR filesystem-quest > filesystem-quest/maps/inventory-report.txt`, and `cat` it. Checkpoints: the absolute path you used to get home; the dragon's HP from `cat filesystem-quest/enemies/dragon.txt`; and which `grep` told you both the filename and the matching line.
 
-**Lab 2: Permission Playground (10 minutes).** `cd` into `filesystem-quest`. `ls -la enemies/` and read the permission string on each file out loud: type, owner, group, others. Build `quest-start.sh` exactly as in the demonstration, with `echo '#!/bin/bash' > quest-start.sh` first and `>>` for the seven lines after. Try `./quest-start.sh`; it must fail with *Permission denied*, and you should be able to say why. `ls -la quest-start.sh` and note the string. `chmod +x quest-start.sh`, `ls -la` again and find the three new `x`. Run it. If the log prints, you have the key.
+**Lab 2: Permission Playground (10 minutes).** `cd` into `filesystem-quest`. `ls -la enemies/` and read the permission string on each file out loud: type, owner, group, others. Build `quest-start.sh` exactly as in the demonstration, with `echo '#!/bin/bash' > quest-start.sh` first and `>>` for the seven lines after. Try `./quest-start.sh`; a fresh file should give *Permission denied*. Explain the result using the file’s permissions. `ls -la quest-start.sh` and note the string. `chmod +x quest-start.sh`, `ls -la` again and check which `x` bits appeared. Run it. If the log prints, you have the key.
 
 **Independent lab: The Explorer's Journal.** No step-by-step. The box below is a clean home to rehearse in; build the real thing on your machine, because next session turns this folder into a Git repository.
 
@@ -306,7 +306,7 @@ explorers-journal/
     system-info.sh
 ```
 
-`cd ~/explorers-journal` first; every path below is relative to it. In `day-02/notes.txt`, write at least five things you learned today with `echo` and `>>`. In `day-02/commands.txt`, list every new command from this session with a one-line description. In `day-02/discoveries.txt`, use pipes and redirection: save the output of `ls -la ~` into it, then append a line count of your home listing to the bottom with `ls -la ~ | wc -l >> day-02/discoveries.txt`. Write the two scripts with `echo` lines in single quotes:
+`cd ~/explorers-journal` first; every path below is relative to it. In `day-02/notes.txt`, write at least five things you learned today with `echo` and `>>`. In `day-02/commands.txt`, list every new command from this session with a one-line description. In `day-02/discoveries.txt`, use pipes and redirection: save the output of `ls -la scripts` into it, then append a line count with `ls -la scripts | wc -l >> day-02/discoveries.txt`. Keep the listing inside your practice tree. A long listing can still contain your username and group, so remove those details before committing it. Write the two scripts with `echo` lines in single quotes:
 
 ```bash
 #!/bin/bash
@@ -331,7 +331,7 @@ Make both executable with `chmod +x`, run both, and check the output is what the
 
 Hints: `echo '#!/bin/bash' > scripts/greet.sh` writes the shebang line, then `>>` for the rest; single quotes keep `$(whoami)` from running too early; `chmod +x` before you try to run anything. Stretch goals: a third script `scripts/countdown.sh` that counts down from 5 using `sleep 1` between lines (the page terminal does not actually wait; your machine will); research `alias` and make a shortcut for a command you type a lot; and find out what the `$PATH` variable is and how the shell uses it to find `git` and `code` (the `which` command from Session 1.1 is the clue).
 
-> **Tip:** Build the tree, then `ls -R explorers-journal` before you write a single file. Fixing a misplaced folder is one `mv`; fixing it after five files are inside is five.
+> **Tip:** Build the tree, then `ls -R explorers-journal` before you write a single file. One `mv` moves a whole folder with its contents. Check the destination first.
 
 ## The quest
 
@@ -345,7 +345,7 @@ Next session opens `explorers-journal` and turns it into a Git repository, so it
 
 ## Side quests
 
-Two pages in the library look further down roads you walked today. They are written for later units, so read the opening and the first picture, not the code.
+Use the command-line reference to find the option that prints compiled code. How could a pipe help you count lines in that output?
 
 ## Before next session
 
@@ -353,8 +353,8 @@ Finish the Explorer's Journal if you did not finish it here; budget ninety minut
 
 Then make the status screen a reflex. Every time you open a terminal while you practise, before you do anything else: `pwd`, `ls -la`. Where am I, what is here. Ten seconds. After a week you will do it without deciding to.
 
-Next time: Save Points and Respawns. Git. Every file you have made so far exists in exactly one place, and one careless `rm` or one broken edit loses it. Git gives you save points: snapshots of a whole folder you can go back to, branches you can experiment on without fear, and a way to merge the experiment back when it works. You will never lose your work again. This changes everything.
+Next time: Save Points and Respawns. Git. Every file you have made so far exists in exactly one place, and one careless `rm` or one broken edit loses it. Git gives you save points: snapshots of a whole folder you can go back to, branches you can experiment on without fear, and a way to merge the experiment back when it works. Commit the changes you want to keep. Next session you’ll see how to recover a saved version.
 
-> **Say:** "The filesystem is one tree; absolute paths start at the root, relative paths start where you stand. .. is up, . is here, ~ is home, - is back. ls -la is the status screen. A pipe sends output into the next command; an arrow sends it into a file. Permission denied on your own script means chmod +x."
+> **Say:** "The filesystem is one tree; absolute paths start at the root, relative paths start where you stand. .. is up, . is here, ~ is home, - is back. ls -la is the status screen. A pipe sends output into the next command; an arrow sends it into a file. Permission denied on your own script means check its mode."
 
 You now have a full status screen. You know where you are, what is around you, who owns it, and how to get anywhere. When you arrived, you had a blinking cursor. That is a massive level up.

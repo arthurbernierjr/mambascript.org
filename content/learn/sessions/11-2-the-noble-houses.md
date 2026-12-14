@@ -19,7 +19,7 @@ say:
 
 ## The hook
 
-In every isekai there is a scene where a wealthy noble says, "I see potential in you. I will fund your quest, for a share of the treasure." That is an angel. They are not lending gold. They are buying a piece of a kingdom that does not exist yet, and the document that decides how big a piece is six pages long and written so that founders sign it without reading. Today you read it. You take the thesis paragraph from last session, the one that said what you would still own, and you turn that claim into share counts.
+In every isekai there is a scene where a wealthy noble says, "I see potential in you. I will fund your quest, for a share of the treasure." That is an angel. They are not lending gold. They are buying a piece of a kingdom that does not exist yet, and the size of that piece depends on definitions founders can easily miss. Today you read it. You take the thesis paragraph from last session, the one that said what you would still own, and you turn that claim into share counts.
 
 By the end of the session you can run a post-money SAFE conversion by hand and in a small model here, four times with four different inputs, and get the same answers as the page. You know why "the investor owns 10 percent" is true the day before a priced round and false the day after. And you have read a one-page fictional term sheet with five unusual terms in it, found the four that hurt you, named the one that is odd but harmless and said why, and decided for each harmful one whether you would negotiate or walk away. The cap table for your own capstone is the quest.
 
@@ -61,7 +61,7 @@ The golden rule of dilution is that your smaller slice after the round should be
 
 ### The term sheet
 
-A term sheet is the non-binding summary of a priced investment before lawyers write the long documents. Economics and control are separate families of terms. Read both.
+This fictional term sheet summarizes a proposed priced investment. Before signing a real document, ask counsel which provisions would bind you immediately, including any exclusivity or expense terms. Economics and control are separate families of terms. Read both.
 
 | Term | What it means | What to watch for |
 |---|---|---|
@@ -97,7 +97,7 @@ Co-founder       2,000,000   20.00
 Total           10,000,000  100.00
 ```
 
-Stage 2, a $500K post-money SAFE with a $5M cap converts. The holder's fraction immediately before the priced round is $500,000 ÷ $5,000,000 = 10 percent. To give a new holder 10 percent of the total, issue shares equal to the existing total times 0.10 ÷ 0.90: 10,000,000 × 0.1111 = 1,111,111.
+Stage 2, a $500K post-money SAFE with a $5M cap converts. The holder's fraction immediately before the priced round is $500,000 ÷ $5,000,000 = 10 percent. To give a new holder 10 percent of the total, issue shares equal to the existing total times 0.10 ÷ 0.90: 10,000,000 ÷ 9 ≈ 1,111,111.
 
 ```text
 Holder          Shares       %
@@ -173,7 +173,7 @@ printHolding holder forEvery holder in Object.keys table
 present "ok: checkpoint-11-2"
 ```
 
-Change the cap to $2,000,000 and predict the founder's stage 2 number before you run. Then change the Series A pre-money to $20,000,000 and watch who is diluted least. Put the inputs back.
+In a separate copy of the model, predict the founder’s stage 2 percentage for a $2M cap. Update the expected share counts before running it. Then try a $20M pre-money Series A and compare each existing holder’s percentage before and after the round.
 
 ## Where it breaks
 
@@ -185,11 +185,11 @@ You tell someone the company is worth $5M because that is the cap. The cause is 
 
 ### Simple percentage treated as final ownership
 
-You divide the check by the cap, announce 90 percent, and put it in the thesis paragraph. The cause is stopping at stage 2: the next round, the option pool, and any other SAFEs are not in that sentence, and the order of those events decides the answer. The fix is a stage 3 on the same cap table before you quote a number to a co-founder or an investor. In the demonstration, the two founders' combined 90 percent after the SAFE became 75 after the Series A and 66 with the pool; your own 80 became 72, then 60, then 52.8, without any term being unusual. Say which total a percentage is a share of, every time. A percentage that ignores the later events describes a different company from the one you will run.
+You subtract the check-to-cap ratio from one, announce that the founders keep 90 percent, and put it in the thesis paragraph. The cause is stopping at stage 2: the next round, the option pool, and any other SAFEs are not in that sentence, and the order of those events decides the answer. The fix is a stage 3 on the same cap table before you quote a number to a co-founder or an investor. In the demonstration, the two founders' combined 90 percent after the SAFE became 75 after the Series A and 66 with the pool; your own 80 became 72, then 60, then 52.8, without any term being unusual. Say which total a percentage is a share of, every time. A percentage that ignores the later events describes a different company from the one you will run.
 
 ### SAFE called ordinary debt
 
-The deck says "Questboard borrowed $500K on a SAFE" or the narrative budgets interest payments. The cause is that "agreement" and "money in" sound like a loan. A standard SAFE has no interest, no maturity, and no repayment; a convertible note has all three. The fix is to open the form you are actually using, check its name and whether it is pre- or post-money, and describe those terms and no others. Loan instincts imported into a SAFE conversation produce promises the document does not contain, and an investor who notices will wonder what else you have not read.
+The deck says "Questboard borrowed $500K on a SAFE" or the narrative budgets interest payments. The cause is that "agreement" and "money in" sound like a loan. The [YC form](https://www.ycombinator.com/safe) has no scheduled loan payments, interest or maturity date. Check its liquidity and dissolution terms separately. A convertible note is debt, with terms stated in the note. The fix is to open the form you are actually using, check its name and whether it is pre- or post-money, and describe those terms and no others. Loan instincts imported into a SAFE conversation produce promises the document does not contain, and an investor who notices will wonder what else you have not read.
 
 ## Your turn
 
@@ -197,7 +197,7 @@ Open a terminal in the capstone repo.
 
 On the Village road, steps 1 to 4 are yours, and the four answers go in the Scenarios section of `docs/ownership.md`, the file The quest below gives you. Skip steps 5 to 7: you do not write `docs/cap-table.md`, and the commit at the end of The quest carries your file instead.
 
-1. Run the four scenarios before you read the answers. Save each snippet to `scenario.mamba` and run `npx mamba --strict scenario.mamba`; these are simplified cap-binding cases, with no other securities unless stated. Scenario A: $100K on a post-money SAFE with a $2M cap.
+1. Run the four scenarios before you read the answers. Save each snippet to `scenario.mamba` and run `./api/node_modules/.bin/mamba --strict scenario.mamba`; these are simplified cap-binding cases, with no other securities unless stated. Scenario A: $100K on a post-money SAFE with a $2M cap.
 
    ```mamba
    present 100000 / 2000000
@@ -213,7 +213,7 @@ On the Village road, steps 1 to 4 are yours, and the four answers go in the Scen
    present (1 - s) * (1 - a), s * (1 - a), a
    ```
 
-   Prints `0.8636363636363635 0.045454545454545456 0.09090909090909091`. Founder about 86.4 percent, SAFE about 4.6, Series A about 9.1, and those sum to 100. The SAFE holder is diluted by the round as well.
+   Prints `0.8636363636363635 0.045454545454545456 0.09090909090909091`. Rounded to two decimals, the founder holds 86.36 percent, the SAFE holder 4.55 percent and Series A 9.09 percent. Together they total 100 percent. The SAFE holder is diluted by the round as well.
 
 3. Scenario C: $150K on a $1M cap against $150K on a $3M cap.
 
@@ -311,7 +311,7 @@ On the Village road, steps 1 to 4 are yours, and the four answers go in the Scen
    negotiate the pool down or ask for it to be sized to the actual hiring plan.
    ```
 
-6. Fill stage 3 with the percentages derived from shares, not typed in, and confirm each stage's column sums to 100. If it does not, a holder is missing or a fraction was applied to the wrong total.
+6. Fill stage 3 with the percentages derived from shares, not typed in, and confirm the unrounded percentages sum to 100. Display rounding can shift the total slightly. For a larger difference, check whether a holder is missing or a fraction was applied to the wrong total.
 
 7. Commit.
 
@@ -455,6 +455,6 @@ Back-of-the-envelope numbers are the cap table's whole discipline, shares first 
 
 ## Before next session
 
-Next session is [The Royal Court](/learn/11-3-the-royal-court/): how a venture fund's arithmetic decides what it can invest in, a twelve-slide deck built around your deployed capstone, bottom-up market sizing, and the one-page financial narrative. Read the YC "How to pitch your company" article linked from that session's docs once; you will build the deck in Google Slides, so make sure you have a Google account and can open slides.google.com before you sit down.
+Next session is [The Royal Court](/learn/11-3-the-royal-court/): how a venture fund's arithmetic decides what it can invest in, a twelve-slide deck built around your deployed capstone, bottom-up market sizing, and the one-page financial narrative. Choose a slide tool and check that you can export a PDF before you sit down. The example uses Google Slides.
 
 Nothing is running between sessions. The deployed capstone stays up on its own, and the files in `docs/` are the only state this unit carries forward: `fundraising-research.md`, `funding-route.md`, and `cap-table.md` on the Noble Houses road, or `operating-budget.md` and `ownership.md` beside the first two on the Village road.

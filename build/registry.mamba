@@ -1,4 +1,4 @@
-# Parses SITEMAP-AND-USER-STORIES.md into the page registry. The document is the contract: the
+# Parses build/pages.md into the page registry. The document is the contract: the
 # build renders exactly these pages (those whose source exists) and the registry gate compares
 # public/ against them in both directions. Pattern rows (LEARN-n.m, BOOK-nn, PR-* (8)) expand from
 # the course schedule, the book sources and the prompt packets.
@@ -146,7 +146,7 @@ parseRegistry = (file = sources.REGISTRY) ->
     p.title = 'Credits' if p.id is 'CREDITS'
     p.title = 'Resources' if p.id is 'RESOURCES'
     p.title = 'The compiler' if p.id is 'ECO-COMPILER'
-    p.title = 'KofuJS' if p.id is 'ECO-KOFU'
+    p.title = 'Kofu' if p.id is 'ECO-KOFU'
     p.title = 'Jest' if p.id is 'ECO-JEST'
     p.title = 'MambaView' if p.id is 'ECO-MAMBAVIEW'
     p.title = 'Decision' if p.id is 'ECO-DECISION'

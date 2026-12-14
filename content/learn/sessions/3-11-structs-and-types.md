@@ -19,7 +19,7 @@ Your scoreboard works until one saved record says its score is the string “ten
 
 ## The idea
 
-A struct names a record shape; an annotation says what a value or function is expected to provide. Neither is a magic constructor or a database validator. Distinguish a compile-time contradiction from a runtime input failure. The former should stop a strict build, and the latter should produce the application’s chosen error behavior. Nullable values must be narrowed before their properties are used. Array and function annotations describe element and call contracts, not just the appearance of one example object.
+A struct names a record shape; an annotation says what a value or function is expected to provide. Neither is a magic constructor or a database validator. Distinguish a compile-time contradiction from a runtime input failure. The former should stop a strict build, and the latter should produce the application’s chosen error behavior. Guard nullable values before reading their properties. The current checker does not narrow their types after a guard. Array and function annotations describe element and call contracts, not just the appearance of one example object.
 
 Before opening the reference laboratory, make the prediction below in your own notes. Keep the prediction when it is wrong and add the correction beside it. A corrected prediction is evidence of a changed model; replacing it with the answer hides the part you need to practice.
 
@@ -31,9 +31,9 @@ The following reading laboratory brings the relevant language rules and complete
 
 ### Reading laboratory: structs and types
 
-A type annotation says what kind of value a name is meant to hold: `age :: Int` means `age` holds a whole number. The compiler checks the program against its annotations before it runs and tells you, with a code frame, when a value does not fit. A `struct` names a shape for records (`struct Item` with `name :: String` and `price :: Float`), so a whole record can be checked at once. Annotations are optional, a name you leave bare is `Any` and never complained about, and they vanish from the compiled program, so they cost nothing at run time.
+A type annotation says what kind of value a name is meant to hold: `age :: Int` means `age` holds a whole number. The compiler checks the program against its annotations before it runs and tells you, with a code frame, when a value does not fit. A `struct` names a shape for records (`struct Item` with `name :: String` and `price :: Float`), so a whole record can be checked at once. Annotations are optional and disappear from the compiled program. The checker can determine some types from context and treats unknown values as `Any`.
 
-> **If you already know JavaScript:** types are erased at compile time like TypeScript's, but the system is small and gradual: `Any` by default, warnings by default (`--strict` makes them errors), structural `struct` types, `T?` for nullable, `T[]` for arrays and `(A, B) -> R` for functions; there are no union types, interfaces as such, or type inference beyond literals.
+> **If you already know JavaScript:** types are erased at compile time like TypeScript's, but the system is small and gradual: `Any` by default, warnings by default (`--strict` makes them errors), structural `struct` types, `T?` for nullable, `T[]` for arrays and `(A, B) -> R` for functions; there are no union types, interfaces as such, or general inference for every expression.
 
 ### Syntax
 
@@ -43,7 +43,7 @@ A type annotation says what kind of value a name is meant to hold: `age :: Int` 
 | `age :: Int = 30` | declare and assign |
 | `(name :: String, level :: Int) -> …` | parameter types |
 | `(name :: String) :: String -> …` | a return type after the parameter list |
-| `label :: String?` | nullable: `String` or `nothing` |
+| `label :: String?` | nullable: `String`, `nothing` or `missing` |
 | `names :: String[]` | a list of strings |
 | `add :: (Int, Int) -> Int` | a function type (also `Int * Int -> Int`) |
 | `struct Item` + indented `name :: String` lines | a named shape for records |
@@ -51,7 +51,7 @@ A type annotation says what kind of value a name is meant to hold: `age :: Int` 
 | `blueprint Pixel implements Point` | check a blueprint's members against a struct |
 | `struct Box<T>` with `value :: T`, used as `Box<Int>` | a generic struct |
 
-Built-in types: `Any`, `String`, `Int`, `Float`, `Number`, `Boolean`, `Null`, `Undefined`, `Void`. `Int` values are accepted where `Float` or `Number` is required; not the other way round. The annotation needs spaces around `::`: `a :: B` is a type, `a::b` reaches a prototype.
+Built-in types: `Any`, `String`, `Int`, `Float`, `Number`, `Boolean`, `BigInt`, `Object`, `Null`, `Undefined`, `Void`. `Int` values are accepted where `Float` or `Number` is required; not the other way round. The annotation needs spaces around `::`: `a :: B` is a type, `a::b` reaches a prototype.
 
 | Mode | How | What happens on a mismatch |
 |---|---|---|
@@ -102,7 +102,7 @@ anything :: Any = 1
 anything = "two"
 present anything
 ```
-Prints `set`, `5`, `two`. `String?` admits `nothing`; an `Int` is accepted as a `Float`; `Any` accepts everything, which is also what an unannotated name is.
+Prints `set`, `5`, `two`. `String?` admits `nothing`; an `Int` is accepted as a `Float`; `Any` accepts values of different kinds.
 
 ```mamba
 struct Point
@@ -135,11 +135,11 @@ wrapped :: Box<Int> =
   value: 42
 present distance(origin, deep), distance(origin, px), wrapped.value
 ```
-Prints `5 10 42`. A `Point3` is a `Point` with more; a `Pixel` promises the `Point` members and the compiler checks the promise; a generic `Box<T>` is filled in where it is used. `distance` accepts any of them.
+Prints `5 10 42`. A `Point3` is a `Point` with more; a `Pixel` promises the `Point` members and the compiler checks the promise; a generic `Box<T>` is filled in where it is used. `distance` accepts the values that have the required point fields.
 
 ### Where it breaks
 
-**By default a type error is a warning: the program still runs with the wrong value.** You see the message, and then the output:
+**By default a type error is a warning: the program still runs with the wrong value.** Save `age :: Int = "thirty"` followed by `present age` in a disposable file. Here is the relevant part of the warning, then the printed value.
 
 ```text
 app.mamba:1:1  TypeError  age is declared as Int, but this value is String
@@ -155,7 +155,7 @@ app.mamba:1:1  TypeError  age is declared as Int, but this value is String
 thirty
 ```
 
-Run with `--strict` in your build and test scripts so a mismatch stops the build (exit code 1) instead of scrolling past. Every example on this site is compiled that way.
+Run with `--strict` in your build and test scripts so a mismatch stops the build (exit code 1) instead of scrolling past. Keep examples designed to trigger warnings separate from the files you expect to pass.
 
 **A plain type does not admit `nothing`.** `x :: String = nothing` is a type error ("this value is Null"). Say what you mean with `?`:
 
@@ -170,15 +170,15 @@ Prints `later`.
 
 **Redeclaring a name with a different type is an error; reassigning it is not.** `n :: Int = 1` then `n = 2` is fine; `n :: String = "x"` afterwards is a double bind (MS2002). Annotate once, at the first assignment.
 
-**Checks follow annotations, not values.** The checker knows the type of literals and of annotated names; a value that arrives untyped (from `JSON.parse`, a library, a parameter without an annotation) is `Any` and flows anywhere. Put annotations on the boundary where data enters (`(body :: Order) ->`), and the inside of the program inherits the guarantee. The [Types in depth](/docs/hard-parts/types-in-depth/) page covers what is and is not checked.
+**Checks follow annotations, not values.** The checker knows the type of literals and of annotated names; a value that arrives untyped (from `JSON.parse`, a library, a parameter without an annotation) is `Any` and flows anywhere. Validate the data first. Then pass it to a function such as `(body :: Order) ->` so the compiler can check how the function uses the record. The [Types in depth](/docs/hard-parts/types-in-depth/) page covers what is and is not checked.
 
-**Generic functions and `--strict` do not yet get along.** A standalone generic signature such as `first<T> :: T[] -> T` followed by a call to `first` can stop the compiler; generic structs (`Box<T>`) work. Until that is fixed, write the function with concrete types or leave it `Any`; generics at call sites are a [Fancy form](/docs/fancy/generics-at-call-sites/).
+**Give a generic function a body.** For a form that works with both parsers, put `first<T> :: T[] -> T` on one line and `first = (items) -> items[0]` on the next. The annotation alone creates no function at runtime. See [Generics at call sites](/docs/fancy/generics-at-call-sites/).
 
 **Types leave no trace.** Nothing checks at run time: a record built from user input with the wrong shape passes straight through an `:: Item` annotation unless the checker could see where it came from. Validate input with code; use types to keep the code honest.
 
 ### Reading laboratory: types in depth
 
-A type annotation is a note to the compiler about what kind of value a name is meant to hold: `age :: Int`, `name :: String`, `items :: Order[]`. The compiler reads the notes, follows every assignment and every call, and tells you when a value does not fit, before the program runs. Everything you do not annotate is `Any` and flows anywhere without comment; this is *gradual* typing, where you add notes to the places that matter (the public surface of a model, a controller, a utility) and leave the rest alone. The notes cost nothing at run time, because they vanish from the compiled output. The hard part is knowing what the checker actually verifies, so that you trust it exactly as far as it deserves.
+A type annotation is a note to the compiler about what kind of value a name is meant to hold: `age :: Int`, `name :: String`, `items :: Order[]`. The compiler reads the notes, follows every assignment and every call, and tells you when a value does not fit, before the program runs. Where the checker cannot establish a type, `Any` lets the value pass through. This is *gradual* typing, where you add notes to the places that matter (the public surface of a model, a controller, a utility) and leave the rest alone. The notes cost nothing at run time, because they vanish from the compiled output. The hard part is knowing what the checker actually verifies, so that you trust it exactly as far as it deserves.
 
 > **If you already know JavaScript:** annotations are `::` after the name, erased at compile time; `struct` is an interface; `T?` is `T | null | undefined`; `T[]`, `(A, B) -> R`, `A -> B -> C` are the array, function and curried function types; `blueprint C implements S` checks members against a struct; generics are `struct S<T>`, `blueprint C<A>`, `f<T> :: …`, instantiated at the call. The checker warns by default and fails with `--strict`; there are no unions, literal types, narrowing or `.d.ts` files (see [vs TypeScript](/docs/reference/vs-typescript/)).
 
@@ -201,7 +201,7 @@ A type annotation is a note to the compiler about what kind of value a name is m
 | `blueprint X inheritsFrom Y implements Z` | a class whose members are checked against `Z` |
 | `T...` | a splat parameter type |
 
-Built-in types: `Any`, `String`, `Int`, `Float` (which extends `Int`), `Number` (which extends `Float`), `Boolean`, `BigInt`, `Null`, `Undefined`, `Void`.
+Built-in types: `Any`, `String`, `Int`, `Float`, `Number`, `Boolean`, `BigInt`, `Object`, `Null`, `Undefined`, `Void`.
 
 ### Examples
 
@@ -304,9 +304,9 @@ The checker runs after parsing and before code generation, as a walk over the wh
 - **BigInt mixing.** `1n + 1` is reported (MS2007), because the engine would throw at run time.
 - **Double declarations.** Two annotations for one name with different types.
 
-Unknown patterns (a type the checker cannot resolve, a member access it cannot follow) are accepted with a warning rather than refused, so the checker never blocks code it does not understand.
+An unknown type name can stop a strict build. An untyped value inferred as `Any`, on the other hand, can pass through without a diagnostic. Check external data at runtime.
 
-The numeric chain deserves a word: `Int` is the narrowest, `Float` extends it, `Number` extends `Float`. A whole number fits a `Float` slot and a decimal fits a `Number` slot; a decimal does not fit an `Int` slot (`n :: Int = 1.5` is reported). `String` and `Boolean` stand alone.
+The numeric chain deserves a word: `Int` is the narrowest, `Float` is wider and `Number` is the broadest of the three. A whole number fits a `Float` slot and a decimal fits a `Number` slot; a decimal does not fit an `Int` slot (`n :: Int = 1.5` is reported). `String` and `Boolean` stand alone.
 
 ### The three modes
 
@@ -335,13 +335,13 @@ In a project, the usual arrangement is `warn` while writing, `--strict` in `chec
 
 ### Where it breaks
 
-**The checker trusts `Any` completely.** A value from `JSON.parse`, a request body, a library call or an unannotated variable flows into any typed slot. The annotation then *documents* the shape and *checks later code against it*, but does not verify the value at run time. Validate at the boundary (see [Error-handling design](/docs/hard-parts/error-handling-design/)); annotate after it.
+**The checker trusts `Any` completely.** A value typed as `Any`, such as a parsed JSON response, flows into any typed slot. The annotation then *documents* the shape and *checks later code against it*, but does not verify the value at run time. Validate at the boundary (see [Error-handling design](/docs/hard-parts/error-handling-design/)); annotate after it.
 
-**A mixed array literal is accepted as `Int[]`.** `xs :: Int[] = [1, 'two']` is not reported today (a known gap, listed in the compiler's to-do file). Keep array literals uniform, or check them.
+**Check the elements of typed arrays.** The strict checker rejects `xs :: Int[] = [1, 'two']` because the second value is a string. Use `[1, 2]` for integers. Choose `Any[]` only when mixed values are intentional.
 
-**A blueprint that declares none of a struct's members passes `implements`.** The check compares the members the blueprint *declares*; a blueprint with no `name :: String` line and no `name` member at all is not refused (another known gap). Declare the members you implement, as `User` does above.
+**Define every required member.** If `Named` requires `name :: String`, a blueprint that `implements Named` must provide it. A constructor parameter such as `@name` defines the member. An empty constructor alone fails the strict check with MS2008.
 
-**No narrowing, no unions.** `x :: Int?` stays nullable after `if x?`; there is no `Int | String`, no literal type, no `keyof`. Where you need one of several shapes, use a struct with an optional discriminating field, or `Any` with a run-time `consider`.
+**No narrowing, no unions.** `x :: Int?` stays nullable after `if x?`; there is no `Int | String`, no literal type, no `keyof`. Where you need one of several shapes, use a struct with a required tag that distinguishes the cases, or `Any` with a run-time `consider`.
 
 **Types are structural, not nominal.** Two structs with the same members are interchangeable; a `{x :: Int, y :: Int}` literal fits `Point` whatever it was called. That is usually what you want, and occasionally lets a wrong-but-same-shaped value through.
 

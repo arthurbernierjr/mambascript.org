@@ -134,9 +134,7 @@ It prints `1` and `3`.
 **`::` needs a member.** `x = A::` stops the compiler (`expected a property name after the dot`). To hand
 the prototype itself to someone, write `A.prototype`.
 
-**A method installed with `::` cannot see the blueprint body's local helpers.** Variables defined inside the
-body (see [blueprint bodies](/docs/fancy/blueprint-bodies/)) are closed over by the methods written there;
-a later patch from outside is a different scope and must be given what it needs as arguments or properties.
+**A patched method uses the scope where you define it.** The helpers in [blueprint bodies](/docs/fancy/blueprint-bodies/) can be visible in the surrounding module. A patch in a different module needs those helpers passed in or exported.
 
 ## In the course
 

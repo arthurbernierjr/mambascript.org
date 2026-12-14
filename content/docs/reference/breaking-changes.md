@@ -6,10 +6,10 @@ description: Everything that changed between MambaScript 0.5.5 and 2.0 that can 
 ---
 # Breaking changes
 
-MambaScript 2.0 is the "final form" release: sentence keywords, a type checker that speaks up, `waitForIt`,
-zero runtime dependencies, a hand-written parser, and the 2026-12-05 language additions (destructuring
+MambaScript 2.0 adds new control-flow words, a type checker that speaks up, `waitForIt`,
+zero runtime dependencies, a hand-written parser, and support for destructuring
 defaults, object rest and spread, numeric separators and BigInt, computed keys, labeled loops, generators,
-tagged templates, ES-module output). Most 0.5.5 programs compile unchanged; the compiler's own
+tagged templates and ES-module output. Most 0.5.5 programs compile unchanged; the compiler's own
 compatibility gate compiles the sister projects on every build, and
 the output for them is byte-identical to 0.5.5 unless a change is listed in `scripts/golden-allow.txt`.
 This page is the list of what can break, taken from the CHANGELOG's Breaking and Changed sections, the
@@ -19,7 +19,7 @@ legacy test-suite triage, and the parser-update notes.
 
 | Change | What breaks | Fix |
 |---|---|---|
-| New reserved words: `waitForIt`, `waitForAll`, `panic`, `attempt`, `onFail`, `regardless`, `otherwise`, `keepGoing`, `bail`, `consider`, `exists`, `orElse`, `aint`, `nothing`, `missing`, `has`, `grab`, `share`, `make` | a variable, parameter or property-shorthand named with one of them (`share = …`, `make = (x) ->`) is a syntax error (MS1106 for an assignment, MS1124 for a value) | rename it; `from` stays usable, it is only a keyword after `grab` |
+| New reserved words: `waitForIt`, `waitForAll`, `panic`, `attempt`, `onFail`, `regardless`, `otherwise`, `keepGoing`, `bail`, `consider`, `exists`, `orElse`, `aint`, `nothing`, `missing`, `has`, `grab`, `share`, `make` | a variable, parameter or property-shorthand named with one of them (`share = …`, `make = (x) ->`) is a syntax error (MS1106 for an assignment, MS1124 for a value) | rename it. `from` stays usable outside module and iteration syntax |
 | `complain` and `_` are built-ins, like `present` | nothing breaks, but a program that assigns its own `complain` or `_` keeps its value and gets no injection | none needed |
 | Type warnings print (to stderr) | a build that captured stderr sees messages it never saw; 0.5.5 swallowed every type error (`has_errors` always returned false) | fix the annotation or the value; `--no-typecheck` or `MAMBA_TYPECHECK=off` silences, `--strict` makes them fatal |
 | The `present` declaration is a real `var` statement | compact or minified output now contains `var present = console.log` | none needed |
@@ -31,7 +31,7 @@ legacy test-suite triage, and the parser-update notes.
 | Spreads use `Array.from` | `[set...]`, `f map.values()...` now spread iterators (they gave `[]`); a spread of a sparse array keeps holes as `missing` | none needed unless you relied on the empty result |
 | Range loops count in the direction of their bounds | `forEvery i in [10..0]` and `[a..b]` with `a > b` ran zero times; now they count down. A written `by 1` pins the count upwards (`[2..n] by 1` is empty when `n < 2`); a step with the wrong sign is empty instead of endless; a negative step over a list walks from the end | add `by 1` to a variable range that must only go up |
 | The step of a loop is evaluated once | `by step()` ran the call every iteration | none needed |
-| Bare output declares its temporaries | `--bare`, the jest transform and ES-module output emit `var a, b, cache$;` for top-level destructuring instead of leaking globals (a ReferenceError in strict code) | none needed |
+| Bare output declares its temporaries | `--bare`, the Jest transform and ES-module output emit `var a, b, cache$;` for top-level destructuring instead of leaking globals (a ReferenceError in strict code) | none needed |
 | `regardless` runs, it does not return | the last expression of a `regardless` block used to override the `attempt` value | none needed |
 | `mamba -p file.mamba` prints the compiled JavaScript | `-p` alone used to run the file | use `mamba file.mamba` to run |
 | `-z/--svelte` is an alias of `--esm` | the old regex rewrite of CommonJS text is gone (kept only as `jsEsm` for compatibility) | use `--esm`, or `"type": "module"` in `package.json` |
@@ -64,8 +64,8 @@ It prints `renamed, and fine`.
 
 ## Parser update: behaviour differences, all improvements
 
-The default parser builds the same tree as the PEG parser with the same positions, so the type checker,
-optimiser, compiler and source maps are unchanged. Where the two disagree, the new one is right:
+Both parsers feed the same type checker, optimiser and code generator. These notes describe
+differences addressed during the parser migration.
 
 - line numbers after a backslash-newline inside a string are correct (the preprocessor used to delete
   it, so every later line was one too low);
@@ -90,20 +90,18 @@ optimiser, compiler and source maps are unchanged. Where the two disagree, the n
   `lib/processor-esm.js`, `lib/prodParser.js`, `lib/pegjs-mamba-plugin.js`, `bin/updateImports`,
   `utils/gulpfile.js`, `utils/gulp-mamba.js`, `utils/msast.*`, `utils/kocky.cr`, `examples/compiled/`, the
   Makefile bootstrap.
-- Deprecated and gone in the next release: the PEG parser, `src/preprocessor.mamba` and `tools/pegjs/`.
-  `src/grammar.pegjs` stays as the reference grammar.
+- The PEG parser remains available for comparison with `--parser peg`. The reference grammar lives in `src/grammar.pegjs`.
 
 ## What the legacy test suites found
 
 The 25 0.x suites (695 tests on the CoffeeScript-Redux `suite`/`test`/`eq` harness) were never picked up
-by jest. They now run under `tdd/legacy/` behind a small adapter, under both parsers. The triage:
+by Jest. They now run under `tdd/legacy/` behind a small adapter, under both parsers. The triage:
 
 - `share` is a keyword, so a test variable was renamed;
 - the REPL prompt is `mambaScript🐐>> `;
 - `__COFFEE_VERSION__` is `__MAMBA_VERSION__`;
 - the type suites ask for `typeCheck: 'error'`, because 2.0 only warns by default;
-- nine 0.x type-checker rejections that 2.0 accepts are skipped and listed on
-  [Unsupported features](/docs/reference/unsupported/#type-checker-gaps);
+- some historical rejection cases now have different outcomes under gradual typing. Check [type checker gaps](/docs/reference/unsupported/#type-checker-gaps) before relying on a diagnostic.
 - the legacy REPL tests only passed because a `return` inside their `finally` swallowed the failures; they
   now test the REPL as it is (Ctrl-V multiline mode and `.history` were repaired along the way).
 

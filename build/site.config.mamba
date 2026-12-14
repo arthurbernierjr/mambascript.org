@@ -28,7 +28,7 @@ site =
     ]}
     {id: 'book', title: 'Book', url: '/book/', icon: 'book', registry: ['Book: Smooth MambaScript'], blurb: 'Smooth MambaScript: a free book whose chapters are programs.'}
     {id: 'examples', title: 'Examples', url: '/examples/', icon: 'play', registry: ['Examples'], blurb: 'Real applications, how they were built, and the playground.'}
-    {id: 'ecosystem', title: 'Ecosystem', url: '/ecosystem/', icon: 'layers', registry: ['Ecosystem'], blurb: 'The compiler, the generators, the loaders, jest, MambaView, Decision, KofuJS.'}
+    {id: 'ecosystem', title: 'Ecosystem', url: '/ecosystem/', icon: 'layers', registry: ['Ecosystem'], blurb: 'The compiler, the generators, the loaders, jest, MambaView, Decision, Kofu.'}
     {id: 'prompts', title: 'Prompts', url: '/prompts/', icon: 'code', registry: ['Prompts'], blurb: 'RTTPOC packets for Claude Code, Cursor and other editors.'}
     {id: 'benchmarks', title: 'Benchmarks', url: '/benchmarks/', icon: 'hash', registry: ['Benchmarks'], blurb: 'Compiler speed, and MambaScript against TypeScript.'}
     {id: 'resources', title: 'Resources', url: '/resources/', icon: 'globe', registry: ['Global:RESOURCES'], blurb: 'YDKJS, coffeescript.org, MDN, Eloquent JavaScript, Smooth CoffeeScript.'}

@@ -37,7 +37,7 @@ Why not let Express listen on 80 itself? Three reasons that matter at your scale
 
 Nginx configuration lives in `/etc/nginx/`. `nginx.conf` is the main file, and you leave it alone. `sites-available/` holds one file per site; `sites-enabled/` holds symlinks to the ones that are live. The package ships a site called `default` that serves the welcome page. The workflow for every change is the same four commands: edit the file in `sites-available`, make sure the link exists in `sites-enabled`, `sudo nginx -t` to check syntax, `sudo systemctl reload nginx` to apply it without dropping connections. A reload after a failed test applies nothing, which is why the test comes first.
 
-A `server` block answers for a `listen` port and a `server_name`. Inside it, `location` blocks match the request path by prefix, and the longest matching prefix wins. `root` names the directory, and `try_files $uri $uri/ =404` means: look for a file at that path, then a directory, then answer 404. Next session `server_name` becomes your domain; today it is the IP, and `_` would also work as "whatever the client asked for".
+A `server` block answers for a `listen` port and a `server_name`. In the configuration below, the longest matching `location` prefix wins. `root` names the directory, and `try_files $uri $uri/ =404` checks for a file, then a directory, then answers 404. Today `server_name` is the IP address. Next session it becomes your domain. Unmatched names go to the default server for that address and port. The name `_` has no special wildcard meaning.
 
 ### What `proxy_pass` does to the path
 
@@ -51,9 +51,9 @@ The `proxy_set_header` lines matter because the upstream connection is a new con
 
 `node --require mambascript/register server.mamba` runs as a child of your shell. Close the SSH session and the shell gets a hangup, and the child goes with it. If the process throws and exits, it stays exited. If the machine reboots, nothing knows to start it. A process manager is a daemon that owns your process instead of the shell: it restarts on exit, keeps the stdout and stderr in files you can tail, and registers itself with systemd so that the whole list comes back on boot. pm2 is the one the Node world uses, and it is an npm package installed globally.
 
-The boot part has a precise sequence that old notes always get backwards. `pm2 startup` does not install anything; it prints a command, with the path to the pm2 binary and your username in it, that must be run with `sudo`. You paste and run that printed command. Then `pm2 save` writes the current process list to `~/.pm2/dump.pm2`, which is what the systemd unit resurrects at boot. Save before startup saves a list nobody will read. Startup without save registers a unit that starts an empty list. Then you reboot, on purpose, because an untested boot hook is a guess.
+Run `pm2 startup` as your deployment user. Review the command it prints, including the path to pm2 and the username, then run that command with `sudo` to install the startup service. Use `pm2 save` to write the current process list to `~/.pm2/dump.pm2`. The systemd unit restores this list at boot. Save again when the list changes. Reboot to verify that the app starts automatically.
 
-An ecosystem file turns the command line you typed into a file in the repo. `pm2 start ecosystem.config.js` reads the name, the script, the working directory, the restart policy, and any environment the process should see. Next session's hall will use one more field, `node_args`, to pass `--env-file=.env` so Node reads the secrets file on the server the same way it does on your laptop. The test app today uses the `env` field instead, so you can see that an ecosystem `PORT` reaches `process.env.PORT`.
+An ecosystem file turns the command line you typed into a file in the repo. `pm2 start ecosystem.config.js` reads the name, the script, the working directory, the restart policy, and any environment the process should see. Next session's hall will use one more field, `node_args`, to pass `--env-file=.env` so Node reads the secrets file on the server the same way it does on your laptop. The test app today uses the `env` field instead, so you can see that the `PORT` setting reaches `process.env.PORT`.
 
 ### Two connections, two checks
 
@@ -105,7 +105,7 @@ nano /var/www/hall-client/index.html
 </head>
 <body>
   <h1>The hall is under construction.</h1>
-  <p>Nginx is serving this file from /var/www/hall-client.</p>
+  <p>The guild will open its doors soon.</p>
 </body>
 </html>
 ```
@@ -155,7 +155,7 @@ Now a process to stand behind it. Not the hall yet, because the hall needs a dat
 # server, Terminal A
 mkdir -p ~/test-app && cd ~/test-app
 npm init -y
-npm install express
+npm install express mambascript@2
 nano server.mamba
 ```
 
@@ -173,7 +173,7 @@ app.get "/api/ping", (req, res) ->
   res.json {pong: yes, path: req.originalUrl, from: req.get("x-forwarded-for") or "direct"}
 app.use (req, res) ->
   res.status(404).json {error: "no route for " + req.originalUrl}
-app.listen port, ->
+app.listen port, "127.0.0.1", ->
   present "listening on #{port}"
 ```
 
@@ -264,7 +264,7 @@ HTTP/1.1 404 Not Found
 {"error":"no route for /ping"}
 ```
 
-Express told you what it received: `/ping`. The `/api/` prefix was replaced by `/`. Put the slash back, test, reload, and the 200 returns. That is the Wrong path diagnosis, seen once with your own instrument.
+Express told you what it received: `/ping`. The `/api/` prefix was replaced by `/`. Remove the trailing slash, test and reload. Confirm that 200 returns. That is the Wrong path diagnosis, seen once with your own instrument.
 
 Now the process manager. In Terminal A, Ctrl-C the running app; the laptop curl now returns `502 Bad Gateway`, and `sudo tail -n 2 /var/log/nginx/error.log` shows `connect() failed (111: Connection refused) while connecting to upstream`. Remember that line. Then, in Terminal A:
 
@@ -423,7 +423,7 @@ Remove the trailing slash from `proxy_pass`, test, reload, curl again. If you ev
 
 The droplet rebooted for a kernel update, or you ran `sudo reboot`, and the site is a 502 until you SSH in and start the app by hand. Either the startup unit was never installed, or `pm2 save` ran before `pm2 start`, so the saved list was empty, or `pm2 startup` printed its command and you did not paste it.
 
-`systemctl status pm2-deploy` tells you whether the unit exists and ran. `cat ~/.pm2/dump.pm2` shows what was saved; an empty array is the second cause. Fix the order: start the app, `pm2 startup`, paste the printed `sudo env ...` line, `pm2 save`, reboot again. Until the reboot has happened and `pm2 list` showed `online` afterwards, the setup is a process that happens to be running.
+`systemctl status pm2-deploy` tells you whether the unit exists and ran. Keep the saved process file private because it may contain environment values. Check the process names in `pm2 list`. Fix the order: start the app, `pm2 startup`, paste the printed `sudo env ...` line, `pm2 save`, reboot again. Until the reboot has happened and `pm2 list` showed `online` afterwards, the setup is a process that happens to be running.
 
 ## Your turn
 
@@ -445,9 +445,9 @@ If step 4 is a 502 before you have touched anything, go back to step 3: is the a
 
 ![](diagram:session-6-2/fig3-evidence)
 
-Write `docs/runbook.md` in `~/projects/hall-api` on your laptop, next to `docs/server.md`, commit, push. It is the page you would read at two in the morning. No secrets.
+Write the runbook you would want during an outage. Keep the real paths, port mappings, logs and screenshots private. Commit a `docs/runbook.md` template with examples and placeholders for the details below.
 
-- The four-command Nginx change workflow, with the exact file paths on your server.
+- The four-command Nginx change workflow, using example paths in the public template.
 - The pm2 commands you actually use: start from the ecosystem file, `list`, `logs --lines 50`, `restart`, `delete`, `save`, and where the dump file lives.
 - The path mapping sentence for `/api/`, and what the 404 body looked like when the slash was wrong.
 - The two-curl diagnosis for a 502, with the two commands and what each outcome means.

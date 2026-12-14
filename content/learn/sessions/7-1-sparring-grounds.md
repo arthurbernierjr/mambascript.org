@@ -13,13 +13,13 @@ docs:
   - /docs/basics/modules/
 say:
   - "A test is a claim about behavior with a witness that runs."
-  - "toBe is ===; toEqual compares shape. Wrap a throw in a function or expect never sees it."
+  - "toBe uses Object.is. Use toEqual for structure and pass a function to expect when testing a throw."
   - "A test that has never been red has never been proven connected to the code."
 ---
 
 ## The hook
 
-The guild hall from Unit 4 is on a server now. You registered Bran, Sera, and Ivo, sent a letter, read it as the wrong person and got a 403, spent a potion past zero and got a 409. You wrote those statuses into `HALL.md` by hand. Then Unit 5 handed a model your routes and Unit 6 put the process behind Nginx. Every one of those steps could have broken the recipient check, and the only way you would know is to curl all twelve routes again, in order, and compare the numbers with the note. You did not do that after the deploy. Nobody does. That is the gap tests fill: a claim about behavior, written once, checked by a machine every time you ask.
+Remember the four statuses you wrote in `HALL.md`? Sera could read her letter. Bran and Ivo each saw a 403, and a missing letter returned 404. You repeated those checks in Unit 5, then deployed the hall in Unit 6. Now imagine changing one line in the recipient check. Your notes still say 403 even if Ivo can suddenly read Sera’s mail. A test lets you check that claim again with a single command.
 
 Today is a sparring ground, not the hall. You make a small folder, `~/projects/testing-dojo`, install Jest, and write tests for functions that have no database and no network, so the only thing under examination is the habit. You learn the three words every test is made of, the matcher that compares values and the one that compares shapes, the one trap that makes a throwing function look like it passed, and the loop called red, green, refactor. By the end you have a currency formatter you built by writing the test first, and a terminal screenshot of the run where the test was red. That red run is the artifact. A test that has only ever been green has never been proven connected to anything.
 
@@ -39,7 +39,7 @@ Jest is the runner this path uses for Node code. It bundles the runner, the asse
 
 A test file is organized with three functions Jest puts in scope for you. `describe(name, fn)` groups related claims under a heading. `it(name, fn)` is one claim; `test` is an alias and you pick one and stay with it. `expect(value)` returns an object with matchers on it, and a matcher is the comparison: `expect(add(2, 3)).toBe(5)`. Read it as a sentence. Describe the add function. It adds two positive numbers. I expect `add(2, 3)` to be 5.
 
-The matcher you reach for first is `toBe`, and it is `===`. Use it for numbers, strings, and booleans. The matcher you reach for second is `toEqual`, and it walks the value recursively and compares the shape. Use it for objects and arrays. `expect({ hp: 100 }).toBe({ hp: 100 })` fails, every time, because the two literals are two different objects and `===` on objects compares identity. `expect({ hp: 100 }).toEqual({ hp: 100 })` passes. This is the first confusion every new test writer has, so make the mistake once on purpose in the demonstration and read the message Jest prints. It tells you to use `toEqual` when you meant structural equality.
+Use `toBe` for numbers, strings and booleans. It compares with `Object.is`, so two `NaN` values match and positive and negative zero differ. The matcher you reach for second is `toEqual`, and it walks the value recursively and compares the shape. Use it for objects and arrays. `expect({ hp: 100 }).toBe({ hp: 100 })` fails, every time, because the two literals are two different objects and `===` on objects compares identity. `expect({ hp: 100 }).toEqual({ hp: 100 })` passes. This is the first confusion every new test writer has, so make the mistake once on purpose in the demonstration and read the message Jest prints. It tells you to use `toEqual` when you meant structural equality.
 
 The second trap is `toThrow`. `expect(divide(10, 0)).toThrow()` does not work, because MambaScript evaluates `divide(10, 0)` before `expect` is even called, the throw happens outside any matcher, and the test crashes instead of passing. Wrap the call in a function: `expect(-> divide(10, 0)).toThrow('Cannot divide by zero')`. Now `expect` receives a function, calls it itself, and catches what comes out.
 
@@ -102,11 +102,11 @@ Read the failure output. A good test names the behavior in its `it` string and c
 
 ### Fixtures, hooks, and the clock
 
-A test should not depend on another test having run first. Jest gives you four hooks for building fresh state. `beforeAll` and `afterAll` run once per file, before and after everything in it. `beforeEach` and `afterEach` run around every single test. A fixture built in `beforeEach` is new for every test, so a test that mutates it cannot leak that mutation into the next one. A fixture built once at the top of the file and shared is the classic order-dependent bug: the suite passes in one order and fails when you add a case in the middle.
+A test should not depend on another test having run first. Jest gives you four hooks for building fresh state. At the top level, `beforeAll` and `afterAll` run once around the tests in a file. Inside `describe`, they apply to that group. `beforeEach` and `afterEach` run around every single test. A fixture built in `beforeEach` is new for every test, so a test that mutates it cannot leak that mutation into the next one. A fixture built once at the top of the file and shared is the classic order-dependent bug: the suite passes in one order and fails when you add a case in the middle.
 
 Determinism is the same idea applied to inputs. A test that reads `Date.now()` can fail at midnight or in another time zone. A test that uses `Math.random()` passes most of the time, which is worse than failing, because you stop trusting red. Pass fixed dates in. For a shuffle, test the invariant, same length and same elements, not the order. Jest's fake timers can freeze the clock when you need to, and restoring real timers afterwards is part of cleanup.
 
-Asynchronous tests must `waitForIt` the work they claim to check. Write an ordinary `->` function; using `waitForIt` makes the compiler emit an async function. A test that starts a promise and returns without awaiting it can finish green before the assertion ever runs. The next session is built on that rule, because every request to the hall is a promise.
+Asynchronous tests must `waitForIt` the work they claim to check. Write an ordinary `->` function; using `waitForIt` makes the compiler emit an async function. A test that starts a promise without awaiting or returning it can finish green before the assertion ever runs. The next session is built on that rule, because every request to the hall is a promise.
 
 ### Mocks: replace the edge, not the subject
 
@@ -143,6 +143,7 @@ A new folder, a new repo. Nothing from the hall is involved, and no server is ru
 mkdir -p ~/projects/testing-dojo
 cd ~/projects/testing-dojo
 git init
+mkdir -p utils
 npm init -y
 npm install mambascript@2
 npm install --save-dev jest@30
@@ -262,7 +263,7 @@ describe "formatCurrency", ->
     expect(formatCurrency 10).toBe "$10.00"
 ```
 
-Run `npm test`. The file fails before any `it` runs, because `grab {formatCurrency} from './currency'` cannot resolve the module. That is red, and it is the correct kind of red: the test is connected to a thing that is missing. Now the smallest code that makes it pass.
+Run `npm test`. The file fails before any `it` runs, because `grab {formatCurrency} from './currency'` cannot resolve the module. That proves Jest found the test file. You still need to see an assertion fail to check the behavior. Start with a small implementation.
 
 ```mamba
 # utils/currency.mamba
@@ -319,14 +320,14 @@ Now the sabotage check. Change `'-$'` to `'$-'` and run. One test red, the right
 
 ### A small model you can run here
 
-The page cannot run Jest in your browser, so here is a small model you can run here: a ten-line `it` and `expect` of its own, a discount function, and a deliberately broken copy of it. It proves that a test which passes against the right code goes red against the wrong code, which is the one property that makes a test worth keeping. It does not prove anything about your dojo folder; `npm test` in your terminal is that proof.
+The page cannot run Jest in your browser, so here is a small model you can run here: a miniature version of `it` and `expect`, a discount function, and a deliberately broken copy of it. It proves that a test which passes against the right code goes red against the wrong code, which is the one property that makes a test worth keeping. It does not prove anything about your dojo folder; `npm test` in your terminal is that proof.
 
 ```mamba run=checkpoint-7-1
 check = (condition :: Boolean, message :: String) ->
   panic make Error message unless condition
   present 'PASS:', message
 
-# A ten-line model of it() and expect(): run a claim, record red or green.
+# A small model of it() and expect(): run a claim, record red or green.
 makeRunner = ->
   results = []
   it = (name, fn) ->
@@ -361,7 +362,7 @@ check _.every(good.results, (r) ->
 
 check good.results[1].name is "Zero boundary" and good.results[1].status is "green", "Zero boundary"
 
-# Sabotage: a copy with the discount applied twice. The same claims must turn red.
+# Applying the discount twice should turn the normal discount test red.
 brokenTotal = (cents :: Number, discount :: Number) ->
   Math.round cents * (1 - discount) * (1 - discount)
 
@@ -383,7 +384,7 @@ check escaped, "an unwrapped call throws before the matcher can see it"
 present "ok: checkpoint-7-1"
 ```
 
-Change `800` to `801` in the first claim and run the model again. The first check fails with the received value in the message. That is the shape of every red run you will read this unit: a name, an expected value, a received value.
+Change `800` to `801` in the first claim and run again. The checkpoint stops at `Normal discount`. Add `present good.results[0].reason` just before the first `check` to see the expected and received values. Restore `800` and rerun.
 
 ## Where it breaks
 
@@ -403,7 +404,7 @@ The usual culprits are `expect(result).toBeDefined()` on a function that always 
 
 ### Brittle setup
 
-Tests pass alone and fail in the file, or fail only when the suite runs in a different order. They share a mutable object, a clock, or a row in a database, and one test's leftover becomes the next test's input. Build the fixture inside the test, or in a `beforeEach` that assigns a fresh value. Do not let tests delete from a shared array they all imported at the top of the file. Order dependence is a bug in the tests even when the production code is fine, and it will show up the day you add an unrelated case in the middle. Run one file with `npx jest utils/strings.test.mamba` and then the whole suite; if the counts differ, a fixture is shared.
+Tests pass alone and fail in the file, or fail only when the suite runs in a different order. They share a mutable object, a clock, or a row in a database, and one test's leftover becomes the next test's input. Build the fixture inside the test, or in a `beforeEach` that assigns a fresh value. Do not let tests delete from a shared array they all imported at the top of the file. Order dependence is a bug in the tests even when the production code is fine, and it will show up the day you add an unrelated case in the middle. Run one file with `npx jest utils/strings.test.mamba` and then the whole suite; if the same case changes from green to red, investigate shared state. Different totals are normal when you run more files.
 
 ## Your turn
 
@@ -461,8 +462,8 @@ Everything happens in `~/projects/testing-dojo`. Run `npm test` after every step
    ```
 
    Run `npm test` and confirm the file is red with `Cannot find module './validators'`. Only then create `utils/validators.mamba` and make the claims pass one at a time.
-5. Run `npm run test:coverage`. Read the table. Every file under `utils/` should show 100 in the `% Stmts` column, because every function has a test that calls it. If a line is uncovered, the table names the line number; write the case or decide the line should not exist.
-6. Create `jest.config.cjs` so a drop in coverage fails the run.
+5. Run `npm run test:coverage`. Read the table. Check the `% Stmts` column for each file under `utils/`. Calling a function once can still leave statements in an untested branch. If a line is uncovered, the table names the line number; write the case or decide the line should not exist.
+6. Update `jest.config.cjs` to fail the run if coverage drops below a minimum.
 
    ```js
    // jest.config.cjs
@@ -478,7 +479,7 @@ Everything happens in `~/projects/testing-dojo`. Run `npm test` after every step
    };
    ```
 
-   `npm run test:coverage` should still pass. Comment out one test and run again: Jest prints `Jest: "global" coverage threshold for statements (90%) not met` and exits non-zero. Put the test back.
+   Run `npm run test:coverage`. Add cases for missed branches until you meet each minimum. To check enforcement, temporarily remove enough tests to push a measured percentage below its threshold. Verify that Jest names the missed threshold and exits with a nonzero status. Restore the tests and confirm a passing run.
 7. Commit, then create the repo and push, the way you have since 1-4: `gh repo create testing-dojo --public --source=. --push`.
 
 ## The quest

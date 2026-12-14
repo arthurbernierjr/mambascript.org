@@ -13,7 +13,18 @@ grab {escapeHtml, icon, chip, callout} from '../render/components'
 grab {routeStrip, weekBlocks, pathTree, docsBox, stageBox, termBox, stamp, unitVars} from '../render/path'
 grab {compileBlock, explainFailure} from '../compiler'
 grab {courseDiagram} from '../render/course-diagram'
-grab {sources} from '../sources.config'
+goals = require '../../content/learn/outcomes.json'
+
+# lessonOverview
+# Show the audience and measurable outcomes before the first exercise.
+# Example: lessonOverview '4.11' selects the shared-state lesson.
+lessonOverview = (id) ->
+  row = goals[id.replace('.', '-')]
+  unless row?.summary and Array.isArray(row.outcomes) and row.outcomes.length >= 3
+    panic make Error "Missing lesson outcomes for #{id}"
+  item = (action) -> "<li>#{escapeHtml action}</li>"
+  actions = row.outcomes.map(item).join ''
+  callout 'turn', 'Lesson overview', "<p>#{escapeHtml row.summary}</p><p><strong>After this lesson, learners will be able to</strong></p><ul>#{actions}</ul>"
 
 H2_ORDER = ['The hook', 'The idea', 'The demonstration', 'Where it breaks', 'Your turn', 'The quest', 'Side quests', 'Before next session']
 
@@ -76,7 +87,7 @@ renderLearnIndex = (ctx, page) ->
   }
   {html, search: {headings: ['The route', 'Units'], text: 'The Super Coder course: learn MambaScript by building real applications.'}, facts: {sessions: P.sessions.length, written: P.written.length}}
 
-# A session page. Content lives in content/learn/sessions/<slug>.md; the schedule is PLAN.md's table.
+# A session page. Content lives in content/learn/sessions/<slug>.md; the schedule is schedule.md's table.
 renderSessionPage = (ctx, page) ->
   P = ctx.learn
   s = P.bySlug[page.url.replace(/^\/learn\/|\/$/g, '')]
@@ -211,7 +222,7 @@ renderSessionPage = (ctx, page) ->
     opener
     pager
     bodyClass: 'session-page'
-    beforeBody: saveControls(s.id)
+    beforeBody: saveControls(s.id) + lessonOverview(s.id)
     source: creatorCard({})
     railActions: "<a href=\"/learn/#week-#{s.week}\">#{icon 'flag'}Week #{s.week} on the route</a><a href=\"#docs\">#{icon 'book'}Docs for this session</a>"
     description: fm.hook
@@ -220,7 +231,7 @@ renderSessionPage = (ctx, page) ->
   }
   {
     html
-    search: {headings: h2s, text: "#{fm.subtitle} #{fm.hook}", say: (fm.say ? []).join(' · ')}
+    search: {headings: h2s, text: "#{fm.subtitle} #{fm.hook} #{goals[s.id.replace('.', '-')].summary}", say: (fm.say ? []).join(' · ')}
     facts: {session: s.id, week: s.week, unit: s.unit, h2s, docs: s.sideQuestPages.length, words: r.words, codeBlocks: r.codeBlocks.length, runnable: runFiles.length, live: liveFiles.length, terminals: terms.length}
     codeBlocks: r.codeBlocks
     runnables: runFiles

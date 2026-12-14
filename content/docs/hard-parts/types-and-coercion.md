@@ -2,15 +2,15 @@
 title: Types and coercion
 section: docs
 tier: hard-parts
-description: The seven kinds of value, how a value silently becomes another kind when an operator asks, which values count as false, and why there is only one way to compare.
+description: The seven primitive types and objects, how a value silently becomes another kind when an operator asks, which values count as false, and why there is only one way to compare.
 sessions: [3.1, 3.3, 9.3]
 go-deeper: ["YDKJS: Types & Grammar (1st ed.) ch1–ch4 — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/README.md", "MDN: Equality comparisons and sameness — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Equality_comparisons_and_sameness", "Book: 02 Basic MambaScript"]
 ---
 # Types and coercion
 
-Every value in a program has a *type*: it is a number, a piece of text, a truth value, and so on. Variables do not have types; they are boxes that can hold a value of one type now and another later. *Coercion* is what happens when an operator receives a value of the wrong type and converts it rather than complaining: `'5' - 2` gives `3` because `-` wants numbers, and `'5' + 2` gives `'52'` because `+` prefers text. These conversions follow fixed rules, and the rules are learnable. MambaScript removes the single worst source of confusion, the loose equality operator, and keeps the rest exactly as the engine defines them, so that what you learn here is what every browser and server does.
+Every value in a program has a *type*: it is a number, a piece of text, a truth value, and so on. At runtime a variable can hold a value of one type now and another later. An annotation lets the compiler check assignments before the code runs. *Coercion* is what happens when an operator receives a value of the wrong type and converts it rather than complaining: `'5' - 2` gives `3` because `-` wants numbers, and `'5' + 2` gives `'52'` because `+` prefers text. These conversions follow fixed rules, and the rules are learnable. MambaScript removes the single worst source of confusion, the loose equality operator, and keeps the rest exactly as the engine defines them, so that what you learn here is what every browser and server does.
 
-> **If you already know JavaScript:** the types, `typeof`, truthiness, `ToNumber`/`ToString`/`ToPrimitive` and relational comparison are JavaScript's. `is`/`isnt` are `===`/`!==`; there is no `==` in the language at all (`x?` compiles to the one legitimate `x != null`). `"#{x}"` compiles to `'' + x`, so interpolation asks `valueOf` first, where a template literal would call `toString`. Chained comparisons `a > b > c` mean `a > b and b > c`.
+> **If you already know JavaScript:** the types, `typeof`, truthiness, `ToNumber`/`ToString`/`ToPrimitive` and relational comparison are JavaScript's. `is`/`isnt` are `===`/`!==`; even the `==` spelling compares strictly. The existence check `x?` compiles to a nullish test. `"#{x}"` compiles to `'' + x`, so interpolation asks `valueOf` first, where a template literal would call `toString`. Chained comparisons `a > b > c` mean `a > b and b > c`.
 
 ## Syntax
 
@@ -61,8 +61,8 @@ present +'3' + +'4'
 Prints `12`, `2`, `12`, `2`, `51` and `7`. `'5' + 3` is `'53'`, then `'53' - 2` is `51`: left to right, one operator at a time. Unary `+` is the explicit "make this a number".
 
 ```mamba
-# exactly these values are falsy; everything else is truthy
-falsy = [missing, nothing, no, 0, -0, NaN, '']
+# The falsy primitive values include BigInt zero.
+falsy = [missing, nothing, no, 0, -0, 0n, NaN, '']
 present falsy.some Boolean
 truthy = ['0', 'false', ' ', [], {}, -1, Infinity]
 present truthy.every Boolean
@@ -73,8 +73,9 @@ Prints `false`, `true` and `[ 1, 'a' ]`. The string `'0'`, the string `'false'` 
 ```mamba
 # a realistic one: validating an order form, where every field arrives as text
 parsePrice = (text) ->
+  return nothing unless text? and text.trim() isnt ''
   value = Number text
-  return nothing unless text.trim() isnt '' and Number.isFinite value
+  return nothing unless Number.isFinite value
   value
 
 readQuantity = (text) ->
@@ -107,7 +108,7 @@ Primitives borrow methods from a wrapper object for the duration of one call (`'
 
 **To string.** `String v` and the `+` operator with a string operand. Numbers print as expected (`1e21` becomes `'1e+21'`), `nothing` is `'null'`, `missing` is `'undefined'`, arrays join their elements with commas and drop `nothing` and `missing` inside (`String [1, [2, 3]]` is `'1,2,3'`, `String [nothing]` is `''`), and a plain object is `'[object Object]'` unless it defines `toString`.
 
-**To number.** `Number v`, unary `+`, and every arithmetic operator except `+`. `'42'` and `'  42  '` become `42`; `''` and `'   '` become `0` (the trap); `'42px'` becomes `NaN`; `yes` is `1`, `no` is `0`; `nothing` is `0` but `missing` is `NaN`; `'0x10'` is `16`. A one-element array becomes that element (`Number [5]` is `5`), a longer one is `NaN`. `parseInt` and `parseFloat` are different animals: they read the longest numeric prefix and ignore the rest, which is why `parseInt '42px'` is `42` and why you always pass the radix (`parseInt text, 10`).
+**To number.** `Number v`, unary `+`, and every arithmetic operator except `+`. `'42'` and `'  42  '` become `42`; `''` and `'   '` become `0` (the trap); `'42px'` becomes `NaN`; `yes` is `1`, `no` is `0`; `nothing` is `0` but `missing` is `NaN`; `'0x10'` is `16`. An ordinary array first becomes text. For instance, `[5]` becomes `'5'` and converts to `5`, while `[1, 2]` becomes `'1,2'` and converts to `NaN`. `parseInt` and `parseFloat` are different animals: they read the longest numeric prefix and ignore the rest, which is why `parseInt '42px'` is `42` and why you always pass the radix (`parseInt text, 10`).
 
 **To boolean.** The falsy list above is the complete rule. Nothing else is falsy: not `'0'`, not `[]`, not `{}`, not a function. `if value` tests this conversion; `not not value` and `Boolean value` make it explicit.
 
@@ -119,7 +120,7 @@ present priced + 2
 present String priced
 present "#{priced}"
 ```
-Prints `42`, `forty` and `40`. The last line is the MambaScript-specific wrinkle: `"#{x}"` compiles to `'' + x`, so interpolation asks with the "default" hint and gets `valueOf`. A tagged template is a real template literal and asks for a string. When an object has only `toString`, as most do, the three agree.
+Prints `42`, `forty` and `40`. The last line is the MambaScript-specific wrinkle: `"#{x}"` compiles to `'' + x`, so interpolation asks with the "default" hint and gets `valueOf`. A tagged template passes the original object to the tag, which chooses whether to convert it.
 
 **Relational comparison.** `<`, `>`, `<=`, `>=` compare two strings alphabetically (by character code, so `'10' < '9'` is `yes` and `'B' < 'a'`) and anything else as numbers (`'42' < 50`). A comparison involving `NaN` is false in every direction, so `'x' < 1`, `'x' > 1` and `'x' >= 1` are all `no`. `nothing >= 0` is `yes` because `nothing` becomes `0` for relational operators. The default `sort` compares as strings: `[10, 9, 1].sort()` gives `[1, 10, 9]`; always pass a comparator for numbers.
 
@@ -127,7 +128,7 @@ Prints `42`, `forty` and `40`. The last line is the MambaScript-specific wrinkle
 
 ## Why there is no loose equality
 
-Other languages in this family have a second equality operator that converts before comparing. Its rules are not transitive (`'' == '0'` is false while `0 == ''` and `0 == '0'` are both true), depend on the order of eight sub-rules, and let `[] == false` and `[1, 2] == '1,2'` be true. MambaScript does not have it. `is` is always strict, `isnt` is its negation, and the only "loose" test the language offers is `x?`, which compiles to the one `== null` check everyone agrees on: it is `yes` for every value except `nothing` and `missing`.
+Other languages in this family have a second equality operator that converts before comparing. Its rules are not transitive (`'' == '0'` is false while `0 == ''` and `0 == '0'` are both true), depend on the order of eight sub-rules, and let `[] == false` and `[1, 2] == '1,2'` be true. MambaScript does not have it. `is` is always strict, `isnt` is its negation, and the only "loose" test the language offers is `x?`, which uses a `!= null` check: it is `yes` for every value except `nothing` and `missing`.
 
 If a lesson is specifically about the loose rules, embedded JavaScript in backticks runs them: `` `'1' == 1` `` is `yes`. Nothing else in a MambaScript program will ever coerce for equality.
 
@@ -155,7 +156,7 @@ Prints `number`, `false`, `true`, `false`, `true`, `true`, `-1`.
 
 **Interpolation is not `toString`.** As shown above, `"#{x}"` asks `valueOf` first. For an object with a custom `Symbol.toPrimitive`, interpolation passes the hint `'default'` where `String x` passes `'string'`. When the text form matters, write `String x` or call the method you mean.
 
-**`Number ''` is `0`, and `Number nothing` is `0`.** A blank input field and a missing value both turn into a valid number. Check `text.trim() isnt ''` and `value?` before converting, as the order form above does.
+**`Number ''` is `0`, and `Number nothing` is `0`.** A blank input field and `nothing` both convert to zero. `Number missing` produces `NaN`. Check `text.trim() isnt ''` and `value?` before converting, as the order form above does.
 
 **`parseInt` reads a prefix and turns its argument into a string first.** `parseInt 0.0000005` is `5`, because the number prints as `5e-7`. `['1', '7', '11'].map parseInt` gives `[1, NaN, 3]`, because `map` passes the index as the radix. Use `.map Number` for a plain conversion.
 
@@ -167,10 +168,10 @@ Prints `number`, `false`, `true`, `false`, `true`, `true`, `-1`.
 
 ## In the course
 
-- 3.1 Mana Basics (Variables, Data Types, Operators, and Control Flow): the seven kinds of value and how a program picks a road — /learn/3-1-mana-basics/
+- 3.1 Mana Basics (Variables, Data Types, Operators, and Control Flow): the primitive types, objects and how a program picks a road — /learn/3-1-mana-basics/
 - 3.3 The Proving Grounds (Destructuring, copying, counting, and three problems without a net): honest copies, by value and by reference — /learn/3-3-the-proving-grounds/
 - 9.3 Trial of Wits (Algorithm Patterns and Whiteboard Practice): the "what does this print?" questions, and why the answer is always a rule — /learn/9-3-trial-of-wits/
-- Unit 3 addition, "Types and coercion" (`is` is strict, truthiness, `NaN`, why there is no `==`): this page is its reading.
+- Unit 3 addition, "Types and coercion" (`is` is strict, truthiness, `NaN`, why `==` compares strictly): this page is its reading.
 
 ## Go deeper
 

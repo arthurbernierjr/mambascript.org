@@ -8,7 +8,7 @@ go-deeper: ["YDKJS: Get Started ch2 — https://github.com/getify/You-Dont-Know-
 ---
 # if, unless, otherwise
 
-`if` asks a question and runs the indented lines under it only when the answer is `yes`; `otherwise` gives the lines to run when it is `no`; `else if` adds another question in between. `unless` is `if not`, for the times a negative question reads better. A short body can sit on the same line after `then`, or the whole thing can be turned around: `present "ready" if ready`. And because everything in MambaScript is an expression, an `if` can be the value you assign to a variable or return from a function.
+`if` asks a question and runs the indented lines under it only when the answer is `yes`; `otherwise` gives the lines to run when it is `no`; `otherwise if` adds another question in between. `unless` is `if not`, for the times a negative question reads better. A short body can sit on the same line after `then`, or the whole thing can be turned around: `present "ready" if ready`. And because everything in MambaScript is an expression, an `if` can be the value you assign to a variable or return from a function.
 
 > **If you already know JavaScript:** `if`/`else if`/`else` with `otherwise` as a synonym for `else`; `unless c` is `if (!c)`; the postfix forms compile to a plain `if`; an `if` used as a value becomes a ternary or an immediately-invoked function.
 
@@ -18,7 +18,7 @@ go-deeper: ["YDKJS: Get Started ch2 — https://github.com/getify/You-Dont-Know-
 |---|---|
 | `if question` + indented body | run the body when the answer is `yes` |
 | `otherwise` (or `else`) + indented body | what to do when it is `no` |
-| `else if question` + body | another question, tried in order |
+| `otherwise if question` + body | another question, tried in order |
 | `if question then action` | one-line body |
 | `if a then x otherwise y` | one line, both roads |
 | `action if question` | postfix: the question comes after the action |
@@ -83,7 +83,7 @@ orders = [
 ]
 
 shippingFor = (order) ->
-  if not order.paid
+  unless order.paid
     "hold"
   otherwise if order.rush
     "overnight"
@@ -117,11 +117,11 @@ Prints `undefined` then `down`. When you assign an `if`, give it both roads.
 saved = []
 save = (record) -> saved.push record
 valid = no
-save name: "Ava", age: 30 if valid
+save name: "Ava", age: (30 if valid)
 save {name: "Ava", age: 30} if valid
 present saved
 ```
-Prints `[ { name: 'Ava', age: undefined } ]`: the first call ran with a broken record, the second did not run at all. Put braces around an object you pass to a call; the [style guide](/docs/reference/style-guide/) makes this a rule.
+Prints `[ { name: 'Ava', age: undefined } ]`: the first call explicitly groups the conditional field. The second skips the whole call. Removing the parentheses from the first field triggers MS2011 in the 2.0.2 candidate and stops a strict build. See the [style guide](/docs/reference/style-guide/).
 
 **`else` binds to the nearest `if`.** Indentation decides which `if` an `otherwise` belongs to; keep them aligned:
 
@@ -138,7 +138,7 @@ otherwise
 ```
 Prints `a only`. The inner `otherwise` lines up with the inner `if`.
 
-**`unless … otherwise` is legal but reads backwards.** `unless ready` followed by `otherwise` makes the reader flip the question twice. Use `unless` only for a single negative condition with no other road; for anything else write `if not`, and prefer `if not (a and b)` over `unless a and b`.
+**Use `unless` for a clear negative condition.** In `shippingFor`, an unpaid order goes straight to `"hold"`. For a choice between two short results, try `unless ready then "wait" otherwise "go"`. When a compound condition is hard to negate aloud, lead with the positive case.
 
 **Stacked postfix conditions apply inside out.** `tick() if ready unless paused` means "when not paused, then when ready, tick". It compiles, but it belongs in the [Fancy tier](/docs/fancy/postfix-forms/) with a comment; write `if ready and not paused` instead.
 

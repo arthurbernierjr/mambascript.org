@@ -33,7 +33,7 @@ Two questions you can ask a value: `typeof value` gives the type name as text; `
 ```mamba
 present typeof 42, typeof "Ava", typeof yes, typeof nothing, typeof missing
 ```
-Prints `number string boolean object undefined`. The `object` for `nothing` is a thirty-year-old quirk of the runtime that every language built on it inherits; test for `nothing` with `is nothing` or `exists` instead.
+Prints `number string boolean object undefined`. The `object` for `nothing` is a thirty-year-old quirk of the runtime that every language built on it inherits; use `is nothing` to identify that value exactly. The `exists` check excludes both `nothing` and `missing`.
 
 ```mamba
 order = {item: "tea", quantity: 2, paid: no, note: nothing}
@@ -65,7 +65,7 @@ present describe present
 present describe "Ava"
 present describe 7
 ```
-Prints `deliberately empty`, `never set`, `a list of 3`, `something to call`, `a string: Ava`, `a number: 7`. One function that sorts out every kind of value; the chain of `if` / `else if` / `otherwise` is itself the function's result.
+Prints `deliberately empty`, `never set`, `a list of 3`, `something to call`, `a string: Ava`, `a number: 7`. The `if` / `otherwise if` / `otherwise` chain handles the values shown and supplies the function’s result.
 
 ```mamba
 guild = {name: "Night Owls", founded: 2024, members: ["Ava", "Bo"], active: yes, motto: nothing}
@@ -126,7 +126,7 @@ Prints `false`, `true`, `true`. To compare contents, compare item by item, or us
 ## In the course
 
 - 3.1 Mana Basics: Variables, Data Types, Operators, and Control Flow (/learn/3-1-mana-basics/)
-- 3.15 Types and coercion: `is` is strict, truthiness, `NaN`, why there is no `==` (/learn/3-15-types-and-coercion/)
+- 3.15 Types and coercion: `is` is strict, truthiness, `NaN`, why `==` also compares strictly (/learn/3-15-types-and-coercion/)
 
 ## Go deeper
 

@@ -32,9 +32,9 @@ The following reading laboratory brings the relevant language rules and complete
 
 ### Reading laboratory: reading the compiled javascript
 
-MambaScript does not run by itself. The compiler turns each `.mamba` file into a JavaScript file that the browser or Node actually executes, and that file is yours to read: `mamba -c -p app.mamba` prints it. The output is deliberately plain and regular, so that once you know a dozen generated names and the handful of helpers, you can read any of it, which is the fastest way to answer "what does this construct really do", to understand a stack trace, and to see why a surprise happened. Every docs page on this site shows the compiled JavaScript next to its examples; this page is the key to reading it.
+MambaScript does not run by itself. The compiler turns each `.mamba` file into a JavaScript file that the browser or Node actually executes, and that file is yours to read: `mamba -c -p app.mamba` prints it. The output is deliberately plain and regular, so that once you know a dozen generated names and the handful of helpers, you can read any of it, which is the fastest way to answer "what does this construct really do", to understand a stack trace, and to see why a surprise happened. Use the JavaScript tab on a runnable example to compare the source and its output.
 
-> **If you already know JavaScript:** the output is ES5-style: `var` declarations hoisted to the top of each function, `function` expressions (no arrows, no `class`, no `let`/`const`), a CoffeeScript-style lowering of classes, comprehensions and existence checks, with native `async`/`await`, generators, template literals (for tagged templates only), `import`/`export` (in ESM mode), BigInt and `Map`/`Set` left as they are. Helpers (`extends$`, `isOwn$`, `objectWithoutKeys$`) are emitted once per file, only when used.
+> **If you already know JavaScript:** the output is ES5-style: `var` declarations hoisted to the top of each function, `function` expressions (no arrows, no `class`, no `let`/`const`), constructors and prototype assignments for blueprints, loops for comprehensions and null checks for existence tests, with native `async`/`await`, generators, template literals (for tagged templates only), `import`/`export` (in ESM mode), BigInt and `Map`/`Set` left as they are. Helpers (`extends$`, `isOwn$`, `objectWithoutKeys$`) are emitted once per file, only when used.
 
 ### Syntax
 
@@ -117,11 +117,11 @@ orders = [
 ]
 present report orders
 ```
-Prints `Sera gets free shipping` and `2`. In the output: the `struct` has vanished; `pending` is an `_.reject` call with a predicate that reads `order.shipped`; free use of `_` adds a module binding for the bundled library; the `forEvery … when` is an indexed `for` with `cache$`, `i$` and `length$` and `if (!(order.total > 100)) continue;`; `unless` is `if (!pending.length)`; `present` is declared once as `var present = console.log` at the top of the file.
+Prints `Sera gets free shipping` and `2`. In the output: the `struct` has vanished; `pending` is an `_.reject` call with a predicate that reads `order.shipped`; free use of `_` adds a module binding for the bundled library; the `forEvery … when` is an indexed `for` with `i$` and `length$` and `if (!(order.total > 100)) continue;`; `unless` is `if (!pending.length)`; `present` is declared once as `var present = console.log` at the top of the file.
 
 ### The generated names
 
-Every name the compiler invents ends in `$`, which no MambaScript identifier can, so they never collide with yours. The ones you will meet:
+The compiler often uses `$` in generated names and may append a number. Your own identifiers can include `$` too. Follow where each name is assigned and read to understand its role.
 
 | Name | Meaning |
 |---|---|
@@ -136,7 +136,7 @@ Every name the compiler invents ends in `$`, which no MambaScript identifier can
 | `name$` | a renamed export in ESM output (`share {PORT: 3000}` becomes `PORT$ = 3000; export {PORT$ as PORT}`) |
 | `Child.__super__` | the parent prototype, set by `extends$`; `super` calls go through it |
 
-And the helpers, written out at the bottom of the file only when a construct needs them:
+Look for support bindings near the top of the file and helper functions near the bottom.
 
 | Helper | Emitted for |
 |---|---|
@@ -147,13 +147,13 @@ And the helpers, written out at the bottom of the file only when a construct nee
 | `var _ = require('mambascript/stdlib')` | any use of the `_` standard library |
 | `var present = console.log, complain = console.warn` | `present` / `complain`, unless you define them yourself |
 
-Spread and rest use the platform: `f xs...` is `f.apply(null, Array.from(xs))`, `(first, rest...) ->` slices `arguments`, `{a..., b: 1}` is `Object.assign({}, a, {b: 1})`, `a ** b` is `Math.pow(a, b)`, `x in [1, 2]` is `x === 1 || x === 2`, `list[1..2]` is `list.slice(1, +2 + 1 || 9e9)` (the `9e9` stands in for "to the end" when the upper bound is `-1`), and `"a #{b}"` is `'a ' + b`.
+Spread and rest use the platform: `f xs...` is `f.apply(null, Array.from(xs))`, `(first, rest...) ->` slices `arguments`, `{a..., b: 1}` is `Object.assign({}, a, {b: 1})`, powers use `Math.pow(a, b)` in 2.0.0 and 2.0.1 or native `a ** b` in the 2.0.2 candidate, `x in [1, 2]` is `x === 1 || x === 2`, `list[1..2]` is `list.slice(1, +2 + 1 || 9e9)` (the `9e9` stands in for "to the end" when the upper bound is `-1`), and `"a #{b}"` is `'a ' + b`.
 
 Two commands, two wrappers. `mamba -c` emits a bare file (its top-level `var`s are module-scoped in Node anyway) and wraps only a program with a top-level `waitForIt`, in `(async function () { … }.call(this))`. The fine-grained `mambascript --js` wraps every program in `void function () { … }.call(this);` unless you pass `--bare`, which is how the compiler guarantees that a script's top-level names cannot leak into the global object when the file is loaded as a plain script.
 
 ### Reading a whole file
 
-The shape of a compiled file is always the same. First the header comment, `// Generated by MambaScript 2.0.0`. Then, in ESM output, every `import`. Then one `var` line listing every top-level name in alphabetical order, then the `present`/`complain` line if used, then the code in source order, then the helpers. A program with a top-level `waitForIt` is wrapped in `(async function () { … }.call(this))` in CommonJS output and left flat, with a real top-level `await`, in ESM output.
+Start at the header comment to identify the compiler version. In ES module output, look for imports. Next find any variable declarations and output bindings such as `present`. Follow the program body and look below it for helper functions. A program with a top-level `waitForIt` is wrapped in `(async function () { … }.call(this))` in CommonJS output and left flat, with a real top-level `await`, in ESM output.
 
 Inside a function the same pattern repeats: one `var` line for the function's names, then the body, with `return` placed on the last expression (pushed into each branch of a trailing `if`, each `case` of a trailing `consider`, both blocks of a trailing `attempt`). A statement in value position (`x = if …`, `x = consider …`, `x = attempt …`) becomes either a conditional expression or the construct wrapped in `function () { … }.call(this)` so that it can return. That wrapper, and the `accum$` one, are the two places where a stack trace will show an anonymous function you did not write.
 
@@ -165,17 +165,17 @@ Compiled line numbers do not match source lines, because declarations move up an
 
 **"The variable kept its old value."** Look at the `var` line of the enclosing function: if the name is not there, the assignment wrote to an outer variable (no shadowing). A parameter or `do (x) ->` puts it on the inner line.
 
-**"`@` was undefined / was the global object."** Find the call. A bare `f()` or a method handed to another function compiles to a call with no receiver; the [`@` rules page](/docs/hard-parts/this/) explains, and the fix (`=>`, `bind`) shows up as `this$` or `instance$` in the output.
+**"`@` was undefined / was the global object."** Find the call. A bare `f()` has no explicit receiver. A callback API may supply a different one; the [`@` rules page](/docs/hard-parts/this/) explains, and a bound arrow may introduce `this$` or `instance$`. An explicit `bind` remains a method call.
 
 **"The postfix `if` did not guard the call."** `save name: n if ok` compiles to `save({name: ok ? n : void 0})`: the condition went into the value. Braces move it back out.
 
-**"Two parsers disagree."** `mambascript --js --bare --parser peg -i file.mamba` compiles with the fallback parser; identical output is the parity the project guarantees, and a difference is a bug worth reporting with the smallest file that shows it.
+**"Two parsers disagree."** `mambascript --js --bare --parser peg -i file.mamba` compiles with the fallback parser; the project tests for identical output, and a difference is a bug worth reporting with the smallest file that shows it.
 
 **"The error message points at the wrong place."** Read the frame in the diagnostic (`file:line:col`, the underlined span, the paragraph, the `Fix:` block and the `See` link to `/docs/reference/errors#msNNNN`). An MS1101 ("indented line without an opener") almost always means the previous line's indentation, not this one's.
 
 ### Where it breaks
 
-**The output is not strict.** No `'use strict'` is emitted, so a bare call's `this` is the global object, a write to a frozen property fails silently, and `arguments` stays linked to parameters. To opt in, put a backtick literal `` `'use strict'` `` as the first line of a function, or wrap the project in a module (ESM output is strict by nature).
+**Type checking and strict execution are separate.** The compiler’s `--strict` flag controls type errors. ES modules always execute in strict mode. CommonJS output does not automatically add a strict-mode directive. A backtick literal becomes a call to `eval`, so it cannot switch the enclosing function into strict mode.
 
 **Backtick literals are `eval`.** `` `0xFF & ~0x0F` `` compiles to `eval('0xFF & ~0x0F')`: a direct eval that sees your locals and defeats optimisation. A function expression inside needs parentheses. Use it for a lesson about a JavaScript-only behaviour, not for speed.
 
@@ -329,8 +329,8 @@ It prints `4`, `4` and then `x is not a function`.
 
 **A chain after a brace-less callback attaches to the callback's body.** `.map (n) -> n * 2` followed by
 an indented `.filter` line attaches the `.filter` to `2`, so the program fails with `2.filter is not a
-function`. Wrap the callback in parentheses to chain past it (the compiler repository lists this as the
-next grammar fix).
+function`. Wrap the callback in parentheses to show where the callback ends
+and where the next call begins.
 
 ```mamba
 doubled = [1, 2, 3]
@@ -395,7 +395,7 @@ Create a four-fixture reading packet. Fixture one returns different values from 
 
 ## Side quests
 
-Read [Reading the compiled javascript](/docs/hard-parts/reading-the-compiled-javascript/), [Implicit calls](/docs/fancy/implicit-calls/) when a specific rule needs a second pass. Choose the smallest example that answers your question, change one input and explain the result. The reference is a tool for resolving a question, not another checklist to scroll past.
+Read [Reading the compiled JavaScript](/docs/hard-parts/reading-the-compiled-javascript/), [Implicit calls](/docs/fancy/implicit-calls/) when a specific rule needs a second pass. Choose the smallest example that answers your question, change one input and explain the result. The reference is a tool for resolving a question, not another checklist to scroll past.
 
 ### Trace the pieces of a tagged string
 
@@ -403,7 +403,7 @@ A tag touches its string with no intervening space: it receives the fixed string
 
 ### Compare the compiler through its programmatic API
 
-The compiler API lets a tool compile source without launching a command for every change. Use the documented `cs2js(source, options)` whole-pipeline entry point on the same small fixture with the fast parser and PEG parser, preserving all other options, including strict type checking and optimization. Compare the emitted strings and then run the output with an assertion on its result. Record the compiler version and options alongside your fixture: identical behavior on one example is useful evidence, while identical emitted text is the stricter parity check used throughout this course. Read [compare the compiler through its programmatic api](/docs/reference/api/) and save the result with this session’s artifact.
+The compiler API lets a tool compile source without launching a command for every change. Use the documented `cs2js(source, options)` whole-pipeline entry point on the same small fixture with the fast parser and PEG parser, preserving all other options, including strict type checking and optimization. Compare the emitted strings and then run the output with an assertion on its result. Record the compiler version and options alongside your fixture: identical behavior on one example is useful evidence, while identical emitted text is the stricter parity check used throughout this course. Read [the compiler API reference](/docs/reference/api/) and save the result with this session’s artifact.
 
 ## Before next session
 

@@ -21,7 +21,7 @@ say:
 
 When you arrived, the terminal was a dark window with a blinking rectangle in it. The crown has no date stamped inside it. You reach this session when the work is ready. Today `rc-2` is live, tested against its own sha, attacked by a second account, backed up and restored, rolled back and forward, polished, and rehearsed once on camera. There is no audience in a room. There is a recording you make today that counts, a page of questions you answer in writing, a rubric you score honestly against yourself, and a handoff packet that lets the next person operate the app. The next person is you, next month, with the details already fading.
 
-That is the shape of the day. Seed the fixture account on the live database, record the final take from the script you wrote in 12.4, and watch it once. Write five questions a reviewer would ask and answer them from the implementation, with file names. Score the hundred points and write the number down with the evidence for each line. Put the release sha, the URL, the environment variable names, the run and test commands, the backup and restore commands, the known issues, and who watches it into `docs/demo-day.md`. Then send the recording and the deck or stakeholder brief to one person outside the build, write down their three comments, and rank them. The last thing you write is a README and a post that claim exactly what the repository can prove.
+That is the shape of the day. Seed the fixture account on the isolated demo deployment, record the final take from the script you wrote in 12.4, and watch it once. Write five questions a reviewer would ask and answer them from the implementation, with file names. Score the hundred points and write the number down with the evidence for each line. Put the release sha, the URL, the environment variable names, the run and test commands, the backup and restore commands, the known issues, and who watches it into `docs/demo-day.md`. Then send the recording and the deck or stakeholder brief to one person outside the build, write down their three comments, and rank them. The last thing you write is a README and a post that claim exactly what the repository can prove.
 
 > *The crown is not the moment the sword touches the shoulder. It is the morning after, when the kingdom still has to be run.*
 
@@ -31,7 +31,7 @@ A demonstration shows an outcome, names its limits, and links the evidence. The 
 
 The written Q&A is the two-minute question slot from a demo day, done on paper. You can answer better in writing than out loud, and the answers are more useful afterwards, because they become the top of the README's "Decisions" section. The questions are the ones every reviewer asks: why this user, why this stack, where is the data and who owns it, what happens when the provider is down, what would you build next and how would you know it worked. Each answer points at a file or a line in the repository. An answer that cannot point at anything is a thing you believe rather than a thing you built.
 
-A handoff is a document another developer can operate from with no conversation. Launch is the beginning of operating a thing, not the end of building it; the running-your-service page in the docs list is a government manual for exactly this and says it plainly. The packet names the release, the URL, every environment variable by name and purpose with no values, the commands to run and test, the backup and restore commands from 12-3 with the three recovery numbers, the known issues with severity, and a line that says who notices when it breaks. If the product stays live, that line names a person. If it is a demonstration, it says what gets turned off and when, so the provider bills stop.
+A handoff is a document another developer can operate from with no conversation. The work continues after launch. Someone needs to know how to restore service if the next deploy fails. The packet names the release, the URL, every environment variable by name and purpose with no values, the commands to run and test, the backup and restore commands from 12-3 with the three recovery numbers, the known issues with severity, and a line that says who notices when it breaks. If the product stays live, that line names a person. If it is a demonstration, it says what gets turned off and when, so the provider bills stop.
 
 Self-scoring is honest only if every line has evidence. The rubric below is a hundred points in three bands. For each line you write the number and the file or screenshot that supports it. A line with a number and no evidence is scored zero on the second pass, by you, because that is what a reviewer would do. The total is not the point; the lines you could not support are, because they are your next improvements.
 
@@ -43,7 +43,7 @@ Napkin version: seed, record, watch; five questions answered with file names; a 
 
 ### The final take
 
-Nothing about the take is new. The script is the one from 12.4, with the three notes applied. The account is `demo@example.com`, seeded against the live database five minutes before recording so the three records are the three you expect. The window is private. The tag is `rc-2`, and the first line of the script says so. If the provider is down when you get to feature two, the adapter's `unavailable` path is itself a feature, and you show it: the error sentence, the retry, and the sentence "the assistant is unavailable right now; here is a recording of the same step from the rehearsal," followed by the clip. Say the word recording before you play it.
+Nothing about the take is new. The script is the one from 12.4, with the three notes applied. The account is `demo@example.com`, seeded in the isolated demo database five minutes before recording so the three records are the three you expect. The window is private. The tag is `rc-2`, and the first line of the script says so. If the provider is down when you get to feature two, the adapter's `unavailable` path is itself a feature, and you show it: the error sentence, the retry, and the sentence "the assistant is unavailable right now; here is a recording of the same step from the rehearsal," followed by the clip. Say the word recording before you play it.
 
 Watch the take once, all the way through, and write three sentences under the script: one thing that landed, one thing you would change, and the timestamp where the energy dropped. Then stop. A second take is allowed if the first one broke; a fourth take is a sign you are polishing the recording instead of the product.
 
@@ -55,7 +55,7 @@ Copy this into `docs/demo-day.md` under a heading `## Q&A` and answer each one i
 ## Q&A
 
 **1. Who is this for, and how do you know they want it?**
-(persona from the empathy map in docs/research.md; the P-number, P0 to P3, whose words you used; what they said)
+(persona from the empathy map in docs/research.md; the P-number, P1 to P3, whose words you have permission to use; what they said)
 
 **2. Why this stack, and what would you change if you started again?**
 (one honest sentence per layer; the thing you would not build the same way)
@@ -73,7 +73,7 @@ Copy this into `docs/demo-day.md` under a heading `## Q&A` and answer each one i
 A filled answer to question three:
 
 ```markdown
-**3.** Every record has an `owner` set from the token, never from the body (api/routes/entries.mamba). On 12-3 a second account tried to read and delete the fixture account's entry by id and got 404 both times; the delete had been a 204 before that review, which is why there is now a test for it (tests/entries.test.mamba, "another user cannot delete"). The database is the one the app writes to; it was dumped on 12-3, restored locally in 0.41 seconds, and the newest record was 14 hours old, so the current recovery policy is "lose at most a day, back in a minute" and the backup is manual.
+**3.** Every record has an `owner` set from the token, never from the body (api/routes/entries.mamba). On 12-3 a second account tried to read and delete the fixture account's entry by id and got 404 both times; the delete had been a 204 before that review, which is why there is now a test for it (tests/entries.test.mamba, "another user cannot delete"). The database is the one the app writes to; it was dumped on 12-3, restored locally in 0.41 seconds, and the newest record was 14 hours old, and the backup is manual. This drill timed the database restore alone. We have yet to measure full service recovery or establish a maximum data loss.
 ```
 
 ### The rubric, scored by you
@@ -86,7 +86,7 @@ A filled answer to question three:
 |---|---|---|---|
 | Core flow works on the live URL as the fixture account | 15 | | recording timestamp, docs/evidence/12-1-refresh.png |
 | Code is organised and the README runs from a clone | 10 | | docs/polish-log.md clone count |
-| Tests run against the live sha and pass | 10 | | docs/evidence/12-3-jest.txt, 12-3-e2e.txt |
+| Tests run against the live sha and pass | 10 | | rc-2 Jest and Playwright reports in docs/release-candidate.md |
 | Ownership, validation, secrets, headers verified by request | 10 | | release-candidate.md security section |
 | Deployed over HTTPS, rolled back and forward once | 10 | | release-candidate.md deploy section |
 | Loading, empty, success, error on every screen; works at 375 and 1440 | 10 | | docs/evidence/12-2-375.png, 12-2-1440.png |
@@ -117,7 +117,7 @@ The Stripe line sits in the second band only because a capstone with no paid fea
 ## Handoff
 
 - Release: rc-2, sha <short sha>, deployed <date> via <railway up | deploy.sh on the VPS>
-- URL: https://YOUR-APP.up.railway.app
+- URL: https://app.example.org
 - Fixture account: demo@example.com (password in README's development section)
 - Environment variables (names only; values live in the Railway service's variables, or in api/.env on the VPS host):
   PORT, MONGODB_URI, JWT_SECRET, PAGE_ORIGIN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_ID, ANTHROPIC_API_KEY, AI_MODEL, AI_DAILY_TOKEN_BUDGET, AI_ENABLED, DRAFT_MODE, NODE_ENV
@@ -125,8 +125,9 @@ The Stripe line sits in the second band only because a capstone with no paid fea
 - Test: cd api && npm test; npm run test:e2e from the root
 - Deploy: git fetch --tags, git checkout <tag>, railway up (10-4); on the VPS instead: ssh deploy@YOUR-DOMAIN, cd ~/<capstone-name>, git fetch --tags, git checkout <tag>, ./deploy.sh
 - Roll back: the same with the previous tag; last rehearsed <date>
-- Backup: mongodump --uri="$MONGODB_URI" --out=backups/<tag>-<date>, run where the database is reachable
-- Restore drill: mongorestore --nsFrom='<db>.*' --nsTo='<db>_restore.*' backups/<folder>; last run <date>, <seconds>, newest record <hours> old
+- Backup: mongodump --config="$HOME/.capstone-dump.yml" --out="$HOME/backups/<tag>-<date>", run privately as in 12.3
+- Restore drill: mongorestore --nsFrom='<db>.*' --nsTo='<db>_restore.*' "$HOME/backups/<folder>"; last run <date>, <seconds>, newest record <hours> old
+- Next experiment: docs/next-quest.md
 - Known issues: copied from docs/release-candidate.md, with severity
 - Who watches it: <you>, checking the live URL <how often>; or "demonstration only, Stripe and provider keys revoked on <date>, host paused on <date>"
 ```
@@ -139,7 +140,7 @@ Send the recording link and the deck or stakeholder brief to one person who was 
 
 ### One experiment, not a roadmap
 
-`docs/next-quest.md` holds one experiment, in four lines: the hypothesis, the method, the number you will watch, the decision rule. "If I add the export feature, at least two of the five interviewees will use it within a week; I will build it behind the adapter pattern in two evenings, watch the count of exports in the server log, and keep it if the count is two or more within seven days of release." A plan with a number in it can fail, which is what makes it a plan. "Keep improving the app" cannot fail and is therefore not one.
+`docs/next-quest.md` holds one experiment, in four lines: the hypothesis, the method, the number you will watch, the decision rule. "If I add the export feature, at least two of the five interviewees will use it within a week; I will build it behind the adapter pattern in two evenings, count distinct consenting testers who complete an export, and keep it if at least two do so within seven days of release." A plan with a number in it can fail, which is what makes it a plan. "Keep improving the app" cannot fail and is therefore not one.
 
 ## The demonstration
 
@@ -149,38 +150,38 @@ Seed the isolated public-demo database first, with fictional fixture accounts on
 
 ```bash
 cd ~/projects/<capstone-name>/api
-git check-ignore .env.demo
-node --require mambascript/register --env-file=.env.demo scripts/seed.mamba
+git check-ignore .env.demo &&
+  env -u MONGODB_URI -u SEED_DEMO_ALLOWED node --require mambascript/register --env-file=.env.demo scripts/seed.mamba
 ```
 
 ```text
 seeded demo@example.com with 3 entries
 ```
 
-The pasted URI never goes into a file on your laptop; the command's history line is the only trace, and `history -d` removes it if you want it gone. Then the take: private window, signed in, script beside the screen, recording on. Four minutes and thirty-one seconds. At 2:30 the Wi-Fi came off, the save failed, the draft stayed, the Wi-Fi came back, the retry landed, and the narration said what the machine did while it did it. At 3:30 the limit sentence: "the checkout is Stripe's test mode and the assistant's draft is one model's output; neither is a promise." Watched once. Three sentences under the script.
+The seed command reads the connection string from the ignored `api/.env.demo` file. Keep that file out of the recording and the repository. Then the take: private window, signed in, script beside the screen, recording on. Four minutes and thirty-one seconds. At 2:30 the Wi-Fi came off, the save failed, the draft stayed, the Wi-Fi came back, the retry landed, and the narration said what the machine did while it did it. At 3:30 the limit sentence: "the checkout is Stripe's test mode and the assistant's draft is one model's output; neither is a promise." Watched once. Three sentences under the script.
 
-Then `docs/demo-day.md`, section by section. The Q&A took forty minutes, because question two was honest: the second service in the 9-5 record came out in Sprint 1, and the answer says so and says why. The rubric took twenty, and the first pass gave 84; the second pass, checking every evidence cell, took the ten-test line back to zero because the Actions run on `rc-2` was never opened, and the `rc-2` run link went into the cell after it was found. Final: 79. The packet took fifteen, with every line copied from a file rather than from memory, which is how a mismatch in the environment variable list was found: `DRAFT_MODE` was in `.env.example` and not in the packet, and now it is in both.
+Then `docs/demo-day.md`, section by section. The Q&A took forty minutes, because question two was honest: the second service in the 9-5 record came out in Sprint 1, and the answer says so and says why. The rubric took twenty, and the first pass gave 84; the second pass, checking every evidence cell, took the ten-test line back to zero because the Actions run on `rc-2` was never opened, and the linked run turned out to cover `rc-1`. The missing evidence cost five points. Final score — 79. The packet took fifteen, with every line copied from a file rather than from memory, which is how a mismatch in the environment variable list was found: `DRAFT_MODE` was in `.env.example` and not in the packet, and now it is in both.
 
 Then the reviewer. P2 from 8-1 got the recording and the deck, or the stakeholder brief on the Village road, at noon and sent three comments by four. "I could not find where to change my password" is a blocked need. "The green is hard to read on my phone" is a defect in the layout sense. "It should have a dark mode" is a suggestion. The password one is first, with its reason, and it is the hypothesis in `docs/next-quest.md`.
 
 Then the README's top section, rewritten so that every claim has a link: the live URL, the tag, the test command, the backup drill, the three things that are not finished. And the post, which is the README's first paragraph with the URL and nothing the README cannot support:
 
 ```text
-At the start of this course I opened a terminal for the first time. Today <Product> is live at https://YOUR-APP.up.railway.app: sign in, create an entry, and it is still there after you reload. It has a test checkout, an assistant draft behind an adapter that survives the provider going down, twelve tests that run on every push, and a backup I have actually restored. Three things are not finished, and the README says which. Source and the full evidence trail: https://github.com/YOU/<capstone-name>
+At the start of this course I opened a terminal for the first time. Today <Product> is live at https://app.example.org: sign in, create an entry, and it is still there after you reload. It has a test checkout, an assistant draft behind an adapter that survives the provider going down, twelve tests that passed on the tagged commit, and a backup I have actually restored. Three things are not finished, and the README says which. Source and the full evidence trail: https://example.org/learner/capstone
 ```
 
-Then the tag's release on GitHub, so the sha, the recording link, and the known issues sit together where a stranger looks first:
+Review `docs/release-candidate.md` as public text before creating the release. Keep the commit ID, approved recording link and known issues. Remove credentials, internal addresses and any identifying participant details. Check that the remote tag points to the tested commit.
 
 ```bash
 cd ~/projects/<capstone-name>
-gh release create rc-2 --title "rc-2: demo day" --notes-file docs/release-candidate.md
+gh release create rc-2 --verify-tag --title "rc-2: demo day" --notes-file docs/release-candidate.md
 ```
 
 ```text
-https://github.com/YOU/<capstone-name>/releases/tag/rc-2
+https://example.org/learner/capstone/releases/tag/rc-2
 ```
 
-And the repository pinned on your profile, which is a setting on github.com rather than a command; the docs link is in the list above.
+Finally, pin the repository on your GitHub profile so a reviewer can find the tagged release.
 
 Here is a small model you can run here. It checks a handoff packet for the fields a stranger needs, totals a rubric and refuses lines that have no evidence, sorts feedback into its three bins, and tests that an experiment can fail. It proves the rules are mechanical. It does not read your `docs/demo-day.md`; that honesty is the part only you can do.
 
@@ -301,7 +302,7 @@ The README says you designed, built, and shipped a platform with payments and AI
 
 In `~/projects/<capstone-name>`, against the live `rc-2`, with nothing to deploy today.
 
-1. Seed the fixture account against the live database with the connection string pasted into that one command. The line reads `seeded demo@example.com with 3 entries`.
+1. Verify that `api/.env.demo` is ignored and targets the isolated demo database. Run the seed command from the demonstration. The line reads `seeded demo@example.com with 3 entries`.
 2. Record the final take from `docs/demo-script.md` in a private window on the live URL. Say the tag in the first ten seconds and the limits at 3:30. Watch it once. Write three sentences under the script.
 3. Create `docs/demo-day.md`. Answer the five questions, each with at least one file name. Answer question two honestly, including the thing you would not build the same way.
 4. Score the rubric. Then score it again, and zero every line whose evidence cell you cannot open right now. Write both totals and keep the second.

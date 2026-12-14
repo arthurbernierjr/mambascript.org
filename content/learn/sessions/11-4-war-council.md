@@ -146,9 +146,10 @@ printRow row forEvery row in rows when row.month % 3 is 0 or row.month is 1
 
 lowest = rows.reduce (a, r) -> if r.cash < a.cash then r otherwise a
 
-funded = rows.filter((r) -> r.cash >= 0).length
+shortfall = rows.find (r) -> r.cash < 0
+funded = if shortfall then shortfall.month - 1 otherwise rows.length
 
-positive = rows.find (r) -> r.net >= 0
+positive = rows.find (r) -> r.net > 0
 present "lowest cash: " + lowest.cash + " (month " + lowest.month + ")"
 present "months funded: " + funded + " of " + rows.length
 present "first cash-positive month: " + if positive then positive.month otherwise "none"
@@ -158,7 +159,7 @@ present "subscribers at month " + rows.length + ": " + rows[rows.length - 1].sub
 Run it from the capstone folder.
 
 ```bash
-npx mamba --strict docs/runway.mamba
+./api/node_modules/.bin/mamba --strict docs/runway.mamba
 ```
 
 ```text
@@ -176,11 +177,11 @@ first cash-positive month: none
 subscribers at month 18: 2559
 ```
 
-Now read it against the deck. Slide 11 said "$500K reaches 3,000 Pro subscribers and cash-flow break-even in 18 months." The model says 2,559 subscribers at month 18 and a net of −$4,213 that month: close, not there, and still burning. Slide 10 said 500 subscribers at the end of year 1; the model says 1,454 at month 12, because the marketing budget on the assumptions sheet buys 150 to 250 new subscribers a month at a $40 CAC ($6,000 ÷ 40 through month 6, $10,000 ÷ 40 through month 12), and the slide was written before anyone did that multiplication. The narrative's path-to-profitability line said break-even at 2,234 subscribers. The model does not agree, and the reason is the denominator. That 2,234 was $26,000 divided by $11.64, and the model never has a $26,000 cost base after month 12; from month 13 the base is $34,000 (founder $5,000, hosting $1,200, legal $800, engineer $11,000, marketing $16,000), so break-even in that step is 2,921 subscribers, the last row of the table above. At 2,559 the model is 362 short, which is the −$4,213. The narrative's number was computed from a base the plan had already left behind, and that line changes along with the slide.
+Now read it against the deck. Slide 11 said "$500K reaches 3,000 Pro subscribers and cash-flow break-even in 18 months." The model says 2,559 subscribers at month 18 and a net of −$4,213 that month: close, not there, and still burning. Slide 10 said 500 subscribers at the end of year 1; the model says 1,454 at month 12, because the marketing budget on the assumptions sheet buys 150 to 250 new subscribers a month at a $40 CAC ($6,000 ÷ 40 through month 6, $10,000 ÷ 40 through month 12), and the slide was written before anyone did that multiplication. The narrative's path-to-profitability line said break-even at 2,234 subscribers. The monthly cost changed. The contribution per subscriber stayed at $11.64. That 2,234 was $26,000 divided by $11.64, and the model never has a $26,000 cost base after month 12; from month 13 the base is $34,000 (founder $5,000, hosting $1,200, legal $800, engineer $11,000, marketing $16,000), so break-even in that step is 2,921 subscribers, the last row of the table above. At 2,559 the model is 362 short, which is the −$4,213. The narrative's number was computed from a base the plan had already left behind, and that line changes along with the slide.
 
 Three honest ways to reconcile, and the one a listener respects is whichever you can defend. Change the slides to match the model: "roughly 2,500 Pro subscribers by month 18, cash-flow break-even in month 21, with over $240K of the raise still in the bank." (Run the model to 24 months to see it: the first month with a positive net is 21, at 2,950 subscribers against the $34,000 base.) Change an assumption with evidence: if the content channel measured a $30 CAC last month, put $30 on the sheet with the source and rerun. Or change the plan: start the $16K marketing step at month 10 and rerun, and accept the lower minimum cash. What you may not do is leave 3,000 on the slide and 2,559 in the model.
 
-Then the downside, one input at a time. CAC $60 instead of $40: subscribers at month 18 fall to about 1,700, lowest cash about $163K, still funded for all 18 months. Churn 15 percent instead of 10: about 2,050 subscribers, lowest cash about $205K. Both go in the narrative as scenarios, and the sentence under them is the one that matters: "The plan survives either miss with more than $160K in reserve; it does not survive both at once without cutting the month-13 marketing step." That sentence is what an investor is actually asking for when they ask about runway.
+Then the downside, one input at a time. CAC $60 instead of $40: subscribers at month 18 fall to about 1,700, lowest cash about $163K, still funded for all 18 months. Churn 15 percent instead of 10: about 2,050 subscribers, lowest cash about $205K. Both go in the narrative as scenarios, and the sentence under them is the one that matters: "Each miss alone leaves more than $160K in reserve. With both $60 CAC and 15 percent churn, the same plan still funds all 18 months, ending with 1,368 subscribers and $135,983." That sentence is what an investor is actually asking for when they ask about runway.
 
 Here is the same model as a small model you can run here. It proves the runway arithmetic and that the base case and the deck disagree the way described. It does not prove any TaskForge input, and it says nothing about your capstone until you put your own assumptions sheet into `docs/runway.mamba` and run it on your machine.
 
@@ -213,8 +214,9 @@ model = (a) ->
 
 summary = (rows) ->
   lowest = rows.reduce (a, r) -> if r.cash < a.cash then r otherwise a
-  positive = rows.find (r) -> r.net >= 0
-  monthsFunded: rows.filter((r) -> r.cash >= 0).length
+  positive = rows.find (r) -> r.net > 0
+  shortfall = rows.find (r) -> r.cash < 0
+  monthsFunded: if shortfall then shortfall.month - 1 otherwise rows.length
   lowestCash: lowest.cash
   firstPositive: if positive then positive.month otherwise nothing
   subsAtEnd: rows[rows.length - 1].subs
@@ -257,7 +259,7 @@ present "base: funded " + b.monthsFunded + "/18, lowest cash " + b.lowestCash + 
 present "ok: checkpoint-11-4"
 ```
 
-Change `startingCash` to 300000 and predict the months funded before you run. Then put it back and change the marketing function so the third step starts at month 10. The slide you would have to rewrite after each change is the whole point of having the model.
+In your local `docs/runway.mamba`, change `startingCash` to 300000 and predict the months funded before you run. Then put it back and change the marketing function so the third step starts at month 10. The slide you would have to rewrite after each change is the whole point of having the model.
 
 ## Where it breaks
 
@@ -286,7 +288,7 @@ On the Village road every step is yours and none is skipped; the inputs come fro
 2. Create `docs/runway.mamba` from the demonstration and replace every input in `assumptions` with your sheet. Then run it.
 
    ```bash
-   npx mamba --strict docs/runway.mamba
+   ./api/node_modules/.bin/mamba --strict docs/runway.mamba
    ```
 
    The last four lines are your runway check: `lowest cash:`, `months funded:`, `first cash-positive month:`, and `subscribers at month 18:`. Paste them into the narrative under a heading "Runway check" with the date.
@@ -337,7 +339,7 @@ On the Village road every step is yours and none is skipped; the inputs come fro
 
    ```markdown
    ## Rehearsal log
-   Recording: https://youtu.be/<unlisted>, 5:41, this week
+   Recording: https://example.org/recording, 5:41, this week
 
    | Question | 0-2 | Note |
    |---|---|---|
@@ -360,7 +362,7 @@ On the Village road every step is yours and none is skipped; the inputs come fro
    | What is your CAC really? | $40 is hypothetical; the measured figure arrives after the month-1 ad test | assumptions sheet |
    | Why not customer-fund this? | the pre-sale covers the pilot; the hire is what needs the raise | fundraising-research.md |
    | What if churn is 15%? | ~2,050 subscribers at month 18, lowest cash ~$205K, plan survives | runway.mamba scenario 2 |
-   | Who else does this? | Todoist, Linear, Notion; none plan tasks from code context | slide 9 |
+   | Who else does this? | Planner A, B and C are fictional. Replace these with your three dated comparisons | slide 9 |
    | What do you own after this round? | 60% with no pool, 52.8% with a 10% pool | cap-table.md |
    ```
 
@@ -386,7 +388,7 @@ One deliverable, the unit's, in the shape of your road. On both roads it is the 
 
 | Area | Points | Done means |
 |---|---|---|
-| Problem and solution (slides 2, 3) | 12 | A named person's specific pain with evidence; one value proposition in plain words |
+| Problem and solution (slides 2, 3) | 12 | One participant’s specific pain, credited by interview ID with evidence; one value proposition in plain words |
 | Product (slide 4 and the live switch) | 10 | Two real screenshots and a working live demo in the recording |
 | Market (slide 5) | 10 | Count times price, sources and dates beside the inputs, SOM said out loud |
 | Business model and traction (slides 6, 7) | 12 | Prices, CAC and LTV labeled by status; users, paying, MRR, and growth as separate lines |
@@ -398,7 +400,7 @@ One deliverable, the unit's, in the shape of your road. On both roads it is the 
 
 Evidence that it is done:
 
-- `npx mamba --strict docs/runway.mamba` prints the four check lines, and the same four lines appear under "Runway check" in the narrative with a date.
+- `./api/node_modules/.bin/mamba --strict docs/runway.mamba` prints the four check lines, and the same four lines appear under "Runway check" in the narrative with a date.
 - Slides 10 and 11 contain numbers that appear in that output, and `docs/pitch-deck.md` says reconciled with a date.
 - The rehearsal log has two scored tables and three GROWs that changed between them.
 - The expected-questions table has five rows with sources that are files in `docs/`.
@@ -450,15 +452,15 @@ assumptions =
   months: 36
 ```
 
-`npx mamba --strict docs/runway.mamba` then ends with `lowest cash: -132 (month 36)`, `months funded: 25 of 36`, `first cash-positive month: none`, and `subscribers at month 36: 0`. Twenty-five months is the runway: $300 of own money at $12 a month, with nobody paying. That is the floor, and the floor is the number to know, because the model's only growth engine is paid acquisition and the Village spends nothing on it. Now the one scenario that matters on this road: change `startingSubscribers` to 3, the three people from `docs/research.md` who said they would pay, and run it again. `first cash-positive month: 1` and `months funded: 36 of 36`. Three users at $5 collect $15 after the processor's cut (3%, a placeholder; read your processor's page), which clears a $12 bill. The Village's break-even is three paying users, not 2,921, and that sentence goes in the narrative under "Scenarios" with the second scenario beside it: the hosting line at twice the bill, which is what happens when Railway's usage doubles or the droplet is upgraded. The reconciliation on this road is between `docs/operating-budget.md` and the model: the hosting line in the script is the total line in the budget file, to the dollar, with the same date, and the months-of-runway line is written into slide 4's notes so the ask for testers has a deadline the ledger agrees with.
+`./api/node_modules/.bin/mamba --strict docs/runway.mamba` then ends with `lowest cash: -132 (month 36)`, `months funded: 25 of 36`, `first cash-positive month: none`, and `subscribers at month 36: 0`. Twenty-five months is the runway: $300 of own money at $12 a month, with nobody paying. That is the floor, and the floor is the number to know, because the model's only growth engine is paid acquisition and the Village spends nothing on it. Now the one scenario that matters on this road: change `startingSubscribers` to 3, the three people from `docs/research.md` who said they would pay, and run it again. `first cash-positive month: 1` and `months funded: 36 of 36`. Three users at $5 bring in $14.55 after the hypothetical 3% fee, rounded to $15 by this model, which clears a $12 bill. The Village's break-even is three paying users, not 2,921, and that sentence goes in the narrative under "Scenarios" with the second scenario beside it: the hosting line at twice the bill, which is what happens when Railway's usage doubles or the droplet is upgraded. The reconciliation on this road is between `docs/operating-budget.md` and the model: the hosting line in the script is the total line in the budget file, to the dollar, with the same date, and the months-of-runway line is written into slide 4's notes so the ask for testers has a deadline the ledger agrees with.
 
-One limit of the model shows on this sheet and not on the other road. The script updates subscribers with `Math.round(subs * (1 - monthlyChurn) + marketing / cac)`, and at three subscribers with 5% churn that is `Math.round(2.85)`, which is 3, every month for 36 months, so the model never loses one of your three people even though the sheet says 5% of them leave each month. Rounding hides churn at any count under ten: on the Noble Houses sheet 47 subscribers lose two or three a month and the rounding is noise, and here it is the whole story. So run the scenario the rounding hides, by hand first. One of the three leaves in month 7. Months 1 to 6 collect $15 against $12, so cash climbs from $300 to $318. From month 7 two people pay $10, which is $9.70 rounded at the placeholder 3%, against $12, so the net line is -$2 and cash falls by $2 a month for the remaining 30 months, to $258 at month 36. To watch the script agree, add one line at the top of the loop in your own `docs/runway.mamba`, `subs = 2 if m is 7`, run it, and delete the line afterwards. `months funded` stays `36 of 36`, because 25 months is the floor with nobody paying and two payers can only raise it. What changes is the sentence you wrote a paragraph ago: two users do not cover the bill, `lowest cash` moves from month 1 to month 36, and the product goes back to spending your money. Write the net line and the month-36 cash you get under "Scenarios" as a third row, and change the break-even sentence to "three paying users cover the bill; two do not". If you want `months funded` itself to move, make all three leave in month 7: the net line returns to -$12 and the script prints `32 of 36`. Write that number too.
+One limit of the model shows on this sheet and not on the other road. The script updates subscribers with `Math.round(subs * (1 - monthlyChurn) + marketing / cac)`, and at three subscribers with 5% churn and no marketing that is `Math.round(2.85)`, which is 3, every month for 36 months, so the model never loses one of your three people even though the sheet says 5% of them leave each month. At 5% churn, a starting count of ten or fewer rounds back to itself. On the Noble Houses sheet 47 subscribers at 10% churn lose about five in the first month and the rounding is noise, and here it is the whole story. So run the scenario the rounding hides, by hand first. One of the three leaves in month 7. Months 1 to 6 collect $15 against $12, so cash climbs from $300 to $318. From month 7 two people pay $10, which is $9.70 rounded at the placeholder 3%, against $12, so the net line is -$2 and cash falls by $2 a month for the remaining 30 months, to $258 at month 36. To watch the script agree, add one line at the top of the loop in your own `docs/runway.mamba`, `subs = 2 if m is 7`, run it, and delete the line afterwards. `months funded` stays `36 of 36` because the $318 in hand covers thirty months of $2 losses. What changes is the sentence you wrote a paragraph ago: two users do not cover the bill, `lowest cash` moves from month 1 to month 36, and the product goes back to spending your money. Write the net line and the month-36 cash you get under "Scenarios" as a third row, and change the break-even sentence to "three paying users cover the bill; two do not". If you want `months funded` itself to move, make all three leave in month 7: the net line returns to -$12 and the script prints `32 of 36`. Write that number too.
 
 The recording is three minutes or less: the four slides, a switch to the live URL for at least sixty seconds in which you complete one real flow, and the limits said aloud at the moment they apply, not at the end. The rehearsal log table in Your turn step 7 is the same, with two rows changed: "Ask: a number of testers or users, a date, the thing you will measure, and no dollar figure?" and "Timing: under 3:00 with all four slides?" Score yourself on this before you call it done:
 
 | Area | Points | Done means |
 |---|---|---|
-| Problem (slide 1) | 15 | One named participant's specific pain, in their words, with the interview it came from |
+| Problem (slide 1) | 15 | One participant’s specific pain in their own words, credited by interview ID with permission |
 | Evidence shown (slide 2) | 20 | Participant ids and the count on screen, not described; the reviewer can see the evidence, not hear about it |
 | What works today (slide 3 and the live switch) | 15 | Two real screenshots and one real flow completed on the live URL in the recording |
 | Limits said aloud | 10 | At least two things the product does not do yet, said in the recording at the moment they apply, with timestamps in the log |
@@ -469,7 +471,7 @@ The recording is three minutes or less: the four slides, a switch to the live UR
 
 Evidence that it is done, on the Village road:
 
-- `npx mamba --strict docs/runway.mamba` prints the four check lines with a raise of $0, and the same four lines appear under "Runway check" in the narrative with a date.
+- `./api/node_modules/.bin/mamba --strict docs/runway.mamba` prints the four check lines with a raise of $0, and the same four lines appear under "Runway check" in the narrative with a date.
 - The hosting line in `docs/runway.mamba` and the total in `docs/operating-budget.md` are the same number with the same date, and the scenarios section names the paying-user count that covers the bill and the row where one of the three leaves, with the net line it produces.
 - Slide 4 asks for people by a date, and its notes carry the runway line from the script.
 - The rehearsal log has two scored tables and three GROWs that changed between them, and take 2 is under three minutes.

@@ -1,88 +1,6 @@
----
-title: The Super Coder course on MambaScript: PRD and session map
-section: learn
-status: implemented; 79 sessions available locally
-description: The 79-session MambaScript 2.0 Super Coder course: what is kept, what is added, the voice, the cross-reference contract, the licensing rules and the production order.
----
+# MambaScript course schedule
 
-# The Super Coder course, rebased on MambaScript
-
-The JavaScript edition of "I Respawned As A Super Coder In A World With AI" will never be released.
-The MambaScript edition is the only one. This document is its product requirements: everything the
-course content must satisfy before a session is accepted. All 79 sessions are authored in `sessions/`. The docs, book, examples and test corpora they lean on are in place; the site gates verify the published route and its examples.
-
-## 1. What is kept (nothing is shrunk)
-
-- All **66 original sessions** plus 13 language sessions: **79 sessions**, 3 acts, 12 units,
-  27 suggested weeks at 3 sessions a week. Titles and hooks teach MambaScript 2.0; the
-  `say` lines, the side quests, the checkpoints, the simulated terminals, the save points, the
-  verification ledger and its gates.
-- The eight fixed H2s of a session, the learner-state ledger, the Super Coder voice (hand-written,
-  second person, one idea per paragraph, no filler).
-- Documentation side quests resolve to the available MambaScript reference, book and ecosystem pages. External subject references are linked explicitly; no missing library pages are implied.
-- The registry contract: if a page is not in the sitemap it must not exist; every page has an ID, a
-  URL, a source and acceptance criteria.
-
-## 2. What changes
-
-Every JavaScript artefact becomes MambaScript 2.0. Every `run=` block compiles with `--strict` under
-both parsers and prints `ok:`; every code block in prose compiles. Where a session taught a
-JavaScript construct, it teaches the MambaScript construct and shows the JavaScript it compiles to
-in an "If you already know JavaScript" aside, so a learner who later reads JavaScript recognises it.
-
-## 3. What is added (new sessions, never replacements)
-
-Unit 3 ("My Cheat Code Turned Out to Be MambaScript") grows from 6 to 19 sessions; each new session links its docs pages and is linked back by them:
-
-| New session | Teaches | Docs pages |
-|---|---|---|
-| Words instead of symbols | `is`, `isnt`, `and`, `or`, `not`, `has`, `yes`/`no`, `nothing`/`missing`, `make`, `areYouA` | basics/words-instead-of-symbols, basics/comparisons |
-| Everything is an expression | `if`/`consider`/`attempt` as values, loops that collect, implicit return | hard-parts/everything-is-an-expression |
-| Comprehensions, ranges and slices | `(x for x in xs when …)`, `[1..n]`, `by`, `list[1..3]` | basics/ranges, fancy/comprehensions, fancy/slices |
-| Blueprints and `@` | `blueprint`, `constructor: (@x) ->`, `inheritsFrom`, `super`, statics | basics/blueprints, hard-parts/this |
-| Structs and types | `struct`, `::` annotations, nullable, arrays, function types, `--strict`, the warning messages | basics/types, hard-parts/types-in-depth |
-| `waitForIt` | async functions without the keyword, `waitForAll`, errors in async code | basics/waitforit, hard-parts/asynchrony |
-| Scope and closures | how MambaScript declares variables, hoisting as compiled, `do`, closures in loops | hard-parts/scope-and-closures (YDKJS depth) |
-| The `@` rules | the four call-site rules, detached methods, `=>` | hard-parts/this (YDKJS depth) |
-| Types and coercion | `is` is strict, truthiness, `NaN`, why there is no `==` | hard-parts/types-and-coercion (YDKJS depth) |
-| Generators and iterators | `yield`, `yield from`, `forEvery x from`, async generators | hard-parts/iterators-and-generators |
-| Modules | `grab`/`share`, CommonJS and ES modules, the loader, `import()` | basics/modules, hard-parts/modules-in-depth |
-| Reading your compiled JavaScript | `mamba -c -p`, `var` hoisting, `cache$`, `accum$`, `this$`, the helpers | hard-parts/reading-the-compiled-javascript |
-| Regular expressions | `/re/g`, heregex with comments and interpolation | hard-parts/regular-expressions |
-
-Other units: Unit 2 ends with the static template and the three rebuilt sites (kingchrissy, Eleven28,
-Devonie's trip) as design studies; Unit 4 builds MambaScript Cafe (`mamba-goat-cafe`, following its
-9-chapter build guide) and the Cookout API; Unit 5 adds "Prompting for MambaScript" (the RTTPOC
-packets and the agent skill); Unit 7 uses `mambascript/jest`; Unit 9's TypeScript session becomes
-"Types in MambaScript, with TypeScript for comparison" (docs/vs-typescript) and its data-structure
-sessions use the `tdd/course` corpus; the Smooth MambaScript book chapters are the pre-Unit-3
-on-ramp and the source of the quirks pages.
-
-## 4. Voice and licensing
-
-- Hand-written Super Coder voice; the learner-state ledger is kept for every session; no summaries,
-  no condensed rewrites, no "shortcuts to just get the text out".
-- You Don't Know JS (Kyle Simpson) is a topic list and a "Go deeper" link with the attribution line;
-  its text and code are never adapted (CC BY-NC-ND 4.0). Smooth CoffeeScript/MambaScript is adapted
-  with attribution (CC-BY 3.0). coffeescript.org's reference is adapted with attribution (MIT). The
-  course and the examples are the author's own.
-
-## 5. Cross-reference contract
-
-Every session's front matter lists its `docs:` pages; every docs page lists its sessions in "In the
-course". The site build fails when a link points at a page that does not exist in either direction
-(the registry gate), and the coverage matrix (`docs/coverage.md` in the compiler repo, extended by
-the site) fails when a language feature has no session.
-
-## 6. Production order
-
-1. Unit 3 (the language unit) in full, because every later unit depends on it.
-2. Units 1 and 2 (environment, HTML/CSS) with the static template and the three site studies.
-3. Unit 4 (MambaScript Cafe and the Cookout API), following the build guide chapter by chapter.
-4. Units 5 to 8 (prompting, cloud, testing, teamwork).
-5. Units 9 to 12 (algorithms with the course corpus, security, business, capstone).
-Each session is accepted when its `run=` blocks print `ok:`, its code blocks compile strictly under
-both parsers, its docs links resolve both ways, and the voice review passes.
+Build data for the course navigation, session pages and suggested weekly schedule.
 
 ## 7. Session map (79 MambaScript sessions; 27 suggested weeks)
 
@@ -120,19 +38,19 @@ both parsers, its docs links resolve both ways, and the voice review passes.
 | 3.17 | 9 | Modules | grab, share, CommonJS and ES modules, the loader, import() | grab what you need, share what you made; the same file runs as a CommonJS module or an ES module. |
 | 3.18 | 10 | Reading Your Compiled JavaScript | mamba -c -p, var hoisting, cache$, accum$, this$, the helpers | Open the JavaScript your program became and read it line by line; nothing in it is magic. |
 | 3.19 | 10 | Regular Expressions | /re/g, heregex with comments and interpolation | Patterns that read like a paragraph: a heregex with comments beside each piece, interpolating the words you already have. |
-| **Unit 4** | | **My Party Runs on MambaScript: Mongo, Express, React, Node** | MambaScript on Node.js, Express, REST and MVC, MongoDB, Mongoose, MambaView, JSON APIs, bcrypt and JWT, Decision with React, many-to-many relationships | Artifact: MambaScript Cafe and the Cookout API, then a guild hall with accounts, an inbox and an inventory |
+| **Unit 4** | | **My Party Runs on MambaScript: Mongo, Express, Kofu, Node** | MambaScript on Node.js, Express, REST and MVC, MongoDB, Mongoose, MambaView, JSON APIs, bcrypt and JWT, Kofu components and routing, many-to-many relationships | Artifact: MambaScript Cafe and the Cookout API, then a guild hall with accounts, an inbox and an inventory |
 | 4.1 | 10 | The Runtime Beyond the Browser | What Node.js is, and what Express is | Your MambaScript leaves the page. The mamba command compiles and runs it on Node.js, and Express turns that process into a server. |
 | 4.2 | 11 | The Waiting Room | Promises, waitForIt, and the three ways a request ends | A request leaves your process and nothing comes back for a while. Today you learn what a promise is, how waitForIt waits on one, and how to tell a server that said no from a server that never answered. |
 | 4.3 | 11 | The Listening Door | Create a server with Express | One process, one port, and a stack of functions. Today you build the door: routes, middleware, and an error handler that actually answers. |
 | 4.4 | 11 | The Counter's Three Laws | REST, MVC, and JSON | A URL is not a page. It is a noun, the method is the verb, and the body is JSON. MVC is how you keep those three from collapsing into one file. |
 | 4.5 | 12 | The Vault | MongoDB and databases in general | A variable dies when the process dies. A database is the other kind of memory: documents on disk, queried by fields, shared by every request. |
 | 4.6 | 12 | The Vault Keeper | Mongoose and ODMs | MongoDB will store whatever you hand it. Mongoose is the keeper at the door: a schema, a model, validators, and queries that return promises. |
-| 4.7 | 12 | The Paper Ledger | Server-rendered HTML with MambaView, Express, Mongoose, and INDUCES | Before React, the server sends the page. Seven routes, one resource, plain HTML and CSS. The name of the seven is INDUCES. |
+| 4.7 | 12 | The Paper Ledger | Server-rendered HTML with MambaView, Express, Mongoose, and INDUCES | Before Kofu, the server sends the page. Seven routes, one resource, plain HTML and CSS. The name of the seven is INDUCES. |
 | 4.8 | 13 | The Courier | A RESTful API that returns JSON | The same quests, with the HTML left behind. The client sends JSON and receives JSON. Status codes do the talking that a redirect used to do. |
-| 4.9 | 13 | Seals and Signets | bcrypt, JWT, and authentication with curl | No React yet. A password becomes a hash, a login returns a signed token, and the next request carries that token in a header. The server is the only thing that believes it. |
-| 4.10 | 13 | The Illusionist's Primer | React with Decision and MambaScript | The page stops being a string you send once. Decision lets you describe React UI in MambaScript. React renders that description from state. Change the state, and React updates the DOM. |
-| 4.11 | 14 | The Second Circle | Effects, forms, and shared state | State inside one component is not enough. Today the data lives above the children that need it, and effects are reserved for synchronizing with something outside React. |
-| 4.12 | 14 | The Quest Slate | A MambaScript and Decision todo on your API, with JWT auth | The pieces meet. A todo list written with Decision and React, a MambaScript JSON API in Express, a token from the login you already proved with curl. The screen waits for the server before it says saved. |
+| 4.9 | 13 | Seals and Signets | bcrypt, JWT, and authentication with curl | No Kofu yet. A password becomes a hash, a login returns a signed token, and the next request carries that token in a header. The server is the only thing that believes it. |
+| 4.10 | 13 | The Illusionist's Primer | Kofu components, props and state in MambaScript | Delete the middle quest. The last row moves up, but its note must stay put. Give each record a stable identity and let Kofu update the page. |
+| 4.11 | 14 | The Second Circle | Kofu lifecycle, forms and shared state | One quest changes in two places. Give the list and the tally a common owner, then make the timer stop when its owner leaves. |
+| 4.12 | 14 | The Quest Slate | A MambaScript and Kofu todo on your API, with JWT auth | The pieces meet. A todo list written with Kofu, a MambaScript JSON API in Express, a token from the login you already proved with curl. The screen waits for the server before it says saved. |
 | 4.13 | 14 | The Second Contract | Another CRUD app with the same JWT auth | You have built this shape once, with the notes open. Today you build it again, a spellbook instead of a todo list, and the notes stay closed until something actually breaks. |
 | 4.14 | 15 | Blood Oaths | Many-to-many relationships with Express and Mongoose | A spell has one owner. A party has many members, and a member stands in many parties. That second sentence is a different shape, and Mongoose will not invent it for you. |
 | 4.15 | 15 | The Guild Hall | Messages, inventory, and a small social world | The unit's project. Accounts you already know how to seal, an inbox between them, and a pack of potions, weapons, and armor. Not every link is many-to-many. You have to say which is which. |

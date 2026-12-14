@@ -52,6 +52,7 @@ Prints `7`. `until` reads as the stopping condition rather than the continuing o
 rolls = [3, 5, 6, 2, 6]
 i = 0
 loop
+  bail if i >= rolls.length
   roll = rolls[i]
   i += 1
   keepGoing if roll < 4
@@ -68,7 +69,7 @@ present count
 countdown = (count -= 1 until count is 0)
 present countdown
 ```
-Prints `4` and then `[ 3, 2, 1, 0 ]`. The postfix forms fit on one line, and a `until` in parentheses collects one value per round.
+Prints `4` and then `[ 3, 2, 1, 0 ]`. The postfix forms fit on one line, and an `until` in parentheses collects one value per round.
 
 ```mamba
 queue = ["order 1", "order 2", "order 3", "order 4"]
@@ -77,18 +78,19 @@ cash = 40
 prices = {"order 1": 12, "order 2": 15, "order 3": 20, "order 4": 5}
 
 until queue.length is 0
-  order = queue.shift()
+  order = queue[0]
   price = prices[order]
   if price > cash
     present "#{order} costs #{price}, only #{cash} left: stop"
     bail
+  queue.shift()
   cash -= price
   served += 1
   present "served #{order}, #{cash} left"
 
 present "#{served} served, #{queue.length} waiting"
 ```
-Prints `served order 1, 28 left`, `served order 2, 13 left`, `order 3 costs 20, only 13 left: stop`, `1 served, 1 waiting`. Working through a queue until it is empty, with an early `bail` when something prevents the next step, is the shape most server loops take.
+Prints `served order 1, 28 left`, `served order 2, 13 left`, `order 3 costs 20, only 13 left: stop`, `2 served, 2 waiting`. Read the first order before removing it. When the cash runs out, both unserved orders stay in the queue.
 
 ## Where it breaks
 

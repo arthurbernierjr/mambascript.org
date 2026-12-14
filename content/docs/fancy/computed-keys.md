@@ -47,7 +47,7 @@ present stats
 stats = {[key]: 10, total: 1}
 present stats
 ```
-Both print `{ score: 10, total: 1 }`. The computed form earns its place when the object is built in one
+The first prints `{ total: 1, score: 10 }`. The second prints `{ score: 10, total: 1 }`. Both records contain the same values. The computed form earns its place when the object is built in one
 expression that is passed straight on, or when several keys are dynamic at once.
 
 ## Examples
@@ -85,8 +85,7 @@ locale = 'fr'
 labels = {[locale]: 'Bonjour', en: 'Hello'}
 present labels[locale]
 ```
-It prints `{ '7': 'Ada', '9': 'Bo' }` and then `Bonjour`. Numbers used as keys become strings, as every
-object key does.
+It prints `{ '7': 'Ada', '9': 'Bo' }` and then `Bonjour`. Numbers used as keys become strings. Symbols stay symbols.
 
 ## Where it breaks
 
@@ -123,8 +122,7 @@ present {[field]: 9, base...}
 ```
 It prints `{ x: 1, y: 9 }` and then `{ y: 2, x: 1 }`: order decides.
 
-**A Symbol key is invisible to `Object.keys`.** That is what Symbols are for, but it surprises the first
-time: the property is there, and the key list does not show it.
+**A Symbol key is invisible to `Object.keys`.** The property is still public. `Reflect.ownKeys box` lists both strings and symbols.
 
 ```mamba
 secret = Symbol 'secret'

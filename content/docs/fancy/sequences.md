@@ -86,7 +86,7 @@ place for a sequence: without the semicolon, `@items.push x` alone would return 
 ## Where it breaks
 
 **A semicolon after a one-line function stays inside the function.** `g = -> 1; h = -> 2` does not define
-two functions. The `;` continues the body of `g`, so `h` is assigned *inside* `g` every time `g` runs, and
+two functions in the same scope. The `;` continues the body of `g`, so `h` is assigned *inside* `g` every time `g` runs, and
 outside it does not exist.
 
 ```mamba

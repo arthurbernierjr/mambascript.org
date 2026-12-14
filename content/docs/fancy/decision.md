@@ -2,7 +2,7 @@
 title: Decision
 section: docs
 tier: fancy
-description: Build React elements without JSX, using the same nested tag functions MambaView uses for HTML, through any library that has a createElement.
+description: Build React elements without JSX, using the same nested tag functions MambaView uses for HTML, with a library that provides createElement and isValidElement.
 sessions: [4.10, 4.11]
 go-deeper: ["MDN: Document.createElement — https://developer.mozilla.org/en-US/docs/Web/API/Document/createElement", "React: createElement — https://react.dev/reference/react/createElement", "Reference: Decision"]
 ---
@@ -27,7 +27,7 @@ ordinary MambaScript around the calls.
 |---|---|
 | `tags = Decision Pragma` | bind the tag functions to a pragma; `{$} = tags` for the general builder |
 | `$ type, attrs, children` | `type` is a tag name or a component; `attrs` an object or nothing; children a string, a number, an element or a function body |
-| `tags.div`, `tags.h1`, `tags.ul`, … | `$ 'div', …` for every HTML tag in the table (138 of them) |
+| `tags.div`, `tags.h1`, `tags.ul`, … | `$ 'div', …` for each supported tag |
 | `tags.div '#id.one.two', …` | selector shorthand: sets `id` and merges `className` |
 | `attrs: {data: {k: v}}` | expands to `data-k` attributes |
 | `tags.text str` | push a string child from inside a function body |
@@ -151,7 +151,7 @@ onFail e
   present e.message.split('\n')[0]
 ```
 It prints `{ src: 'x.png' }` and then
-`Decision.Mamba: <img/> must not have content big dog because its a self closing tag.`
+`Decision: <img/> cannot contain children. Pass attributes only.` in the 2.0.2 candidate. Earlier releases use a longer message for the same error.
 
 **A string in a body is not a child; `tags.text` is.** Inside a function body only tag calls and
 `tags.text` add children; a bare string expression is evaluated and dropped.
@@ -167,8 +167,7 @@ present tags.p(-> tags.text 'one'; tags.text 'two').children
 ```
 It prints `[ 'plain text' ]` and `[ 'one', 'two' ]`.
 
-**Not every HTML tag is in the table.** `tags.section` is not a function in 2.0 (`main`, `article`, `nav`,
-`header` and `footer` are); use `$ 'section', …` for any tag name the table lacks.
+**Tag helpers vary by release.** The 2.0.2 candidate provides `tags.section`. Use `$ 'section', …` if your installed version lacks that helper.
 
 **Brace-less attributes followed by a postfix `if` bind to the last attribute.** `$ 'p', className: 'x' if
 c` puts the condition inside the object (see [postfix forms](/docs/fancy/postfix-forms/)); write
@@ -176,10 +175,7 @@ c` puts the condition inside the object (see [postfix forms](/docs/fancy/postfix
 
 ## In the course
 
-- 4.10 The Illusionist's Primer ([/learn/4-10-the-illusionist-s-primer/](/learn/4-10-the-illusionist-s-primer/)):
-  React as a description of the screen from state, built with Decision instead of JSX.
-- 4.11 The Second Circle ([/learn/4-11-the-second-circle/](/learn/4-11-the-second-circle/)): effects, forms and
-  shared state in the same element trees.
+The course builds the interface with Kofu. Start with [components and state](/learn/4-10-the-illusionist-s-primer/), then try [shared state and forms](/learn/4-11-the-second-circle/). Use Decision when you need to produce elements for a library such as React or Preact. Kofu has its own tag functions in `kofujs/view`.
 
 ## Go deeper
 

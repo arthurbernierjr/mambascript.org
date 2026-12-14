@@ -1,6 +1,6 @@
 ---
 title: The Teleportation Network
-subtitle: DNS, Domains, and SSL Certificates
+subtitle: DNS, Domains, and TLS Certificates
 hook: "Nobody will type your IP address. Today you register a name, point it at the droplet with one A record, and let certbot fetch a certificate so the browser shows a lock instead of a warning."
 read: 65
 artifact: "A registered domain with A and CNAME records at the registrar, Nginx answering for that name over HTTPS with a Let's Encrypt certificate, a passing renewal dry run, and docs/domain.md"
@@ -14,7 +14,7 @@ docs:
 say:
   - "An A record maps a name to an address; nothing in DNS knows about paths."
   - "A certificate proves a name, so the name you type must be one of the names on it."
-  - "A dry run that passes today is the only promise the certificate keeps in ninety days."
+  - "A dry run tests renewal today. Monitor expiry so you can act if a later renewal fails."
 ---
 
 ## The hook
@@ -41,9 +41,9 @@ The registrar also hosts your zone by default, and that is the path this session
 
 ### TTL and the caches between you and the truth
 
-Each record carries a TTL, a number of seconds a resolver may keep the answer. The registrar's default is often an hour, sometimes labeled Automatic. A new record spreads quickly because nobody has it cached yet. A changed record takes as long as the old TTL to fall out of every cache, which is why you lower a TTL before a planned change, not after. Your own laptop keeps a cache too, which `resolvectl flush-caches` clears on Ubuntu, `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder` on macOS, and `ipconfig /flushdns` on Windows.
+Each record carries a TTL, a number of seconds a resolver may keep the answer. The registrar's default is often an hour, sometimes labeled Automatic. A previous “name not found” response can also be cached, delaying a new record. A changed record takes as long as the old TTL to fall out of every cache, which is why you lower a TTL before a planned change, not after. Your own laptop keeps a cache too, which `resolvectl flush-caches` clears on Ubuntu, `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder` on macOS, and `ipconfig /flushdns` on Windows.
 
-The tool for looking at DNS without the browser is `dig`. macOS has it. Ubuntu and WSL need `sudo apt install -y bind9-dnsutils`. Windows PowerShell has `Resolve-DnsName` instead. `dig +short YOUR-DOMAIN A` asks your resolver; `dig @1.1.1.1 +short YOUR-DOMAIN A` asks Cloudflare's, which bypasses your local cache. When the two disagree, you are looking at a cache, not a broken record, and the checkpoint below models exactly that lag.
+The tool for looking at DNS without the browser is `dig`. macOS has it. Ubuntu and WSL need `sudo apt install -y bind9-dnsutils`. Windows PowerShell has `Resolve-DnsName` instead. `dig +short YOUR-DOMAIN A` asks your resolver; `dig @1.1.1.1 +short YOUR-DOMAIN A` asks Cloudflare's, which bypasses your local cache. When the answers disagree, check the authoritative records before assuming a cache delay.
 
 ### What a certificate proves
 
@@ -51,7 +51,7 @@ TLS does two things, and people remember only the first. It encrypts the connect
 
 Let's Encrypt is the certificate authority that made this free and automated. The ACME protocol asks you to prove control of the name. The HTTP-01 challenge is the one certbot uses with Nginx: Let's Encrypt asks for a specific file at `http://YOUR-DOMAIN/.well-known/acme-challenge/<token>`, certbot places it, and if the answer comes back from your server the name is yours. That is why DNS must already point at the droplet and port 80 must be open before you run certbot. A redirect from 80 to 443 is fine; the validator follows it. A firewall that blocks 80 is not.
 
-Certificates last ninety days. certbot installs a systemd timer, `certbot.timer`, that tries renewal twice a day and renews when fewer than thirty days remain. Let's Encrypt no longer sends expiry warning emails, so the timer and your dry run are the whole safety net. The pattern in the figure is DNS, TLS, renewal, and renewal is the part a launch-day screenshot never shows.
+Read the issue and expiry dates on your certificate. On this Ubuntu installation, check the renewal schedule with `systemctl list-timers certbot.timer`. A scheduled job still needs to reach the correct host and complete validation. Test renewal and monitor expiry independently.
 
 ### What certbot does to your Nginx file
 
@@ -216,7 +216,7 @@ HTTP/2 200
 {"pong":true,"path":"/api/ping","from":"198.51.100.23"}
 ```
 
-The 301 is the second block. The `HTTP/2 200` is the first, over TLS. The JSON is the test app from 6-2, reached through the proxy, over HTTPS, without Express knowing anything about certificates. Read the certificate itself, still on the laptop:
+The 301 is the second block. The 200 response comes from the first block over TLS. Your client and server may negotiate HTTP/1.1 or HTTP/2. The JSON is the test app from 6-2, reached through the proxy, over HTTPS, without Express knowing anything about certificates. Read the certificate itself, still on the laptop:
 
 ```bash
 # laptop
@@ -260,7 +260,7 @@ NEXT                        LEFT     LAST  PASSED  UNIT          ACTIVATES
 Sat 2026-11-14 22:17:00 UTC 6h left  -     -       certbot.timer certbot.service
 ```
 
-The dry run exercises the whole challenge path against Let's Encrypt's staging environment and tells you today whether the renewal in late January will work. The timer line says the machine will try without you. Both lines go in the quest.
+The dry run exercises the challenge against Let’s Encrypt’s staging environment. It confirms the current setup. Monitor expiry in case a later renewal fails. The timer line says the machine will try without you. Both lines go in the quest.
 
 A small model you can run here. It does not resolve anything or talk to a certificate authority. It models the resolver cache that keeps an old answer until its TTL runs out, the name check a client performs against a certificate, and the way Nginx picks a server block by `server_name`. It proves you can state those three rules; `dig`, `openssl`, and the dry run prove your domain.
 
@@ -332,7 +332,7 @@ Read what was presented with the `openssl` line from the demonstration, with `-s
 
 The lock turns into a warning one morning in February because renewals have been failing for weeks and nothing was watching. The common cause is the challenge path: port 80 closed in UFW after someone decided HTTPS made it unnecessary, or `server_name` changed so the 80 block no longer matches the name Let's Encrypt is probing, or a `location /.well-known/` was added that answers something else. A redirect from 80 to 443 is not a cause; the validator follows it.
 
-`sudo certbot renew --dry-run` reproduces the failure and names the challenge that failed. Open port 80, fix the block, run the dry run again until it says `Congratulations`. Then `systemctl list-timers certbot.timer` to confirm the timer is still scheduled. A certificate you renewed by hand once will expire on a Saturday; the dry run and the timer are the two things that make it not your problem.
+`sudo certbot renew --dry-run` reproduces the failure and names the challenge that failed. Open port 80, fix the block, run the dry run again until it says `Congratulations`. Then `systemctl list-timers certbot.timer` to confirm the timer is still scheduled. Set a separate expiry reminder so a failed scheduled renewal does not surprise you.
 
 ## Your turn
 
@@ -343,8 +343,8 @@ Do it with your own name. Each step has one line you should see.
 3. `curl -I http://YOUR-DOMAIN` prints `HTTP/1.1 200 OK`. The browser shows your under-construction page at the name.
 4. On the server, set `server_name YOUR-DOMAIN www.YOUR-DOMAIN;` in `/etc/nginx/sites-available/hall`, `sudo nginx -t`, reload.
 5. `sudo apt install -y certbot python3-certbot-nginx`, then `sudo certbot --nginx -d YOUR-DOMAIN -d www.YOUR-DOMAIN`. The last line begins `Congratulations! You have successfully enabled HTTPS`.
-6. From the laptop, `curl -I http://YOUR-DOMAIN` prints `301` with `Location: https://YOUR-DOMAIN/`. `curl -sI https://YOUR-DOMAIN | head -n 1` prints `HTTP/2 200`. `curl -s https://YOUR-DOMAIN/api/ping` prints the JSON from the test app.
-7. The `openssl s_client` line prints a subject of `CN=YOUR-DOMAIN`, an issuer containing `Let's Encrypt`, and dates ninety days apart.
+6. From the laptop, `curl -I http://YOUR-DOMAIN` prints `301` with `Location: https://YOUR-DOMAIN/`. `curl -sI https://YOUR-DOMAIN | head -n 1` should show status 200 over HTTPS. The HTTP version may vary. `curl -s https://YOUR-DOMAIN/api/ping` prints the JSON from the test app.
+7. Read the certificate’s issuer and validity dates in the `openssl` output. Confirm that today falls within the validity period. Add `-ext subjectAltName` to the `openssl x509` command to check that both hostnames appear in the certificate’s subject alternative names.
 8. `curl https://YOUR_DROPLET_IP` prints `curl: (60) SSL: no alternative certificate subject name matches`. Write one sentence in your notes about why that is correct.
 9. On the server, `sudo certbot renew --dry-run` ends with `all simulated renewals succeeded`, and `systemctl list-timers certbot.timer --no-pager` shows a NEXT time.
 10. Open `https://YOUR-DOMAIN` on your phone with Wi-Fi off, so a different network and a different resolver confirm the name and the lock.
@@ -355,11 +355,11 @@ If step 5 fails with a challenge error, go back to step 2 and step 3: certbot ca
 
 ![](diagram:session-6-3/fig3-evidence)
 
-Write `docs/domain.md` in `~/projects/hall-api` on your laptop, commit, push. It records the name, who answers for it, and how you would diagnose it. No secrets.
+Document the actual records, renewal details and command output in your private notes. Commit a `docs/domain.md` template that demonstrates the same checks with example.org and fictional values. Omit account and billing details from the public copy.
 
 - The registrar, the renewal date, the renewal price you read at checkout, and where the DNS panel is.
 - The record table, exactly as you entered it, and the output of `dig +short YOUR-DOMAIN NS`.
-- The three `dig` lines from step 2, pasted, with the date.
+- The three `dig` commands from the demonstration, pasted, with the date.
 - The certbot summary lines: the `live` path, the expiry date, and the two `Successfully deployed` lines.
 - The `openssl` output with subject, issuer, and dates.
 - The `curl: (60)` line from the bare address, and your one-sentence explanation.
@@ -383,4 +383,4 @@ server B    closed with exit
 browser     https://YOUR-DOMAIN · the heading with a lock
 ```
 
-Next session is the one the unit has been building toward: the guild hall goes live at that name. You create a MongoDB Atlas account and a free cluster inside the session, because Unit 4 used a MongoDB on your laptop and the droplet has no database at all. You write the hall's `.env` on the server, start `hall-api` under pm2 with Node reading that file, build `hall-client` with webpack, copy the build into `/var/www/hall-client`, and point `location /api/` at port 4100. Reread 4-15's `.env` paragraph before you arrive so the five variable names are fresh. The session starts on the laptop, in `~/projects/hall-client`, with one line of code to change.
+Next session is the one the unit has been building toward: the guild hall goes live at that name. You create a MongoDB Atlas account and a free cluster inside the session, because Unit 4 used a MongoDB on your laptop and the droplet has no database at all. You write the hall's `.env` on the server, start `hall-api` under pm2 with Node reading that file, build `hall-client` with webpack, copy the build into `/var/www/hall-client`, and point `location /api/` at port 4100. Review the four settings from Session 4.15. Next session adds `NODE_ENV`. The session starts on the laptop, in `~/projects/hall-client`, with one line of code to change.

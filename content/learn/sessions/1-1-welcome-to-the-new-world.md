@@ -18,12 +18,12 @@ say:
   - "command, options, arguments: what, how, to what"
   - "pwd before you build, ls after"
   - "one arrow replaces, two arrows add"
-  - "typos make errors, not disasters"
+  - "check the path before pressing Enter"
 ---
 
 ## The hook
 
-This adventure is self-paced: 79 sessions, in order. Three sessions a week gives you a suggested 27-week route; one a day gives you 79 days. Choose the days yourself. For a route that includes every side quest, roughly 100 days can be a planning target, with more time wherever the work needs it. The week labels are map coordinates, not a clock chasing you. Finish the quest's evidence before moving on, whether that takes one sitting or several.
+This adventure is self-paced: 79 sessions, in order. Three sessions a week give you a suggested 27-week route; one a day gives you 79 days. Choose the days yourself. For a route that includes every side quest, roughly 100 days can be a planning target, with more time wherever the work needs it. The week labels are map coordinates, not a clock chasing you. Finish the quest's evidence before moving on, whether that takes one sitting or several.
 
 Welcome to the New World. You are here because you chose to be here, and that already makes you different from most people.
 
@@ -43,7 +43,7 @@ The practice boxes on this page are **browser-based shell simulators**. Press **
 
 ![](diagram:session-1-1/fig1-terminal-shell-conversation)
 
-Three words get used for this, and people lose a week worrying about the difference. The **terminal** is the window, the app you open: Terminal.app or iTerm2 on a Mac, Windows Terminal or Git Bash on Windows, GNOME Terminal or Konsole on Linux. The **shell** is the language spoken inside that window, the program that reads what you type and does it: Bash on most Linux machines and in Git Bash, Zsh on every Mac since 2019. The **console** is just another word people use for the same experience. For everything you will do in this programme, you interact with the window and the shell at the same time and never need to tell them apart. The terminal is the window; the shell is the interpreter inside it. Done.
+The **terminal** is the window where you type. The **shell** is the program inside it that reads and runs your commands. You might use Terminal.app with Zsh on macOS, Windows Terminal with Bash inside Ubuntu on Windows, or GNOME Terminal with Bash on Linux. People also use **console** for this kind of text interface. For now, remember that the terminal displays the prompt and the shell interprets what you type.
 
 **Why developers live here.** Four reasons, and the fourth is the real one.
 
@@ -56,28 +56,28 @@ ls speed-demo
 code speed-demo
 ```
 
-*Power.* Some things can only be done from the terminal. Connecting to a server, running a build, installing packages, most of Git: either terminal-only or so much faster there that nobody does it any other way.
+*Power.* The same window lets you connect to a server, run a build, install packages and use Git. You can copy a command into your notes and share the exact steps with a teammate.
 
 *Automation.* Anything you can type, you can save in a file and run again. The boring work you did by hand on Monday is a script by Friday.
 
-*Servers.* Every server in the world runs on the command line. There is no desktop on the machine that serves your bank's website, no icons, no mouse. When you deploy something to a server of your own in Unit 6, this is the only interface that will exist. Every developer job posting assumes you can do this, because every developer does.
+*Servers.* When you connect to a server, the command line may be the only interface you have. The commands you practise today will help you find files and read logs when you deploy a project later in the course.
 
-**The anatomy of a command.** This is the single most useful idea on the page, so slow down for it. Every line you will ever type into a shell has the same shape:
+**The anatomy of a command.** This is the single most useful idea on the page, so slow down for it. Look for three parts in the simple commands you’ll practise today.
 
 ![](diagram:session-1-1/fig2-command-anatomy)
 
 `command [options] [arguments]`. The **command** is the first word: what to do. `ls`, `mkdir`, `echo`. **Options**, also called flags, say how to do it and start with a dash: `-p`, `-la`, `--version`. **Arguments** say what to do it to: a file name, a folder name, a piece of text. Square brackets mean optional. Spaces separate the pieces, which is the first thing that will bite you: a folder called `my website` is, to the shell, two arguments called `my` and `website`. Hold that thought; it comes back in Where it breaks.
 
-Once you can name the three slots, an unfamiliar command stops being a spell and becomes a sentence. `mkdir -p projects/isekai/unit-01` reads: make a directory, with parents, at this path. And when the options confuse you, the manual is one command away: `man ls` opens the page for `ls`, `ls --help` prints the short version, and [explainshell.com](https://explainshell.com) will take any line you paste and label every piece.
+Once you can name the three slots, an unfamiliar command stops being a spell and becomes a sentence. `mkdir -p projects/isekai/unit-01` reads: make a directory, with parents, at this path. And when the options confuse you, the manual is one command away: `man ls` opens the page for `ls`, and `ls --help` prints a shorter guide on Linux and WSL. Use [explainshell.com](https://explainshell.com) for sample commands that contain no private details.
 
 **Your first six commands.** Not flashy. Essential. Like learning to walk before you can run.
 
 - `echo` makes the terminal say something back. `echo "Hello World"` prints `Hello World`. It sounds useless until you learn, in about twenty minutes, that it is also how you write text into files.
-- `pwd` is **p**rint **w**orking **d**irectory: "where am I right now?" You are always somewhere; the shell always has a current folder, and `pwd` names it. On a Mac that is `/Users/yourname`; on Linux and WSL it is `/home/yourname`.
+- `pwd` is **p**rint **w**orking **d**irectory: "where am I right now?" You are always somewhere; the shell always has a current folder, and `pwd` names it. If you start in your home directory, you’ll usually see `/Users/yourname` on a Mac or `/home/yourname` on Linux and WSL.
 - `whoami` answers "who am I logged in as?" with your username. Combined with `echo` and `$(...)`, which runs a command and pastes its answer into the line, you get your first bit of real shell: `echo "My name is $(whoami) and I am a developer now"`.
 - `date` prints the date and time.
 - `clear` wipes the screen. The text is gone from view, not from history. `Ctrl+L` does the same.
-- `history` prints everything you have typed, numbered. Your own breadcrumb trail.
+- `history` lists recent commands your shell has saved. Your own breadcrumb trail.
 
 ```bash term=starter-skills
 echo "Hello World"
@@ -91,11 +91,11 @@ clear
 echo "Level 1 complete"
 ```
 
-Press Run, watch, then type at the prompt yourself. Press the up arrow: your last command comes back, ready to run again or edit. `echo $SHELL` is a bonus: `SHELL` is a variable the system set for you, the dollar sign reads it, and the answer tells you which shell you are talking to. On this page it is Bash. On your Mac it will say `/bin/zsh`, and everything in this session works identically in both.
+Press Run, watch, then type at the prompt yourself. Press the up arrow: your last command comes back, ready to run again or edit. `echo $SHELL` is a bonus: `SHELL` is a variable the system set for you, the dollar sign reads it, and the answer usually identifies your login shell. The simulator imitates a few Bash commands. On a Mac you may see `/bin/zsh`. If you started another shell, `echo $0` in your terminal can help identify the one running now.
 
-> **Say:** "The terminal is a conversation: you type, it answers. Command, options, arguments: what, how, to what. pwd before you build, ls after. One arrow replaces, two arrows add. Typos make errors, not disasters."
+> **Say:** "The terminal is a conversation: you type, it answers. Command, options, arguments: what, how, to what. pwd before you build, ls after. One arrow replaces, two arrows add. Check the path before pressing Enter."
 
-**The things people believe on day one that are not true.** "The terminal is only for hackers and Linux people": every professional developer on every operating system uses it daily; it is the standard tool, not the fringe one. "Terminal, shell and console are three things to learn separately": one experience, covered above. "The desktop can do everything the terminal can": connecting to servers, build scripts, Git, package management, are terminal-only or dramatically faster there. And the one that actually stops people: **"if I type the wrong command I will break my computer."** You will not. Most commands are safe. The genuinely dangerous ones, `rm -rf` and anything with `sudo`, require intent, and we will treat them with respect when they arrive. A typo produces an error message, not a disaster. You will see that happen on purpose further down.
+**Can a typo break something?** A misspelt command like `mkidr` usually stops with an error. A valid command aimed at the wrong file can overwrite it. Keep these exercises in a practice folder, check the path before pressing Enter, and pause when a command asks to delete files or use administrator privileges. You’ll practise reading error messages safely in the simulator.
 
 ## The demonstration
 
@@ -109,7 +109,7 @@ Two walkthroughs. The first sets up your machine. The second builds something wi
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 
-Then install Git and confirm your shell:
+Follow Homebrew’s **Next steps** to add `brew` to your PATH, then install Git and check your shell.
 
 ```bash
 brew install git
@@ -120,14 +120,14 @@ For Node, go to [nodejs.org/en/download](https://nodejs.org/en/download), choose
 
 Download VS Code from [code.visualstudio.com](https://code.visualstudio.com), open it, press `Cmd+Shift+P`, type **Shell Command: Install 'code' command in PATH**, and run it. That one step is what lets you type `code .` in a terminal and have the editor open on that folder.
 
-*Windows.* Open PowerShell as Administrator and run `wsl --install`, then restart. That gives you WSL2, a real Ubuntu Linux inside Windows, which is where the rest of this programme happens. Pick a username and password when Ubuntu first opens. Install Windows Terminal from the Microsoft Store if it is not already there. Then, inside the Ubuntu terminal, update the system and install Git:
+*Windows.* Open PowerShell as Administrator and run `wsl --install`, then restart. That gives you WSL2, a real Ubuntu Linux inside Windows, which is where the rest of this programme happens. Pick a username and password when Ubuntu first opens. Install Windows Terminal from the Microsoft Store if it is not already there. Then, inside the Ubuntu terminal, refresh the package list and install Git and curl:
 
 ```bash
-sudo apt update && sudo apt upgrade -y
-sudo apt install git -y
+sudo apt update
+sudo apt install git curl
 ```
 
-Do **not** install Node with `apt`; Ubuntu's copy is years out of date and Unit 4 needs a current one. Install it the way [nodejs.org/en/download](https://nodejs.org/en/download) shows for Linux, with `nvm`, the Node version manager. Two lines, then close and reopen the terminal before the third:
+The version of Node in Ubuntu’s package repository varies. To use a recent LTS version, follow the steps that [nodejs.org/en/download](https://nodejs.org/en/download) shows for Linux, with `nvm`, the Node version manager. Run the first block, close and reopen Ubuntu, then run the second block.
 
 ```bash
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
@@ -138,13 +138,13 @@ nvm install --lts
 node --version
 ```
 
-The first line downloads and installs `nvm`; the second installs the current LTS release of Node (24 or newer) and makes it the default. Install VS Code from the same site, and in VS Code install the **WSL** extension so the editor opens your Linux files directly.
+The first line downloads and installs `nvm`; the second installs the current LTS release of Node (24 or newer) and selects it for this terminal. Install the Windows version of VS Code from [code.visualstudio.com](https://code.visualstudio.com), and in VS Code install the **WSL** extension so the editor opens your Linux files directly.
 
-*Linux.* Open your terminal (`Ctrl+Alt+T` on most distributions) and run the same `apt` lines for Git and the same two `nvm` lines for Node. For VS Code, download the `.deb` from the website and `sudo dpkg -i code_*.deb`.
+*Debian or Ubuntu Linux.* Open your terminal (`Ctrl+Alt+T` on most distributions) and run the same `apt` lines for Git and the same two `nvm` lines for Node. For VS Code, download the `.deb` from the website and install the downloaded package with your software manager. On another Linux distribution, use its package manager for Git and VS Code, then follow the Linux Node instructions above.
 
 > **Note:** Installs are the one part of day one that goes wrong for reasons that have nothing to do with you: a slow network, a permissions prompt, an older macOS. If something fails, read the last few lines of the error out loud, search the exact sentence, and keep going. WSL2 in particular takes a while and wants a restart. Nobody gets left behind over an installer.
 
-*Everyone: verify.* Three commands, one per tool. Each prints a version number if the tool is installed and `command not found` if it is not. Run them on your machine; here they are on the page's machine.
+*Everyone: verify.* The first three commands check the tool versions. A `command not found` message means your shell can’t locate the program. Check the installation and your PATH. The simulator shows sample answers, so repeat the checks on your own machine.
 
 ```bash term=verify
 git --version
@@ -154,7 +154,7 @@ which git node code
 echo $SHELL
 ```
 
-Your numbers will differ from these and that is fine; what matters is that a number comes back at all, and that `node --version` starts with `v24` or higher (if it says `v12` or `v18`, Node came from `apt`; go back to the `nvm` lines). `which` is the fourth command here and it answers "where does this program live?": the shell found `git` in `/usr/local/bin`, which is how it knew what to run when you typed the word. If `code --version` says command not found on a Mac, you skipped the Shell Command step above.
+Your numbers will differ from these and that is fine; what matters is that a number comes back at all, and that `node --version` starts with `v24` or higher (if it shows an older release, check which Node installation your shell is using). `which` is the fourth command here and it answers "where does this program live?": the shell found `git` in `/usr/local/bin`, which is how it knew what to run when you typed the word. If `code --version` says command not found on a Mac, you skipped the Shell Command step above.
 
 Take a ten-minute break here if you are following along in real time. In isekai anime even the hero rests at the inn.
 
@@ -166,21 +166,20 @@ Node is the runtime underneath the compiler. It does not read a `.mamba` source 
 mkdir -p ~/projects/mamba-toolcheck
 cd ~/projects/mamba-toolcheck
 npm init -y
-npm install mambascript@2.0.0
+npm install mambascript@2
 npx mamba --version
-printf 'present "hello, new world"
-' > hello.mamba
+printf '%s\n' 'present "hello, new world"' > hello.mamba
 npx mamba --strict -c -p hello.mamba
 npx mamba hello.mamba
 ```
 
-The version must report MambaScript 2.0. The compile command prints generated JavaScript; the run command prints `hello, new world`. These are different pieces of evidence: the compiler can translate the source, then Node can execute the result. Keep `hello.mamba`, `package.json`, and `package-lock.json`; put `node_modules/` in `.gitignore` when you learn Git. Do not paste MambaScript into the browser's JavaScript console. The course run boxes compile for you; your terminal uses `npx mamba`.
+Check that the reported MambaScript version starts with 2. Your lockfile records the exact version installed. The compile command prints generated JavaScript; the run command prints `hello, new world`. These are different pieces of evidence: the compiler can translate the source, then Node can execute the result. Keep `hello.mamba`, `package.json`, and `package-lock.json`; put `node_modules/` in `.gitignore` when you learn Git. Do not paste MambaScript into the browser's JavaScript console. The course run boxes compile for you; your terminal uses `npx mamba`.
 
 If npm cannot find the compiler, first check the current directory and `package.json`. Run the command from the folder where you installed it. Do not solve a missing local dependency by repeatedly installing unrelated global tools. The compiler command-line guide linked with this lesson explains the same check in more detail.
 
 **Walkthrough 2: files and folders from the command line.** Five new commands and two symbols. Press Run and read each answer as it appears.
 
-`mkdir` makes a directory, which is the old and correct name for a folder. `mkdir -p` makes a nested path in one go, creating every parent that is missing. `touch` creates an empty file, or several if you give it several names. `ls` lists what is in a folder: on its own, the current one; with an argument, that one. `cat` prints a file's contents to the screen. And `echo` with a `>` sends its text into a file instead of onto the screen.
+`mkdir` makes a directory, which is the old and correct name for a folder. `mkdir -p` makes a nested path in one go, creating every parent that is missing. `touch` creates an empty file for each name that doesn’t exist. For existing files, it updates timestamps and keeps the contents. `ls` lists what is in a folder: on its own, the current one; with an argument, that one. `cat` prints a file's contents to the screen. And `echo` with a `>` sends its text into a file instead of onto the screen.
 
 ```bash term=my-website
 mkdir -p my-website/css my-website/js my-website/images
@@ -219,11 +218,11 @@ ls -R isekai-camp
 code isekai-camp
 ```
 
-Three things to notice. `cd ~` first: `cd` changes directory (the whole of next session is about moving around), and `~` is shorthand for your home folder, so the line means "go home before you build", which is a habit worth keeping. The journal is written with one `>` and two `>>`: the first line creates the file, the next two add to it. And `ls -R` at the end walks the whole tree and prints every folder with its contents, which is how you check your work without opening anything. Eight directories, five files, and one journal entry that is already true.
+Three things to notice. `cd ~` first: `cd` changes directory (the whole of next session is about moving around), and `~` is shorthand for your home folder, so the line means "go home before you build", which is a habit worth keeping. The journal is written with one `>` and two `>>`: the first line fills the empty file you made with `touch`, the next two add to it. And `ls -R` at the end walks the whole tree and prints every folder with its contents, which is how you check your work without opening anything. Eight directories inside the camp, five files, and one journal entry that is already true.
 
 ## Where it breaks
 
-Four mistakes, all of them made by every beginner, none of them dangerous. The terminal below makes them on purpose so you can see what each one looks like. Press Run and read the red lines; they are the lesson.
+Four common mistakes. Practise these in the simulator so the overwrite only affects a temporary file. The terminal below makes them on purpose so you can see what each one looks like. Press Run and read the red lines; they are the lesson.
 
 ```bash term=broken may-fail
 mkdir my website
@@ -243,15 +242,15 @@ ls notes
 cat nots.txt
 ```
 
-**The space.** `mkdir my website` made two folders, `my` and `website`, because the shell splits arguments on spaces. Look at the `ls`: both are there. Quotes fix it, `mkdir "my website"`, and the second `ls` shows one folder with a space in its name. Fix it and then never do it again: developers name things `my-website` or `my_website` precisely so they never have to quote them. Every path you type for the rest of this path is easier with no spaces in it.
+**The space.** `mkdir my website` made two folders, `my` and `website`, because the shell splits arguments on spaces. Look at the `ls`: both are there. Quotes fix it, `mkdir "my website"`, and the second `ls` shows one folder with a space in its name. Fix it and then never do it again: developers name things `my-website` or `my_website` precisely so they never have to quote them. Keep using quotes whenever a path contains spaces.
 
 **The single arrow.** `echo "line one" > notes.txt` then `echo "line two" > notes.txt`, and `cat` shows only line two. The first line is gone. There was no warning, no confirmation, no undo. A single `>` empties the file before it writes. This is the one that costs people their journal entry in the lab below, so look at the picture until it is boring.
 
 ![](diagram:session-1-1/fig4-overwrite-vs-append)
 
-The rule to practise: first line with `>`, every line after it with `>>`, then `cat` to check. When in doubt, `>>` is the safe one; the worst it can do is add a duplicate line, which you can see and fix.
+The rule to practise: first line with `>`, every line after it with `>>`, then `cat` to check. Check the destination before using either arrow. Appending preserves existing lines but can still damage a file if you write to the wrong one.
 
-**The typo.** `mkidr notes` gets `bash: mkidr: command not found`. That is the shell telling you, politely, that there is no program by that name. Nothing happened. Nothing broke. The error names the word it did not recognise, so read it, find the typo, press the up arrow, fix the line, press Enter. This is what "typos make errors, not disasters" looks like in practice.
+**The typo.** `mkidr notes` gets `bash: mkidr: command not found`. That is the shell telling you, politely, that there is no program by that name. Nothing happened. Nothing broke. The error names the word it did not recognise, so read it, find the typo, press the up arrow, fix the line, press Enter. This is what "check the path before pressing Enter" looks like in practice.
 
 **The missing parent.** Because `mkidr` did nothing, `notes` does not exist, so `touch notes/today.txt` fails with `cannot touch 'notes/today.txt': No such file or directory`. The shell will not invent a folder for you just because you named a file inside it. The error is accurate: the directory is what is missing, not the file. `mkdir notes` and the same `touch` then succeeds. (`mkdir -p` would also have saved you here: it creates the parents.) The last line is the same error from `cat` with a misspelt filename: `No such file or directory` nearly always means a typo in the path or the wrong current folder. `pwd` and `ls` answer both questions.
 
@@ -261,7 +260,7 @@ The rule to practise: first line with `>`, every line after it with `>>`, then `
 
 Two labs, then an independent build. Do all three in your real terminal. The page terminals above are for rehearsing; each one keeps whatever you type until you press Run again, so you can practise a step in the box, then do it for real.
 
-**Pro tips: the keyboard.** The mouse does not work on the command line, which feels like a loss for about a day and then becomes the reason the terminal is fast. These are the keys. Three of them today, the rest when a long line annoys you enough.
+**Pro tips: the keyboard.** Most terminals let you select text with the mouse. Keyboard shortcuts also let you edit commands without moving your hands away from the keys. These are the keys. Three of them today, the rest when a long line annoys you enough.
 
 ![](diagram:session-1-1/fig5-keyboard-map)
 
@@ -271,7 +270,7 @@ Learn `↑` (bring back the last command), `Tab` (finish a file or folder name; 
 
 1. Open your terminal.
 2. Run `whoami` and note your username.
-3. Run `pwd` and note where you are. That is your home directory, and it is where every session starts.
+3. Run `pwd` to see which folder your terminal opened. Run `cd ~`, then `pwd` again to check your home directory.
 4. Run `echo "I am [your name] and I just entered the new world"`, with your actual name.
 5. Run `date`.
 6. Run `echo $SHELL` and note whether you are on Bash or Zsh.
@@ -336,7 +335,7 @@ echo '<body><h1>Hello from the terminal!</h1></body>' >> practice/hello-world/in
 echo '</html>' >> practice/hello-world/index.html
 ```
 
-Those five lines assume you have moved into `dev-environment-practice` with `cd`; if you have not, put the folder name in front of each path. When the tree is built, run `ls -R dev-environment-practice` from your home directory. We have not taught the `-R` flag; try it and see what happens, then work out from the output what it does. Then run it once more with the arrow, `ls -R dev-environment-practice > dev-environment-practice/screenshots/tree.txt`, so the `screenshots/` folder holds a text snapshot of the whole tree, and `cat` that file to check it.
+Those five lines assume you have moved into `dev-environment-practice` with `cd`; if you have not, put the folder name in front of each path. When the tree is built, run `ls -R dev-environment-practice` from your home directory. Trace the recursive listing back to the folders in your sketch. Then run it once more with the arrow, `ls -R dev-environment-practice > dev-environment-practice/screenshots/tree.txt`, so the `screenshots/` folder holds a text snapshot of the whole tree, and `cat` that file to check it.
 
 Hints: `mkdir -p` builds nested folders in one command. `>` replaces, `>>` adds. If you forget a command, `history` has everything you have typed, and the `commands-learned.txt` you are writing is your own cheat sheet. Stretch goals, if you have time: write in your notes what `ls -R` does; try three commands we did not cover (`cal`, `uptime`, `df -h`) and add them to your list; search "customize zsh prompt" or "customize bash prompt" and give your prompt a colour.
 
@@ -346,16 +345,16 @@ Hints: `mkdir -p` builds nested folders in one command. `>` replaces, `>>` adds.
 
 By the start of Session 1.2, have on your machine:
 
-- A verified environment: `git --version`, `node --version` and `code --version` all print a number in your real terminal.
-- `isekai-camp` built to the tree, with a three-line `day-01.txt` you have read with `cat`.
+- A verified environment: `git --version`, `node --version` and `code --version` all print a number in your real terminal. In `~/projects/mamba-toolcheck`, `npx mamba --version` also reports version 2 and `npx mamba hello.mamba` prints your greeting.
+- `isekai-camp` built to the tree, with the three opening lines of `day-01.txt` checked using `cat`.
 - `dev-environment-practice` built to the requirements, with `session-01.txt`, `commands-learned.txt` and the HTML skeleton written entirely with `echo`, and `screenshots/tree.txt` holding the `ls -R` output.
-- One honest sentence added to the bottom of `day-01.txt`, with `>>`, about how the first day felt.
+- A fourth line added to `day-01.txt` with `>>`. Write one honest sentence about how the first day felt.
 
 Next session starts from the same home directory and builds new folders beside these two, so leave `isekai-camp` and `dev-environment-practice` exactly where they are.
 
 ## Side quests
 
-Two pages in the library frame the adventure you are beginning. Read them in this order; they are short, and they are about you rather than the shell.
+Open Start Here and run the first greeting. Then use the command-line reference to explain why the compile command printed JavaScript and the run command printed your greeting.
 
 ## Before next session
 
@@ -365,6 +364,6 @@ Then open a terminal once a day for no reason. `pwd`, `ls`, `cd` into something,
 
 Next time: Your Status Screen. We learn to move around the whole filesystem: absolute and relative paths, `cd` in every direction, the flags that make `ls` tell the truth, pipes that chain commands together, and permissions, which is why a file sometimes refuses you. Your status screen is about to get a lot more detailed. Nothing to read ahead. Start the next session with the base camp built.
 
-> **Say:** "The terminal is a conversation: you type, it answers. Command, options, arguments: what, how, to what. pwd before you build, ls after. One arrow replaces, two arrows add. Typos make errors, not disasters."
+> **Say:** "The terminal is a conversation: you type, it answers. Command, options, arguments: what, how, to what. pwd before you build, ls after. One arrow replaces, two arrows add. Check the path before pressing Enter."
 
 You just completed your first day in the new world. You have a working environment. You can talk to the machine. You can create things with it. That is not nothing. That is everything.

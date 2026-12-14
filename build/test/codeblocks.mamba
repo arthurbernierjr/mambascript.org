@@ -8,7 +8,7 @@ grab path from 'path'
 grab vm from 'vm'
 grab {spawnSync} from 'child_process'
 grab {sources} from '../sources.config'
-grab {compileBlock, explainFailure, allowedReason, allowKey, ALLOW_FILE} from '../compiler'
+grab {compileBlock, explainFailure, allowedReason, allowKey, allowRows} from '../compiler'
 grab L from './lib'
 
 g = L.gate 'codeblocks'
@@ -47,8 +47,7 @@ forEvery b in mamba
     g.warn "#{where}: the fast and the PEG parser compile to different JavaScript; the page shows the fast parser's. A compiler parity bug: report it with this block"
 
 # Stale allow-list entries point at a line that moved: say so.
-allowText = if fs.existsSync(ALLOW_FILE) then fs.readFileSync(ALLOW_FILE, 'utf8') otherwise ''
-forEvery row in allowText.split '\n'
+forEvery row in allowRows()
   m = row.match /^(\S+?):(\d+)\s+/
   keepGoing unless m
   key = "#{m[1]}:#{m[2]}"

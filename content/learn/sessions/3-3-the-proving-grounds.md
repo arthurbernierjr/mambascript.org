@@ -39,7 +39,7 @@ Arrays destructure by position instead of by name: `[first, second] = loot`. Use
 
 **Spread** puts three dots after a value inside a literal or call: `[oldParty..., "Cass"]` or `{baseStats..., mp: 80}`. It reads the elements or properties into a new container. Later properties win, so the explicit `mp: 80` replaces the copied mana value. The original remains unchanged at the top level. Read the dots as “unpack this value here,” and remember that MambaScript writes them after the name, unlike JavaScript.
 
-**Rest** puts the dots after a binding in a parameter list or destructuring pattern: `(leader, members...) -> members.length` gathers the remaining arguments, and `[mvp, benchwarmers...] = party` gathers the remaining elements. Context decides whether the dots gather or unpack. A rest parameter receives an array even when there is only one remaining argument; when there are no remaining arguments, it receives an empty array. The learner’s job is to distinguish the binding being filled from the value being spread.
+**Rest** puts the dots after a binding in a parameter list or destructuring pattern: `(leader, members...) -> members.length` gathers the remaining arguments, and `[mvp, benchwarmers...] = party` gathers the remaining elements. Context decides whether the dots gather or unpack. A rest parameter receives an array even when there is only one remaining argument; when there are no remaining arguments, it receives an empty array. Ask whether the name receives the remaining values or supplies values to unpack.
 
 Here is the first miniature. It is new: 3.2 used the three dots exactly once, to copy an array before sorting it, and this block is their full introduction. Before you press Run, write down three predictions on paper: what the first `present` prints, what `benchwarmers` holds, and whether `oldParty` has two or three elements after `newParty` is built. Then run it and check each one.
 
@@ -181,7 +181,7 @@ The page cannot read your file, so every Run block below works on a proving set 
 
 ### The four remaining queries, worked
 
-Your book already has `getSpellsByElement` and `getAffordableSpells`. The next four are `getSpellNames` with `_.pluck`, `getTotalManaCost` with `_.reduce` and a running total, `getMostExpensiveSpell` with `_.max`, and `getElementBreakdown` with `_.countBy`. Before you press Run, predict the total mana cost of the proving set by adding the six costs on paper, and predict which spell is the most expensive.
+Your book already has `getSpellsByElement` and `getAffordableSpells`. The next four queries are `getSpellNames` with `_.pluck`, `getTotalManaCost` with `_.reduce` and a running total, `getMostExpensiveSpell` with `_.max`, and `getElementBreakdown` with `_.countBy`. Before you press Run, predict the total mana cost of the proving set by adding the six costs on paper, and predict which spell is the most expensive.
 
 ```mamba run=queries
 struct Spell
@@ -237,7 +237,7 @@ panic 'maximum tie policy changed' unless getMostExpensiveSpell(ties).name is 'L
 present 'ok: queries'
 ```
 
-The total is `118`, and if your paper says something else, add again; the arithmetic is the trace. The most expensive spell is Inferno at 40. The breakdown is `{ fire: 3, ice: 1, lightning: 1, earth: 1 }`, and the keys appear in the order the elements were first seen, which is why `fire` is first. The labeled query results demonstrate the point of the whole unit: every query hands back a new value, so queries can be handed to each other, and the original array still has six entries at the end.
+The total is `118`, and if your paper says something else, add again; the arithmetic is the trace. The most expensive spell is Inferno at 40. The breakdown is `{ fire: 3, ice: 1, lightning: 1, earth: 1 }`, and the keys appear in the order the elements were first seen, which is why `fire` is first. The labeled query results demonstrate the point of the whole unit: you can pass one query’s result to another. A selected spell still refers to an original record, and the original array still has six entries at the end.
 
 Notice the one guard. `getMostExpensiveSpell` selects `nothing` for an empty list before calling `_.max`, making our query’s absence policy explicit. With a criterion callback, this runtime’s `_.max` returns `missing` for an empty list and picks the last item when maxima tie; our assertions cover that tie policy. `getTotalManaCost` does not need the guard, because it has a starting value, `0`, and `0` is the right answer for the cost of no spells. Each of the four queries is one of the shapes from 3.2 and from the idea section above. Put all four into your `spellbook.mamba` now, under the two you already have, and call each one on your own spells with a label. Then come back for the proving grounds.
 
@@ -255,7 +255,7 @@ Three problems. They are set on the proving set of six spells above, so that the
 
 Here are the worked answers, after the line, in the same order.
 
-Problem one. `getAffordableSpells spells, 25` keeps a spell when `manaCost <= 25`. Ember 10, yes. Frost Bite 15, yes. Spark 8, yes. Inferno 40, no. Stone Skin 20, yes. Flame Wall 25, yes, because the test is at-or-below. Five spells survive, in their original order. Then the counter: start with `{}`. After Ember, `{ fire: 1 }`. After Frost Bite, `{ fire: 1, ice: 1 }`. After Spark, `{ fire: 1, ice: 1, lightning: 1 }`. After Stone Skin, `{ fire: 1, ice: 1, lightning: 1, earth: 1 }`. After Flame Wall, `{ fire: 2, ice: 1, lightning: 1, earth: 1 }`. That last object is the answer. If your paper has `fire: 3`, you let Inferno through; check the comparison. If your keys are in a different order, that is fine on paper and wrong on the screen, because objects keep the order keys were first added.
+Problem one. `getAffordableSpells spells, 25` keeps a spell when `manaCost <= 25`. Ember 10, yes. Frost Bite 15, yes. Spark 8, yes. Inferno 40, no. Stone Skin 20, yes. Flame Wall 25, yes, because the test is at-or-below. Five spells survive, in their original order. Then the counter: start with `{}`. After Ember, `{ fire: 1 }`. After Frost Bite, `{ fire: 1, ice: 1 }`. After Spark, `{ fire: 1, ice: 1, lightning: 1 }`. After Stone Skin, `{ fire: 1, ice: 1, lightning: 1, earth: 1 }`. After Flame Wall, `{ fire: 2, ice: 1, lightning: 1, earth: 1 }`. That last object is the answer. If your paper has `fire: 3`, you let Inferno through; check the comparison. Check the counts by key. These element names normally appear in insertion order, but a console may display them differently.
 
 Problem two. Filter to the element, map to the damage, reduce to a sum, divide by the count, and guard the empty case before the division, because `0 / 0` is `NaN`, not `0`.
 
@@ -355,7 +355,7 @@ castable = getSpellNames castableSpells
 present 'problem three:', castable
 check castable.join(',') is 'Ember,Frost Bite,Spark', 'mana 25 and level 2 keeps three spells'
 check affordable.length is 5, 'the two-argument call still keeps five'
-check spells.length is 6, 'no query touched the original'
+check spells.length is 6, 'the original length is unchanged'
 present 'ok: proving'
 ```
 
@@ -368,7 +368,7 @@ Then come back and do the three problems again, on your own ten spells this time
 ## Where it breaks
 
 
-Three failures, each one real, each one quiet. None of them throws on the line that caused it. Run them together, then read the three diagnoses.
+The first two mistakes change values quietly. The third throws a TypeError, which the example catches so you can inspect it. Run them together, then read the three diagnoses.
 
 ```mamba run=breaks
 spells = [
@@ -433,9 +433,9 @@ Finish the book. Every step runs from inside `~/projects/mamba-fundamentals`, an
 2. Add `getSpellNames` under the two `filter` queries and log it: `present 'names:', getSpellNames spells`. Run `mamba --strict spellbook.mamba` and read a line that starts with `names: [` and lists your ten names in the order you wrote them.
 3. Add `getTotalManaCost` with `0` as the starting value and log it. Before you run, add your ten costs on paper. The line `total mana: ` followed by your number should match the paper. If it does not, one spell has a `manaCost` spelled differently or stored as a string.
 4. Add `getMostExpensiveSpell` with the empty guard, and log both `getMostExpensiveSpell(spells).name` and `getMostExpensiveSpell([])`. The empty call prints `null`, the runtime representation of `nothing`, rather than throwing an error.
-5. Add `getElementBreakdown` and log it. The line shows one key per element you used, and the counts add up to ten. If a count is missing, one spell's `element` is spelled differently from the others.
+5. Add `getElementBreakdown` and log it. The line should show one key per element, with the counts adding up to `spells.length`. An unexpected key can point to a misspelled `element` value.
 6. Add `getAverageDamage` and the three-argument `getAffordableSpells` from the proving grounds, and log each one on your own spells, including a call for an element you did not use. The average for that element is `0`, not `NaN`.
-7. Log `spells.length` as the last line before the pool tests. It is `10`, or however many spells you wrote, because no query mutated the array.
+7. Log `spells.length` as the last line before the pool tests. It should match the starting length. Compare the original names and order too, since an in-place sort would preserve the length.
 8. Commit and push: `git add spellbook.mamba`, `git commit -m "spellbook: all six queries, average damage, castable rule"`, `git push`. The last line of the push ends with `main -> main`.
 
 If `mamba` reports a syntax error after an addition, inspect the indicated line and the line above it. Check indentation, matching brackets in a destructuring pattern, and that a function arrow is `->`. Function bodies are indented expressions, not JavaScript blocks wrapped in braces. A function that prints its result instead of leaving that result as its final expression can compile and still return `missing`: `present` prints but does not supply your query's answer. Put the answer expression last. In a counting callback, finish with the accumulator object, not the assignment that increments one property. Trace the value passed to the next iteration before adding an explicit `return`.
@@ -450,7 +450,7 @@ If `mamba` reports a syntax error after an addition, inspect the indicated line 
 - Problem three: the changed rule. Paste the three-argument `getAffordableSpells`, the names it returns for mana 25 and level 2 on your book, and the names the two-argument call returns. Say which spells the level rule removed.
 - One line naming which of the three, if any, you had to take the slower route for, and which 3.2 section you reread.
 
-Commit `PROVING.md` with `spellbook.mamba` and push. The evidence that the book is finished is three things you can point at: `mamba --strict spellbook.mamba` ends with `undefined` for `pool.currentMana` and no `TypeError` anywhere above it; the GitHub page for `mamba-fundamentals` shows both files; and `PROVING.md` has a trace whose final object matches the line `mamba` printed.
+Once you’ve pushed the book in step 8, commit `PROVING.md` and push again. The evidence that the book is finished is three things you can point at: `mamba --strict spellbook.mamba` ends with `undefined` for `pool.currentMana` and no `TypeError` anywhere above it; the GitHub page for `mamba-fundamentals` shows both files; and `PROVING.md` has a trace whose final object matches the line `mamba` printed.
 
 ## Side quests
 
@@ -458,7 +458,7 @@ The [arrays reference](/docs/basics/arrays-and-slicing/) covers the sequence ope
 
 ### Build a count under a key from the data
 
-A computed object key uses square brackets around the expression: `{[school]: count}` takes the key from the value of `school`. Rewrite one step of your school-counting query with a computed key, then compare it with assigning through `counts[school]`. Include two spells in the same school and explain why a later assignment to the same key replaces its previous value. If you spread an earlier record into a new one, test both spread orders before choosing which value should win. Read [build a count under a key from the data](/docs/fancy/computed-keys/) and save the result with this session’s artifact.
+A computed object key uses square brackets around the expression: `{[element]: count}` takes the key from the value of `element`. Rewrite one step of your element counter with a computed key, then compare it with assigning through `counts[element]`. Include two spells of the same element and explain why a later assignment to the same key replaces its previous value. If you spread an earlier record into a new one, test both spread orders before choosing which value should win. Read [build a count under a key from the data](/docs/fancy/computed-keys/) and save the result with this session’s artifact.
 
 ## Before next session
 
@@ -470,10 +470,10 @@ First, finish the Spell Book if it did not get done in the session. It is the ar
 
 Second, do the three proving problems once more after a break, on paper, without opening this page. Ten minutes. If the trace comes out and the two functions come out, you have the move. If one of them does not, take the slower route again. The Monster Manual gives you nothing to copy, and that is the point of it.
 
-Third, read MDN's [Destructuring](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Destructuring) page down to the end of the object section. You have now written every pattern on it at least once, so it will read like a list of things you did.
+Third, read MDN's [Destructuring](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Destructuring) page down to the end of the object section. Compare the property renaming and default examples with your MambaScript patterns. Use the MambaScript reference when the two languages spell a pattern differently.
 
 Session 3.4 is called [Objects and Orcs](/learn/3-4-objects-and-orcs/). The `createManaPool` you wrote in 3.2 is already an object with methods and private state; next session you meet the `blueprint` keyword, which is the other way to build that, and the word `@`, which is why choosing `->` or `=>` changes how a method receives its caller. Our query callbacks use `->` because they do not capture a surrounding receiver. The spells you catalogued are about to become characters that cast them.
 
-> **Say:** "Braces on the left unpack by name, brackets by position. Three dots in a literal spread a copy; three dots in a pattern gather the rest. A copy is one level deep and an alias is no copy at all. The counter is reduce with an empty object and one line per pass. Every query hands back something new and leaves the spells alone."
+> **Say:** "Braces on the left unpack by name, brackets by position. Three dots in a literal spread a copy; three dots in a pattern gather the rest. A copy is one level deep and an alias is no copy at all. The counter is reduce with an empty object and one line per pass. Each query leaves the spells alone. The most expensive spell can still be a reference to an existing record."
 
 Say it once more without reading it. If it comes out in your own words, you have passed the yard.

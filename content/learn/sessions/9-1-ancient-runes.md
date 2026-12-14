@@ -58,7 +58,7 @@ An empty case belongs in the contract. A queue can be empty; a lookup can miss; 
 
 ### Shapes, status strings, and what the compiler does not infer
 
-A `struct` describes fields without constructing an instance. The runtime object is still an ordinary JavaScript object. This makes structs useful at a JSON boundary, because serialization has no class instance to preserve. It also means a struct is not a schema validator and does not make a field immutable. If an identifier must not change, avoid exposing a mutating operation and write a test for the operations you do expose.
+A `struct` describes fields without constructing an instance. The runtime object is still an ordinary JavaScript object. A parsed JSON object can therefore satisfy the shape without a constructor. It also means a struct is not a schema validator and does not make a field immutable. If an identifier must not change, avoid exposing a mutating operation and write a test for the operations you do expose.
 
 ```mamba
 struct Quest
@@ -100,7 +100,7 @@ nameBox :: Box<String> = {value: 'Sera'}
 present countBox.value, nameBox.value
 ```
 
-Do not make a generic container before the operations are clear. First state what empty means, which operations mutate, and whether callers receive copies. A stack that promises to preserve insertion order is already the wrong abstraction, whatever annotation you put on it. The contract begins in behavior and the types describe the behavior you chose. In the next session, use ordinary blueprints with explicit fields and methods before adding more type machinery.
+Do not make a generic container before the operations are clear. First state what empty means, which operations mutate, and whether callers receive copies. If the first item added must be the first item removed, choose a queue. A stack removes the newest item first. The contract begins in behavior and the types describe the behavior you chose. In the next session, use ordinary blueprints with explicit fields and methods before adding more type machinery.
 
 ### Two run loops, one source language
 
@@ -120,10 +120,10 @@ npm install --save-dev mambascript@2
 npm pkg set 'scripts.test=node --require mambascript/register --test tests/*.test.mamba'
 npm pkg set 'scripts.build=mamba --strict --cjs -c -o dist src/*.mamba'
 printf 'node_modules/\ndist/\n' >> .gitignore
-git init
+git init -b main
 ```
 
-Put this in `src/quest.mamba`. It preserves the original exercise's quest statuses, explicit absent hero, display function, and collection behavior. The parser owns the boundary. A name can be a string and still be unacceptable; notice that whitespace is trimmed before the title is accepted.
+Put this in `src/quest.mamba`. It checks quest statuses, accepts an explicitly absent hero, formats a label and stores quests in a chest. The parser owns the boundary. A name can be a string and still be unacceptable; notice that whitespace is trimmed before the title is accepted.
 
 ```mamba
 struct Quest
@@ -137,11 +137,11 @@ statuses = ['open', 'done', 'failed']
 isQuestStatus = (value) -> typeof value is 'string' and value in statuses
 
 parseQuest = (value) :: Quest? ->
-  return nothing if not (value exists and typeof value is 'object' and not Array.isArray value)
-  return nothing if not (typeof value.id is 'string' and value.id.trim().length > 0)
-  return nothing if not (typeof value.title is 'string' and value.title.trim().length > 0)
+  return nothing unless (value exists and typeof value is 'object' and not Array.isArray value)
+  return nothing unless (typeof value.id is 'string' and value.id.trim().length > 0)
+  return nothing unless (typeof value.title is 'string' and value.title.trim().length > 0)
   return nothing unless isQuestStatus value.status
-  return nothing if not (value.hero is nothing or typeof value.hero is 'string')
+  return nothing unless (value.hero is nothing or typeof value.hero is 'string')
   id: value.id.trim()
   title: value.title.trim()
   status: value.status
@@ -186,7 +186,7 @@ test 'a valid quest is copied into the accepted shape', ->
   assert.equal chest.all().length, 1
 
 test 'malformed quests fail at the boundary', ->
-  forEvery input in [nothing, 'quest', [], {}, {id: 'q1', title: 'Gate', status: 'lost', hero: nothing}]
+  forEvery input in [nothing, 'quest', [], {}, {id: 'q1', title: 'Gate', status: 'open'}, {id: 'q1', title: 'Gate', status: 'lost', hero: nothing}]
     assert.equal parseQuest(input), nothing
 ```
 
@@ -202,11 +202,11 @@ struct Quest
   hero :: String?
 
 parseQuest = (value) :: Quest? ->
-  return nothing if not (value exists and typeof value is 'object' and not Array.isArray value)
-  return nothing if not (typeof value.id is 'string' and value.id.trim().length)
-  return nothing if not (typeof value.title is 'string' and value.title.trim().length)
+  return nothing unless (value exists and typeof value is 'object' and not Array.isArray value)
+  return nothing unless (typeof value.id is 'string' and value.id.trim().length)
+  return nothing unless (typeof value.title is 'string' and value.title.trim().length)
   return nothing unless value.status in ['open', 'done', 'failed']
-  return nothing if not (value.hero is nothing or typeof value.hero is 'string')
+  return nothing unless (value.hero is nothing or typeof value.hero is 'string')
   id: value.id.trim()
   title: value.title.trim()
   status: value.status
@@ -244,14 +244,14 @@ Break the runtime check deliberately in a temporary edit. Remove the status memb
 
 ## Your turn
 
-The character exercise keeps the same names, classes, inventory limit, and duplicate rule as the original project. You are strengthening a MambaScript program with explicit shapes and runtime guards, not changing its behavior for the convenience of the type checker.
+Build a character from checked input. Use a struct to describe the result and guards to enforce the rules below.
 
-1. Create `src/runes.mamba`. Define `Stats` with strength, intelligence, dexterity, and constitution as numeric fields. Define an inventory item shape with id, name, and kind. Define a character shape with id, name, class, level, stats, health, maxHealth, inventory, and nullable guild. Keep class and kind as strings, and enforce their allowed values in validators.
+1. Create `src/runes.mamba`. Define `Stats` with strength, intelligence, dexterity, and constitution as numeric fields. Define an inventory item shape with id, name, and kind. Define a character shape with id, name, `heroClass`, level, stats, health, maxHealth, inventory, and nullable guild. Use `heroClass` for the character’s role to avoid the reserved word `class`. Keep `heroClass` and `kind` as strings. Enforce the four roles below and document which item kinds you accept.
 2. Keep four base-stat rows: warrior `(15,5,8,14)`, mage `(4,16,7,6)`, rogue `(8,8,16,7)`, and healer `(5,14,6,10)`, in strength/intelligence/dexterity/constitution order. `createCharacter` copies the selected row, starts level at one, sets both health values to constitution times ten, creates a fresh inventory array, and starts guild at `nothing`. Generate an id with Node's crypto module in the application file.
-3. Write `parseCharacter(value)`. It accepts a nonempty string name and one of the four class names, trims the name, creates the character, and copies guild only when it is a string. A missing name, an array, a primitive, or an unsupported class returns `nothing`. Decide and document whether an explicitly invalid guild causes rejection or is ignored; make the test match that decision.
+3. Write `parseCharacter(value)`. It accepts a name that remains nonempty after trimming and a `heroClass` matching one of the four roles, trims the name, creates the character, and copies guild only when it is a string. A missing name, an array, a primitive, or an unsupported class returns `nothing`. Decide and document whether an explicitly invalid guild causes rejection or is ignored; make the test match that decision.
 4. Write `addToInventory(character, item)`. At twenty items it returns an unsuccessful result with reason `full`. An existing id returns reason `duplicate`. Otherwise it pushes once and returns the accepted item. Write `takeDamage` to return a copied character whose health is bounded below by zero. Do not mutate the original character while claiming to return a new one.
 5. Write three character tests: a warrior has health 140; malformed name/class inputs are rejected; adding an item twice returns the duplicate result without increasing inventory size. Add the capacity boundary, a damage amount larger than remaining health, and two characters whose inventories must stay independent. These latter cases catch representation bugs the happy path will never find.
-6. Run `npm test` and `npm run build`. Record the observed counts instead of copying an expected count from a different test runner version. Inspect the output once for erased annotations and surviving guards. Break and restore the status check and the known-type assignment as described above, preserving the exact reporter output in the README.
+6. Run `npm test` and `npm run build`. Record the observed counts instead of copying an expected count from a different test runner version. Inspect the output once for erased annotations and surviving guards. Break and restore the status check and the known-type assignment as described above, preserving the diagnostic text in the README and redacting local paths before you share it.
 
 Before writing the parser, make a table with input, expected result, and reason. Include `nothing`, an empty object, a blank name, `bard`, `warrior`, and a name with spaces around it. The table makes disagreement visible before code makes it expensive. You can then turn each row into a test and watch the implementation satisfy a contract you already chose.
 

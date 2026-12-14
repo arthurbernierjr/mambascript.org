@@ -104,7 +104,7 @@ px = make Pixel 6, 8
 wrapped :: Box<Int> = {value: 42}
 present distance(origin, deep), distance(origin, px), wrapped.value
 ```
-Prints `5 10 42`. A `Point3` is a `Point` with more; a `Pixel` promises the `Point` members and the compiler checks the promise; a generic `Box<T>` is filled in where it is used. `distance` accepts any of them.
+Prints `5 10 42`. A `Point3` is a `Point` with more; a `Pixel` promises the `Point` members and the compiler checks the promise; a generic `Box<T>` is filled in where it is used. `distance` accepts the `Point3` record and the `Pixel` instance because both supply `x` and `y`. The example reads `wrapped.value` separately.
 
 ## Where it breaks
 
@@ -139,16 +139,16 @@ Prints `later`.
 
 **Redeclaring a name with a different type is an error; reassigning it is not.** `n :: Int = 1` then `n = 2` is fine; `n :: String = "x"` afterwards is a double bind (MS2002). Annotate once, at the first assignment.
 
-**Checks follow annotations, not values.** The checker knows the type of literals and of annotated names; a value that arrives untyped (from `JSON.parse`, a library, a parameter without an annotation) is `Any` and flows anywhere. Put annotations on the boundary where data enters (`(body :: Order) ->`), and the inside of the program inherits the guarantee. The [Types in depth](/docs/hard-parts/types-in-depth/) page covers what is and is not checked.
+**Checks follow annotations, not values.** The checker knows the type of literals and of annotated names; a value that arrives untyped (from `JSON.parse`, a library, a parameter without an annotation) is `Any` and flows anywhere. Validate the data first. Then pass it to a function such as `(body :: Order) ->` so the compiler can check how the function uses the record. The [Types in depth](/docs/hard-parts/types-in-depth/) page covers what is and is not checked.
 
-**Generic functions and `--strict` do not yet get along.** A standalone generic signature such as `first<T> :: T[] -> T` followed by a call to `first` can stop the compiler; generic structs (`Box<T>`) work. Until that is fixed, write the function with concrete types or leave it `Any`; generics at call sites are a [Fancy form](/docs/fancy/generics-at-call-sites/).
+**Give a generic function a body.** For a form that works with both parsers, put `first<T> :: T[] -> T` on one line and `first = (items) -> items[0]` on the next. The annotation alone creates no function at runtime. See [Generics at call sites](/docs/fancy/generics-at-call-sites/).
 
 **Types leave no trace.** Nothing checks at run time: a record built from user input with the wrong shape passes straight through an `:: Item` annotation unless the checker could see where it came from. Validate input with code; use types to keep the code honest.
 
 ## In the course
 
 - 3.11 Structs and types: `struct`, `::` annotations, nullable, arrays, function types, `--strict`, the warning messages (/learn/3-11-structs-and-types/)
-- 9.1 Ancient Runes: TypeScript Fundamentals and Type Safety, with MambaScript types for comparison (/learn/9-1-ancient-runes/)
+- 9.1 Ancient Runes: Types in MambaScript, with TypeScript for Comparison (/learn/9-1-ancient-runes/)
 
 ## Go deeper
 

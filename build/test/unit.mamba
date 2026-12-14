@@ -8,6 +8,7 @@ grab assert from 'assert'
 grab vm from 'vm'
 grab {JSDOM} from 'jsdom'
 grab {stageBox} from '../render/path'
+grab {benchmarkHighlights} from '../pages/ref'
 grab {liveScript} from '../pages/learn'
 grab {sources, compilerFile} from '../sources.config'
 grab {parseFrontmatter} from '../parsers/frontmatter'
@@ -174,5 +175,20 @@ test 'live stages load the shipped standard library without a global or external
   assert.deepEqual output, ['{"food":2,"drink":1}']
   assert.equal context.require, missing
   return
+
+test 'benchmark charts distinguish throughput formats and reject elapsed times', ->
+  current = '''
+    | Local measurement | MambaScript | TypeScript |
+    | Parse only | 17,345 KiB/s | 15,359 KiB/s |
+    | Emit without checking | 425 KiB/s | 2,354 KiB/s |
+  '''
+  previous = '''
+    | transpile, no type check | 539 KB/s | 2692 KB/s |
+    | compile with type checking | 467 KB/s (1560 ms) | 1110 KB/s (799 ms) |
+  '''
+  assert.match benchmarkHighlights(current), /17345 KiB/
+  assert.match benchmarkHighlights(previous), /1110 KB/
+  assert.throws (-> benchmarkHighlights current.replace('KiB/s', 'ms')), /throughput/
+  assert.throws (-> benchmarkHighlights ''), /missing measured row/
 
 g.done 'parsers · compiler · registry · helpers · isolated examples'

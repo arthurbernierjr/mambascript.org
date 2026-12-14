@@ -10,11 +10,11 @@ diagrams:
   - fig3-evidence
 docs:
   - /docs/basics/project-templates/
-  - /docs/fancy/decision/
+  - /ecosystem/kofujs/
 say:
   - "A message has one sender and one recipient. That is one-to-many from each user, not many-to-many."
   - "An item in the catalog is shared. A holding joins a user to an item with a quantity. That join is the many-to-many."
-  - "The inbox route checks that the token's user is the recipient. Anyone else's id in the URL is 403."
+  - "The URL identifies the message. Only its recipient can read it through this route. Other signed-in users receive 403."
 ---
 
 ## The hook
@@ -23,7 +23,7 @@ The hall is the unit's project. Accounts you already know how to seal. An inbox 
 
 A message has one sender and one recipient. That is one-to-many from each user, not many-to-many. Bran writes to Sera. The document points at Bran and at Sera. It does not point at a set of readers, and it does not need a membership row to exist. An item in the catalog is shared. Lamp oil is one definition, and every account may carry some. A holding joins a user to an item with a quantity. That join is the many-to-many. The quantity lives on the holding. It does not live on the catalog. If it did, Bran drinking a potion would change the definition Sera sees.
 
-The inbox route checks that the token's user is the recipient. Anyone else's id in the URL is 403. A pack update that would step past zero does not write a negative number. By the end, Bran can send Sera a letter, Sera can read it, Ivo cannot, and the lamp oil Bran carries is a number on his holding while the catalog still says what lamp oil is. None of this is a deploy. The process listens on your machine. When you stop it, the hall is down.
+The URL identifies the message. Only its recipient can read it through this route. Other signed-in users receive 403. A pack update that would step past zero does not write a negative number. By the end, Bran can send Sera a letter, Sera can read it, Ivo cannot, and the lamp oil Bran carries is a number on his holding while the catalog still says what lamp oil is. None of this is a deploy. The process listens on your machine. When you stop it, the hall is down.
 
 > *A letter has one name on the front. A pack is the crowd, and the crowd is counted on the strap, not on the recipe.*
 
@@ -93,6 +93,8 @@ requireUser = (req, res, next) ->
     return res.status(401).json {error: 'missing token'}
   attempt
     payload = jwt.verify parts[1], process.env.JWT_SECRET, {audience: 'guild'}
+    unless payload and typeof payload.sub is 'string' and /^[a-f0-9]{24}$/i.test(payload.sub)
+      return res.status(401).json {error: 'invalid token'}
     req.userId = payload.sub
   onFail err
     return res.status(401).json {error: 'invalid token'}
@@ -133,7 +135,7 @@ The indexes are on `recipient` and on `sender` because those are the fields the 
 
 `POST /api/messages` takes a recipient id and a body. The sender is `req.userId`. The client does not get to name the sender. Check that the recipient exists and is not the sender, unless you have a reason to allow a note to yourself. A missing recipient is 404. An empty body is 400. The created document is the letter.
 
-`GET /api/inbox` is `Message.find({ recipient: req.userId })`, newest first, with the sender populated down to `name`. There is no `userId` query parameter. If you accept one, Bran can ask for Sera's inbox by putting her id in the URL, and the token did nothing but prove Bran is somebody. The recipient is the token.
+`GET /api/inbox` is `Message.find({ recipient: req.userId })`, newest first, with the sender populated down to `name`. There is no `userId` query parameter. If you accept one, Bran can ask for Sera's inbox by putting her id in the URL, and the token did nothing but prove Bran is somebody. The recipient is the account identified by the verified token.
 
 `GET /api/outbox` is `Message.find({ sender: req.userId })`, with the recipient's name populated. This is how the sender sees the letter they wrote. It is a different route from reading by id.
 
@@ -192,6 +194,10 @@ Giving and spending are updates to `qty`, and spending is where the pack goes ne
 
 ```mamba
 spend = (ownerId :: String, itemId :: String, amount :: Number) ->
+  unless typeof itemId is "string" and /^[a-f0-9]{24}$/i.test(itemId)
+    error = make Error "item id required"
+    error.status = 400
+    panic error
   if (not Number.isInteger amount) or amount < 1
     error = make Error "amount must be a positive integer"
     error.status = 400
@@ -241,7 +247,7 @@ credit = (ownerId :: String, itemId :: String, amount :: Number) ->
 
 `$inc` on a missing quantity starts from zero inside MongoDB. `$setOnInsert` writes the pair only when the row is created. The unique index still forbids two rows. A race of two upserts for a brand-new pair can make one of them lose with code `11000`. Retry the increment without `upsert` when you see that code. The retry finds the row the winner inserted.
 
-The screen is the same client habits, on a wider tree. [react.dev/learn](https://react.dev/learn) is still the map. The parent holds the token. An effect loads the inbox when the token is present, with the bearer header, and it does not say the letter exists until the response is 2xx. A compose handler posts the body and the recipient id, and it keeps the draft if the status is not a 2xx. The pack effect loads holdings and reads `holding.item.name`, `holding.item.kind`, and `holding.qty`. The key on a holding row is the holding id. The key on a message row is the message id. A catalog list is a third effect, and it shows name and kind and no count. [The routing guide](https://expressjs.com/en/guide/routing.html) is how those paths are registered. None of them is a deploy script. `app.listen` on a local port is the hall being open.
+The screen is the same client habits, on a wider tree. Revisit [the Quest Slate](/learn/4-12-the-quest-slate/) for the Kofu account boundary. The parent holds the token. The inbox component loads its messages on mount when the token is present, with the bearer header, and it does not say the letter exists until the response is 2xx. A compose handler posts the body and the recipient id, and it keeps the draft if the status is not a 2xx. The inventory component loads holdings and reads `holding.item.name`, `holding.item.kind`, and `holding.qty`. The key on a holding row is the holding id. The key on a message row is the message id. A catalog list is a separate read, and it shows name and kind and no count. [The routing guide](https://expressjs.com/en/guide/routing.html) is how those paths are registered. None of them is a deploy script. `app.listen` on a local port is the hall being open.
 
 A sketch of the whole hall, before the files: users with a hash and a name. Messages with one sender and one recipient, listed by the token, read by id only when the token is the recipient. Items with a kind enum and no quantity. Holdings with owner, item, and qty, unique on the pair, changed by a conditional decrement. Populate on the way out. The database stores ids.
 
@@ -304,7 +310,7 @@ readMessage = (req, res) ->
 
 Walk three accounts. Bran sends "The gate is shut." to Sera. The document's sender is Bran and its recipient is Sera. Bran's outbox request uses his token, the find filters `sender`, and the letter is in the array. Sera's inbox request uses her token, the find filters `recipient`, and the letter is in the array. Sera's `GET /api/messages/:id` compares her id to `recipient` and returns the document. Ivo's `GET` on that same id finds the document and then fails the comparison. 403. The body is not in Ivo's payload. Bran's `GET` on that id is also 403, because Bran is the sender, and this route is the recipient's door. Bran already saw the body in the outbox. If you widen the check to "sender or recipient," say so in the note and know you have changed the contract. This session's contract is the recipient.
 
-The leak is a version of `readMessage` that returns the document whenever `findById` succeeds. Ivo, who can guess or harvest an id from a log, reads Sera's mail with his own valid token. The middleware did its job. It proved Ivo is Ivo. The route never asked whether Ivo was the recipient. Hiding the letter in Sera's React tree does nothing for Ivo's `fetch`. The check is on the server, on this handler, every time.
+The leak is a version of `readMessage` that returns the document whenever `findById` succeeds. Ivo, who can guess or harvest an id from a log, reads Sera's mail with his own valid token. The middleware did its job. It proved Ivo is Ivo. The route never asked whether Ivo was the recipient. Hiding the letter in Sera's Kofu tree does nothing for Ivo's `fetch`. The check is on the server, on this handler, every time.
 
 `populate` on the inbox is the [populate](https://mongoosejs.com/docs/populate.html) you just used for oaths. It replaces `sender` in the result by a separate query. The message collection still stores an id. Select `name` so the separate query does not hand you `passwordHash`. A message is not a join collection, and populating its sender does not make it one. Populate works on any ref. The shape question was answered when you chose two fields on one document instead of a membership of readers.
 
@@ -426,9 +432,9 @@ On the client, the pack renders `holding.qty` next to `holding.item.name`. There
 
 ## The demonstration
 
-Stop the oaths server first, with Ctrl-C in its terminal. New projects, `~/projects/hall-api` (Express) and `~/projects/hall-client` (webpack), scaffolded the way the spellbook was: `npm init -y` and `npm install mambascript express dotenv mongoose bcryptjs jsonwebtoken cors` in the API, the [webpack setup from the primer](/learn/4-10-the-illusionist-s-primer/), naming the folder `hall-client` for the client. Do not rename the spellbook and start deleting spells. The hall has users, messages, items, and holdings. The spellbook's schema will not become those by a careful edit. Port `4100` keeps it off the spellbook and the slate. Database name `guildhall`, not `guild`: the guild door's database already has a `users` collection with a unique index on `name`, and the hall's accounts would trip over it. The API's `.env` is `MONGODB_URI=mongodb://127.0.0.1:27017/guildhall`, `JWT_SECRET`, `PAGE_ORIGIN=http://localhost:5173`, and `PORT=4100`, started with `npx mamba server.mamba` (`unset MONGODB_URI` first if an older export is still in the shell). `audience: 'guild'` on sign and on verify; the audience is a claim inside the token, not the database name.
+Stop the oaths server first, with Ctrl-C in its terminal. New projects, `~/projects/hall-api` (Express) and `~/projects/hall-client` (webpack), scaffolded the way the spellbook was: `npm init -y` and `npm install mambascript express dotenv mongoose bcryptjs jsonwebtoken cors` in the API, the [webpack setup from the primer](/learn/4-10-the-illusionist-s-primer/), naming the folder `hall-client` for the client. Do not rename the spellbook and start deleting spells. The hall has users, messages, items, and holdings. The spellbook's schema will not become those by a careful edit. Port `4100` keeps it off the spellbook and the slate. Use `guildhall` for this project. The earlier `guild_keeper` database has a unique index on usernames that would conflict with the hall’s account rules. The API's `.env` is `MONGODB_URI=mongodb://127.0.0.1:27017/guildhall`, `JWT_SECRET`, `PAGE_ORIGIN=http://localhost:5173`, and `PORT=4100`, started with `npx mamba server.mamba` (`unset MONGODB_URI` first if an older export is still in the shell). `audience: 'guild'` on sign and on verify; the audience is a claim inside the token, not the database name.
 
-Assemble `server.mamba` in this order: imports and the application, User/Message/Item/Holding schemas, the authentication functions, spend/credit helpers, message and pack handlers, the twelve route registrations, then the final middleware and startup below. In the single-file assembly omit the illustrative `share {Message}` line; if you split model files instead, import their exports explicitly. Install `bcryptjs` for this assembly. The setup is:
+Assemble `server.mamba` in this order: imports and the application, User/Message/Item/Holding schemas, the authentication functions, spend/credit helpers, message and pack handlers, the twelve route registrations, then the final middleware and startup below. In the single-file assembly omit the second Mongoose import and the illustrative `share {Message}` line; if you split model files instead, import their exports explicitly. Install `bcryptjs` for this assembly. The setup is:
 
 ```mamba
 grab 'dotenv/config'
@@ -455,8 +461,8 @@ app.use (err, req, res, next) ->
   res.status(status).json {error: if status is 500 then 'server error' otherwise err.message}
 
 main = ->
-  panic 'JWT_SECRET is required' unless process.env.JWT_SECRET
-  panic 'MONGODB_URI is required' unless process.env.MONGODB_URI
+  panic make Error 'JWT_SECRET is required' unless process.env.JWT_SECRET
+  panic make Error 'MONGODB_URI is required' unless process.env.MONGODB_URI
   waitForIt mongoose.connect process.env.MONGODB_URI
   waitForAll [User.init(), Message.init(), Item.init(), Holding.init()]
   port = Number process.env.PORT or 4100
@@ -469,15 +475,15 @@ onFail err
   mongoose.disconnect()
 ```
 
-Register Bran, Sera, and Ivo with `POST /api/register`, each with a name, an email, and a password. Seed the three items with `POST /api/items/seed` and any one of the three tokens. Log each account in and keep the three tokens in three shells, or use the screen in two browsers and curl for Ivo.
+Register Bran, Sera and Ivo with `POST /api/register`, each with a name, an email and a password. Log each account in with `POST /api/login`. Keep each token in a separate terminal session. Then call `POST /api/items/seed` with any one token to seed the catalog.
 
-Bran posts a message to Sera. `GET /api/outbox` with Bran's token includes it, and the populated recipient name is Sera. `GET /api/inbox` with Sera's token includes it, and the populated sender name is Bran. `GET /api/inbox` with Bran's token does not include it. He is not the recipient. `GET /api/messages/:id` with Sera's token returns 200 and the body. The same URL with Ivo's token returns 403. The same URL with Bran's token returns 403. A random id returns 404. Write those four statuses down. They are the inbox evidence.
+Bran posts a message to Sera. `GET /api/outbox` with Bran's token includes it, and the populated recipient name is Sera. `GET /api/inbox` with Sera's token includes it, and the populated sender name is Bran. `GET /api/inbox` with Bran's token does not include it. He is not the recipient. `GET /api/messages/:id` with Sera's token returns 200 and the body. The same URL with Ivo's token returns 403. The same URL with Bran's token returns 403. An unused, well-formed ObjectId returns 404. A malformed id returns 400. Write those four statuses down. They are the inbox evidence.
 
 Give Bran two lamp oils and one short sword with `POST /api/pack/give` and his token, `{ "item": "LAMP_OIL_ID", "amount": 2 }` and then the sword. `GET /api/pack` with his token shows two holdings, quantities 2 and 1, items populated with kinds `potion` and `weapon`. Give him lamp oil again. The pack still has one lamp-oil holding, and the quantity is 3. That is the count evidence. `GET /api/items` shows lamp oil once, with kind and name, and no quantity. Spend one lamp oil as Bran through `POST /api/pack/spend`. The holding quantity is 2. The item document is unchanged. Spend 50. The status is 409. The quantity is still 2. Transfer one to Sera through `POST /api/pack/transfer` with `{ "item": "LAMP_OIL_ID", "amount": 1, "to": "SERA_ID" }` (Sera's id is the one her register call answered with). Bran's holding is 1, and Sera's pack has a lamp-oil holding at 1 that did not exist before. Force the negative bug once, on a branch you throw away: update with `$inc` and no `$gte` filter, from a quantity of 0, and watch `-1` land. Put the filter back. The pack must not be able to store a debt.
 
 The client is a hall, not a component museum. Login. A compose box whose draft survives a failed post. An inbox list and an outbox list. A catalog list with no counts. A pack list with counts, and a spend control that waits for a 2xx before it changes the number on screen. If the spend returns 409, the number stays. Keys are ids. The token is in the header and in `sessionStorage`, and it is absent from every URL, including the message URL. The message URL has an id. It does not have a token.
 
-CORS is the same constraint as the slate. The page origin and the API origin differ. Mount `cors({ origin })` with `PAGE_ORIGIN`, which is `http://localhost:5173`, the origin webpack prints when no other dev server is running. If webpack reports port 5173 is already in use, stop the older practice client and run it again; this configuration does not choose a replacement port. A silent API log and a browser CORS error means the preflight never reached `readMessage`, which is a different bug from a 403. A 403 means the request arrived and the recipient check ran. You want to see that 403 in the network panel with Ivo's token, so you know you are looking at the door and not at the browser's refusal to knock.
+CORS is the same constraint as the slate. The page origin and the API origin differ. Mount `cors({ origin })` with `PAGE_ORIGIN`, which is `http://localhost:5173`, the origin webpack prints when no other dev server is running. If webpack reports port 5173 is already in use, stop the older practice client and run it again; this configuration does not choose a replacement port. If the browser reports a CORS error, inspect the `OPTIONS` preflight. The CORS middleware normally answers it before `readMessage` runs. A 403 means the request arrived and the recipient check ran. You want to see that 403 in the network panel with Ivo's token, so you know you are looking at the door and not at the browser's refusal to knock.
 
 The checkpoint models the recipient door, the two shapes, the kind enum, the holding quantity, and the conditional spend. The running hall is the evidence. This page does not listen on a port.
 
@@ -569,15 +575,15 @@ present "ok: checkpoint-4-15"
 
 `GET /api/messages/:id` returns the document whenever the id exists. The recipient was never compared to the token. Ivo is logged in, so the middleware is green, and the handler treats "a real id" as "you may read it." Sera's body shows up in Ivo's network panel. Your inbox screen still looks correct, because Sera's screen loads `GET /api/inbox`, which filters by her id. You tested the list. You did not test the door. The leak lives on the by-id route, which the list does not use.
 
-Load the message, 404 when it is missing, and 403 when `String(message.recipient)` is not the token user. Do that before `res.json`. Then repeat the four calls: recipient, sender, stranger, unknown id. You want 200, 403, 403, 404. If the recipient gets 403, the comparison is rejecting a valid reader because the ObjectId and the string never match. String both sides. If Ivo gets 200, the comparison is not in the handler you are hitting. Search for other `findById` calls on `Message`. A debug route you added and forgot is this bug with a second path. Delete it.
+Load the message, 404 when it is missing, and 403 when `String(message.recipient)` is not the token user. Do that before `res.json`. Then repeat the four calls: recipient, sender, stranger, unknown id. You want 200, 403, 403, 404. If the recipient gets 403, the comparison is rejecting a valid reader because the ObjectId and the string never match. Convert both ids to strings. If Ivo gets 200, the comparison is not in the handler you are hitting. Search for other `findById` calls on `Message`. A debug route you added and forgot is this bug with a second path. Delete it.
 
-The inbox has a cousin of the same hole. `GET /api/inbox?userId=` that uses the query value instead of `req.userId` is a list-shaped leak. Ignore every user id in the query string and the body for this route. The token is the recipient. An outbox that trusts a sender id from the client has the same shape. The sender is the token.
+The inbox has a cousin of the same hole. `GET /api/inbox?userId=` that uses the query value instead of `req.userId` is a list-shaped leak. Ignore every user id in the query string and the body for this route. The token is the recipient. An outbox that trusts a sender id from the client has the same shape. The verified token identifies the sender.
 
 ### Quantity as a catalog field
 
 Buying a potion changed the catalog, so every user lost one. Or the shop screen shows a count, you spend, and Sera's catalog view drops even though her pack was empty. `qty` is on the item. The update in the spend handler targets `Item`. The holding collection is empty, or it is missing, and the pack UI reads `item.qty` because that was the field that existed.
 
-Remove `qty` from the item schema. Put it on the holding. Change give and spend to update holdings, filtered by `owner` and `item`. Read the catalog route's JSON and confirm the field is gone. Read the pack route's JSON and confirm the number is on the holding, beside a populated item that has `name` and `kind`. Seed data that included a quantity needs to be re-seeded without it. An old document in MongoDB can still have the field even after you remove it from the schema, because MongoDB does not drop a field when the schema stops mentioning it. Delete the catalog documents and insert them again from the model. The enum still rejects `scroll`. That rejection is the kinds evidence, and it only means something if the documents were saved by the model and not hand-edited in the shell to sneak a fourth kind past validation.
+Remove `qty` from the item schema. Put it on the holding. Change give and spend to update holdings, filtered by `owner` and `item`. Read the catalog route's JSON and confirm the field is gone. Read the pack route's JSON and confirm the number is on the holding, beside a populated item that has `name` and `kind`. Seed data that included a quantity needs to be re-seeded without it. An old document in MongoDB can still have the field even after you remove it from the schema, because MongoDB does not drop a field when the schema stops mentioning it. Remove only the obsolete field from the affected practice documents, preserving their ids so existing holdings still refer to them. The enum still rejects `scroll`. That rejection is the kinds evidence, and it only means something if the documents were saved by the model and not hand-edited in the shell to sneak a fourth kind past validation.
 
 A holding with a quantity, and a catalog without one, also keeps populate honest. You populate `item` to get the name and the kind. You read `qty` from the holding, which was never populated, because it was never a ref. If the screen reads `holding.item.qty`, it is looking for a number the catalog does not have, and it will render blank or zero and hide a real pack. The number is `holding.qty`.
 
@@ -587,7 +593,7 @@ A transfer subtracted past zero because the update was not conditional. The hold
 
 Put `qty: { $gte: amount }` in the same `findOneAndUpdate` as the `$inc` downward. If the call returns null, respond 409 and do not credit the other account. Refuse a non-integer and refuse an amount below 1, so a client cannot send `-3` and turn a decrement into an increment. After the fix, spend from zero and read the holding back. The quantity is still zero, or the holding is absent if you delete rows at zero. It is not negative. Reload the client. The number on the screen comes from that read, not from a local `qty - 1` you applied before the response. The saved-too-early habit would show the debt even when the server refused. Wait for the 2xx, then render the `qty` from the body.
 
-If you delete holdings when the quantity hits zero, do it after the conditional update returns a document whose `qty` is 0. Deleting first, or deleting when the update fails, erases a pack you meant to leave alone. The 409 path deletes nothing.
+The simplest choice is to keep zero-quantity holdings. If you remove them, include `qty: 0` in the delete filter alongside the holding id. A concurrent credit can otherwise refill the holding between the spend and the cleanup. Never delete on a 409.
 
 ## Your turn
 
@@ -610,7 +616,7 @@ Keep the API and the client in folders you can run with two commands. Write down
 Write `HALL.md` in the API project.
 
 - Inbox. The three accounts, the body Bran sent, the outbox status, the inbox status, Ivo's status on the id, and Bran's status on the id. One sentence on why the sender is 403 on that route and still able to see the letter.
-- Kinds. The three seeded items and their kinds, and the status from inserting a kind outside the enum.
+- Kinds. The three seeded items and their kinds, and the validation error from testing an invalid kind with `waitForIt Item.validate {name: 'Scroll', kind: 'scroll'}` in an isolated model test.
 - Count. The holding after two gives of the same item: one row, one quantity. The catalog JSON for that item, showing the absence of a quantity. The status and the quantity after a spend that does not fit.
 - Shapes. Which link is one-to-many, and which link is the join. Where `qty` lives. Where `role` lived last session, and why a message does not have a role or a quantity.
 - Disk. One populated inbox payload, and what `mongosh` still shows for `sender` on that message. Populate filled the result.
@@ -625,4 +631,4 @@ Changing an id to read someone else's mail is the broken-access-control case, a 
 
 ## Before next session
 
-The next unit is the cheat skill, prompting. You will aim a model at a hall like this one: a route, a schema, a screen. The model will write something that looks like `readMessage` and returns the document as soon as the id exists. You will only catch that if you can already say, without the model, that the recipient has to match the token. Prompting does not replace the checks you just built. It produces drafts of them, quickly, including the drafts that skip the check. The cloud, a VPS you rent and leave running, comes after that unit. This session does not put the hall on one. Nothing here copies the process off your machine, opens a public port, or keeps the API up after you stop it. `listen` on localhost is the whole deployment story for the guild hall. When a VPS shows up later, it will be a new problem, about a machine that stays on, and you will want the prompting unit between you and that machine so you can tell a generated config from a config you mean. Until then, shut the process down when you are done. The letters are in MongoDB. The server is a process. You already know the difference.
+The next unit is the cheat skill, prompting. You will aim a model at a hall like this one: a route, a schema, a screen. The model will write something that looks like `readMessage` and returns the document as soon as the id exists. You will only catch that if you can already say, without the model, that the recipient has to match the token. Prompting does not replace the checks you just built. It produces drafts of them, quickly, including the drafts that skip the check. The cloud, a VPS you rent and leave running, comes after that unit. This session does not put the hall on one. Nothing here copies the process off your machine, opens a public port, or keeps the API up after you stop it. For local-only access, pass `'127.0.0.1'` as the second argument to `app.listen` before the callback. Omitting a host may bind all interfaces. When a VPS shows up later, it will be a new problem, about a machine that stays on, and you will want the prompting unit between you and that machine so you can tell a generated config from a config you mean. Until then, shut the process down when you are done. The letters are in MongoDB. The server is a process. You already know the difference.

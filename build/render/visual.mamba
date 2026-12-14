@@ -1,0 +1,233 @@
+# Render the diagrams as accessible HTML and SVG at build time. Each lesson
+# still explains its result if a reader disables scripting or animation.
+grab {MambaScript} from '../compiler'
+grab {escapeHtml} from './components'
+
+# Function · wire
+# A curved trace joins two nodes. A solid path underneath keeps direction
+# visible while the bright segments move. Example    wire 54, 40, 120, 140
+wire = (x, y, endX, endY) ->
+  mid = (y + endY) / 2
+  d = "M#{x} #{y} C#{x} #{mid} #{endX} #{mid} #{endX} #{endY}"
+  "<path class='v-wire' d='#{d}'/><path class='v-light' d='#{d}'/>"
+
+# Function · tree
+# Ask the shipped compiler for the exact expression beneath the assignment.
+# Draw the two binary operations and three literals. Refuse an unexpected
+# shape so changes to the compiler cannot silently invalidate the drawing.
+# Example    tree '2 + 3 * 4', 14
+tree = (formula, expected) ->
+  source = "total = #{formula}"
+  read = (parser) ->
+    ast = MambaScript.parse source, {parser, typeCheck: 'error', optimise: no}
+    ast.toBasicObject().body.statements[0].expression
+  expression = read 'fast'
+  fallback = read 'peg'
+  operators = {PlusOp: '+', MultiplyOp: '×'}
+  # Function · calculate
+  # Evaluate only the three node kinds in this illustration. Example    calculate expression
+  calculate = (node) ->
+    consider node.type
+      when 'Int' then node.data
+      when 'PlusOp' then calculate(node.left) + calculate(node.right)
+      when 'MultiplyOp' then calculate(node.left) * calculate(node.right)
+      otherwise panic make Error "Unexpected AST node #{node.type}"
+  unless calculate(expression) is expected and calculate(fallback) is expected
+    panic make Error "Unexpected result for #{formula}"
+  left = expression.left.type isnt 'Int'
+  branch = if left then expression.left otherwise expression.right
+  leaf = if left then expression.right otherwise expression.left
+  x = if left then 183 otherwise 417
+  opposite = 600 - x
+  # Function · operation
+  # Put the compiler's actual node name beside its arithmetic sign. Example    operation expression, 300, 48
+  operation = (node, cx, cy) ->
+    "<g transform='translate(#{cx} #{cy})'><rect x='-108' y='-27' width='216' height='54' rx='27' class='v-capsule'/><text x='-76' y='8' class='v-sign'>#{operators[node.type]}</text><text x='15' y='7'>#{node.type}</text></g>"
+  # Function · numberLeaf
+  # End a branch at an integer value. Example    numberLeaf leaf, 183, 153
+  numberLeaf = (node, cx, cy) ->
+    "<circle cx='#{cx}' cy='#{cy}' r='29'/><text x='#{cx}' y='#{cy + 8}' class='v-number'>#{node.data}</text>"
+  """
+  <svg viewBox="0 0 600 330" role="img" aria-label="#{formula} equals #{expected}. #{branch.type} computes #{calculate branch} before #{expression.type}.">
+    #{wire 300,75,x,136}#{wire 300,75,opposite,136}
+    #{wire x,190,x - 78,252}#{wire x,190,x + 78,252}
+    #{operation expression,300,48}#{operation branch,x,163}
+    #{numberLeaf leaf,opposite,163}#{numberLeaf branch.left,x - 78,281}#{numberLeaf branch.right,x + 78,281}
+    <text class="v-micro" x="#{opposite}" y="247">FIRST</text>
+    <text class="v-out" x="#{opposite}" y="281">#{branch.left.data} #{operators[branch.type]} #{branch.right.data} = #{calculate branch}</text>
+  </svg>
+  """
+
+# Function · diagram
+# Render one of the selectable views with its own text alternative.
+# Example    diagram 'ast', 'Changing the order', variants
+diagram = (id, title, variants) ->
+  buttons = []
+  panels = []
+  forEvery item, i in variants
+    [label, art, caption] = item
+    key = "plate-#{id}-#{i}"
+    active = i is 0
+    buttons.push "<button type='button' aria-controls='#{key}' aria-pressed='#{active}'>#{escapeHtml label}</button>"
+    panels.push "<div id='#{key}' class='vis-panel'>#{art}<p>#{escapeHtml caption}</p></div>"
+  """
+  <figure class="vis" data-plate="#{id}">
+    <figcaption><span>#{escapeHtml title}</span><span aria-hidden="true">M / 02</span></figcaption>
+    <div class="vis-controls" hidden role="group" aria-label="#{escapeHtml title}">#{buttons.join ''}</div>
+    <div aria-live="polite">#{panels.join ''}</div>
+  </figure>
+  """
+
+# Function · arithmetic
+# Contrast precedence with explicit grouping, using two real parse trees.
+# Example    arithmetic()
+arithmetic = ->
+  diagram 'ast', 'The expression tree', [
+    ['2 + 3 * 4', tree('2 + 3 * 4', 14), 'Total = 14. Multiply 3 by 4 first. Add the remaining 2 to 12. The outermost operation finishes last.']
+    ['(2 + 3) * 4', tree('(2 + 3) * 4', 20), 'Total = 20. Grouping moves addition below multiplication. Add 2 and 3 first, then multiply 5 by 4.']
+  ]
+
+# Function · stack
+# Show three transformation stages as linked layers. Each plate has its
+# own geometry and input/output labels. Example    stack ['Read','Check','Print'], ['x','Int','var x']
+stack = (stages, values) ->
+  layers = []
+  forEvery stage, i in stages
+    y = 61 + i * 111
+    layers.push """
+    <g class="v-layer v-l#{i}" transform="translate(0 #{y})">
+      <path class="v-slab" d="M32 0l83 -39 83 39 -83 39z"/>
+      <path class="v-edge" d="M32 0v10l83 39 83 -39V0l-83 39z"/>
+      <path class="v-ring" d="M65 0l50 -23 50 23 -50 23z"/>
+      <circle cx="115" cy="0" r="8"/>
+      <path class="v-wire" d="M198 0h47"/>
+      <circle cx="245" cy="0" r="3"/>
+      <text class="v-kicker" x="266" y="-7">0#{i+1} / #{escapeHtml stage}</text>
+      <text class="v-value" x="266" y="24">#{escapeHtml values[i]}</text>
+    </g>
+    """
+  "<svg viewBox='0 0 600 350' role='img' aria-label='#{escapeHtml stages.join(' → ')}. #{escapeHtml values.join(' → ')}'>#{wire 115,61,115,283}#{layers.join ''}</svg>"
+
+# Function · journey
+# Build a figure from three-stage traces for the same task. Example    journey 'ui', 'Update', traces
+journey = (id, title, traces) ->
+  variant = (row) -> [row[0], stack(row[1],row[2]), row[3]]
+  diagram id, title, traces.map(variant)
+
+# Function · compiler
+# Distinguish the text, tree and executable representations. Example    compiler()
+compiler = ->
+  journey 'compiler', 'Follow one program', [
+    ['Read', ['SOURCE','TOKENS','SYNTAX TREE'], ['total = 2 + 3 * 4','total · = · 2 · + …','AssignOp → PlusOp'], 'The lexer marks the pieces. The parser decides which ones belong together. Open the expression tree below to inspect the right side.']
+    ['Translate', ['TYPE WALK','JS TREE','PRINTED TEXT'], ['Check operands','BinaryExpression','total = 2 + 3 * 4;'], 'With optimization off, both arithmetic operations survive. The printer writes JavaScript text. A declaration for total precedes the assignment in bare output.']
+    ['Run', ['ENGINE','INNER OPERATION','ASSIGNMENT'], ['Read JavaScript','3 × 4 → 12','total ← 14'], 'A JavaScript engine evaluates the expression and binds the answer. Assigning the value alone produces no console output.']
+  ]
+
+# Function · ui
+# Compare one state change across six libraries without equating their runtimes.
+# Example    ui()
+ui = ->
+  journey 'ui', 'One click, six updates', [
+    ['React', ['EVENT','RENDER','COMMIT'], ['setCount(n => n+1)','Next element tree','Text becomes 1'], 'A state update queues rendering. React calculates the new output, then commits the necessary DOM changes.']
+    ['Preact', ['EVENT','SIGNAL','TEXT BINDING'], ['count.value++','Notify readers','Text becomes 1'], 'With a signal bound directly as a text child, Preact Signals can update the text without rerunning its parent component.']
+    ['Vue', ['EVENT','REACTIVE EFFECT','PATCH'], ['count.value++','Render new VNodes','Text becomes 1'], 'A ref used by the template changes. Vue schedules its subscriber and patches the affected DOM using information from the compiled template.']
+    ['Angular', ['EVENT','TEMPLATE','BINDING'], ['count.update(…)','Read count()','Text becomes 1'], 'Changing a signal read in the template marks its consumer for checking. Angular evaluates the binding and writes the changed text.']
+    ['Svelte', ['EVENT','COMPILED EFFECT','DOM'], ['count += 1','$state changed','Text becomes 1'], 'With Svelte 5 runes, the compiler has already generated code that connects the reactive value to the text that reads it.']
+    ['Kofu', ['EVENT','PRESENT','PATCH'], ['@setState patch','Describe new tree','Text becomes 1'], 'The mounted Komponent merges the patch and requests a presentation. The renderer can reuse the existing element and update its text.']
+  ]
+
+# Function · delivery
+# Compare three ways to deliver the same page over the network. Example    delivery()
+delivery = ->
+  journey 'delivery', 'When does HTML appear?', [
+    ['Server', ['REQUEST','SERVER','BROWSER'], ['GET /tasks','Load + render HTML','Read → hydrate'], 'Server rendering can deliver readable tasks in the first response. A browser bundle can then attach controls.']
+    ['Client', ['REQUEST','BROWSER','AFTER DATA'], ['Shell + script','Request tasks','Build the list'], 'In a client-only version the browser must run code to build the list. A loading screen can fill the gap.']
+    ['Static', ['BUILD TIME','REQUEST','OPTIONAL SCRIPT'], ['Write HTML once','Return saved file','Activate controls'], 'A public menu can be prerendered and reused. A private task list requires a separate viewer-specific data path.']
+  ]
+
+# Function · architecture
+# Compare the work that runs before a response with what activates after
+# it arrives. The three parallel paths represent payloads, not timing.
+# Example    architecture()
+architecture = ->
+  # Function · transfer
+  # Keep server work, transferred artifacts and browser behavior in distinct
+  # bands so readers can locate an interactive boundary. Example    transfer 'Vue SSR', ['HTML','Data','JS'], 'Hydrate'
+  transfer = (producer, payload, consumer) ->
+    packets = []
+    forEvery label, i in payload
+      x = 110 + 190*i
+      packets.push """
+      <g class="v-leg v-l#{i}">
+        #{wire 300,105,x,164}#{wire x,216,300,275}
+        <rect x="#{x-85}" y="164" width="170" height="52" rx="11" class="v-capsule"/>
+        <text x="#{x}" y="198">#{escapeHtml label}</text>
+      </g>
+      """
+    """
+    <svg viewBox="0 0 600 378" role="img" aria-label="#{escapeHtml producer} sends #{escapeHtml payload.join(', ')}. #{escapeHtml consumer}.">
+      #{packets.join ''}
+      <rect x="66" y="18" width="468" height="87" rx="17" class="v-capsule"/>
+      <text class="v-micro" x="300" y="52">SERVER OR BUILD</text>
+      <text x="300" y="83">#{escapeHtml producer}</text>
+      <rect x="66" y="275" width="468" height="87" rx="17" class="v-capsule"/>
+      <text class="v-micro" x="300" y="310">BROWSER</text>
+      <text x="300" y="340">#{escapeHtml consumer}</text>
+    </svg>
+    """
+  diagram 'architecture', 'What crosses the network?', [
+    ['Next.js', transfer('Render route segments', ['HTML','RSC data','Client JS'], 'Hydrate Client Components'), 'In the App Router, the React Server Component payload carries the rendered server result and references to client code. A later navigation may need only some of these pieces.']
+    ['Nuxt', transfer('Render a Vue page', ['HTML','Page data','Vue JS'], 'Hydrate the Vue app'), 'In universal mode the browser can reuse data prepared during server rendering. A menu that has already loaded should not have to flash empty at startup.']
+    ['SvelteKit', transfer('Run load and render', ['HTML','Load data','App JS'], 'Hydrate the Svelte page'), 'In a server-rendered route with client code enabled, load supplies the page data. A prerendered route can instead do the rendering work at build time.']
+    ['Astro', transfer('Build a menu and a cart', ['HTML','Cart props','Cart JS'], 'Activate the cart island'), 'With a hydrated cart island, the surrounding menu can remain ordinary HTML. Only the island needs its component runtime and input data.']
+    ['Kofu', transfer('Load tasks and present', ['HTML','Snapshot','Client JS'], 'Adopt rows and bind controls'), 'The task snapshot contains public fields. The MongoDB client stays on the server. The action proxy sends a later edit back across the boundary.']
+  ]
+
+# Function · requestFlow
+# The Todo page spans browser, server and database. Highlight the active
+# leg of a real read, mutation or conflict. Example    requestFlow()
+requestFlow = ->
+  # Function · lanes
+  # Draw a time-ordered message exchange with arrows in both directions.
+  # Example    lanes ['Open page','List','Rows','HTML']
+  lanes = (labels) ->
+    arrows = []
+    positions = [82,300,518,300,82]
+    forEvery label, i in labels
+      x = positions[i]
+      x2 = positions[i+1]
+      dir = if x2 > x then 1 otherwise -1
+      y = 115 + 72*i
+      endX = x2 - dir*10
+      arrows.push """
+      <g class="v-leg v-l#{i}">
+        <text x="#{(x+x2)/2}" y="#{y-13}">#{escapeHtml label}</text>
+        <path class="v-wire" d="M#{x} #{y}H#{endX}"/>
+        <path class="v-light" d="M#{x} #{y}H#{endX}"/>
+        <path class="v-tip" d="M#{endX} #{y}l#{-dir*13} -7v14z"/>
+      </g>
+      """
+    """
+    <svg viewBox="0 0 600 366" role="img" aria-label="#{escapeHtml labels.join(' → ')}">
+      <path class="v-guide" d="M82 54v300M300 54v300M518 54v300"/>
+      <text x="82" y="43">Browser</text><text x="300" y="43">Kofu</text><text x="518" y="43">MongoDB</text>
+      #{arrows.join ''}
+    </svg>
+    """
+  diagram 'request', 'Todo / request trace', [
+    ['Open list', lanes(['GET /','Find by owner','Task rows','HTML + data']), 'The server loads the current viewer’s rows and renders the list. The browser uses the initial data to attach handlers to the existing HTML.']
+    ['Check task', lanes(['setDone','Match rev 3','Return rev 4','Updated task']), 'Check a box. The server checks the task, owner and revision together. A successful write increments the revision and sends back a public task.']
+    ['Stale tab', lanes(['Old rev 3','Match rev 3','No match','Conflict']), 'A second tab still holds revision 3. The write matches no row. Read the current version before deciding whether the old edit still makes sense.']
+  ]
+
+# Function · illustrate
+# Replace only complete, authored diagram markers. Example    illustrate '<p>FIGURE-AST</p>'
+illustrate = (html) ->
+  plates = {AST: arithmetic, COMPILER: compiler, UI: ui, DELIVERY: delivery, ARCHITECTURE: architecture, REQUEST: requestFlow}
+  forEvery name in Object.keys plates
+    marker = "<p>FIGURE-#{name}</p>"
+    html = html.replace marker, plates[name]() if html.includes marker
+  panic make Error 'Unresolved visual guide marker' if html.includes 'FIGURE-'
+  html
+
+share {illustrate}

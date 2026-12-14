@@ -18,7 +18,7 @@ Destructuring takes a value apart into names. Instead of three lines that read `
 |---|---|
 | `[x, y] = pair` | first item into `x`, second into `y` |
 | `[first, others...] = list` | the first item, and the rest as a list ([Rest and spread](/docs/basics/rest-and-spread/)) |
-| `[a, unusedItem, c] = list` | skip the second item (any throwaway name works) |
+| `[a, unusedItem, c] = list` | bind the second item to an unused name and keep `_` available for the standard library |
 | `{name, level} = player` | the members `name` and `level` into variables of the same names |
 | `{name: who} = player` | the member `name` into the variable `who` |
 | `{guild: {name: guildName}} = player` | reach into a nested record |

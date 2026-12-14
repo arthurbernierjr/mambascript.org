@@ -46,7 +46,7 @@ Napkin version: hunt as a stranger, fix three dead ends with before and after, w
 Copy this into `docs/polish-log.md` and fill it in as you go:
 
 ```markdown
-## Bug hunt — <date>, against rc-1 on https://YOUR-APP.up.railway.app
+## Bug hunt — <date>, against rc-1 on https://app.example.org
 
 | # | Screen | What I did | What happened | Cost (dead end / wrong / feedback / layout / decoration) | Fix? |
 |---|---|---|---|---|---|
@@ -64,29 +64,79 @@ A filled row:
 
 ```markdown
 | 3 | Dashboard | Pasted /dashboard into a window with no session | Blank white page, console says cannot read properties of null | dead end | yes |
-| 7 | Entry form | 400-character title | Title overflows the card on the phone, save works | layout | later |
+| 7 | Entry form | 120-character unbroken title | Title overflows the card on the phone, save works | layout | later |
 ```
 
 Row 3 is a fix today. Row 7 is a fix if the three dead ends are done, otherwise it goes in Known issues. The log is the deliverable, not the fixes; a reviewer reading it learns what you found and what you chose, which is the judgment they are grading.
 
 ### The 404 page and the two kinds of not-found
 
-The API's 404 is JSON because its clients are programs. The client's 404 is a page because its clients are people. If your capstone uses React Router, the page is the last `<Route path="*">`. If it does not, and you have kept to the 4-11 shape of one `App` switching on state, the page is the branch for a `window.location.pathname` that none of your screens claim. Either way it has three things: a sentence that says the page does not exist, a link to the dashboard, and the same header as every other screen, so the user still knows where they are.
+The API answers a missing resource with JSON. A person who opens a broken link needs a sentence and a route back. Use a wildcard as the final Kofu route. Try the following small recovery exercise with a same-origin fixture returning a JSON array of entries with id and title. For a protected capstone, keep the authenticated request helper from Sprint 2 and distinguish a rejected login from a connection failure.
 
 ```mamba
-grab React from 'react'
+# file: src/Entries.mamba
+grab {Komponent, Link} from 'kofujs/core'
+grab {main, h1, button, p, ul, li} from 'kofujs/view'
 
-NotFound = ->
-  title = React.createElement 'h1', {}, 'There is no page here'
-  explanation = React.createElement 'p', {}, 'The address may be mistyped, or the entry it pointed at was removed.'
-  back = React.createElement 'a', {href: '/'}, 'Back to your entries'
-  recovery = React.createElement 'p', {}, back
-  React.createElement 'main', {}, title, explanation, recovery
+blueprint NotFound inheritsFrom Komponent
+  present: ->
+    main =>
+      h1 'There is no page here'
+      p 'The address may be mistyped or the entry was removed.'
+      Link @props.router, '/', 'Back to your entries'
 
-share NotFound
+blueprint Entries inheritsFrom Komponent
+  state: -> {status: 'loading', rows: []}
+  komponentDidMount: -> @load()
+  komponentWillUnmount: -> @controller?.abort()
+  load: =>
+    @controller?.abort()
+    @controller = make AbortController()
+    {signal} = @controller
+    @setState status: 'loading'
+    attempt
+      result = waitForIt fetch '/api/entries', {signal}
+      unless result.ok
+        panic make Error 'Unavailable'
+      rows = waitForIt result.json()
+      unless signal.aborted
+        @setState {rows, status: if rows.length then 'ready' otherwise 'empty'}
+    onFail error
+      unless signal.aborted
+        @setState status: 'offline'
+  present: ->
+    rows = @state.rows
+    status = @state.status
+    refresh = =>
+      unless @state.status is 'loading'
+        @load()
+    main =>
+      h1 'Your entries'
+      if status is 'ready'
+        ul ->
+          li {key: row.id, style: 'overflow-wrap:anywhere'}, row.title forEvery row in rows
+      otherwise
+        messages = {loading: 'Loading entries', empty: 'No entries yet', offline: 'Cannot reach your entries'}
+        p {role: 'status'}, messages[status]
+      button {onclick: refresh, 'aria-disabled': String(status is 'loading')}, if status is 'offline' then 'Retry' otherwise 'Refresh'
+
+share {Entries, NotFound}
 ```
 
-On Railway, the fallback you added to `api/app.mamba` in 10-4, which serves the built `index.html` for any path that does not start with `/api/`, is what lets a deep link reach the client at all; on the VPS, Nginx's `try_files $uri /index.html` from 6-4 does the same. The test is pasting `https://YOUR-APP.up.railway.app/nothing-here` into a fresh window and seeing your page, not the host's.
+The refresh button stays in the tab order while the request runs. A native disabled button can lose focus during that transition. Here the aria-disabled attribute announces the pause and the guard in refresh prevents another request. After a failed read, press Enter again without touching the mouse.
+
+Replace the primer’s mount call with this entry point. Kofu reads the current location on startup and again on Back and Forward. Test with a pasted URL before following the link back to the list. Unplug the network after the page loads, press Refresh, then reconnect and use the keyboard to retry.
+
+```mamba
+# file: src/main.mamba
+grab {hydrate} from 'kofujs/core'
+grab {route} from 'kofujs/router'
+grab {Entries, NotFound} from './Entries'
+routes = [route('/', Entries), route('*', NotFound)]
+hydrate {routes, host: document.getElementById('root')}
+```
+
+On Railway, the fallback you added to `api/app.mamba` in 10-4, which serves the built `index.html` for any path that does not start with `/api/`, is what lets a deep link reach the client at all; on the VPS, Nginx's `try_files $uri /index.html` from 6-4 does the same. Open `/nothing-here` on your deployed site in a fresh window and verify that your own 404 page appears.
 
 ### Titles, favicon, and the four sentences
 
@@ -101,7 +151,7 @@ The four sentences are a pass over every component that fetches or sends. For ea
 
 One sentence: who it is for and what they get.
 
-Live: https://YOUR-APP.up.railway.app — sign in with demo@example.com / demo-pass-1 to try it.
+Live: https://app.example.org — sign in with demo@example.com / demo-pass-1 to try it.
 
 ## Run it locally
 
@@ -111,7 +161,7 @@ Requires Node 24 or newer and a local MongoDB on 27017.
     cd <capstone-name>/api
     cp .env.example .env     # fill in every value
     npm install
-    npm run seed
+    SEED_DEMO_ALLOWED=true npm run seed    # isolated demo database only
     node --require mambascript/register --env-file=.env server.mamba
 
 In a second terminal:
@@ -122,8 +172,12 @@ In a second terminal:
 
 ## Test it
 
-    cd api && npm test
-    npm run test:e2e        # from the repository root
+    # Start at the repository root with both development servers stopped.
+    npm ci
+    npx playwright install chromium
+    cp api/.env.test.example api/.env.test   # verify disposable database settings
+    npm --prefix api test
+    npm run test:e2e
 
 ## Deploy it
 
@@ -146,7 +200,7 @@ The test of the README is the clone. `git clone` into `~/projects/readme-check`,
 
 ### The script and the take
 
-The script has a line per thirty seconds and a total under four and a half minutes:
+The script has a timestamp for each major step and a total under four and a half minutes:
 
 ```text
 0:00  Name, product name, one sentence of who it is for.
@@ -172,7 +226,7 @@ The hunt first, on the live URL, in a private window, with the phone beside the 
 
 Fix one: the protected screen checks for a token before it renders and shows the sign-in screen when there is none, which is the same `status` branch as everything else: `signedOut` is a state, not an exception.
 
-Fix two: the draft route already throws a 502 on an empty summary because `normalize` from 12-2 does; the component was reading `data.summary.length` before checking `status === 'error'`. Reorder the branches so the error sentence renders first.
+Fix two: the draft route already throws a 502 on an empty summary because `normalize` from 12-2 does; the component was reading `data.summary.length` before checking `status is 'error'`. Reorder the branches so the error sentence renders first.
 
 Fix three: after a 204 from the delete, the parent removes the record from the list and switches the view back to the list. Before and after screenshots of each, named as the log says, and three commits named for the fix.
 
@@ -187,18 +241,18 @@ cd readme-check/api
 cp .env.example .env
 ```
 
-The first question the file did not answer: what goes in `JWT_SECRET`? Any long random string, and the README now says so, with `openssl rand -hex 32` as the way to make one. The second: `npm run seed` failed because `.env` had no `MONGODB_URI`; the README now shows the local value, `mongodb://127.0.0.1:27017/<capstone-name>`, the same one 10-1 put in `api/.env`. The third run of the clone had no questions. `rm -rf ~/projects/readme-check`.
+The first question the file did not answer: what goes in `JWT_SECRET`? Any long random string, and the README now says so, with `openssl rand -hex 32` as the way to make one. The second: `npm run seed` failed because `.env` had no `MONGODB_URI`; the README now shows the local value, `mongodb://127.0.0.1:27017/<capstone-name>`, the same one 10-1 put in `api/.env`. The third run needed no extra instructions. Before removing the temporary clone, check that it contains no work you need to keep.
 
-Then the deck. Every slide with a screenshot was taken in Unit 11 against the 10-4 build; they are retaken from the polished live URL at 1440 wide, dropped into the Google Slides deck linked from `docs/pitch-deck.md` or `docs/stakeholder-brief.md` in place of the old ones, `docs/pitch-deck.pdf` or `docs/stakeholder-brief.pdf` is exported again, and the slide that promised a feature the cut removed in 12-1 now describes the Should-have you shipped instead. The deck tells the truth about the product behind it.
+Run the test, tag and deployment commands below before retaking any screenshots or recording the rehearsal. Then the deck. Every slide with a screenshot was taken in Unit 11 against the 10-4 build; they are retaken from the polished live URL at 1440 wide, dropped into the Google Slides deck linked from `docs/pitch-deck.md` or `docs/stakeholder-brief.md` in place of the old ones, `docs/pitch-deck.pdf` or `docs/stakeholder-brief.pdf` is exported again, and the slide that promised a feature the cut removed in 12-1 now describes the Should-have you shipped instead. The deck tells the truth about the product behind it.
 
 Then the script, written, then read aloud against a timer twice. The first read was five minutes and twenty seconds; feature three was cut to the failure path alone, and the second read was four minutes and ten. Then the take: `npm run seed` against the isolated demo database first so the three records are the known three, private window, signed in, recording on, script beside the screen. Four minutes and twenty-five seconds. Watched back once. Note from the watch: the reload at 0:45 took three seconds and the narration went quiet; next time, say what the reload proves while it happens.
 
-Then the tag and the deploy, the same way as 12-3:
+Commit the fixes first. Stop if `git status --short` shows changes. Run both suites against the clean commit and publish a fresh tag only if both pass.
 
 ```bash
 cd ~/projects/<capstone-name>
 git status --short
-git tag rc-2 && git push origin rc-2
+npm --prefix api test && npm run test:e2e && git tag rc-2 && git push origin rc-2
 ```
 
 `git checkout rc-2 && railway up`, the way [10-4](/learn/10-4-warding-the-kingdom/) and 12-3 did; or over ssh on the VPS, `git fetch --tags && git checkout rc-2 && ./deploy.sh`. Journey in a private window, journey on the phone. `docs/release-candidate.md` gets a second section headed `rc-2` with the sha, and the Jest and Playwright runs against it, because three fixes touched components the browser test walks.
@@ -305,11 +359,11 @@ In `~/projects/<capstone-name>`, against the live `rc-1`, with a phone beside yo
 1. Create `docs/polish-log.md` from the template. Hunt for twenty minutes in a private window and on the phone, with the abuse list from the idea section. At least ten rows, each with a cost.
 2. Fix the three highest-cost rows. For each: before screenshot, change, after screenshot, commit named for the fix. Verify each fix in a fresh private window and on the phone before you call it done.
 3. Walk every component that fetches or sends and write the four sentences. Search for `nothing` inside a `status` branch, including an implicit final expression; each silent loading or failure state needs a visible sentence.
-4. Add the 404 page, set `<title>` to the product name, add a favicon. Paste `https://YOUR-APP.up.railway.app/nothing-here` on the phone after deploy and see your page.
+4. Add the 404 page, set `<title>` to the product name, add a favicon. After deployment, visit `/nothing-here` on your own domain from a phone and check the result.
 5. Rewrite the README from the template. Clone into `~/projects/readme-check`, follow it with no memory, fix the file for every question, repeat until a clone has no questions. Delete the folder.
-6. Retake every screenshot in the Google Slides deck from the polished live URL and export `docs/pitch-deck.pdf` again, or `docs/stakeholder-brief.pdf` on the Village road. Change any slide that describes a feature the cut removed.
-7. Write `docs/demo-script.md` with a line per thirty seconds, under four and a half minutes. Read it aloud against a timer twice. Seed, record once, watch it back, write three notes at the bottom of the script.
-8. `git tag rc-2`, push, deploy with your existing path, walk the journey in a private window and on the phone. Rerun Jest and Playwright and add an `rc-2` section to `docs/release-candidate.md`.
+6. Run both test suites on the clean commit, then tag, push and deploy `rc-2` with the command sequence above. Retake every screenshot in the Google Slides deck from the polished live URL and export `docs/pitch-deck.pdf` again, or `docs/stakeholder-brief.pdf` on the Village road. Change any slide that describes a feature the cut removed.
+7. Write `docs/demo-script.md` with a timestamp for each major step, under four and a half minutes. Read it aloud against a timer twice. Seed, record once, watch it back, write three notes at the bottom of the script.
+8. Verify the live revision matches `rc-2`. Walk the journey in a private window and on the phone. Rerun Jest and Playwright and add an `rc-2` section to `docs/release-candidate.md`.
 
 If the recording is over five minutes, cut feature three before you cut the failure path. The failure path is the part reviewers remember.
 
@@ -335,6 +389,6 @@ The grit sheet is for the hour when you have watched yourself say "um" nine time
 
 ## Before next session
 
-Coronation Day is the final session, whenever you are ready for it: the final take of the demo on the live `rc-2`, the written Q&A, the self-scored rubric, the handoff packet in `docs/demo-day.md`, and a README and a post that say exactly what you built and no more. Before then, review the three notes at the bottom of your script and do one more timed read-through; do not re-record yet. Open your 8-1 `docs/research.md` and pick the one person among P0 through P3 who said the thing your product does; their words open the final take.
+Coronation Day is the final session, whenever you are ready for it: the final take of the demo on the live `rc-2`, the written Q&A, the self-scored rubric, the handoff packet in `docs/demo-day.md`, and a README and a post that say exactly what you built and no more. Before then, review the three notes at the bottom of your script and do one more timed read-through; do not re-record yet. Open your 8-1 `docs/research.md` and pick one consenting participant among P1 through P3 who said the thing your product does; their words open the final take.
 
 Nothing runs on your machine between now and then. The live URL runs `rc-2`. Do not deploy anything else before the take; the recording and the tag must agree.

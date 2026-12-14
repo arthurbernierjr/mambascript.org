@@ -282,28 +282,50 @@ GENERATORS =
   'ECO-DECISION': (ctx) -> {markdown: section(readDoc('reference.md'), 'Decision').body, rel: 'docs/reference.md', status: 'the "Decision" section'}
   'ECO-STDLIB': (ctx) -> {markdown: section(readDoc('reference.md'), 'Standard library').body, rel: 'docs/reference.md', status: 'the "Standard library" section'}
 
-benchmarkHighlights = ->
-  md = readDoc 'perf.md'
-  labels = ['transpile, no type check', 'compile with type checking']
+benchmarkHighlights = (md) ->
+  current = md.includes '| Local measurement | MambaScript | TypeScript |'
+  labels = if current then ['Parse only', 'Emit without checking'] otherwise ['transpile, no type check', 'compile with type checking']
+  unit = if current then 'KiB/s' otherwise 'KB/s'
   cards = labels.map (label, i) ->
     row = (line forEvery line in md.split('\n') when line.startsWith('| ' + label + ' |'))[0]
     panic make Error("benchmark chart: missing measured row #{label}") unless row
-    cells = row.split('|').map((s) -> s.trim())
-    values = [parseFloat(cells[2]), parseFloat(cells[3])]
-    panic make Error('benchmark chart: invalid measurement') unless values.every((v) -> Number.isFinite(v) and v > 0)
+    measure = (cell) ->
+      parts = cell.trim().split /\s+/
+      unless parts[1] is unit and /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(parts[0])
+        panic make Error "benchmark chart: expected throughput in #{unit}"
+      Number parts[0].replaceAll(',', '')
+    cells = row.split '|'
+    values = cells.slice(2, 4).map measure
+    panic make Error('benchmark chart: invalid measurement') unless values.length is 2 and values.every((v) -> Number.isFinite(v) and v > 0)
     scale = 310 / Math.max(values...)
     bars = values.map (v, j) ->
       y = 36 + j * 70
       name = if j is 0 then 'MambaScript' otherwise 'TypeScript'
       color = if j is 0 then '#3DDC84' otherwise '#FFD166'
-      "<text x=\"0\" y=\"#{y - 12}\" fill=\"#E8ECEF\" font-size=\"13\">#{name} · #{v} KB/s</text><rect x=\"0\" y=\"#{y}\" width=\"#{v * scale}\" height=\"18\" rx=\"3\" fill=\"#{color}\"/>"
-    "<figure><figcaption>#{escapeHtml label} · higher is faster</figcaption><svg viewBox=\"0 0 320 140\" role=\"img\" aria-labelledby=\"bench-title-#{i}\"><title id=\"bench-title-#{i}\">#{escapeHtml label}: MambaScript #{values[0]} KB/s; TypeScript #{values[1]} KB/s</title>#{bars.join ''}</svg></figure>"
-  "<div class=\"benchmark-highlights\">#{cards.join ''}</div><p class=\"muted\">Recorded corpus measurements from the benchmark report below; higher bars mean more source compiled per second. Different type-checking work and input sizes are explained in the methodology.</p>"
+      "<text x=\"0\" y=\"#{y - 12}\" fill=\"#E8ECEF\" font-size=\"13\">#{name} · #{v} #{unit}</text><rect x=\"0\" y=\"#{y}\" width=\"#{v * scale}\" height=\"18\" rx=\"3\" fill=\"#{color}\"/>"
+    "<figure><figcaption>#{escapeHtml label} · higher is faster</figcaption><svg viewBox=\"0 0 320 140\" role=\"img\" aria-labelledby=\"bench-title-#{i}\"><title id=\"bench-title-#{i}\">#{escapeHtml label}: MambaScript #{values[0]} #{unit}; TypeScript #{values[1]} #{unit}</title>#{bars.join ''}</svg></figure>"
+  "<div class=\"benchmark-highlights\">#{cards.join ''}</div><p class=\"muted\">Recorded corpus measurements from the benchmark report below; higher bars mean more source compiled per second. See the report for input sizes, type checking and elapsed time.</p>"
+
+# Function · visualIndex
+# Lead with the diagrams before the long compiler tables. The generated
+# reference has its own renderer, so its editor-written index needs an explicit entry.
+# Example    visualIndex()
+visualIndex = ->
+  """
+  <section id="visual-guides" class="visual-index" aria-labelledby="guide-heading">
+    <h2 id="guide-heading">Visual guides</h2>
+    <a href="/docs/reference/inside-the-compiler/"><b>01</b><span>Inside the compiler<small>Move two parentheses. Watch the tree change.</small></span></a>
+    <a href="/docs/reference/how-frameworks-work/"><b>02</b><span>How frameworks work<small>Compare one click in six different tools.</small></span></a>
+    <a href="/docs/reference/inside-kofu/"><b>03</b><span>Inside Kofu<small>Trace a checkbox from a browser to MongoDB and back.</small></span></a>
+    <p>Field guides &nbsp; <a href="/docs/reference/mambascript-guide/">MambaScript</a> &nbsp; / &nbsp; <a href="/docs/reference/kofu-guide/">Kofu</a></p>
+  </section>
+  """
 
 renderGeneratedPage = (ctx, page) ->
   make$ = GENERATORS[page.id]
   panic make Error("no generator for #{page.id}") unless make$?
   spec = make$ ctx
-  compilerDocPage ctx, page, spec.markdown, spec.rel, {status: spec.status, wide: spec.wide, headingShift: spec.headingShift, beforeBody: (if page.id is 'BENCH' then benchmarkHighlights() otherwise '')}
+  lead = if page.id is 'R-INDEX' then visualIndex() otherwise ''
+  compilerDocPage ctx, page, spec.markdown, spec.rel, {status: spec.status, wide: spec.wide, headingShift: spec.headingShift, beforeBody: (if page.id is 'BENCH' then benchmarkHighlights(spec.markdown) otherwise lead)}
 
-share {renderGeneratedPage, GENERATORS, keywordRows, coverageMarkdown, errorsMarkdown, quotesHeading}
+share {benchmarkHighlights, renderGeneratedPage, GENERATORS, keywordRows, coverageMarkdown, errorsMarkdown, quotesHeading}

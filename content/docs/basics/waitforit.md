@@ -8,7 +8,7 @@ go-deeper: ["YDKJS: Async & Performance ch3 — https://github.com/getify/You-Do
 ---
 # waitForIt
 
-Some work takes time: reading a file, asking a server, waiting a second. Such a job hands back a promise, a placeholder for a value that is not ready yet. `waitForIt promise` pauses the current function until the value arrives and gives you the value itself, so `text = waitForIt readFile "menu.txt"` reads like any other assignment. A function that contains `waitForIt` becomes a waiting function automatically and itself returns a promise; the caller writes `waitForIt` again to get the result. `waitForAll [a, b, c]` runs several jobs at the same time and waits for all of them.
+Some work takes time: reading a file, asking a server, waiting a second. Such a job hands back a promise, a placeholder for a value that is not ready yet. `waitForIt promise` pauses the current function until the value arrives and gives you the value itself, so `text = waitForIt readFile "menu.txt"` reads like any other assignment. A function that contains `waitForIt` becomes a waiting function automatically and itself returns a promise; the caller writes `waitForIt` again to get the result. `waitForAll [a, b, c]` waits for several promises together. Call the job functions first to start the work.
 
 > **If you already know JavaScript:** `waitForIt` is `await`; any function whose body contains it is emitted as `async function` (there is no `async` keyword); `waitForAll xs` is `await Promise.all(xs)`; a top-level `waitForIt` wraps the program in an async function (or is a top-level `await` in an ES module); `waitForIt` in a constructor is a compile error.
 
@@ -23,7 +23,7 @@ Some work takes time: reading a file, asking a server, waiting a second. Such a 
 | `attempt` + `waitForIt job()` + `onFail err` | a failed job becomes an error you catch the usual way |
 | `forEvery x in list` + `waitForIt step x` | one at a time, in order |
 | `(waitForIt promise).member` | `waitForIt` binds like a unary operator; parenthesise to reach into the result |
-| `new Promise (resolve, reject) -> …` | make your own promise around a callback-style job |
+| `make Promise (resolve, reject) -> …` | make your own promise around a callback-style job |
 
 `waitForIt` may sit at the top level of a file; the whole program then waits where it must. It cannot sit inside a `blueprint` constructor.
 
@@ -66,7 +66,7 @@ together = Date.now() - start
 present "one after another took longer: #{inTurn > together}"
 present waitForAll (wait 1, n * n forEvery n in [1, 2, 3])
 ```
-Prints `one after another took longer: true` and `[ 1, 4, 9 ]`. A loop with `waitForIt` runs its rounds one at a time; `waitForAll` starts every job first and waits once, which is faster when the jobs do not depend on each other.
+Typically prints `one after another took longer: true` and `[ 1, 4, 9 ]`. A loop with `waitForIt` runs its rounds one at a time; the calls inside the list start all three timers before `waitForAll` waits once, which is faster when the jobs do not depend on each other.
 
 ```mamba
 wait = (ms, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
@@ -97,6 +97,7 @@ blueprint OrderBook
       text = waitForIt readFile @file, "utf8"
       @orders = JSON.parse text
     onFail err
+      panic err unless err.code is "ENOENT"
       complain "starting fresh: #{err.code}"
       @orders = []
     @
@@ -140,7 +141,7 @@ present (waitForIt load()).name
 ```
 Prints `Ava`.
 
-**An `attempt` without `waitForIt` catches nothing.** The failure happens after the `attempt` has already finished:
+**An `attempt` must await a promise to catch its rejection here.** The failure happens after the `attempt` has already finished:
 
 ```mamba
 wait = (ms) -> make Promise (resolve) -> setTimeout resolve, ms
@@ -157,7 +158,7 @@ Prints `caught late failure`. Without the `waitForIt` on `fail()`, the attempt w
 
 **Waiting in a loop is sequential.** Three waits of 20 ms take 60 ms. When the jobs do not depend on each other, collect them and `waitForAll` them; when they do (each step needs the last result), the loop is right.
 
-**`waitForAll` fails as soon as one job fails.** The other results are lost. When you need every outcome, successes and failures alike, use `Promise.allSettled` and look at each `status`:
+**`waitForAll` fails as soon as one job fails.** Other jobs continue running even though the combined promise has already rejected. When you need every outcome, successes and failures alike, use `Promise.allSettled` and look at each `status`:
 
 ```mamba
 wait = (ms, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms

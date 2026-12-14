@@ -10,7 +10,7 @@ go-deeper: ["MDN: Control flow and error handling — https://developer.mozilla.
 
 A program meets two kinds of trouble. Some outcomes are *expected*: a search finds nothing, a file is not there, a user typed letters in the price box. Others are *exceptional*: the code asked for a property of `nothing`, a function was called with the wrong shape of data, a service that must exist did not answer. The first kind is part of a function's normal contract and belongs in its return value. The second kind should stop the current work and travel up to someone who can decide what to do; that is what `panic` and `attempt`/`onFail` are for. Most error-handling bugs come from mixing the two: panicking over an expected miss, or swallowing an exceptional failure and carrying on with garbage.
 
-> **If you already know JavaScript:** `attempt`/`onFail e`/`regardless` are `try`/`catch (e)`/`finally`, and `panic x` is `throw x`, except that `panic 'text'` throws `new Error('text')` so a bare string is never thrown. `attempt` is an expression whose value is the last expression of the branch that ran; `regardless` only runs. The `onFail` variable is function scoped. A blueprint `inheritsFrom Error` compiles to `Error.call(this, …)`, which sets nothing, so `message` and `name` are assigned by hand.
+> **If you already know JavaScript:** `attempt`/`onFail e`/`regardless` are `try`/`catch (e)`/`finally`, and `panic x` is `throw x`, except that `panic 'text'` throws `new Error('text')`. With a variable, `panic text` throws its value unchanged. `attempt` is an expression whose value is the last expression of the branch that ran; `regardless` only runs. The `onFail` variable is function scoped. A blueprint `inheritsFrom Error` compiles to `Error.call(this, …)`, which sets nothing, so `message` and `name` are assigned by hand.
 
 ## Syntax
 
@@ -20,7 +20,7 @@ A program meets two kinds of trouble. Some outcomes are *expected*: a search fin
 | `onFail e` block | handle the failure, with the thrown value as `e`; the name may be omitted |
 | `onFail {code, message}` block | destructure the thrown value |
 | `regardless` block | runs after either branch, even after a `return` inside them |
-| `panic value` | throw `value`; a string becomes `make Error value` |
+| `panic value` | throw `value` as given, wrapping string literals in an `Error` |
 | `result = attempt … onFail …` | the value of the branch that ran |
 | `blueprint MyError inheritsFrom Error` | a catchable kind of error |
 | `e areYouA MyError` | which kind was caught |
@@ -182,13 +182,13 @@ present out
 ```
 Prints `from try`, `[ 'try', 'finally' ]`, `body` and `[ 1, 3 ]`. `keepGoing` inside `onFail` works because the handler is ordinary code inside the loop.
 
-`attempt` without `onFail` swallows the error entirely. That is occasionally right (a best-effort cleanup) and usually a bug: at least `complain e.message` so that the silence has a trace.
+A bare `attempt` swallows the error. With `regardless` and no `onFail`, the error propagates after cleanup. That is occasionally right (a best-effort cleanup) and usually a bug: at least `complain e.message` so that the silence has a trace.
 
 ## Building errors worth catching
 
-A thrown string carries no stack and no type, which is why `panic 'text'` upgrades it to an `Error`. An `Error` has `message`, `name`, `stack` and, if you give it one, `cause`. A custom kind is a `blueprint … inheritsFrom Error`, and the catching side checks it with `areYouA` or by reading `name` and any fields you added (`status`, `field`, `code`).
+A thrown string carries no stack or error name, which is why `panic 'text'` upgrades it to an `Error`. An `Error` has `message`, `name`, `stack` and, if you give it one, `cause`. A custom kind is a `blueprint … inheritsFrom Error`, and the catching side checks it with `areYouA` or by reading `name` and any fields you added (`status`, `field`, `code`).
 
-In MambaScript the compiled constructor call to `Error` does not fill in the new object, so set `@message` yourself (and `@name`, or the error prints as a plain `Error`). `Error.captureStackTrace this, MyError` trims the constructor from the stack. The `OrderError` above shows the full shape; a one-line kind with no constructor of its own (`blueprint NotFoundError inheritsFrom Error` with `name: 'NotFoundError'` and `status: 404` as prototype members) is enough when the message comes from the caller.
+In MambaScript the compiled constructor call to `Error` does not fill in the new object, so set `@message` yourself (and `@name`, or the error prints as a plain `Error`). `Error.captureStackTrace this, MyError` trims the constructor from the stack. Follow the `OrderError` constructor above when callers supply the message. A subclass that inherits directly from `Error` without its own constructor can lose that message.
 
 Wrap, do not replace. When a low-level failure (`SyntaxError` from `JSON.parse`) becomes a domain failure (`OrderError`), pass the original as `{cause: e}` so that logs can show both. Rethrow with `panic e` from an `onFail` when you only wanted to observe or clean up.
 
@@ -198,7 +198,7 @@ Wrap, do not replace. When a low-level failure (`SyntaxError` from `JSON.parse`)
 
 **Fail fast at the edges, trust the inside.** Validate input where it enters (the request body, the file, the environment variable) and panic there with a precise message. Functions deeper in can assume the shape and need no checks of their own.
 
-**Asynchronous errors are the same errors.** A rejected promise becomes an exception at the `waitForIt` that awaits it, so `attempt`/`onFail` around awaited code reads exactly like the synchronous version. A promise nobody awaits is the one way a failure escapes every boundary, and Node treats such an unhandled rejection as fatal. Result tuples are a readable alternative for the awaited case:
+**Asynchronous errors are the same errors.** A rejected promise becomes an exception at the `waitForIt` that awaits it, so `attempt`/`onFail` around awaited code reads exactly like the synchronous version. Handle rejections with `waitForIt` or a rejection handler. An unhandled rejection can terminate a Node process. Result tuples are a readable alternative for the awaited case:
 
 ```mamba
 toResult = (promise) ->
@@ -244,7 +244,7 @@ Prints `[ true, 'plain', 'Error' ]` and `42`.
 
 **Swallowing with an empty handler.** `attempt … onFail` with a body of `nothing` hides every failure forever. If the error truly does not matter, say why in a comment and still `complain` it.
 
-**Error objects do not survive `JSON.stringify`.** `message`, `name` and `stack` are not enumerable own properties, so the result is `{}`. Build the response body by hand: `{error: e.name, message: e.message}`.
+**An error needs a response format.** `JSON.stringify` usually turns a plain `Error` into `{}` because its message and stack are non-enumerable. Custom fields may still appear. Select a public error code and message explicitly, keeping internal details in the server log.
 
 ## In the course
 

@@ -32,9 +32,9 @@ A web page is text written in HTML, a language of nested tags: `<ul>` holds `<li
 | `comment 'note'` | an HTML comment |
 | `tag 'my-widget', {size: 2}, 'hi'` | a tag MambaView does not know by name |
 | `mambascript -> …` | a `<script>` whose body is written in MambaScript and compiled |
-| options `format: yes`, `autoescape: yes`, `locals: {…}`, `hardcode: {…}` | indented output; escape every string; extra names; values baked in at compile time ([MambaView hardcode](/docs/fancy/mambaview-hardcode/)) |
+| options `format: yes`, `autoescape: yes`, `locals: {…}`, `hardcode: {…}` | indent the HTML, escape tag content and attribute values, supply local names or bind values at compile time ([MambaView hardcode](/docs/fancy/mambaview-hardcode/)) |
 
-Every tag name in HTML is a function inside the template (`MambaView.tags` lists them); `_` from the [standard library](/docs/basics/standard-library/) and `present` are also there.
+The functions for built-in tags are listed in `MambaView.tags`. Use `tag` for other elements; `_` from the [standard library](/docs/basics/standard-library/) and `present` are also there.
 
 ## Examples
 
@@ -75,7 +75,7 @@ present MambaView.render -> p h '<b>bold</b>'
 present MambaView.render (-> p @comment), {comment: '<script>alert(1)</script>'}
 present MambaView.render (-> p @comment), {comment: '<script>alert(1)</script>'}, {autoescape: yes}
 ```
-Prints `<p><b>bold</b></p>`, `<p>&lt;b&gt;bold&lt;/b&gt;</p>`, `<p><script>alert(1)</script></p>` and `<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>`. Text goes in as it is; `h` makes one string safe; `autoescape: yes` makes every string safe. Text that came from a visitor must go through one of the two.
+Prints `<p><b>bold</b></p>`, `<p>&lt;b&gt;bold&lt;/b&gt;</p>`, `<p><script>alert(1)</script></p>` and `<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>`. For visitor-supplied text inside ordinary tags, use `h` or enable `autoescape: yes`. Raw markup, scripts, styles and URL destinations require separate handling. HTML escaping alone cannot validate a link.
 
 ```mamba
 grab {MambaView} from 'mambascript'
@@ -91,7 +91,7 @@ receipt = MambaView.compile ->
       table ->
         forEvery {item, price, quantity = 1} in @lines
           tr ->
-            td item
+            td h item
             td ".qty", "#{quantity}"
             td ".price", "$#{(price * quantity).toFixed 2}"
       total = _.reduce @lines, ((sum, l) -> sum + l.price * (l.quantity orElse 1)), 0
@@ -107,7 +107,7 @@ present html.indexOf('Ava &lt;3') > 0, html.indexOf('<p id="total">Total: $9.75<
 Prints `369`, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" />`, then `true true`. A complete page compiled once: a loop over `@lines` takes each line apart ([Destructuring](/docs/basics/destructuring/)), `h` keeps the customer's name harmless, and `_.reduce` totals the order. Called from an Express route, `res.send receipt order` is the whole response ([Modules](/docs/basics/modules/) for the `grab` lines a server needs).
 
 ```mamba fragment
-# app.mamba: the shape the Cookout API uses for its pages
+# app.mamba: register a view engine for a thank-you page
 grab express from 'express'
 grab {MambaView} from 'mambascript'
 grab layout from './views/Layout'
@@ -136,9 +136,11 @@ ReferenceError: siteName is not defined
 ```
 Pass the value as data and read it with `@siteName`, give it as `locals: {siteName}`, or bake it in with `hardcode: {siteName}` ([MambaView hardcode](/docs/fancy/mambaview-hardcode/)).
 
-**A variable named like a tag hides the tag.** Inside the template `title`, `header`, `label`, `form`, `option`, `select`, `b`, `i` and every other tag name are functions. A parameter called `title` makes `title title` fail with `title is not a function`; the Cookout layout calls its parameter `pageTitle` for that reason.
+**A variable named like a tag hides the tag.** Inside the template `title`, `header`, `label`, `form`, `option`, `select`, `b`, `i` and every other tag name are functions. A parameter called `title` makes `title title` fail with `title is not a function`; use a distinct parameter name such as `pageTitle`.
 
-**Nothing is escaped unless you ask.** A visitor's text inserted with `p @comment` lands in the page as HTML, script tags included. Wrap it in `h`, or render with `autoescape: yes`.
+**Keep the template under your control.** MambaView runs the template as code. Give visitors a data field such as `@comment` and keep the template itself in your application. The 2.0.2 candidate applies render settings to a fresh copy of the top-level fields. Rendering the same record a second time uses the options for that call. Nested objects remain shared. Keep names such as `cache`, `format` and `autoescape` out of visitor-controlled fields at the top level.
+
+**Nothing is escaped unless you ask.** A visitor's text inserted with `p @comment` lands in the page as HTML, script tags included. For tag content, use `h` or turn on `autoescape: yes`. The `text` helper writes raw markup even with autoescaping on. Use `text h(@comment)` for plain text. Choose one encoding step per value to avoid displaying escape sequences. HTML encoding leaves the destination of a link unchanged. Validate link destinations separately.
 
 **A body's returned string is content, but only the last one.** `li -> 'returned text'` renders `<li>returned text</li>`, while a body that ends with two bare strings keeps the last:
 

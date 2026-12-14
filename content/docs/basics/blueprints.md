@@ -123,7 +123,7 @@ Prints `order #1 for Ava: $9.75 (paid)`, `order 1 is already paid`, `order #2 fo
 
 ## Where it breaks
 
-**A method handed around as a bare function loses `@`.** `greet = player.greet` then `greet()` runs with `@` pointing at nothing useful; compiled programs are not in strict mode, so it does not even throw, it just reads `missing`:
+**A method handed around as a bare function loses `@`.** `greet = player.greet` then `greet()` runs with `@` pointing at nothing useful; the default Node example reads `missing`. In a strict context such as an ES module, reading `@name` on a detached call can throw:
 
 ```mamba
 blueprint Player
@@ -177,7 +177,7 @@ Prints `1 0`.
 ## In the course
 
 - 3.4 Objects and Orcs: Object-Oriented Programming (/learn/3-4-objects-and-orcs/)
-- 3.10 Blueprints and `@`: `blueprint`, `constructor: (@x) ->`, `inheritsFrom`, `super`, statics (/learn/3-10-blueprints-and-this/)
+- 3.10 Blueprints and `@`: `blueprint`, `constructor: (@x) ->`, `inheritsFrom`, `super`, statics (/learn/3-10-blueprints-and/)
 
 ## Go deeper
 

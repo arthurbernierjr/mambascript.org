@@ -10,7 +10,7 @@ diagrams:
   - fig3-evidence
 docs:
   - /docs/basics/modules/
-  - /docs/fancy/decision/
+  - /ecosystem/kofujs/
 say:
   - "Same contract, new noun. If you can only build a todo, you memorized a todo."
   - "Copying the files and renaming strings hides whether you understand the boundary."
@@ -29,7 +29,7 @@ By the end you can draw a spell request on paper before you touch either project
 
 ## The idea
 
-[Thinking in React](https://react.dev/learn/thinking-in-react) is the page for the screen, and it asks you to start from the picture rather than from the files you already have. The picture is a login, a list of spells, and a form with three controls: name, school, and level. The component split falls out of the picture. `LoginForm` talks to `/api/login`. `SpellForm` holds the three drafts and calls `onCreate`. `SpellList` receives the array and renders a `SpellRow` per spell. `App` holds the token and decides which of those trees is on screen. The minimal state is the token, the spell array, and the three drafts. A count of spells in one school is derived during render from the array and a filter value. It is not another `useState`, and it is not an effect. You already know why. The new fact is that you can name that state list before any component file exists. If your list of state includes `title` or `done`, you are still holding the previous noun.
+Draw the login screen, the list and the three fields of a new spell. Give login to the parent and the drafts and array to Spellbook. Give each SpellRow its own private note. Reverse the order and the notes should follow their records. The minimal state includes a direction for sorting. There is no need to keep a second sorted copy in state. If you still see a done flag in the drawing, you are holding the previous noun.
 
 The model page is [Mongoose models](https://mongoosejs.com/docs/models.html). A model is the object you call to talk to one collection. `Spell` talks to spells. It is not `Todo` with a different variable name. The schema is the whole noun.
 
@@ -117,9 +117,9 @@ createSpell = (req, res) ->
     return res.status(400).json {
       error: "unknown school"
     }
-  if typeof level isnt "number" or level < 0 or level > 9
+  if not Number.isInteger(level) or level < 0 or level > 9
     return res.status(400).json {
-      error: "level must be a number from 0 to 9"
+      error: "level must be an integer from 0 to 9"
     }
   spell = waitForIt Spell.create {
     name: name
@@ -169,80 +169,110 @@ readSpellbookToken = (token :: String, secret :: String) ->
 
 Here is the bug the diagnosis names. Both projects read `JWT_SECRET` from the environment. In a hurry you export one secret and launch both servers from the same shell. `verify` checks the signature and the expiry. If you never set an audience, a token minted by the slate verifies on the spellbook, and a token minted by the spellbook verifies on the slate. The `sub` is a user id. If the two apps share a database and a users collection, that id is the same person, and logging into the spellbook has just authorized the todo API. If the databases are separate, the id might not exist on the other side, or it might collide with a different person who received the same ObjectId by chance in a tiny database you reset a lot. You will not notice. The request returns 200 and a list. The list might even be empty, which looks like privacy and is only an empty query.
 
-It is acceptable, for a single afternoon on your own machine, to know that you reused a secret. It is not acceptable to reuse it and be unable to say so. The fatal version is the one you discover when a second application is public and a token from the smaller one still opens the larger one. Set the audience now, in both apps if you are willing to touch the slate for two lines, so that a slate token presented to the spellbook is a 401 you have seen with your eyes. Record that 401 in the notes. That is the shared-token bug, understood, rather than the shared-token bug, shipped.
+Give each project a separate random signing secret. Configure the spellbook to require its audience. A slate token should receive 401, but a different secret alone could explain that result. To isolate the audience check, test a token signed with the spellbook’s own test key and an incorrect audience. Verify that it also receives 401.
 
-The owner filter is still required after the audience check. Audience answers "which application minted this token." Owner answers "which rows may this `sub` see." A spellbook token for Sera must not list Bran's spells. Audience does not do that. `find({ owner: req.userId })` does. Both lines stay.
+The owner filter is still required after the audience check. Audience answers “Which application is this token intended for?” Owner answers "which rows may this `sub` see." A spellbook token for Sera must not list Bran's spells. Audience does not do that. `find({ owner: req.userId })` does. Both lines stay.
 
 ### The screen, built from the picture
 
-The form's drafts are strings until submit. The level control is a select or a number input whose value is a string, because DOM inputs yield strings. The handler converts it at the edge.
+The browser gives you strings even when a control looks numeric. Before converting level, require a single digit. In particular, the empty string would otherwise become zero, which is a perfectly good level for a cantrip. The school field accepts a name and lets the API enforce its enum. Try an invented school and watch what happens to all three drafts.
 
 ```mamba
-grab tags from './tags'
+# file: src/Spellbook.mamba
+grab {Komponent} from 'kofujs/core'
+grab {main, form, input, p, button, ul, li, span, komponent} from 'kofujs/view'
 
-SpellForm = (props) ->
-  [name, setName] = useState ""
-  [school, setSchool] = useState "abjuration"
-  [level, setLevel] = useState "1"
-  [notice, setNotice] = useState ""
-  onSubmit = (event) ->
+blueprint SpellRow inheritsFrom Komponent
+  state: -> {note: ''}
+  edit: (event) => @setState note: event.target.value
+  present: ->
+    {name, school, level} = @props.spell
+    li =>
+      span "#{name} · #{school} · level #{level}"
+      input {'aria-label': "Note for #{name}", value: @state.note, oninput: @edit}
+
+blueprint Spellbook inheritsFrom Komponent
+  state: ->
+    {spells: [], name: '', school: 'abjuration', level: '1', notice: '', busy: yes, reverse: no}
+
+  komponentDidMount: ->
+    @controller = make AbortController()
+    @send 'GET'
+
+  komponentWillUnmount: -> @controller.abort()
+
+  send: (method, data) =>
+    {signal} = @controller
+    @setState {busy: yes, notice: ''}
+    attempt
+      headers = {Authorization: "Bearer #{@props.token}", 'Content-Type': 'application/json'}
+      body = JSON.stringify data
+      response = waitForIt fetch @props.apiBase + '/api/spells', {method, body, headers, signal}
+      if response.status is 401
+        return @props.logout()
+      unless response.ok
+        panic make Error 'Rejected'
+      result = waitForIt response.json()
+      unless signal.aborted
+        if method is 'GET'
+          @setState spells: result
+        otherwise
+          @setState {spells: @state.spells.concat([result]), name: '', notice: 'saved'}
+    onFail error
+      unless signal.aborted
+        @setState notice: if method is 'GET' then 'Reload the spellbook' otherwise 'not saved'
+    regardless
+      unless signal.aborted
+        @setState busy: no
+
+  save: (event) =>
     event.preventDefault()
-    setNotice ""
-    parsedLevel = Number level
-    response = waitForIt fetch props.apiBase + "/api/spells", {
-      method: "POST"
-      headers: {
-        "Content-Type": "application/json"
-        Authorization: "Bearer " + props.token
-      }
-      body: JSON.stringify {
-        name: name
-        school: school
-        level: parsedLevel
-      }
-    }
-    unless response.ok
-      setNotice "not saved"
+    if @state.busy
       return
-    saved = waitForIt response.json()
-    props.onCreated saved
-    setName ""
-    setNotice "saved"
-  nameProps =
-    value: name
-    onChange: (event) -> setName event.target.value
-    'aria-label': 'Spell name'
-  schoolProps =
-    value: school
-    onChange: (event) -> setSchool event.target.value
-    'aria-label': 'School'
-  levelProps =
-    value: level
-    onChange: (event) -> setLevel event.target.value
-    'aria-label': 'Level'
-  tags.$ 'form', {onSubmit: onSubmit}, ->
-    tags.$ 'input', nameProps
-    tags.$ 'select', schoolProps, ->
-      forEvery item in props.schools
-        tags.$ 'option', {key: item, value: item}, item
-    tags.$ 'input', levelProps
-    tags.$ 'button', {type: 'submit'}, 'Inscribe'
-    tags.$ 'p', notice
+    name = @state.name.trim()
+    school = @state.school.trim()
+    unless name and school and /^[0-9]$/.test(@state.level)
+      return @setState notice: 'Enter a name, school and level from 0 to 9'
+    @send 'POST', {name, school, level: Number(@state.level)}
+
+  field: (key, title) =>
+    change = (event) => @setState {[key]: event.target.value}
+    input {'aria-label': title, value: @state[key], oninput: change, disabled: @state.busy}
+
+  sort: => @setState reverse: not @state.reverse
+  present: ->
+    compare = (a, b) -> a.name.localeCompare b.name
+    rows = @state.spells.slice().sort compare
+    if @state.reverse
+      rows.reverse()
+    main =>
+      button {onclick: @props.logout}, 'Log out'
+      form {onsubmit: @save}, =>
+        @field 'name', 'Spell name'
+        @field 'school', 'School'
+        @field 'level', 'Level'
+        button {disabled: @state.busy}, 'Inscribe'
+      p {role: 'status'}, @state.notice
+      button {onclick: @sort}, 'Reverse order'
+      ul ->
+        komponent SpellRow, {key: spell._id, spell} forEvery spell in rows
+
+share Spellbook
 ```
 
-`props.schools` is a constant array in the client, duplicated from the server's enum. That duplication is honest. The client needs the list to render options. It does not import the Mongoose schema to get it. If the two lists drift, the server remains the authority: an option the server does not know becomes a 400, and the notice stays on "not saved." The facade is the JSON contract. The schema stays in the server project. A client that reaches into validation error internals and displays Mongoose path names is starting to know too much, but a client that displays "unknown school" from your 400 body is using the contract you wrote. Prefer the body you wrote.
+Keep the account boundary from the slate. In the new App module, import Spellbook in place of the board, set the development base to `http://localhost:4000` and use a distinct session key such as `spellbookToken`. In the signed-in branch return `komponent Spellbook, {token, apiBase: base, logout: @logout}`. Keep the request helper and the register and login paths. This gives the list a fresh lifetime when the account changes.
 
-`onCreated` receives the server document and the parent appends it. The form does not append. The form does not know the owner's id. The row's key is `spell._id`. School and level render from the document, so a successful create shows the school you sent, not a hardcoded "abjuration" left over from the todo row you used as a visual template.
+The form converts its draft only at the point where the request is created. The list receives a new document only after the status check and JSON decoding. Its notes belong to keyed children and last until the list leaves the page. Make two spells with different names, give the first a note and reverse their order twice. If the note moves to the other spell, inspect the key before changing your sorting code.
 
-Logout, load-on-token, and `sessionStorage` are the same decisions as the slate. Implement them from the paper. If the load effect fetches `/api/todos`, you copied the effect and changed the heading. The network panel is the judge. The path on the request is `/api/spells`.
+The browser does not need the database schema. It knows the three input fields, the status codes, and the shape of a returned record. That separation is what lets you keep this Kofu screen when another language handles the same HTTP contract.
 
 ## The demonstration
 
-Stop the slate first, in both terminals: Ctrl-C on the API and Ctrl-C on its webpack dev server, so nothing answers on 3000 and the spellbook's own webpack prints 5173 again. Then close the slate. Put it in another editor window only if you enjoy losing the session, and then the session is already lost. Create `~/projects/spellbook-api` and `~/projects/spellbook-client` as new directories. `npm init -y` and run `npm install mambascript express dotenv mongoose bcryptjs jsonwebtoken cors` in the API and load configuration with `grab 'dotenv/config'`. Use `grab bcrypt from 'bcryptjs'` for the same hash/compare interface. Create the client with the explicit webpack/Decision files from [the primer](/learn/4-10-the-illusionist-s-primer/). You are allowed to remember those commands. You are not allowed to `cp -R` the slate and then run a rename.
+Stop the slate first, in both terminals: Ctrl-C on the API and Ctrl-C on its webpack dev server, so nothing answers on 3000 and the spellbook's own webpack prints 5173 again. Then close the slate. Keep your paper contract beside the editor. Create `~/projects/spellbook-api` and `~/projects/spellbook-client` as new directories. `npm init -y` and run `npm install mambascript express dotenv mongoose bcryptjs jsonwebtoken cors` in the API and load configuration with `grab 'dotenv/config'`. Use `grab bcrypt from 'bcryptjs'` for the same hash/compare interface. Create the client with the explicit webpack/Kofu files from [the primer](/learn/4-10-the-illusionist-s-primer/). You are allowed to remember those commands. You are not allowed to `cp -R` the slate and then run a rename.
 
 Write the schema from the block above. Write register and login again, with `audience: 'spellbook'` on `sign` and on `verify`. Write the four spell routes on a router mounted at `/api/spells`. Write a final 404 that returns JSON. Listen on port `4000`. Mount `cors({ origin })` with the origin read from `PAGE_ORIGIN`, the way the slate did; that origin is `http://localhost:5173`, which is what webpack prints once the slate's dev server is stopped. Write the API's `.env` the same way too: `MONGODB_URI=mongodb://127.0.0.1:27017/spellbook`, `JWT_SECRET`, and `PAGE_ORIGIN=http://localhost:5173`, started with `npx mamba server.mamba`. The database name is `spellbook`, not `slate`, so a careless find cannot show you the slate's todos and look like success. A `MONGODB_URI` still exported in the shell wins over the file, so `unset MONGODB_URI` first.
 
-In the client, hard-code the API base as `http://localhost:4000`. Build login, the list, and the form. The list effect depends on the token and requests `/api/spells`. The form is the one in the idea section, or yours, as long as the body has `name`, `school`, and `level`, and the saved notice waits for `response.ok`.
+In the client, hard-code the API base as `http://localhost:4000`. Build login, the list, and the form. The list mounts with a token and requests `/api/spells`. The form is the one in the idea section, or yours, as long as the body has `name`, `school`, and `level`, and the saved notice waits for `response.ok`.
 
 Then run the four checks that tell a rebuild from a copy.
 
@@ -268,7 +298,7 @@ validateSpell = (body) ->
     return 400
   if typeof body.school isnt "string" or schools.indexOf(body.school) is -1
     return 400
-  if typeof body.level isnt "number" or body.level < 0 or body.level > 9
+  if not Number.isInteger(body.level) or body.level < 0 or body.level > 9
     return 400
   201
 check validateSpell({
@@ -324,15 +354,15 @@ present "ok: checkpoint-4-13"
 
 The files are the slate with the word spell pasted over todo. A field the spell needs was never added. The form still has one text input. The schema still requires `title`. Or the schema was edited and the handler still reads `req.body.title`, so every create is a 400 you blame on Mongoose. Or the path was edited in the client and not on the server, so the network panel shows `POST /api/spells` and the server log shows no such route. Or both still say `/api/todos` and the heading on the page is the only thing that changed.
 
-Open the network panel and read the request body, not the component's filename. The JSON has to contain `name`, `school`, and `level`. Open the schema and read the paths. The paths have to be those three plus `owner`. Search the server project for the string `todos`. A hit on a route is this diagnosis. A hit inside `node_modules` is not. Search the client for `title` as a state variable. A draft named `title` is a leftover. The fix is to delete the copied project and type the contract from the paper. Patching a renamed tree hides the next missing field. You are practicing the ability to produce the tree, and a patch does not practice it.
+Open the network panel and read the request body, not the component's filename. The JSON has to contain `name`, `school`, and `level`. Open the schema and read the paths. The paths have to be those three plus `owner`. Search the server project for the string `todos`. A hit on a route is this diagnosis. A hit inside `node_modules` is not. Search the client for `title` as a state variable. A draft named `title` is a leftover. Keep your current work intact. Rebuild the mismatched route from your paper contract in a fresh file, then compare both versions against the checks.
 
-A quieter version of the same bug is a correct spell schema and a client whose `apiBase` still points at the slate's port. Creates succeed. They succeed in the other database. The spellbook list stays empty and you debug Mongoose for an hour. Read the host and the port on the request before you read the schema. `4000` and `spellbook` are part of the contract you wrote on the paper. Use them.
+A quieter version of the same bug is a correct spell schema and a client whose `apiBase` still points at the slate's port. The slate should return 404 for a spell route. If you also kept the old route and body, you may instead be writing to the other database. The spellbook list stays empty and you debug Mongoose for an hour. Read the host and the port on the request before you read the schema. `4000` and `spellbook` are part of the contract you wrote on the paper. Use them.
 
 ### Shared token bug
 
-Logging into the spellbook authorizes the slate, or the other way around, because they share a secret and neither `verify` call checks which app issued the token. The symptom is a 200 you did not expect when you paste the other app's token into the `Authorization` header. The list may be empty. Empty is not proof. Proof is `verify` throwing when the audience does not match, which your middleware turns into 401.
+Logging into the spellbook authorizes the slate, or the other way around, because they share a secret and neither `verify` call checks the intended audience. The symptom is a 200 you did not expect when you paste the other app's token into the `Authorization` header. The list may be empty. Empty is not proof. Proof is `verify` throwing when the audience does not match, which your middleware turns into 401.
 
-Read the `sign` call and the `verify` call side by side. The audience string has to be identical, including case. `Spellbook` and `spellbook` do not match. If `sign` sets the audience and `verify` does not pass the option, `jsonwebtoken` still accepts the token, because you did not ask it to check. Both sides have to care. If you would rather not reopen the slate, mint a spellbook token and call the slate with it. A 200 from the slate means the slate will accept any token signed with the shared secret. Write that down, set the spellbook's checks anyway, and treat the slate's open door as known debt. Unknown debt is the fatal version. Known debt is the diagnosis, which is what this section is for.
+Read the `sign` call and the `verify` call side by side. The audience strings must match exactly, including case. Setting an audience while signing has no effect on a verifier that never checks it. Test a correctly signed token with the wrong audience and record the 401, then repeat with the correct audience and confirm success.
 
 Do not "fix" this by putting the app name in the password hash or in the URL. The audience claim is the tool the library already has.
 
@@ -340,9 +370,9 @@ Do not "fix" this by putting the app name in the password hash or in the URL. Th
 
 The early-saved state from the slate is in this app too. Repetition copied the defect. The form sets the notice to saved, or appends a spell-shaped object, and then awaits `fetch`. You stop the API and the screen still says saved. You refresh and the spell is gone. The slate taught this once. Copying the component brought the order with it. A from-scratch form can grow the same bug if you celebrate in the handler before you read the status. The order is the contract: send, then branch on `response.ok`, then append the parsed document, then clear the name draft, then set the notice.
 
-Search the submit function for `setNotice` and for the append. If either appears above the `ok` check, move it. Force the failure by pointing `apiBase` at a closed port for one submit. The drafts, all three, remain. The notice does not say saved. Restore the port and submit. The row that appears shows the school and the level from the response. If the row shows them from the drafts you closed over, you are still displaying hope. Display `saved.school` and `saved.level`.
+Search the submit function for the notice patch and for the append. If either appears above the `ok` check, move it. Force the failure by pointing `apiBase` at a closed port for one submit. The drafts, all three, remain. The notice does not say saved. Restore the port and submit. The row that appears shows the school and the level from the response. If the row shows them from the drafts you closed over, you are still displaying hope. Display `saved.school` and `saved.level`.
 
-There is a second copied bug worth hunting while you are in the file. An index key on the spell list. A `useEffect` that copies `spells` into `visibleSpells`. A `present` of the token. They rode along in the paste, or your hands typed them because the last project still had them. The paper does not ask for them. Delete them when you find them. The session is the contract, kept, not the previous file, preserved.
+There is a second copied bug worth hunting while you are in the file. An index key on the spell list. A lifecycle method that copies `spells` into `visibleSpells`. A `present` of the token. They rode along in the paste, or your hands typed them because the last project still had them. The paper does not ask for them. Delete them when you find them. The session is the contract, kept, not the previous file, preserved.
 
 ## Your turn
 
@@ -355,7 +385,7 @@ Build the spellbook with the slate closed.
 5. Client: login, list, form with the three fields. `response.ok` gates the saved notice. Keys are spell ids. The token is in the header and in `sessionStorage`, and it is not in the URL.
 6. Prove two accounts do not see each other's spells. Prove a body with no school is a 400. Prove a slate token, if you still have the slate, is a 401 against the spellbook. If you no longer have the slate, prove that a token you sign without an audience is a 401 against a verifier that requires one. A tiny node script is enough for that last proof, and then delete it or keep it out of the client.
 
-When you are stuck, name the layer in a sentence before you open a tab. "Mongoose rejected the level" opens the validation docs. "The browser blocked the request" opens the CORS setup you already used, retyped. "The list did not update" opens the react page on state. A search for the slate's filename is the move this session is here to retire.
+When you are stuck, name the layer in a sentence before you open a tab. "Mongoose rejected the level" opens the validation docs. "The browser blocked the request" opens the CORS setup you already used, retyped. "The list did not update" opens the Kofu primer on state. A search for the slate's filename is the move this session is here to retire.
 
 ## The quest
 

@@ -14,18 +14,18 @@ say:
   - "select, then check for nothing, then change"
   - "textContent for text, innerHTML only for markup you wrote"
   - "one listener on the parent hears every child, even the ones born later"
-  - "preventDefault first, every time, in every submit handler"
+  - "Call preventDefault when your handler replaces the browser's form submission"
 ---
 
 ## The hook
 
-For three sessions your spells have gone off inside a training dungeon. You cast `calculateDamage` and a number came back. You built a `Boss` with three phases and watched it fight in a console. Powerful, controlled, and completely invisible to anyone who is not reading a terminal.
+For four sessions your spells have gone off inside a training dungeon. You cast `calculateDamage` and a number came back. You built a `Boss` with three phases and watched it fight in a console. Powerful, controlled, and completely invisible to anyone who is not reading a terminal.
 
 Today you walk out of the dungeon.
 
 The web page in front of you is a world. Every heading, every button, every list item in it is an object your compiled MambaScript can reach, read, and rewrite while someone is looking at it. Click a button and a title changes colour. Type a quest into a form and a card appears below it. Press a key and something moves. The page stops being a document and becomes an application, and the thing that makes the difference is about two dozen methods on one object called `document`.
 
-> *You spent three sessions learning the spells. The DOM is the world. Today you cast them on something real.*
+> *You spent four sessions learning the spells. The DOM is the world. Today you cast them on something real.*
 
 Two warnings before we start, because they are the two ways this session goes wrong. First: the DOM is **not your HTML file**. It is the browser's live copy, built from the file once, and your script edits the copy. Reload, and the copy is rebuilt from the file as if you had never touched it. Second: nearly every bug this week comes from one of two places: you asked for an element that was not there yet, or you let a form do what forms do by default, which is reload the page. Both show up as "my code does nothing". By the end of the session you will recognise both on sight.
 
@@ -48,16 +48,16 @@ Hold the picture: the file on the left is text; the tree on the right is objects
 **Four dials on every element.** Once you hold a node, you turn one of four dials.
 
 
-`textContent` reads or replaces the text inside; whatever you put in is shown as text, tags and all, which makes it safe for anything a user typed. `innerHTML` parses what you give it as HTML; use it for markup you wrote yourself and never for user input, because that is exactly how a script tag gets injected into a page. `classList` has `add`, `remove`, `toggle` and `contains`; it changes which CSS rules apply, and lets the stylesheet do the styling. `style` writes one inline rule on one element, with camelCase names (`fontSize`, not `font-size`). Everything else, `disabled`, `href`, `src`, `data-*`, goes through `setAttribute` and `removeAttribute`.
+`textContent` reads or replaces the text inside; whatever you put in is shown as text, tags and all, which makes it safe for anything a user typed. `innerHTML` parses what you give it as HTML; use it for markup you wrote yourself and never for user input, because untrusted markup can create unsafe elements and event handlers. `classList` has `add`, `remove`, `toggle` and `contains`; it changes which CSS rules apply, and lets the stylesheet do the styling. `style` writes one inline rule on one element, with camelCase names (`fontSize`, not `font-size`). Everything else, `disabled`, `href`, `src`, `data-*`, goes through `setAttribute` and `removeAttribute`.
 
 **New nodes are made in memory, then placed.** `document.createElement("li")` makes an element that is not on the page yet. Set its text and classes, then `parent.appendChild(li)` puts it in the tree, and only then is it visible. `element.remove()` takes it out again. Building a card is just this several times: make a `div`, make an `h3` and a `p`, append them to the `div`, append the `div` to its container.
 
 **Events are how the page talks back.** A click, a keypress, a form submit, typing in a box: each is an **event**, and `element.addEventListener("click", handler)` asks the browser to call your function when it happens. The handler receives an **event object**: `event.target` is the element it happened on, `event.key` is the key pressed, and `event.preventDefault()` cancels whatever the browser was going to do about it, which for a form submit is reload the page.
 
 
-Events **bubble**: a click on an `li` fires on the `li`, then its `ul`, then `body`, then `document`. That is why **delegation** works: one listener on the parent hears every child, including children that did not exist when the listener was attached. Listeners only know the elements that existed at attach time, so for anything you create later, delegate to the parent and ask `event.target.matches(".complete-btn")` which child it was.
+Some events **bubble**. For example, a click on an `li` fires on the `li`, then its `ul`, then `body`, then `document`. That is why **delegation** works: one listener on the parent hears every child, including children that did not exist when the listener was attached. A selector run at startup can miss later children. Attach a listener to their parent and ask `event.target.matches(".complete-btn")` which child it was.
 
-> **Say:** "The DOM is the live tree, not the file. Select, then check for null, then change. textContent for text, innerHTML only for markup you wrote. One listener on the parent hears every child, even the ones born later. preventDefault first, every time, in every submit handler."
+> **Say:** "The DOM is the live tree, not the file. Select, then check for null, then change. textContent for text, innerHTML only for markup you wrote. One listener on the parent hears every child, even the ones born later. Call preventDefault when your handler replaces the browser's form submission."
 
 A word on where the script goes, because today is the first time a `.js` file is linked to a page. This is the whole skeleton of a page that uses one:
 
@@ -78,7 +78,7 @@ A word on where the script goes, because today is the first time a `.js` file is
 </html>
 ```
 
-The browser runs a `<script>` tag the moment it reaches it, so a script in `<head>` without `defer` runs before `<body>` has been parsed and every selector returns `nothing`. `defer` tells the browser to download the file now but run it only after the whole tree is built, which is exactly when your selectors start working. The older habit, a plain `<script src="app.js"></script>` as the last thing in `<body>`, works for the same reason; `defer` in `<head>` is the modern one, and the one this unit uses. Use the compiled output name in the script tag: `character-creator.js` or `quest-log.js` today, and `app.js` for the game in 3.6. Keep the corresponding `.mamba` file as your source.
+The browser runs a `<script>` tag the moment it reaches it, so a regular script in `<head>` without `defer` can run before the body exists. Selectors for body elements then return `nothing` or an empty list. `defer` tells the browser to download the file now but run it only after the whole tree is built, which is exactly when your selectors start working. The older habit, a plain `<script src="app.js"></script>` as the last thing in `<body>`, works for the same reason; `defer` in `<head>` is the modern one, and the one this unit uses. Use the compiled output name in the script tag: `character-creator.js` or `quest-log.js` today, and `app.js` for the game in 3.6. Keep the corresponding `.mamba` file as your source.
 
 ## The demonstration
 
@@ -142,7 +142,7 @@ forEvery msg, index in messages
   msg.style.color = if index is 0 then "#2FD48F" otherwise "#E8D800"
 questNodes = Array.from document.querySelectorAll "#quest-list li"
 texts :: String[] = _.pluck questNodes, "textContent"
-present "quest texts via Array.from + map:", texts
+present "quest texts via Array.from + _.pluck:", texts
 present "ok: playground"
 ```
 
@@ -330,8 +330,10 @@ form.addEventListener "submit", (event) ->
 board.addEventListener "click", (event) ->
   return unless event.target.matches ".complete-btn"
   card = event.target.closest ".card"
+  return unless card
   id = Number card.dataset.id
   quest = _.find quests, (q) -> q.id is id
+  return unless quest
   quests = _.filter quests, (q) -> q.id isnt id
   card.remove()
   updateCounter()
@@ -384,21 +386,21 @@ present "type something and press Add"
 present "ok: broken"
 ```
 
-Run it, then type a word and press **Add**. The handler runs, the `li` is appended, and then a red line appears in the console: in your own page, that is the moment the browser reloads. The `li` you just added, every variable, every card, all gone, and the page looks exactly as it did when it loaded. This stage stops the reload and tells you instead, because reloading the lesson is the one thing a stage is not allowed to do; your own `quest-log.html` will not be so kind. Add `event.preventDefault()` as the first line of the handler and the list keeps what you typed.
+Run it, then type a word and press **Add**. The handler runs, the `li` is appended, and then a red line appears in the console: in your own page, that is the moment the browser reloads. The `li` you just added, every variable, every card, all gone, and the page looks exactly as it did when it loaded. This stage stops the reload and tells you instead, because reloading the lesson is the one thing a stage is not allowed to do; your own `quest-log.html` will not be so kind. Change the submit callback to `(event) ->` and add `event.preventDefault()` as its first line and the list keeps what you typed.
 
 The first failure is worth reading closely too. `getElementById("main-titel")` is `nothing`, and the error is not "no such element"; it is `TypeError: Cannot set properties of null (setting 'textContent')` (or `Cannot read properties of null` when you read instead of assign), which points at the line that *used* the null, not the line that *made* it. When you see that message, look one line up for the selector. The same message with a correct id means the script ran before the body was parsed: move the `<script>` to the end of `<body>` or add `defer`.
 
 The two-line rule for the week:
 
 - **Select, check, change.** If a selector can return `nothing`, your code must survive `nothing`, and the `<script>` tag must come after the markup it selects (or carry `defer`).
-- **`event.preventDefault()` is the first line of every submit handler.** Not after validation, not inside the `if`. First.
+- **Call `event.preventDefault()` first when your code handles submission locally.** That keeps the browser from navigating away while you validate and update the page.
 
 > **Note:** Founder-brain shortcut: "my code does nothing" is almost never true. It ran, and then either it crashed on a `nothing` three lines later or the page reloaded and erased the evidence. Open the console before you touch the code.
 
 
 ### Compile the source the browser will load
 
-The browser does not execute a `.mamba` file directly. Keep your authored behavior in `app.mamba` (or `quest-log.mamba` for the quest log), and compile it to the `.js` file referenced by your HTML. Run `mamba --strict -c app.mamba` after each source edit. If the source uses `_`, also rebuild `app.bundle.js` with the bundling command explained below and load that bundle before reloading the page. For the quest log the matching command is `mamba --strict -c quest-log.mamba`. The Run panels already perform this translation; your own repository must do it too.
+The browser does not execute a `.mamba` file directly. Write the Character Creator in `character-creator.mamba` and run `npx mamba --strict -c character-creator.mamba` after editing it. For the Quest Log, use `npx mamba --strict -c quest-log.mamba`. If your source uses `_`, follow the bundling instructions below and load the matching bundle in your HTML. The Run panels already perform this translation; your own repository must do it too.
 
 Treat the generated file as an output, and make every behavioral correction in the MambaScript source. A fix typed only into generated JavaScript disappears on the next compile. Before publishing, compile again, load the page through a local HTTP server, and check that the browser requests the correct JavaScript path. A working source file and a stale output file can disagree; the Network panel tells you which output the visitor actually received. Commit the source and whichever generated output your static hosting workflow needs.
 
@@ -410,7 +412,7 @@ Two builds. The first is a prediction exercise; the second is the Character Crea
 
 **2. The Character Creator (25 minutes).** In `character-creator.html` + `character-creator.mamba`: a form with a name input, a class select (Warrior, Mage, Healer, Thief) and a level number input (`min="1" max="50"`). On submit, build a `Character` with a blueprint whose constructor sets `hp`, `mp` and `attack` from the chosen class (reuse the numbers from your `rpg-classes.mamba` if you like) and gives each character an `id` from a module-level counter (`nextId = 1` at the top of the file, `@id = nextId++` in the constructor), then render it as a `.card` with every stat visible. Each card has an **Attack Dummy** button that shows a damage number on the card (random within a range based on `attack`) and a **Delete** button that removes the card. Keep every created character in an array as well as on the screen. Use delegation: one listener on the card container, `event.target.matches(".attack-btn")` / `.matches(".delete-btn")`, and `closest(".card")` to find the card. Success looks like: two characters of different classes on screen with correct stats, the Attack button writes a number into the right card, Delete removes only its own card, and the array's length matches the number of cards.
 
-> **Tip:** Give each card a `data-id` attribute when you create it (`card.dataset.id = character.id`) so a click can find the matching object in your array with `find`. That is the bridge between the DOM and your state, and you will build it again in every framework.
+> **Tip:** Give each card a `data-id` attribute when you create it (`card.dataset.id = character.id`) so a click can find the matching object in your array with `_.find`. Values in `dataset` are strings, so compare `Number card.dataset.id` with the numeric ID. That is the bridge between the DOM and your state, and you will build it again in every framework.
 
 ## The quest
 
@@ -421,14 +423,14 @@ Two builds. The first is a prediction exercise; the second is the Character Crea
 1. A form that adds quests: a name input and a priority select (Low, Medium, High, Urgent). `preventDefault()` first.
 2. A `Quest` class with `id` (the same `nextId++` counter as the Character Creator), `name`, `priority`, `completed` (starts `no`) and `createdAt` (`(make Date()).toLocaleString()`), plus a `render()` method that builds and returns the card element. Keep every quest in an array.
 3. Each quest is a `.card` showing name, priority and timestamp, with the border coloured by priority (your own `.low/.medium/.high/.urgent` classes in your stylesheet).
-4. **Mark Complete** toggles `quest.completed`, adds the `completed` class to the card (strikethrough), and re-renders the counter. **Delete** removes the card and the object from the array.
+4. **Mark Complete** toggles `quest.completed`, toggles the `completed` class on the card (strikethrough), and re-renders the counter. **Delete** removes the card and the object from the array.
 5. A counter that reads "X active quests" and updates after every add, complete and delete. Derive it from your array (`(_.reject quests, (quest) -> quest.completed).length`), not from a separate number.
 6. **Clear Completed** removes every completed quest at once: filter the array, then remove each matching card (`document.querySelectorAll ".completed"` followed by a `forEvery` loop calling `card.remove()`).
 7. **Event delegation** on the quest container for every button. Do not attach a listener to each card.
 
 Hints that save an hour: write `render()` first and call it with a hard-coded quest so you see a card before you touch the form; give each card `data-id` so the delegated handler can find the right `Quest` in the array; and if a button click does nothing, log `event.target` and read what it actually is (often the text node's parent, which is why `closest(".card")` beats `parentElement.parentElement`).
 
-Stretch goals, in order of difficulty: a search input that hides cards whose name does not include the search text (listen to the `input` event, toggle `.hidden`); a **Sort by priority** button that re-appends the cards in priority order (`appendChild` on an element already in the tree *moves* it); saving the array to `localStorage` as JSON on every change and rebuilding the cards from it on load; and drag-and-drop reordering with the HTML Drag and Drop API. Push to `mamba-fundamentals`, turn on GitHub Pages for it (Settings → Pages → Deploy from a branch → `main` → `/ (root)`, as in 2.5), and open `https://YOU.github.io/mamba-fundamentals/quest-log.html` in an incognito window. The repo has no `index.html`, so its root URL is a 404; the page lives at its own file name.
+Stretch goals, in order of difficulty: a search input that hides cards whose name does not include the search text (listen to the `input` event, toggle `.hidden`); a **Sort by priority** button that re-appends the cards in priority order (`appendChild` on an element already in the tree *moves* it); saving the array to `localStorage` as JSON on every change and rebuilding the cards from it on load; and drag-and-drop reordering with the HTML Drag and Drop API. Push to `mamba-fundamentals`, turn on GitHub Pages for it (Settings → Pages → Deploy from a branch → `main` → `/ (root)`, as in 2.5), and open `quest-log.html` under your Pages address in an incognito window. The repo has no `index.html`, so its root URL is a 404; the page lives at its own file name.
 
 ## Side quests
 
@@ -440,7 +442,7 @@ A soak chain stops an access when its receiver is absent. Use it for a genuinely
 
 ## Before next session
 
-The live panels bundle the standard library into their isolated stage. In your own browser project, free `_` use emits a module dependency; a raw compiled CommonJS file needs a bundler to resolve it. Install `esbuild` and `mambascript` in the project, compile with `mamba --strict -c quest-log.mamba`, then run `npx esbuild quest-log.js --bundle --platform=browser --outfile=quest-log.bundle.js` and load `quest-log.bundle.js` from HTML. Repeat with `app.js` and `app.bundle.js` for a game. `_.pluck` reads fields, and `_.filter`/`_.find` receive the collection first. This shipped `_.find` returns `nothing` for an unmatched search; never read `.name` without ensuring that the quest exists.
+The live panels bundle the standard library into their isolated stage. In your own browser project, free `_` use emits a module dependency; a raw compiled CommonJS file needs a bundler to resolve it. Install the bundler with `npm install --save-dev esbuild` in the project you set up in 3.1, compile with `npx mamba --strict -c quest-log.mamba`, then run `npx esbuild quest-log.js --bundle --platform=browser --outfile=quest-log.bundle.js` and load `quest-log.bundle.js` from HTML. Repeat with `app.js` and `app.bundle.js` for a game. `_.pluck` reads fields, and `_.filter`/`_.find` receive the collection first. This shipped `_.find` returns `nothing` for an unmatched search; never read `.name` without ensuring that the quest exists.
 
 Four things, and the fourth is the one that matters most.
 
@@ -450,8 +452,8 @@ Second, open DevTools on any site you use daily, pick an element with the inspec
 
 Third, read MDN's [Introduction to events](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Events) through the section on event bubbling. You have the picture from the corresponding demonstration; the page gives you the vocabulary (`capture`, `stopPropagation`) you will meet in interviews.
 
-Fourth, **plan your game**. Session 3.6 is the Unit 3 project: you build and deploy a browser game in one session, and the people who finish are the people who arrive with a plan. Pick one: Memory Card Game, Whack-a-Mole, Quiz Game, Simple RPG Battle, or your own idea at that size. Then write down, on paper or in a text file: the HTML elements you need; the CSS classes you will toggle; the JavaScript state (what variables describe the game at any moment); the events you will listen for; and the classes, if any. Half a page is enough. Have it open when you start 3.6.
+Fourth, **plan your game**. Session 3.6 is the Unit 3 project: you build and deploy a browser game in one session, and the people who finish are the people who arrive with a plan. Pick one: Memory Card Game, Whack-a-Mole, Quiz Game, Simple RPG Battle, or your own idea at that size. Then write down, on paper or in a text file: the HTML elements you need; the CSS classes you will toggle; the MambaScript state (what variables describe the game at any moment); the events you will listen for; and the classes, if any. Half a page is enough. Have it open when you start 3.6.
 
-> **Say:** "The DOM is the live tree, not the file. Select, then check for null, then change. textContent for text, innerHTML only for markup you wrote. Make it in memory, place it with appendChild. One listener on the parent hears every child, even the ones born later. preventDefault first, every time, in every submit handler."
+> **Say:** "The DOM is the live tree, not the file. Select, then check for null, then change. textContent for text, innerHTML only for markup you wrote. Make it in memory, place it with appendChild. One listener on the parent hears every child, even the ones born later. Call preventDefault when your handler replaces the browser's form submission."
 
 Say it once more without reading it. If it comes out in your own words, you are ready for the Arena.

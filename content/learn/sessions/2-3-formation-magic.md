@@ -36,7 +36,7 @@ The stages apply these declarations as inline styles, the same constraint as las
 
 ### One direction
 
-Flexbox is for a single line of items. You turn it on at the parent.
+Flexbox arranges items along one main axis. It can wrap onto more lines, each laid out independently. You turn it on at the parent.
 
 ```css
 .navbar {
@@ -49,13 +49,13 @@ Flexbox is for a single line of items. You turn it on at the parent.
 }
 ```
 
-`display: flex` is the switch. The element becomes a flex container, and its **direct children** become flex items. Grandchildren are unaffected. Nothing visible happens until a second property, because the defaults are a row, packed at the start, stretched on the cross axis.
+`display: flex` is the switch. The element becomes a flex container, and its **direct children** become flex items. Grandchildren do not become flex items of that container. That single declaration can already change the layout. By default the children form a row, pack toward the start and stretch across the other axis when their size is automatic.
 
-`flex-direction` names the **main axis**. `row`, the default, runs left to right. `column` runs top to bottom. `row-reverse` and `column-reverse` flip the direction without changing your HTML, which you will almost never want, because the visual order then disagrees with the order a screen reader walks.
+`flex-direction` names the **main axis**. In this left-to-right document, `row` runs from left to right by default. `column` runs top to bottom. `row-reverse` and `column-reverse` flip the direction without changing your HTML, which you will almost never want, because the visual order then disagrees with the order a screen reader walks.
 
 `justify-content` distributes items along the main axis. `flex-start` packs them at the start. `flex-end` packs them at the end. `center` puts the group in the middle. `space-between` pins the first item to the start and the last to the end and shares the free space between the items. `space-around` puts equal space on both sides of each item, which means the outer ends get half of what the gaps get. `space-evenly` makes every gap, including the ends, the same. If you remember one, remember `space-between` for a bar with a name on the left and links on the right, and `center` for a group that should sit in the middle.
 
-`align-items` does the same job on the **cross axis**, the one perpendicular to the main axis. `stretch` is the default, and it is why a row of cards becomes equal height when one of them has more text. `center` is the other one you will type constantly. `flex-start`, `flex-end`, and `baseline` are there when the stretch is wrong.
+`align-items` positions each item on the **cross axis**, the one perpendicular to the main axis. `stretch` is the default, and it is why a row of cards becomes equal height when one of them has more text. `center` is the other one you will type constantly. `flex-start`, `flex-end`, and `baseline` are there when the stretch is wrong.
 
 ![](diagram:session-2-3/fig1-flex-axes)
 
@@ -63,7 +63,7 @@ Fig 1 is the whole memory trick. In a row, justify moves left and right and alig
 
 `flex-wrap: wrap` lets items drop to the next line when they do not fit. The default is `nowrap`, which is why a nav of eight links overflows the phone and grows a horizontal scrollbar. `gap` is space between items, and it does not collapse the way margin does. Prefer it. Margin on flex items is still useful for one trick: in a column, `margin-top: auto` on the last child eats all the free space above it and pins that child to the bottom. That is how a card's price sits on the same line across cards of different heights.
 
-The children's properties are about size, not about the group. `flex-grow` is a share of leftover space. All of them at `1` means equal shares. One of them at `2` means that one gets twice the leftover the others get. `flex-shrink` is the same idea when there is not enough room; `0` means "do not get smaller than your basis." `flex-basis` is the size before growing or shrinking, a suggestion, not a promise. The shorthand is `flex: grow shrink basis`, and `flex: 1` is a common way to say "share the space, and start from nothing." `align-self` overrides the container's `align-items` for one child. `order` changes the visual order and not the source order. Leave it alone unless you have a reason a screen reader should hear a different sequence than a sighted reader sees. The source order is the real order.
+The children's properties are about size, not about the group. `flex-grow` is a share of leftover space. All of them at `1` means equal shares. One of them at `2` means that one gets twice the leftover the others get. `flex-shrink` distributes a shortage in proportion to the factor and each item’s starting size; `0` means "do not get smaller than your basis." `flex-basis` is the size before growing or shrinking, a suggestion, not a promise. The shorthand is `flex: grow shrink basis`, and `flex: 1` is a common way to say "share the space, and start from nothing." `align-self` overrides the container's `align-items` for one child. `order` changes the visual order and not the source order. Leave it alone unless you have a reason a screen reader should hear a different sequence than a sighted reader sees. The source order is the real order.
 
 The pattern that replaced a decade of hacks:
 
@@ -117,7 +117,7 @@ Named areas are why grid is pleasant to read.
 .page-footer { grid-area: footer; }
 ```
 
-The string is the picture. Repeating `header` across the first row makes the header span three columns. `min-height: 100vh` gives the middle row somewhere to grow, so the footer sits at the bottom of the viewport even when the story is short. `100vh` is the viewport height. `100vw` is the width, and you will use it rarely, because a horizontal scrollbar plus `100vw` is a classic way to be 15 pixels too wide.
+The string is the picture. Repeating `header` across the first row makes the header span three columns. `min-height: 100vh` gives the middle row somewhere to grow, so the footer sits at the bottom of the viewport even when the story is short. `100vh` is the viewport height. `100vw` is the width, and you will use it rarely, because a vertical scrollbar plus `100vw` is a classic way to be 15 pixels too wide.
 
 `repeat(3, 1fr)` is `1fr 1fr 1fr`. `minmax(280px, 1fr)` is "at least 280, and then a share of the rest." Put those together and you get the line that retires a pile of media queries:
 
@@ -328,7 +328,7 @@ present "center, pixels between brand and links:", split()
 present "ok: navbar"
 ```
 
-**Walkthrough 2: the cards.** Under the main content, six quests. The grid line is the whole responsive story. Each card is a column, and the reward carries `margin-top: auto`.
+**Walkthrough 2: the cards.** Place the six quests inside `main`, just before `</main>`. The grid line is the whole responsive story. Each card is a column, and the reward carries `margin-top: auto`.
 
 ```html
 <section class="card-section">
@@ -428,15 +428,15 @@ columns = ->
   counts = _.countBy cards, (card) -> Math.round card.getBoundingClientRect().top
   _.max _.values counts
 grid.style.width = "640px"
-present "container 640px, columns on the first row:", columns()
+present "container 640px, columns on the widest row:", columns()
 grid.style.width = "300px"
-present "container 300px, columns on the first row:", columns()
+present "container 300px, columns on the widest row:", columns()
 present "ok: cards"
 ```
 
 `_.countBy` receives the cards first and a callback that returns each card's row coordinate. It groups equal coordinates into counts; `_.values` extracts those counts and `_.max` finds the widest row. The stage has cards, so this maximum is defined. `_` is MambaScript's shipped Underscore library here, never a throwaway variable. The compiler loads it for a module when it sees the free `_` name. In the interactive REPL, `_` instead holds the last result; use `stdlib.countBy` there.
 
-**Walkthrough 3: the holy grail, measured.** The file is `holy-grail.html`, and building it is Exercise 1; the stage here only proves the shape. Five regions, one parent, the areas from Fig 2, and the CSS is the named-areas block from the idea, the one with `.page-header { grid-area: header; }` and its four siblings. On your machine the parent is `min-height: 100vh` and each region has its own background so the shape is obvious. The stage is the same shape in a shorter frame, and the script checks the two facts that matter: the header is as wide as the page, and the nav's right edge meets the main's left edge.
+**Walkthrough 3: the holy grail, measured.** The file is `holy-grail.html`, and building it is Exercise 1; the stage here only proves the shape. Five regions, one parent, the areas from Fig 2, and the CSS is the named-areas block from the idea, the one with `.page-header { grid-area: header; }` and its four siblings. On your machine the parent is `min-height: 100vh` and each region has its own background so the shape is obvious. The stage is the same shape in a shorter frame, and the script checks the two facts that matter: the header is as wide as the page, and the nav ends to the left of the main, with a six-pixel gap.
 
 ```html stage=grail
 <div id="page">
@@ -519,11 +519,11 @@ present "ok: broken"
 
 **Flex on the children.** `display: flex` affects an element's children, not its siblings. Putting it on each `li` makes each item a flex container of its own text, and the items still stack, because their parent is an ordinary list. The first line of the panel is `false`. The second is `true`, after the property moves to the `ul`. When a row refuses to be a row, the parent is where you look.
 
-**Tracks without a grid.** `grid-template-columns: 1fr 1fr` on a block does nothing you can see. The property is waiting for `display: grid`, the same way `justify-content` waits for `display: flex`. The third line is `false`. The fourth, after the switch, is `true`. Inspect the element. If the grid badge is missing in the Styles panel, you have not turned the system on.
+**Tracks without a grid.** `grid-template-columns: 1fr 1fr` on a block does nothing you can see. The property needs a grid container. By contrast, `justify-content` can distribute space in both flex and grid layouts. The third line is `false`. The fourth, after the switch, is `true`. Inspect the element. If the grid badge is missing in the Styles panel, you have not turned the system on.
 
-**A scrollbar you did not mean.** `100vw` includes the width and then the vertical scrollbar takes some of it back, and the page grows sideways. A fixed `200px` sidebar plus a `1fr` column is safe. A row of nav links with `flex-wrap: nowrap` and no query is not, once the phone arrives. Drag the window to 320 pixels wide before you call a layout done. If it scrolls sideways, something has a width that cannot shrink: a long word, an image without `max-width: 100%`, a `min-width` larger than the screen, or a track whose minimum cannot shrink, which is what a bare `minmax(280px, 1fr)` is on a 320-pixel phone with padding on either side. `min(280px, 100%)` inside the `minmax` is the usual cure. So is letting the sidebar drop under the story, which is what the 768 query is for.
+**A scrollbar you did not mean.** `100vw` includes the width and then the vertical scrollbar takes some of it back, and the page grows sideways. A fixed `200px` sidebar plus a `1fr` column can also overflow if the content needs more room. A row of links with `flex-wrap: nowrap` can also outgrow a phone screen. Drag the window to 320 pixels wide before you call a layout done. If it scrolls sideways, something has a width that cannot shrink: a long word, an image without `max-width: 100%`, a `min-width` larger than the screen, or a track whose minimum cannot shrink, which is what a bare `minmax(280px, 1fr)` is on a 320-pixel phone with more than 40 pixels of total horizontal padding. `min(280px, 100%)` inside the `minmax` is the usual cure. So is letting the sidebar drop under the story, which is what the 768 query is for.
 
-**`fr` of nothing.** A single column of `1fr` inside a parent whose width is the content, which is also `1fr`, can collapse to zero in some nestings. Give the page a width it can resolve: the body is already the viewport. If a grid collapses, the parent has no definite width. Set one, or stop nesting a fractional track inside an indefinite one.
+**When a grid overflows.** A `1fr` track can have a minimum size set by its contents. Inspect the track and its parent in DevTools. If a long word is forcing the column wider than the available space, try `minmax(0, 1fr)` for the track and `overflow-wrap: anywhere` for the text. Check the result at the narrowest width.
 
 **Source order and `order`.** Moving a card visually with `order` leaves it where it was for the keyboard and the screen reader. If the visual order is the real order, change the HTML. The property is a last resort, not a design tool.
 
@@ -542,7 +542,7 @@ present "ok: broken"
 3. A grid of at least six cards, `repeat(auto-fit, minmax(min(280px, 100%), 1fr))`, so requirement 9 holds without a query.
 4. Each card is a flex column. The title, one sentence, a reward or a status, and the status pinned to the bottom with `margin-top: auto`.
 5. A footer with centered text.
-6. At least two `min-width` queries. The nav stack can be one of them, written as the base rather than as an override.
+6. At least two `min-width` queries. Keep the stacked nav in the base styles. Use one query to arrange it in a row and another to adjust the wider layout.
 7. Spacing in `rem`. One `clamp()` on the hero heading.
 8. Custom properties for the colors and the font, from last session.
 9. No horizontal scrollbar from 320 pixels up. Check it at 320, 768, and 1024.
@@ -566,8 +566,8 @@ Before Session 2.4, on `html-css-foundations`:
 - `layout-demo.html`, the bar and the wrapping card grid.
 - `holy-grail.html`, correct at the three widths, footer at the bottom of a short page.
 - `formation.html`, the ten requirements, checked at 320, 768, and 1024.
-- `potion-shop.html`: the three cards in a `repeat(auto-fit, minmax(min(280px, 100%), 1fr))` grid instead of a stack, checked at 320. One rule on the container that holds the cards, and the cards sit next to each other.
-- `about-me.html` responsive: a flex or a grid where a column used to be, and at least one `min-width` query. It has to look meant on a phone.
+- `potion-shop.html`: the three cards in a `repeat(auto-fit, minmax(min(280px, 100%), 1fr))` grid instead of a stack, checked at 320. Set `display: grid` and the column rule on the cards’ parent. At 320 pixels, expect one column.
+- `about-me.html` responsive: a flex or a grid where a column used to be, and at least one `min-width` query. Confirm you can read the text and reach every link on a phone.
 
 Play [Grid Garden](https://cssgridgarden.com/) through. The frogs were flex. The garden is grid, and the properties it drills are the ones in Fig 2. Then read the [transitions guide](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_transitions/Using_CSS_transitions) and the [BEM overview](https://css-tricks.com/bem-101/). Transitions are how a hover stops being a snap. BEM is how a stylesheet stays readable once more than one person, including you next month, has to find a rule. Both are the next session. Twenty-five minutes for the two readings.
 
@@ -575,7 +575,7 @@ Budget two to three hours if the drill did not get finished. Push before you sto
 
 ## Side quests
 
-Three pages in the library look further down roads you walked today. They are written for later units, so read the opening and the first picture, not the code.
+Find the static starter in the project templates guide. Which file should hold your card grid rules, and which should hold the markup for each card?
 
 ## Before next session
 

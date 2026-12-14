@@ -37,7 +37,7 @@ square = (n) -> n * n
 present square 4
 present square(2) + square(3)
 ```
-Prints `16` and `13`. Without parentheses the argument runs to the end of the line, so the second line needs them.
+Prints `16` and `13`. Without parentheses the argument runs to the end of the line, so the sum needs parentheses around each call’s arguments.
 
 ```mamba
 greet = (name, greeting = "Hello") -> "#{greeting}, #{name}!"
@@ -77,8 +77,8 @@ Prints `13`, `[ 10, 20, 30 ]`, `[ 1, 2, 3 ]`. A function can return a function t
 prices = {tea: 2.5, cake: 4.75, soup: 3.2}
 
 lineTotal = (item, quantity = 1, discount = 0) ->
+  panic "unknown item: #{item}" unless Object.hasOwn prices, item
   price = prices[item]
-  panic "unknown item: #{item}" unless price exists
   price * quantity * (1 - discount)
 
 orderTotal = (lines, memberDiscount = 0) ->

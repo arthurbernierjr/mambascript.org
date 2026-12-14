@@ -10,7 +10,7 @@ go-deeper: ["YDKJS: this & Object Prototypes (1st ed.) ch1–ch2 — https://git
 
 Inside a function, `@` (spoken "this") is a name for *the object the function is currently working for*. It lets one method body serve a thousand objects: `greet: -> "hi #{@name}"` reads the name of whichever object it was called on. The hard part is that `@` is not decided by where the function was written, the way every other name is. It is decided fresh on every call, by the shape of the call itself. Four rules cover every case, and once you can name the rule at a call site you can predict `@` without running the program.
 
-> **If you already know JavaScript:** `@` is `this`, `@x` is `this.x`, and the four binding rules (default, implicit, explicit, `new`) are JavaScript's. Two differences: MambaScript output is not strict, so a plain call binds `this` to the global object rather than `undefined`; and `=>` compiles to a regular function with the outer `this` captured, not to an arrow, so `arguments` inside it is its own.
+> **If you already know JavaScript:** `@` is `this`, `@x` is `this.x`, and the four binding rules (default, implicit, explicit, `new`) are JavaScript's. Two differences: these examples assume non-strict CommonJS, where an ordinary plain call gives `this` the global object. In ES modules it gives `undefined`. Also, `=>` compiles to a regular function with the outer `this` captured, not to an arrow, so `arguments` inside it is its own.
 
 ## Syntax
 
@@ -22,7 +22,7 @@ Inside a function, `@` (spoken "this") is a name for *the object the function is
 | `-> …` | a plain function: `@` is decided by the call site |
 | `=> …` | a bound function: `@` is fixed to the `@` of the place where it was written |
 | `f.call obj, a, b`, `f.apply obj, [a, b]` | call `f` with `@` set to `obj` |
-| `f.bind obj` | a new function whose `@` is `obj` no matter how it is called |
+| `f.bind obj` | a new function whose `@` is `obj` for ordinary calls |
 | `make Blueprint args` | a constructor call: `@` is the newly created object |
 
 ## Examples
@@ -107,7 +107,7 @@ Prints three lines, `Sera joined Ravens`, `Bran joined Ravens`, `Kestrel joined 
 
 Two wrong models are worth clearing away first, because both are natural guesses.
 
-**`@` is not the function itself.** A function that writes `@calls += 1` to count its own calls is writing to whatever object the call site provided, not to the function object. In a bare call that is the global object (see the default rule below). To count on the function, use a closure, or bind the call to the function: `tally.call tally`.
+**`@` is not the function itself.** A function that writes `@calls += 1` to count its own calls is writing to whatever object the call site provided, not to the function object. In a non-strict bare call that is the global object (see the default rule below). To count on the function, use a closure, or bind the call to the function: `tally.call tally`.
 
 **`@` is not the lexical scope.** A method cannot reach its caller's local variables through `@`. Scope is decided where the function is written (see [Scope and closures](/docs/hard-parts/scope-and-closures/)); `@` is decided where it is called. The two systems never meet.
 
@@ -149,13 +149,13 @@ Prints `[ '> a', '> b' ]`.
 
 **3. Implicit binding.** `obj.method()`: the object directly before the dot is `@`. Only the *last* object in a chain counts: `outer.inner.read()` binds `@` to `inner`.
 
-**4. Default binding.** A bare call, `f()`, with nothing before the dot and no explicit context. `@` is then the global object. This is the rule that catches people, because a detached method (`detached = widget.read` then `detached()`), a method handed to a callback-taking API (`run widget.read`) and an assignment used as the callee (`(b.read = a.read)()`) all fall through to it.
+**4. Default binding.** A bare call, `f()`, with nothing before the dot and no explicit context. For an ordinary non-strict function, `@` then refers to the global object. For a strict function, including one defined in an ES module, it is `missing`. This distinction matters because a detached method (`detached = widget.read` then `detached()`), a method handed to a callback-taking API (`run widget.read`) and an assignment used as the callee (`(b.read = a.read)()`) all fall through to it.
 
-Precedence, when two rules seem to apply: `make` beats explicit (`make boundFn` ignores the bound object), explicit beats implicit (`a.read.call b` uses `b`), implicit beats default. `nothing` or `missing` passed as the context to `call` or `apply` is treated as no context at all and falls to the default rule.
+Precedence, when two rules seem to apply: `make` beats explicit (`make boundFn` ignores the bound object), explicit beats implicit (`a.read.call b` uses `b`), implicit beats default. When you pass `nothing` or `missing` as the receiver to `call` or `apply`, an ordinary non-strict function substitutes the global object. A strict function receives either value unchanged.
 
 ## The bound function: =>
 
-`=>` opts out of the four rules. A function written with the fat arrow captures the `@` of the function around it at the moment it is created, and keeps it. `call`, `apply` and `bind` cannot change it; `make` cannot be used on it. This is what you want for callbacks that must reach the object they were written in:
+`=>` opts out of the four rules. A function written with the fat arrow captures the `@` of the function around it at the moment it is created, and keeps it. `call`, `apply` and `bind` cannot change that receiver. Even a call with `make` leaves the captured receiver in place. Use a blueprint when you want to construct a new object. This is what you want for callbacks that must reach the object they were written in:
 
 ```mamba
 holder =
@@ -173,7 +173,7 @@ Before `=>` existed, the idiom was `self = this` at the top of the outer functio
 
 ## Where it breaks
 
-**A plain call binds `@` to the global object, not to nothing.** Compiled MambaScript carries no `'use strict'`, so a method that is called bare does not throw; it reads and writes properties on `globalThis`. A function that tallies with `@calls` and is called bare silently creates `globalThis.calls`. Count with a closure instead.
+**A bare call depends on strict mode.** In non-strict CommonJS code, a function that assigns `@calls` can create `globalThis.calls`. In an ES module the same assignment throws because the receiver is `missing`. Use a closure for a private count.
 
 ```mamba
 tally = -> @calls = (@calls or 0) + 1
@@ -190,7 +190,7 @@ present count
 ```
 Prints `undefined`, `2` and `2`.
 
-**Handing a method to a callback loses `@`.** `setTimeout obj.tick, 100`, `button.on 'click', view.render` and `list.forEach model.save` all call the function bare. Fix it at the definition with `=>`, or at the call site with a wrapper (`-> view.render()`) or `bind`.
+**Handing a method to a callback loses `@`.** `setTimeout obj.tick, 100`, `button.on 'click', view.render` and `list.forEach model.save` all pass a detached function. Some APIs supply a different receiver, while others call the function bare. Fix it at the definition with `=>`, or at the call site with a wrapper (`-> view.render()`) or `bind`.
 
 ```mamba
 widget = {label: 'widget', read: -> @label}
@@ -207,15 +207,15 @@ Prints `undefined`, `widget`, `widget`.
 
 **Methods found up the prototype chain still bind `@` to the receiver.** When `child.bump()` finds `bump` on a prototype object, `@` is `child`, so `@n = (@n or 0) + 1` creates `child.n` and never touches the prototype's `n`. This is the whole basis of sharing one method among many objects, and it is why state written through `@` lands on the instance. See [Prototypes](/docs/hard-parts/prototypes/).
 
-**`@` at the top of a file is not the global object.** In a program run by `mamba` the top-level `this` is the module's exports object. Use `globalThis` when you mean the global object.
+**`@` at the top of a file is not the global object.** In CommonJS, top-level `this` starts as the module’s exports object. In an ES module it is `missing`. Use `globalThis` when you mean the global object.
 
-**A constructor that returns an object replaces the instance.** `make Replacer` where `Replacer` ends with `{replaced: yes}` gives you that literal, not the object `make` created. Constructors should end with `return` (or an assignment) so that `make` hands back the instance; a blueprint `constructor:` does this for you.
+**A constructor that returns an object replaces the instance.** `make Replacer` where `Replacer` ends with `{replaced: yes}` gives you that literal, not the object `make` created. End an ordinary constructor function with `return` to keep the instance. Even an assignment can return an object. A blueprint’s `constructor:` suppresses implicit returns.
 
 ## In the course
 
 - 3.4 Objects and Orcs (Object-Oriented Programming): one blueprint, five hundred knights, and the word that keeps losing its character — /learn/3-4-objects-and-orcs/
 - 3.5 Casting on the World (The DOM, Events, and Dynamic Interfaces): event handlers are the first place a method gets detached — /learn/3-5-casting-on-the-world/
-- 4.11 The Second Circle (Effects, forms, and shared state): callbacks passed down to children — /learn/4-11-the-second-circle/
+- 4.11 The Second Circle (Kofu lifecycle, forms and shared state): callbacks passed down to children — /learn/4-11-the-second-circle/
 - Unit 3 addition, "The `@` rules" (the four call-site rules, detached methods, `=>`): this page is its reading.
 
 ## Go deeper

@@ -1681,15 +1681,15 @@
     "nodes": [
       [
         "State",
-        "useState gives you the current value and a setter."
+        "Read @state. Send the next patch to @setState."
       ],
       [
         "Render",
-        "The function runs again and returns the next tree."
+        "The present method describes the next tree."
       ],
       [
         "Commit",
-        "React updates the DOM to match the element tree built with Decision."
+        "Kofu updates the DOM to match the view."
       ]
     ]
   },
@@ -1699,7 +1699,7 @@
     "nodes": [
       [
         "Stale increment",
-        "Two clicks computed count + 1 from the same render. The setter needs the functional form."
+        "Two patches used one captured value. Pass an updater to read the latest state."
       ],
       [
         "Index key",
@@ -1742,8 +1742,8 @@
         "The input's value is state. Submit reads state, not the DOM."
       ],
       [
-        "Effect",
-        "After a commit, synchronize with a timer, subscription, or request; return cleanup for ongoing work."
+        "Lifecycle",
+        "Start a timer on mount. Clear it on unmount."
       ]
     ]
   },
@@ -1752,16 +1752,16 @@
     "mode": "diagnosis",
     "nodes": [
       [
-        "Infinite effect",
-        "The effect set state that was also a dependency, or the dependency was a fresh object each render."
+        "Repeated request",
+        "Calling load inside present starts a request on every update."
       ],
       [
         "Forgotten cleanup",
         "A subscription or a timer from the previous quest is still running after the component left the screen."
       ],
       [
-        "Effect for math",
-        "A total was stored in state and updated in an effect. It should have been computed while rendering."
+        "Copied total",
+        "Compute the total during presentation from the current list."
       ]
     ]
   },
@@ -1779,7 +1779,7 @@
       ],
       [
         "No extra state",
-        "The filtered list is a value computed during render, not another useState."
+        "The filtered list is a value computed during render, not another state field."
       ]
     ]
   },

@@ -8,7 +8,7 @@ go-deeper: ["MDN: JavaScript data types and data structures — https://develope
 ---
 # Types in depth
 
-A type annotation is a note to the compiler about what kind of value a name is meant to hold: `age :: Int`, `name :: String`, `items :: Order[]`. The compiler reads the notes, follows every assignment and every call, and tells you when a value does not fit, before the program runs. Everything you do not annotate is `Any` and flows anywhere without comment; this is *gradual* typing, where you add notes to the places that matter (the public surface of a model, a controller, a utility) and leave the rest alone. The notes cost nothing at run time, because they vanish from the compiled output. The hard part is knowing what the checker actually verifies, so that you trust it exactly as far as it deserves.
+A type annotation is a note to the compiler about what kind of value a name is meant to hold: `age :: Int`, `name :: String`, `items :: Order[]`. The compiler checks assignments and calls when it knows the types involved. Some types are inferred. A value treated as `Any` can pass without a warning. This is *gradual* typing, where you add notes to the places that matter (the public surface of a model, a controller, a utility) and leave the rest alone. The notes cost nothing at run time, because they vanish from the compiled output. The hard part is knowing what the checker actually verifies, so that you trust it exactly as far as it deserves.
 
 > **If you already know JavaScript:** annotations are `::` after the name, erased at compile time; `struct` is an interface; `T?` is `T | null | undefined`; `T[]`, `(A, B) -> R`, `A -> B -> C` are the array, function and curried function types; `blueprint C implements S` checks members against a struct; generics are `struct S<T>`, `blueprint C<A>`, `f<T> :: …`, instantiated at the call. The checker warns by default and fails with `--strict`; there are no unions, literal types, narrowing or `.d.ts` files (see [vs TypeScript](/docs/reference/vs-typescript/)).
 
@@ -36,7 +36,7 @@ Built-in types: `Any`, `String`, `Int`, `Float` (which extends `Int`), `Number` 
 ## Examples
 
 ```mamba
-# annotate the public surface; the compiler checks every assignment and call against it
+# Annotate a function’s inputs and output, then try a value from JSON.
 struct Point
   x :: Int
   y :: Int
@@ -130,7 +130,7 @@ The checker runs after parsing and before code generation, as a walk over the wh
 - **BigInt mixing.** `1n + 1` is reported (MS2007), because the engine would throw at run time.
 - **Double declarations.** Two annotations for one name with different types.
 
-Unknown patterns (a type the checker cannot resolve, a member access it cannot follow) are accepted with a warning rather than refused, so the checker never blocks code it does not understand.
+An unknown type name can stop a strict build. An untyped value inferred as `Any`, on the other hand, can pass through without a diagnostic. Check external data at runtime.
 
 The numeric chain deserves a word: `Int` is the narrowest, `Float` extends it, `Number` extends `Float`. A whole number fits a `Float` slot and a decimal fits a `Number` slot; a decimal does not fit an `Int` slot (`n :: Int = 1.5` is reported). `String` and `Boolean` stand alone.
 
@@ -161,11 +161,11 @@ In a project, the usual arrangement is `warn` while writing, `--strict` in `chec
 
 ## Where it breaks
 
-**The checker trusts `Any` completely.** A value from `JSON.parse`, a request body, a library call or an unannotated variable flows into any typed slot. The annotation then *documents* the shape and *checks later code against it*, but does not verify the value at run time. Validate at the boundary (see [Error-handling design](/docs/hard-parts/error-handling-design/)); annotate after it.
+**The checker trusts `Any` completely.** A value from `JSON.parse`, a request body, a library call or an unannotated variable can flow into a typed slot when its type is unknown. The annotation then *documents* the shape and *checks later code against it*, but does not verify the value at run time. Validate at the boundary (see [Error-handling design](/docs/hard-parts/error-handling-design/)); annotate after it.
 
-**A mixed array literal is accepted as `Int[]`.** `xs :: Int[] = [1, 'two']` is not reported today (a known gap, listed in the compiler's to-do file). Keep array literals uniform, or check them.
+**Check the elements of typed arrays.** The strict checker rejects `xs :: Int[] = [1, 'two']` because the second value is a string. Use `[1, 2]` for integers. Choose `Any[]` only when mixed values are intentional.
 
-**A blueprint that declares none of a struct's members passes `implements`.** The check compares the members the blueprint *declares*; a blueprint with no `name :: String` line and no `name` member at all is not refused (another known gap). Declare the members you implement, as `User` does above.
+**Define every required member.** If `Named` requires `name :: String`, a blueprint that `implements Named` must provide it. A constructor parameter such as `@name` defines the member. An empty constructor alone fails the strict check with MS2008.
 
 **No narrowing, no unions.** `x :: Int?` stays nullable after `if x?`; there is no `Int | String`, no literal type, no `keyof`. Where you need one of several shapes, use a struct with an optional discriminating field, or `Any` with a run-time `consider`.
 

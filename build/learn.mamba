@@ -1,4 +1,4 @@
-# The course schedule: content/learn/PLAN.md's session map (session · week · title · subtitle ·
+# The course schedule: content/learn/schedule.md's session map (session · week · title · subtitle ·
 # hook, with a bold unit row before each unit) joined to the registry. A session is "written" when
 # content/learn/sessions/<slug>.md exists; the registry lists every session either way.
 grab fs from 'fs'
@@ -8,7 +8,7 @@ grab site from './site.config'
 grab U from './util'
 grab {parseFrontmatter} from './parsers/frontmatter'
 
-PLAN = path.join sources.CONTENT, 'learn', 'PLAN.md'
+PLAN = path.join sources.CONTENT, 'learn', 'schedule.md'
 SESSIONS_DIR = path.join sources.CONTENT, 'learn', 'sessions'
 
 cells = (line :: String) -> (cell.trim() forEvery cell in line.replace(/^\|/, '').replace(/\|\s*$/, '').split('|'))

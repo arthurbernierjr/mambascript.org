@@ -34,7 +34,7 @@ present [1...5]
 present [5..1]
 present [1...1]
 ```
-Prints `[ 1, 2, 3, 4, 5 ]`, `[ 1, 2, 3, 4 ]`, `[ 5, 4, 3, 2, 1 ]`, `[]`. Two dots include the end, three exclude it, a larger first end counts down, and a range with nothing between its ends is empty.
+Prints `[ 1, 2, 3, 4, 5 ]`, `[ 1, 2, 3, 4 ]`, `[ 5, 4, 3, 2, 1 ]`, `[]`. Two dots include the end, three exclude it, a larger first end counts down, and an exclusive range with equal ends is empty. An inclusive range such as `[1..1]` contains one value.
 
 ```mamba
 forEvery round in [1..3]
@@ -54,7 +54,7 @@ present (n forEvery n in [0..10] by 5)
 present (n forEvery n in [10..0] by -5)
 present (n forEvery n in [1..10] by 3)
 ```
-Prints `[ 0, 5, 10 ]`, `[ 10, 5, 0 ]`, `[ 1, 4, 7, 10 ]`. The step may be any size, and a negative step walks down.
+Prints `[ 0, 5, 10 ]`, `[ 10, 5, 0 ]`, `[ 1, 4, 7, 10 ]`. Choose a finite, nonzero step, and a negative step walks down.
 
 ```mamba
 levels = 5
@@ -118,7 +118,7 @@ Prints `[ 0, 2, 4, 6, 8, 10 ]`.
 
 ## In the course
 
-- 3.9 Comprehensions, ranges and slices: `(x for x in xs when …)`, `[1..n]`, `by`, `list[1..3]` (/learn/3-9-comprehensions-ranges-and-slices/)
+- 3.9 Comprehensions, ranges and slices: `(x forEvery x in xs when …)`, `[1..n]`, `by`, `list[1..3]` (/learn/3-9-comprehensions-ranges-and-slices/)
 
 ## Go deeper
 

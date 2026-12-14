@@ -1,7 +1,7 @@
 ---
 title: Mana Basics
 subtitle: Variables, Data Types, Operators, and Control Flow
-hook: "Your first mana bar: where values live, the seven kinds they come in, and how a program picks a road."
+hook: "Your first mana bar: where values live, the seven primitive kinds, and how a program picks a road."
 read: 45
 artifact: "npc-dialogue.mamba: eight player variables, a reputation ladder, a class switch, three if expressions and nothing but interpolated strings"
 docs:
@@ -30,11 +30,11 @@ That is not an insult. Your HTML gives a page its bones and your CSS gives it a 
 
 MambaScript 2.0 is the language you will write from here onward. It compiles to JavaScript, the language browsers execute, so your readable source can become a working browser interface or a Node.js server. The compiler is a translation step, not a second application you have to design. You write a `.mamba` file, ask the compiler to check it, and run the result. The same choices about values, branches and functions keep working when your projects grow.
 
-Before the cheat code, though, the mana bar. Every spell you cast from here on draws on four things: a place to keep a value, a sense of what kind of value it is, a way to combine values, and a way to choose between roads. Variables, types, operators, control flow. Fill those four and the next three sessions, functions, objects and the page itself, have something to run on.
+Before the cheat code, though, the mana bar. Every spell you cast from here on draws on four things: a place to keep a value, a sense of what kind of value it is, a way to combine values, and a way to choose between roads. Variables, types, operators, control flow. Fill those four and the next four sessions on functions, collections, objects and the page itself have something to run on.
 
 > *You respawned in a world where the walls can think. Today you learn the first four words of the language they think in.*
 
-Open your terminal inside the project folder and check `mamba --version`. Use the MambaScript playground or the Run buttons on this page for the examples. A browser DevTools console accepts JavaScript, not raw MambaScript: compile first if you want to paste generated output there. Type `present "I am a wizard now"` in a MambaScript file and run it with `mamba --strict hello.mamba`. The distinction matters: your source language and the browser runtime cooperate, but their input syntax is different.
+Start in `~/projects/mamba-toolcheck` from Session 1.1 and check `npx mamba --version`. The examples below use `mamba` as shorthand. For a project-local installation, run each command with `npx mamba` from that project. Use the MambaScript playground or the Run buttons on this page for the examples. A browser DevTools console accepts JavaScript, not raw MambaScript: compile first if you want to paste generated output there. Type `present "I am a wizard now"` in a MambaScript file and run it with `mamba --strict hello.mamba`. The distinction matters: your source language and the browser runtime cooperate, but their input syntax is different.
 
 ## The idea
 
@@ -52,7 +52,7 @@ The rule, then: **assign before reading, name changing values clearly, and under
 **Values come in seven primitive kinds, and everything else is an object.** The seven are the atoms of the language.
 
 
-A **string** is text in quotes. Double quotes allow interpolation; single quotes keep their contents literal. A **number** holds ordinary integers and decimals. A **boolean** is `yes` or `no`. **missing** is the absence of a supplied value, also what an absent property produces. **nothing** is an intentional empty value. A **symbol** makes a unique key, and a **bigint** holds integers beyond ordinary exact-number limits. Those are the seven primitive kinds. Arrays, functions and ordinary records are objects, though `typeof` gives functions their own label.
+A **string** is text in quotes. Double quotes allow interpolation; single quotes skip interpolation but still recognize escapes. A **number** holds ordinary integers and decimals. A **boolean** is `yes` or `no`. **missing** is the absence of a supplied value, also what an absent property produces. **nothing** is an intentional empty value. A **symbol** makes a unique key, and a **bigint** holds integers beyond ordinary exact-number limits. Those are the seven primitive kinds. Arrays, functions and ordinary records are objects, though `typeof` gives functions their own label.
 
 The `typeof` operator reports runtime kind using JavaScript labels: `"string"`, `"number"`, `"boolean"`, `"undefined"`, `"symbol"` and `"bigint"`. It reports `"object"` for `nothing`, a historical runtime behavior you should recognize rather than imitate. Test intentional emptiness with `value is nothing`. An array also reports `"object"`; use `Array.isArray value` when your question is specifically whether the value is an array.
 
@@ -69,11 +69,11 @@ The useful habit is explicit ordering. A compiler can make declaration syntax sh
 
 ## The demonstration
 
-Five files, in the order you would type them at the desk. Press **Run** on each and read the output against the code.
+Press **Run** on the first four examples and compare each result with the code. The fifth example is a template for your first exercise.
 
 ### 1. Containers, kinds, and interpolation
 
-Every primitive assigned, checked with `typeof`, and used in an interpolated string.
+Check all seven primitive kinds with `typeof`, then use the player’s name, health and status in interpolated strings.
 
 ```mamba run=mana
 playerName :: String = "Kirito"
@@ -102,7 +102,7 @@ Three things to notice. The two greetings print the same text, and the interpola
 
 ### 2. Two passes, watched live
 
-The same file as the corresponding demonstration, so you can see the registration pass leave its fingerprints.
+Predict what happens when you read a name and call a function before their assignments run.
 
 ```mamba run=hoisting
 present "ghost before assignment:", ghost
@@ -228,7 +228,7 @@ present "ok: quest"
 
 Read the `hpReport` output in order. Seventy-five satisfies the first gate, so lower gates are never consulted. Putting the `> 0` test first would classify a healthy player as critical. The `forEvery hp in [75, 40, 5, 0]` line runs the same function on four inputs. The second loop prints truthiness examples with labels: the string `"0"` counts as true because it contains a character, even though converting it with `Number` would give zero. A form handler must choose its conversion before relying on numeric rules.
 
-The `rarityLabel` function demonstrates that `consider` selects a case without falling into later cases. Three stars selects LEGENDARY; it does not append RARE and COMMON. If your domain really needs all lower rewards too, express that rule separately with a range or ordered tests. The class selector chooses one statistics record, then formats it. The unknown-class branch returns early, so a missing record cannot reach property access. Each tool has a reason: threshold ladder, exact category match, small conditional value.
+The `rarityLabel` function demonstrates that `consider` selects a case without falling into later cases. A rating of three stars selects LEGENDARY; it does not append RARE and COMMON. If your domain really needs all lower rewards too, express that rule separately with a range or ordered tests. The class selector chooses one statistics record, then formats it. The unknown-class branch returns early, so a missing record cannot reach property access. Each tool has a reason: threshold ladder, exact category match, small conditional value.
 
 > **Note:** An if expression that nests more than once, like `tier` above, is at the edge of readable. Two levels is the limit; past that, write an `if` chain and let it breathe.
 
@@ -277,7 +277,7 @@ The arithmetic examples expose a separate boundary. `+` adds numbers and joins s
 That gives you the two-line rule for the week:
 
 - **Use strict comparisons.** `is` and `isnt` compare without converting the operands.
-- **Convert on purpose.** `Number(x)`, `String(x)`, `Boolean(x)`, and check `Number.isNaN` after a `Number()` you did not control.
+- **Convert on purpose.** Use `Number x`, `String x` or `Boolean x`. Check `Number.isNaN` on the result when converting unfamiliar numeric input.
 
 > **Note:** Treat input conversion as a gatekeeper. The gatekeeper checks the visitor once; the rest of the program can then use the promised kind of value.
 
@@ -285,22 +285,22 @@ That gives you the two-line rule for the week:
 
 Two short builds before the quest. Keep the Run output open beside you; every operator you need is in it.
 
-**First, the folder (5 minutes).** Every file in this unit lives in one repository, `~/projects/mamba-fundamentals`. Make it now, before the first file, so every exercise and quest from here to 3.5 has a home and a remote:
+**First, the folder (5 minutes).** Keep the exercises for Sessions 3.1 through 3.5 in `~/projects/mamba-fundamentals`. Session 3.6 uses a separate repository for the game. Make it now, before the first file, so every exercise and quest from here to 3.5 has a home and a remote:
 
 ```bash
 mkdir -p ~/projects/mamba-fundamentals
 cd ~/projects/mamba-fundamentals
-git init
+git init -b main
 gh repo create mamba-fundamentals --public --source=. --remote=origin
 ```
 
-`git init` prints `Initialized empty Git repository in …/mamba-fundamentals/.git/`, and `gh repo create` answers `✓ Created repository YOU/mamba-fundamentals on GitHub` and adds the `origin` remote, the way 1.4 did it. Open the folder with `code .`, write every file below inside it, and commit after each exercise runs clean.
+`git init -b main` prints `Initialized empty Git repository in …/mamba-fundamentals/.git/`, and `gh repo create` answers `✓ Created repository YOU/mamba-fundamentals on GitHub` and adds the `origin` remote, the way 1.4 did it. Run `npm init -y` and `npm install mambascript@2` in the new folder, then add `node_modules/` to `.gitignore`. Verify `npx mamba --version`, open the folder with `code .` and commit after each exercise runs clean.
 
 **1. The Adventurer's Calculator (15 minutes).** In `calculator.mamba`, declare a character: `name`, `level`, `baseAttack`, `baseDefense`, `weapon` (a string), `weaponBonus` (a number). Calculate `totalAttack = baseAttack + weaponBonus` and `powerLevel = (totalAttack + baseDefense) * level`. Use the modulo operator to decide whether the level is even or odd. Then print one character sheet with a single multi-line interpolated string, the way demo 5 does. Run it with `mamba --strict calculator.mamba`. Success looks like: a printed sheet with every stat, a correct power level, and the even/odd line. If the power level prints as a long string of digits glued together, you have a `+` joining strings somewhere; check that every number is a number.
 
-**2. The Quest Decision Engine (20 minutes).** In `quest.mamba`, declare `playerLevel` (number), `hasGuildCard` (boolean), `questRank` (one of `"S"`, `"A"`, `"B"`, `"C"`, `"D"`) and `playerGold` (number). Write an `if / otherwise if / otherwise` chain that sets `canAccept`: S rank needs level 50 and a guild card; A rank needs level 30 and a guild card; B needs level 15; C needs level 5; D is open to anyone. Then a `consider` on `questRank` that prints the quest description, a if expression that decides whether they can afford the 100-gold fee, and a final interpolated string that reports all three answers. Change the inputs and run it at least three times; you should be able to produce an accepted quest, a refused quest, and a quest they qualify for but cannot afford.
+**2. The Quest Decision Engine (20 minutes).** In `quest.mamba`, declare `playerLevel` (number), `hasGuildCard` (boolean), `questRank` (one of `"S"`, `"A"`, `"B"`, `"C"`, `"D"`) and `playerGold` (number). Write an `if / otherwise if / otherwise` chain that sets `canAccept`: S rank needs level 50 and a guild card; A rank needs level 30 and a guild card; B needs level 15; C needs level 5; D is open to anyone. Then a `consider` on `questRank` that prints the quest description, an `if` expression that decides whether they can afford the 100-gold fee, and a final interpolated string that reports all three answers. Change the inputs and run it at least three times; you should be able to produce an accepted quest, a refused quest, and a quest they qualify for but cannot afford.
 
-> **Tip:** Write the `otherwise` branch first and make it print something. Then add the `if`s above it one at a time, running after each. A chain you build in that order never has a hole in it.
+> **Tip:** Start with a working `if` and an `otherwise` fallback. Add one `otherwise if` branch at a time above the fallback and run the file after each change. A chain you build in that order never has a hole in it.
 
 ## The quest
 
@@ -310,14 +310,14 @@ gh repo create mamba-fundamentals --public --source=. --remote=origin
 
 1. Declare at least eight variables for the player: `name`, `level`, `playerClass`, `gold`, `hp`, `maxHP`, `reputation`, `hasMagic`. Assign each before reading it; mark in a comment which values your dialogue changes.
 2. Build the reputation ladder. At 80 or above, she is friendly and offers a discount. From 40 to 79, she is neutral and businesslike. Below 40, she is hostile and charges double. If the player has no gold at all, she says something funny, whatever the reputation.
-3. Add a `consider` on `playerClass` that changes how she reacts: a mage gets offered scrolls, a warrior gets pointed at the bounty board, and so on, with a `otherwise` for classes she has never heard of.
+3. Add a `consider` on `playerClass` that changes how she reacts: a mage gets offered scrolls, a warrior gets pointed at the bounty board, and so on, with an `otherwise` branch for classes she has never heard of.
 4. Use at least three if expressions somewhere in the dialogue, for example the health remark (`if hp < maxHP / 2 then "You look terrible." otherwise "You look well."`).
 5. Every string the receptionist says is an interpolated string. No `+` between strings anywhere in the file.
 6. Leave at least three comments that explain a decision, not a line: *why* the ladder is ordered the way it is, not *what* an `if` does.
 
 Hints that save an hour: declare every variable at the top before you write a single line of dialogue; build one branch, run it, change a value, run it again; and if a branch never fires no matter what you type, check whether an earlier test in the chain is catching it first, the way the corresponding demonstration showed.
 
-Stretch goals, in order of difficulty: a bartering rule using modulo (gold divisible by 7 earns a lucky discount); a second NPC with entirely different logic; a `timeOfDay` variable that changes her mood (cheerful in the morning, suspicious at night). Commit `npc-dialogue.mamba` and push it: `git add -A`, `git commit -m "npc dialogue"`, `git push -u origin main`. The `mamba-fundamentals` repo collects the whole unit's work.
+Stretch goals, in order of difficulty: a bartering rule using modulo (gold divisible by 7 earns a lucky discount); a second NPC with entirely different logic; a `timeOfDay` variable that changes her mood (cheerful in the morning, suspicious at night). Commit `npc-dialogue.mamba` and push it: `git add -A`, `git commit -m "npc dialogue"`, `git push -u origin main`. Keep the exercises from Sessions 3.1 through 3.5 here. The game in 3.6 gets its own repository.
 
 ## Side quests
 

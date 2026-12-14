@@ -8,9 +8,9 @@ go-deeper: ["coffeescript.org: Language reference — https://coffeescript.org/#
 ---
 # Migrating from CoffeeScript
 
-MambaScript began as a fork of CoffeeScript Redux, Michael Ficarra's rewrite of the CoffeeScript compiler, and it still reads like CoffeeScript at a glance: indentation for blocks, `->` for functions, `@` for `this`, `?` for existence, ranges, slices, comprehensions, heredocs. The resemblance is historical, and the owner's rule for 2.0 is that MambaScript is not a CoffeeScript superset: it renamed the control-flow and class keywords to sentences, tightened the rules for what a line may do, dropped a few forms that read badly, and grew a type checker and a module system of its own. This page is the migration in three parts: what carries over unchanged, what you must rewrite (with the compiler's message for each), and what moved between MambaScript 0.5 and 2.0. The CoffeeScript facts are adapted from the language reference at coffeescript.org (MIT licence) and checked against the 2.0 compiler; the legacy-suite notes come from the compiler's CHANGELOG, where the 695 tests of the 0.x CoffeeScript-Redux suites were triaged when they were brought back under jest.
+MambaScript began as a fork of CoffeeScript Redux, Michael Ficarra's rewrite of the CoffeeScript compiler, and it still reads like CoffeeScript at a glance: indentation for blocks, `->` for functions, `@` for `this`, `?` for existence, ranges, slices, comprehensions, heredocs. The languages have diverged. MambaScript renamed the control-flow and class keywords to sentences, tightened the rules for what a line may do, dropped a few forms that read badly, and grew a type checker and a module system of its own. This page is the migration in three parts: what carries over unchanged, what you must rewrite (with the compiler's message for each), and what moved between MambaScript 0.5 and 2.0. The CoffeeScript facts are adapted from the language reference at coffeescript.org (MIT licence) and checked against the 2.0 compiler; the legacy examples come from the compiler’s Jest suites.
 
-> **If you already know JavaScript:** this page assumes CoffeeScript, not JavaScript; the JavaScript-side account of every construct is on [Migrating from JavaScript](/docs/hard-parts/migrating-from-javascript/). The one JavaScript fact that matters here is that both CoffeeScript 1 and MambaScript emit ES5 with `var`, prototype-chained classes and no strict mode, while CoffeeScript 2 emits ES2015 (`class`, arrow functions, `let`-free but `async`-capable); a MambaScript program behaves like a CoffeeScript 1 program at run time.
+> **If you already know JavaScript:** this page assumes CoffeeScript, not JavaScript; the JavaScript-side account of every construct is on [Migrating from JavaScript](/docs/hard-parts/migrating-from-javascript/). MambaScript uses `var` and prototype chains much like CoffeeScript 1. Features such as async functions, generators and ES modules require a modern runtime.
 
 ## Syntax
 
@@ -44,7 +44,7 @@ Reserved in 2.0, so a variable, parameter or property-shorthand named with one o
 ## Examples
 
 ```mamba
-# a CoffeeScript class, untouched, and its MambaScript twin: both compile to the same JavaScript
+# Migrate a CoffeeScript class hierarchy and compare the two instance checks.
 blueprint Hero
   constructor: (@name, @hp = 10) ->
   hit: (n) ->
@@ -64,12 +64,12 @@ blueprint Knight inheritsFrom Hero
 
 k = make Knight 'Bran'
 k.hit(15).hit 10
-present k.hp, k areYouA Hero, k areYouA Hero
+present k.hp, k instanceof Hero, k areYouA Hero
 ```
 Prints `caught: Bran has fallen` and then `-5 true true`. `class`, `throw new Error`, `instanceof` and `blueprint`, `panic`, `areYouA` compile to the same JavaScript, so a file can be moved a keyword at a time.
 
 ```mamba
-# the keyword table, one program: every renamed word next to the CoffeeScript word it replaces
+# Use the renamed control-flow words in a single lookup loop.
 load = (id) ->
   consider id
     when 1 then {name: 'tea', stock: 0}
@@ -97,8 +97,8 @@ port = config.port ? 8080
 host = config.host ? 'localhost'
 config.name ?= 'guild hall'
 present "#{host}:#{port}", config.name, config.missing?.deep?.value
-evens = (n forEvery n in [1..10] by 2 when n > 2)
-present evens, [1..10][-3..], 'mamba'[1...3]
+odds = (n forEvery n in [1..10] by 2 when n > 2)
+present odds, [1..10][-3..], 'mamba'[1...3]
 present 1 < 2 < 3, 5 in [1, 5], 'port' of config
 makeAdder = (a) -> (b) => a + b
 present do -> makeAdder(2) 3
@@ -151,7 +151,7 @@ Prints `[ 'TEA', 'SCONE' ] 0`. The CoffeeScript 2 original had `import {promisif
 
 ## What must change
 
-**The lines are stricter.** CoffeeScript's lexer is forgiving about where a continuation may go; MambaScript's is not, and it says why. A line indented between two open levels is MS1021 ("indented more than the block it ends and less than the block above it"); a line indented where nothing opened a block is MS1101; a tab and spaces mixed in one block is an error; and the first line of the file sets the base indentation that every statement must respect. Any width works as long as a block is consistent, tabs included. A trailing comma does not continue an implicit call, and the legacy suites' "dedented comma style" arrays and "chained blocks" (two function literals passed to one call on separate lines, `sum ->` … `, ->` …) are the forms the triage marked as syntax errors and left skipped.
+**The lines are stricter.** CoffeeScript's lexer is forgiving about where a continuation may go; MambaScript's is not, and it says why. A line indented between two open levels is MS1021 ("indented more than the block it ends and less than the block above it"); a line indented where nothing opened a block is MS1101; a tab and spaces mixed in one block is an error; and the first line of the file sets the base indentation that every statement must respect. Any width works as long as a block is consistent, tabs included. A trailing comma does not continue an implicit call, and the legacy suites' "dedented comma style" arrays and "chained blocks" (two function literals passed to one call on separate lines, `sum ->` … `, ->` …) need rewriting when you migrate.
 
 ```text
 f = (a, b) -> a + b
@@ -204,7 +204,7 @@ present (n forEvery n in [1..6] when n % 2 is 0)
 ```
 Prints `[ 2, 4, 6 ]` twice.
 
-**`panic 'text'` throws an `Error`.** CoffeeScript's `throw 'text'` throws the string, which has no stack and no `message`. `panic` with a string wraps it (`throw new Error('text')`); `panic` with anything else throws the value as is, and the old `throw` spelling is untouched, so a program that moves to `panic` gains stack traces and a program that keeps `throw` keeps its behaviour.
+**`panic 'text'` throws an `Error`.** CoffeeScript's `throw 'text'` throws the string, which has no stack and no `message`. `panic` with a string literal wraps it (`throw new Error('text')`); `panic` with anything else throws the value as is, and the old `throw` spelling is untouched, so a program that moves to `panic` gains stack traces and a program that keeps `throw` keeps its behaviour.
 
 ```mamba
 # panic 'text' throws an Error; throw 'text' still throws the bare string
@@ -223,7 +223,7 @@ onFail e
 ```
 Prints `true the kettle is empty`, `false string` and `42`.
 
-**No `//` and no `%%`.** CoffeeScript's floor division and true modulo operators are not in MambaScript; `%%` is a syntax error, and `//` is worse: it reads as an empty regular expression, so `7 // 2` compiles to a call and fails at run time. Spell both out, or wrap them in a named function.
+**No `//` and no `%%`.** The parser rejects both CoffeeScript operators. Use `Math.floor` for floor division and normalise the remainder for modulo.
 
 ```mamba
 # no // and no %%: spell the floor division and the true modulo out
@@ -233,7 +233,7 @@ present floorDiv(7, 2), floorDiv(-7, 2)
 present -7 % 3, mod(-7, 3)
 present 2 ** 10
 ```
-Prints `3 -4`, `-1 2` and `1024`. `**` carries over (it compiles to `Math.pow`, so it does not take BigInt).
+Prints `3 -4`, `-1 2` and `1024`. Group a signed base explicitly when moving code from CoffeeScript. MambaScript reads `-2 ** 2` as `(-2) ** 2`, which gives `4`. Write `-(2 ** 2)` for `-4`. Parentheses make the order clear in both languages. The 2.0.2 candidate supports two BigInt operands. Earlier 2.0 releases use `Math.pow`.
 
 **The reserved words.** `make = (x) -> …`, `share = …` or `{has}` in a pattern is MS1106 or MS1124. Rename, and run `mamba -c` over the tree: the parser names each one.
 
@@ -245,11 +245,11 @@ Prints `3 -4`, `-1 2` and `1024`. `**` carries over (it compiles to `Math.pow`, 
 
 MambaScript adds to CoffeeScript 1: `blueprint` and the sentence keywords; a gradual type checker (`x :: Int`, `struct`, `implements`, generics, `--strict`; see [Types in depth](/docs/hard-parts/types-in-depth/)); `grab`/`share` with CommonJS or ES-module output from the same source; `waitForIt`/`waitForAll`; generators with `yield from` and `forEvery x from`; object rest and spread with trailing dots; destructuring defaults; computed keys; labeled loops (`rows: forEvery …`, `bail rows`); tagged templates (`tag"…"`, no space); numeric separators and BigInt literals; `present` and `complain`; the `_` standard library; MambaView templates and the Decision component helper; a hand-written parser about 150 times faster than the PEG one, with error messages that name the construct, the opener and a fix.
 
-It leaves out, as CoffeeScript 2 also does, getters and setters, `#private` fields, decorators and class fields; and, unlike CoffeeScript 2, it leaves out JSX (MambaView is the template layer), `//` and `%%`, splice assignment, `while … when`, literate `.litcoffee` files, and ES2015 output: every variable is a hoisted `var`, every blueprint a prototype-chained function, and there is no `'use strict'`, so an unbound `this` is the global object and a write to a frozen property is silent (an output-target option is on the 2.1 roadmap; see [Unsupported features](/docs/reference/unsupported/)).
+For a migration, plan to replace JSX, splice assignment, guarded `while` loops and literate `.litcoffee` files. MambaScript uses prototype chains for blueprints and `var` for local bindings. A detached method can receive the global object in non-strict CommonJS code and `missing` in an ES module. See [Unsupported features](/docs/reference/unsupported/).
 
 ## From MambaScript 0.5 to 2.0
 
-0.5.5 was the last release of the 0.x line: a fork with `blueprint`, `forEvery`, `also`, `thanos`, `areYouA`, MambaView and Decision, a type checker that was present but inert, and the `coffeescript` package as a dependency for compiling `.coffee` files. 2.0 is the "final form": most 0.5.5 programs compile unchanged, and the compiler's compatibility gate compiles the sister projects on every build with byte-identical output unless a change is listed. What can break, from the CHANGELOG's Breaking section:
+0.5.5 was the last release of the 0.x line: a fork with `blueprint`, `forEvery`, `also`, `thanos`, `areYouA`, MambaView and Decision, a type checker that was present but inert, and the `coffeescript` package as a dependency for compiling `.coffee` files. Most 0.5.5 programs compile unchanged, and the compiler's compatibility gate compiles the sister projects on every build with byte-identical output unless a change is listed. What can break, from the CHANGELOG's Breaking section:
 
 - the nineteen new reserved words above (`share` was the one the legacy suites tripped on: a test variable was renamed);
 - `complain` and `_` are built-ins, like `present` (a program that assigns its own keeps it);
@@ -257,7 +257,7 @@ It leaves out, as CoffeeScript 2 also does, getters and setters, `#private` fiel
 - the `present` declaration is a real `var` statement, so it survives in compact output;
 - `MambaScript.parse` rethrows `TypeError` objects instead of bare strings;
 - the REPL prompt is `mambaScript🐐>> ` and `__COFFEE_VERSION__` is `__MAMBA_VERSION__`;
-- nine 0.x type-checker rejections that 2.0 accepts are skipped and listed on [Unsupported features](/docs/reference/unsupported/#type-checker-gaps);
+- Read [Unsupported features](/docs/reference/unsupported/#type-checker-gaps) for the limits of the current checker.
 - the legacy REPL tests only passed because a `return` inside their `finally` swallowed the failures; they now test the REPL as it is;
 - `.coffee` files compile through MambaScript itself (`--self` and the `coffeescript` package are gone), and `--minify`, `--nodejs` and the `-z` regex rewriter are gone (`-z` is an alias of `--esm`).
 
@@ -265,7 +265,7 @@ Unchanged for existing projects: `require('mambascript').register()`, `{MambaVie
 
 ## Where it breaks
 
-**`7 // 2` compiles.** It becomes `7(/(?:)/(2))`, a call on a number, and throws at run time. The empty-regex reading is also why `// comment` is not a comment: use `#`.
+**`7 // 2` is a syntax error.** Write `Math.floor(7 / 2)`. For comments use `#`.
 
 **`a ? b : c` compiles.** As `a ? {b: c}`: the existential default with an implicit object. CoffeeScript has the same trap; write `if a then b otherwise c`.
 
@@ -275,13 +275,13 @@ Unchanged for existing projects: `require('mambascript').register()`, `{MambaVie
 
 **`for x in list by -1` walks from the end.** It used to loop forever in 0.5; in 2.0 a negative step over a list walks backwards, and a step with the wrong sign for its range is empty rather than endless.
 
-**A chain after a bare callback.** `.map (x) -> x * 2` on one line and `.filter …` on the next attaches the `.filter` to `x * 2`, in CoffeeScript and here; wrap the callback (`.map((x) -> x * 2)`) to chain past it.
+**Chained callbacks.** In the 2.0.2 candidate, a leading dot on the next indented line continues the chain. To support 2.0.0 and 2.0.1 too, write `.map((x) -> x * 2)` before `.filter((x) -> x > 2)`.
 
 **`name: forEvery …` in statement position is a label.** A line that in CoffeeScript built a one-member object and threw it away now labels the loop; as the last line of a function it is still an object, and `bail name` there is MS1131.
 
 **`get`/`set` in a class body.** Neither language has accessor syntax; `get size: ->` is a call to a function named `get`. Use a method or `Object.defineProperty`.
 
-**The PEG fallback.** `--parser peg` is the previous CoffeeScript-Redux-style parser, kept for one release as the oracle; it rejects an implicit call on a leading-dot line (`.join ', '`: write `.join(', ')`) and a statement that starts with `(`. The default parser is right in each case (`tdd/parser/parity-exceptions.txt`).
+**The PEG fallback.** Compare your program with `--parser peg`. The 2.0.2 candidate handles implicit calls on indented continuation lines in both parsers. For older versions, use `.join(', ')`.
 
 ## In the course
 

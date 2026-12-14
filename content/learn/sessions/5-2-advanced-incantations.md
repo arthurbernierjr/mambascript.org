@@ -31,7 +31,7 @@ A model has a short-term memory called the context window: everything in the con
 
 Few-shot prompting is showing instead of telling. Two of your own handlers pasted above the task teach the model your error key, your `req.userId`, your habit of returning early, and your refusal to wrap in try/catch, more precisely than any description. The examples are part of the interface. They teach everything in them, including what you did not mean to teach: if both examples return a single object with 200, the model will return 200 with a single object for a list route and for a failure. So the set needs a no. Include the example that answers 409. Include the case with an empty list. Say what each example is teaching.
 
-Chain-of-thought is asking for the cases before the code. "Before writing, list the inputs, the order of operations, the edge cases, and what the function returns when there is nothing to return." On simple tasks it is overhead. On anything with more than one branch it is where the 403 path gets remembered. You are not asking for a long explanation. You are asking for a list you can check against the rubric before a line of code exists, so the review happens on the plan.
+Ask for a test plan before the code. Request the inputs, expected results, edge cases and failure statuses. A list of observable cases gives you something to check against the rubric before the first line of code exists.
 
 A chain is several prompts where the output of one is pasted into the Purpose of the next. Schema, then route, then screen, then edge cases. Each prompt is small enough to score. The information you carry forward by hand, the field name, the route path, the response shape, is the part the chain is actually testing, because a chain breaks when a later prompt is told `isRead` after an earlier one decided `readAt`.
 
@@ -59,12 +59,13 @@ A workflow also needs a stop condition. After three revisions that do not improv
 
 ### System prompts, and where each tool keeps one
 
-A system prompt is a set of instructions that applies to the whole conversation: your stack, your conventions, the error shape, the versions. A user prompt is one message. Chat tools expose the system prompt under different names. In Claude.ai it is the custom instructions of a [Project](https://support.claude.com/en/articles/9517075-what-are-projects), and the Free plan allows a few of them. In Claude Code and Cursor it is a file in the repository, which is 5-3's first job. Put the stable facts there once so your six lines can spend their words on the task. Today, make a Project called `guild hall` with these instructions and run every prompt inside it:
+Project instructions keep stable facts available between prompts. Use the [Project instructions](https://support.claude.com/en/articles/9517075-what-are-projects) in your chosen tool if available. Otherwise start each new chat with the same short brief. In Session 5.3 you’ll store these conventions alongside the code. Call this project `guild hall`.
 
 ```text
 This project is a guild hall API and client built in a course.
+Language: MambaScript 2.0 for application and test code.
 API: Node 24, Express 5, Mongoose 9, MongoDB on 127.0.0.1:27017, database guildhall, port 4100.
-Client: Decision with webpack on port 5173. Plain CSS. No UI libraries. No TypeScript.
+Client: Kofu with webpack on port 5173. Plain CSS. No UI libraries. No TypeScript.
 Auth: JWT in the Authorization: Bearer header, audience 'guild'; a middleware requireUser sets req.userId.
 Errors: every error body is { "error": "..." }. Async handlers are not wrapped in try/catch.
 Models: User{name, email, passwordHash}, Message{sender, recipient, body<=2000}, Item{name, kind}, Holding{owner, item, qty}.
@@ -77,7 +78,7 @@ The model does not know things. It predicts the next token, and sometimes the mo
 
 The verification checklist, every time, before a line goes into the hall:
 
-1. Does it run? Paste it into the project and start the server.
+1. Does it run? Read the proposed changes first. Check scope, imports and permissions, then compile them in a disposable practice branch before running the server.
 2. Does it do what you asked? Test the behavior, not the absence of errors.
 3. Do the imports exist? Every required module is in `package.json` or in Node.
 4. Are the API calls real? `Message.findById()` is a static on the model, and it is real. `Message.findByIdAndValidate()` is not. Check the [Model API](https://mongoosejs.com/docs/api/model.html) when a name is new to you.
@@ -95,9 +96,9 @@ cd ~/projects/hall-api
 node --require mambascript/register --env-file=.env server.mamba
 ```
 
-The terminal prints `listening on 4100` and the Mongo connection line. Leave it. Open a second terminal for curl and a third later for the client. Open `docs/prompt-log.md` and start the entry: `## 5-2 unread count`, the date, the tool, the five-line regression set copied from `HALL.md`, and the rubric for the new feature. Count is per recipient. A letter is unread until the recipient reads it. A 403 read marks nothing. Reading twice counts once. The count endpoint needs a token.
+The terminal prints `listening on 4100` once MongoDB is connected. Leave it. Open a second terminal for curl and a third later for the client. Open `docs/prompt-log.md` and start the entry: `## 5-2 unread count`, the date, the tool, the five-line regression set copied from `HALL.md`, and the rubric for the new feature. Count is per recipient. A letter is unread until the recipient reads it. A 403 read marks nothing. Reading twice counts once. The count endpoint needs a token.
 
-**Prompt 1, the plan, with chain-of-thought.** No code yet.
+**Prompt 1, the test plan.** No code yet.
 
 ```text
 Role: You are a reviewer who knows Express 5 and Mongoose 9.
@@ -172,7 +173,7 @@ curl -s -H "Authorization: Bearer $SERA" http://localhost:4100/api/inbox/unread
 
 Seven lines back: a count of N + 1, `403`, the same N + 1 count, `200`, a count of N, `200`, and the same N count. With an empty starting inbox, those counts are 1, 1, 0, 0; an older inbox can have higher totals. The third line is the one that matters. Ivo's 403 did not touch the count. The seventh is the idempotence. Paste all seven into the log.
 
-**Prompt 3, the screen.** Paste the response shape, `{ "count": n }`, and the route path into Purpose, together with the component in `hall-client` that renders the inbox list, as the style example. Ask for a badge in the inbox header that fetches the count after login and after a successful read, and for nothing else. The shape of a good answer is a small component that owns `count` in state, fetches in an effect keyed on the token and a `refreshKey`, and bumps the key from the read handler, which is the lift you did in 4-11. Start the client in the third terminal, `cd ~/projects/hall-client && npm run dev`, log in as Sera, and note the current badge count. Have Bran send another new letter; refresh the inbox to fetch the count, then open that letter as Sera. The count rises by one and falls by one. The curl test already read its own letter; reopening that old letter must not subtract again.
+**Prompt 3, the screen.** Paste the response shape, `{ "count": n }`, and the route path into Purpose, together with the component in `hall-client` that renders the inbox list, as the style example. Ask for a badge in the inbox header that fetches the count after login and after a successful read, and for nothing else. The shape of a good answer is a small component that owns `count` in state, loads the count in `komponentDidMount` and refreshes it after a successful read. Pass a callback down to the read handler and cancel obsolete requests on unmount, as in Session 4.11. Start the client in the third terminal, `cd ~/projects/hall-client && npm run dev`, log in as Sera, and note the current badge count. Have Bran send another new letter; refresh the inbox to fetch the count, then open that letter as Sera. The count rises by one and falls by one. The curl test already read its own letter; reopening that old letter must not subtract again.
 
 **Prompt 4, the edge cases.** "Using the three outputs above, list the inputs that could still produce a wrong count, and the smallest change for each." A deleted message, a message sent to yourself (already 400 in `sendMessage`), a `readAt` set by a route other than the recipient's read. Decide which ones you take. Record the ones you do not, with the reason.
 
@@ -182,7 +183,7 @@ Seven lines back: a count of N + 1, `403`, the same N + 1 count, `200`, a count 
 Summary of the work so far. Decisions: messageSchema has readAt (Date, default null); readMessage sets readAt only after the recipient check and only when null; GET /api/inbox/unread answers { "count": n } via countDocuments; the client badge refetches after login and after a successful read. Constraints unchanged from the Project instructions. Open question: whether a deleted message should affect the count. Continue from here.
 ```
 
-Quality comes back at once, because the decisions arrived without the drafts.
+Check the new answer against the same rubric. A shorter summary can help, but it can also omit a decision.
 
 Here is a small model you can run here. It proves that a regression set can tell an improvement from a change, and that a summary built from decisions keeps the identifier the chat drifted away from. It does not call a model and it does not know whether your count is right. The seven curl lines know that.
 
@@ -258,18 +259,18 @@ You asked for JSON and got JSON wrapped in a sentence, or with a trailing comma,
 
 The chain from the demonstration, on your hall, with versions. The API is running on 4100 from the demonstration; if it is not, start it with `node --require mambascript/register --env-file=.env server.mamba` in `~/projects/hall-api`.
 
-1. Make the `guild hall` Project in Claude.ai with the system prompt from The idea. Start the `## 5-2 unread count` entry in `docs/prompt-log.md` with the five-line regression set from `HALL.md` and the feature rubric.
-2. Run Prompt 1 as written. Paste the plan under `### v1 plan`. Mark each rubric line it covers. If it proposes a boolean instead of a date, record that as the first version and ask for the reason a timestamp is cheaper to keep; the answer about "when" versus "whether" is the one to write down.
+1. Set up `guild hall` with the project instructions from The idea. Start the `## 5-2 unread count` entry in `docs/prompt-log.md` with the five-line regression set from `HALL.md` and the feature rubric.
+2. Run Prompt 1 as written. Paste the plan under `### v1 plan`. Mark each rubric line it covers. If it proposes a boolean instead of a date, record that as the first version and ask what extra information a timestamp preserves; the answer about "when" versus "whether" is the one to write down.
 3. Run Prompt 2 with two handlers copied from your own `server.mamba` and the 409 no. Paste the output under `### v1 route`. Run the six-point checklist and write the result of each point. Paste the route and the schema line into `server.mamba`, mount it above `GET /api/inbox`, restart.
 4. Record the starting count N, send a new letter, and run the seven curl lines with its id. Expect N + 1, 403, N + 1, 200, N, 200, N (counts arrive as JSON). If Ivo's forbidden read reduces the count, the write in `readMessage` is above the 403 return; move it and restart, then repeat with a new letter and a fresh baseline.
 5. Rerun the five regression cases from `HALL.md` and fill the table. All five hold; if the sender's read is no longer 403, the recipient check was edited, and the version is not adopted until it is back.
 6. Change one line of Prompt 2, removing the 409 example, and run it again as `### v2 route`. Score both. Record which cases changed. Keep whichever version you adopted and say why in one sentence.
-7. Run Prompt 3 against your inbox component, paste the badge into `hall-client`, start it with `npm run dev`, log in as Sera, and use a new letter for this screen test: watch the count rise by one after refreshing the inbox, then fall by one when you open that letter. Screenshot it as `docs/unread-badge.png`.
-8. Commit both projects.
+7. Run Prompt 3 against your inbox component, paste the badge into `hall-client`, start it with `npm run dev`, log in as Sera, and use a new letter for this screen test: watch the count rise by one after refreshing the inbox, then fall by one when you open that letter. Capture only the badge and fictional records as `docs/unread-badge.png` in `hall-client`. Keep headers and storage out of frame. Run Prompt 4 and record your decisions.
+8. Review the files in both projects with `git status --short` and `git diff`. Stage only the changes you’ve reviewed. Check `git diff --staged` for private details before committing.
 
 ```bash
-cd ~/projects/hall-api && git add -A && git commit -m "5-2: unread count, prompt log with versions and regression set"
-cd ~/projects/hall-client && git add -A && git commit -m "5-2: unread badge on the inbox"
+cd ~/projects/hall-api && git commit -m "5-2: unread count, prompt log with versions and regression set"
+cd ~/projects/hall-client && git commit -m "5-2: unread badge on the inbox"
 ```
 
 Each commit prints one summary line with the file count. `.env` is not in the first one, because 4-15's `.gitignore` is still there; if `git status` ever lists it, stop and fix the ignore before anything else.

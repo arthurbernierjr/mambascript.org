@@ -1,6 +1,6 @@
 ---
 title: Cheat Skill Trials
-subtitle: Rebuild a Feature at 10x Speed
+subtitle: Measure how long an assisted rebuild really takes
 hook: "The trial. Pick one feature of the hall you built by hand, write its acceptance cases down, delete it on a branch, and have the agent rebuild it to the same contract while a clock runs. The number you get is the number you get; the log is the evidence, and main gets the merge."
 read: 60
 artifact: "One hall feature rebuilt on branch ai-feature-<name> and merged to main, with a timed before-and-after in docs/prompt-log.md: the contract, the baseline and where it came from, every prompt, the regression rerun, and a retrospective written without the assistant open"
@@ -19,7 +19,7 @@ say:
 
 ## The hook
 
-Every isekai has the trial: the tournament, the dungeon, the moment the hero proves the skill is real. This is yours. You know the six lines, you know how to show the model your own code and make it list the cases before it writes, and you have an agent installed that edits files on a branch you control. What you do not have is a number. "10x" is the subtitle of this session, and it is the claim made about tools like these on every landing page. Today you measure it on your own hall, with the scope held still, and you write down whatever comes out.
+Every isekai has the trial: the tournament, the dungeon, the moment the hero proves the skill is real. This is yours. You know the six lines, you know how to show the model your own code and make it list the cases before it writes, and you have an agent installed that edits files on a branch you control. What you do not have is a number. You may have heard that an assistant makes a developer ten times faster. How would you check? Today you measure it on your own hall, with the scope held still, and you write down whatever comes out.
 
 The feature is one you built by hand in 4-15. The demonstration uses the spend flow: `POST /api/pack/spend` with its conditional update, the 409 that leaves the quantity alone, and the control on the pack screen that waits for a 2xx before the number changes. You write the acceptance cases from `HALL.md` before anything else, you delete the feature on a branch named `ai-feature-spend`, and the agent rebuilds it to the same contract while you time five categories, including the review and the repair. When the old cases pass again, the branch is merged into `main`, because Unit 6 deploys `main` and this unit ends with the hall in a state that can be deployed. The retrospective is written with the assistant closed.
 
@@ -27,9 +27,9 @@ The feature is one you built by hand in 4-15. The demonstration uses the spend f
 
 ## The idea
 
-A comparison is only as honest as its two ends. The assisted end is easy to measure: a clock and five categories. The unassisted end is the problem, because you built spend three sessions ago and did not time it. There are two honest sources. If you committed as you went in 4-15, `git log --format='%ci %s'` gives timestamps for the commits that touched the pack, and the gap between the first and the last is a baseline with a source. If you did not, you estimate, and you label the estimate as one, with how you arrived at it. An unlabeled guess sitting next to a measured number is how a 1.8x becomes a 10x in the retelling.
+A comparison is only as honest as its two ends. The assisted end is easy to measure: a clock and five categories. The unassisted end is the problem, because you built spend three sessions ago and did not time it. There are two honest sources. If you committed as you went in 4-15, `git log --format='%ci %s'` gives timestamps for the commits that touched the pack, and the gap between them gives a rough estimate. It can include breaks and omit work before your first commit. If you did not, you estimate, and you label the estimate as one, with how you arrived at it. An unlabeled guess sitting next to a measured number is how a 1.8x becomes a 10x in the retelling.
 
-Then hold everything else still. Same acceptance cases, written before the clock starts. Same starting commit, which is why the feature is deleted on a branch rather than rebuilt beside itself. Same definition of done: the cases pass, the diff is read, the explanation is yours, the old breaks were rerun. If the rebuilt version has fewer cases than the original, it is not the same feature and the number means nothing. If the agent reused a design you handed it, say so; a brief that contains the conditional update is a head start the 4-15 version did not have.
+Then hold everything else still. Same acceptance cases, written before the clock starts. For a controlled comparison, start both attempts from the same commit with the feature removed. Label older commit times as historical estimates, since the hall has changed since Session 4.15. Same definition of done: the cases pass, the diff is read, the explanation is yours, the old breaks were rerun. If the rebuilt version has fewer cases than the original, it is not the same feature and the number means nothing. If the agent reused a design you handed it, say so; a brief that contains the conditional update is a head start the 4-15 version did not have.
 
 Measure elapsed time in five categories: preparation, implementation, review, testing, and repair. Waiting for the agent counts. Reading its diff counts. The follow-up that fixed the 400 it wrote where a 409 belonged counts. The number people quote is the implementation column alone, and that column is the one that makes the tool look like magic. The whole row is the number you keep.
 
@@ -41,9 +41,9 @@ What you should be able to draw on a napkin: a contract written first. A baselin
 
 ### Define the experiment before the timer starts
 
-Choose a feature you have already implemented and can verify without help. Write the behavior contract before touching anything: the normal path, an invalid input, an empty result, a failure state, and a case about who is allowed. For spend, from `HALL.md`: a spend that fits decreases the holding and answers 200 with the new quantity; a spend larger than `qty` answers 409 and the quantity is unchanged afterward; the catalog document is unchanged by any spend; an `amount` that is missing, zero, negative, or not an integer answers 400; no token answers 401; the pack screen shows the new number only after a 2xx and keeps the old one on a 409. Seven lines. Those are the trial.
+Choose a feature you have already implemented and can verify without help. Write the behavior contract before touching anything: the normal path, an invalid input, an empty result, a failure state, and a case about who is allowed. For spend, from `HALL.md`: a spend that fits decreases the holding and answers 200 with the new quantity; a spend larger than `qty` answers 409 and the quantity is unchanged afterward; the catalog document is unchanged by any spend; an `amount` that is missing, zero, negative, or not an integer answers 400; no token answers 401; the pack screen shows the new number only after a 2xx and keeps the old one on a 409. Finally, two concurrent spends of the last item must yield one success and one refusal. Seven lines. Those are the trial.
 
-Freeze the start. Commit anything pending on `main`, make the branch, remove the feature in one commit so the diff of the rebuild is the rebuild and nothing else. The experiment is about the workflow, not about proving a predetermined speedup. "10x" is the theme, not a required conclusion, and a slower result is a finding.
+Freeze the start. Save unrelated work separately and confirm a clean `main`, make the branch, remove the feature in one commit so the diff of the rebuild is the rebuild and nothing else. The experiment is about the workflow, not about proving a predetermined speedup. "10x" is the theme, not a required conclusion, and a slower result is a finding.
 
 ### Build an evidence table
 
@@ -100,7 +100,7 @@ and in the second terminal, with Bran's token in `$BRAN` and a lamp-oil id in `L
 curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost:4100/api/pack/spend -H "Authorization: Bearer $BRAN" -H 'Content-Type: application/json' -d '{"item":"LAMP_OIL_ID","amount":1}'
 ```
 
-`404`, from the 404 middleware you mounted in 4-3. Commit: `git commit -am "5-4: remove spend for the trial"`. Do the same in `hall-client`, same branch name, deleting the spend control from the pack component and committing. Write the preparation minutes. Expect eight to ten.
+Expect `404` from the hall’s fallback middleware. Inspect the diff and commit only the removal with `git add server.mamba` and `git commit -m "5-4: remove spend for the trial"`. Do the same in `hall-client`, same branch name, deleting the spend control from the pack component and committing. Write the preparation minutes. Expect eight to ten.
 
 **Implementation.** Ctrl-C the server. Start the agent in `hall-api`. The brief carries the contract, because the contract is the specification and the agent should be judged against it, not against what it guesses `spend` means.
 
@@ -142,7 +142,7 @@ The helper keeps the signature `transfer` calls, and it throws instead of answer
 
 Then the client, in its own repo and its own agent session, with the response shape pasted into Purpose: "`POST /api/pack/spend` answers 200 with the updated holding, 409 with `{ error }` when it does not fit; the number on screen changes only after a 2xx." Scope: the pack component only. Write the implementation minutes when the second diff exists. Expect ten to fifteen, including the time you spent reading the plan.
 
-**Review.** Outside the agent, in each repo, `git diff --stat` and then `git diff`. The API diff is two functions and one route line, and `transfer` does not appear in it. The client diff is one handler and the markup around it. Anything else is rejected with `git restore <file>` before testing starts. Read the function with the diagnosis named Lost understanding in mind: can you say why the filter has `$gte` and why `new: true` is there? Review minutes. Expect ten to fifteen for a diff you read properly; a review that takes two minutes was a skim.
+**Review.** Outside the agent, in each repo, `git diff --stat` and then `git diff`. The API diff is two functions and one route line, and `transfer` does not appear in it. The client diff is one handler and the markup around it. Review any unrelated change with `git diff` and discard only unwanted hunks using `git restore -p -- PATH`. Read the function with the diagnosis named Lost understanding in mind: can you say why the filter has `$gte` and why `new: true` is there? Record the actual review time.
 
 **Testing.** Start the server and log in again for a fresh Bran token. Replace every `LAMP_OIL_ID` below with the real lamp-oil `_id` from `GET /api/items`. Read Bran's pack first. If he has lamp oil left, spend exactly that remaining quantity through `/api/pack/spend`, then confirm zero with `GET /api/pack`. If this fails, repair the helper before continuing. Credit two through the existing give route:
 
@@ -156,12 +156,12 @@ Confirm the holding now has `qty: 2`. This is the starting condition for the six
 curl -s -X POST http://localhost:4100/api/pack/spend -H "Authorization: Bearer $BRAN" -H 'Content-Type: application/json' -d '{"item":"LAMP_OIL_ID","amount":1}'
 curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost:4100/api/pack/spend -H "Authorization: Bearer $BRAN" -H 'Content-Type: application/json' -d '{"item":"LAMP_OIL_ID","amount":50}'
 curl -s -H "Authorization: Bearer $BRAN" http://localhost:4100/api/pack
-curl -s http://localhost:4100/api/items
+curl -s -H "Authorization: Bearer $BRAN" http://localhost:4100/api/items
 curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost:4100/api/pack/spend -H "Authorization: Bearer $BRAN" -H 'Content-Type: application/json' -d '{"item":"LAMP_OIL_ID","amount":0}'
 curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost:4100/api/pack/spend -H 'Content-Type: application/json' -d '{"item":"LAMP_OIL_ID","amount":1}'
 ```
 
-Line one is the holding JSON with `"qty":1`, down from the confirmed starting quantity of 2. Line two is `409`. Line three shows the lamp-oil holding still at `"qty":1`. Line four shows lamp oil with `name` and `kind` and no `qty`. Line five is `400`. Line six is `401`. For line 7 of the contract, fire two spends for the full quantity in one shell line with `&` between them and `wait`; one is 200 and one is 409, and the pack shows 0, never a negative. The pack is now empty, so repeat the give request above to credit two and confirm `qty: 2` before testing the screen. Run `npm run dev` in the client, log in as Bran, spend one, watch the number wait for the response and become 1, then spend fifty and watch it stay at 1 on the 409.
+Line one is the holding JSON with `"qty":1`, down from the confirmed starting quantity of 2. Line two is `409`. Line three shows the lamp-oil holding still at `"qty":1`. Line four shows lamp oil with `name` and `kind` and no `qty`. Line five is `400`. Line six is `401`. For line 7 of the contract, fire two spends for the full quantity in one shell line with `&` between them and `wait`; one is 200 and one is 409, and the pack shows 0, never a negative. The lamp-oil holding is now at zero, so repeat the give request above to credit two and confirm `qty: 2` before testing the screen. Run `npm run dev` in the client, log in as Bran, spend one, watch the number wait for the response and become 1, then spend fifty and watch it stay at 1 on the 409.
 
 Before the transfer test, use `/api/pack/give` with `amount: 1` to bring Bran back to 2. Record Sera's current quantity too. Then the regression set: transfer exactly one lamp oil from Bran to Sera through `POST /api/pack/transfer`, because `transfer` was not touched and calls the rebuilt `spend`, so a 200 with `yours` at 1 and `theirs` increased by one is the proof that the helper came back with the same signature; and the five message statuses from `HALL.md`, because the agent was told not to touch messages and the way to know it listened is to look. Testing minutes.
 
@@ -174,7 +174,7 @@ Baseline 95 (git log). Ratio 1.8x. Implement column alone would claim 7.3x; that
 
 **Explain it with the chat closed.** Close the agent. In the log, three sentences in your own words: what used to happen on a spend that did not fit, what happens now, and which line decides it. If you cannot write them, the feature is not yours yet. Read the diff again until it is.
 
-**Merge.** Every contract line holds, every regression line holds, the explanation is written. In each repo:
+**Merge.** After all checks pass, review and stage the rebuilt feature in each repository. Inspect `git diff --staged` and commit the rebuild on the branch. Confirm a clean working tree before switching back to `main`.
 
 ```bash
 git switch main && git merge ai-feature-spend && git log --oneline -3
@@ -203,7 +203,7 @@ total = (row) ->
   keys = _.keys row
   _.reduce keys, addTime, 0
 
-ratio = (baseline :: Number, minutes :: Number) :: String ->
+ratio = (baseline :: Number, minutes :: Number) :: Number ->
   Math.round(baseline / minutes * 10) / 10
 
 check total(assisted) is 50, "Include the entire workflow"
@@ -265,10 +265,10 @@ Your trial, on your hall, with the tool from 5-3. Pick one of three features fro
 1. Write the `## 5-4 trial: <feature>` entry: the baseline with its source (`git log --format='%ci %s'` on `main`, or an estimate labeled as one), the contract as numbered lines taken from `HALL.md`, the scope as function names in each repo, and an empty clock line.
 2. In `hall-api`: `git switch -c ai-feature-<feature>`, delete the handler and its route line, start the server, curl the route, read `404`. Commit the removal. Same in `hall-client` for the control. Write the preparation minutes.
 3. Give the brief with the contract inside it, plan first. Stop the agent if the plan contradicts a contract line. Accept the diff. Repeat in the client with the response shape in Purpose. Write the implementation minutes.
-4. `git diff --stat` in each repo names only the files in scope. Read both diffs in full. Reject anything else with `git restore <file>`. Write the review minutes.
+4. `git diff --stat` in each repo names only the files in scope. Read both diffs in full. Review unrelated changes separately and discard only the specific hunks you intend to undo. Write the review minutes.
 5. Run every contract line with curl and on the screen, then the five regression statuses. Paste the outputs under the contract, one per line. Write the testing minutes.
 6. Fix what failed with one follow-up per failure, rerun, write the repair minutes. Fill the clock line and compute the ratio for the whole row and, separately, for the implement column, so you can see the gap.
-7. Close the agent and write the three-sentence explanation. Merge in both repos: `git switch main && git merge ai-feature-<feature>` prints `Fast-forward`. `git log --oneline -1` on `main` shows the rebuild commit.
+7. Close the agent and write the three-sentence explanation. Commit the reviewed rebuild in each repository. Replace `<feature>` with the actual suffix in `git switch main && git merge ai-feature-<feature>`. A fast-forward is possible if `main` has not advanced. `git log --oneline -1` on `main` shows the rebuild commit.
 8. Start both servers one last time, `node --require mambascript/register --env-file=.env server.mamba` on 4100 and `npm run dev` on 5173, log in, and walk the feature once on `main`. Stop both.
 
 If a contract line fails after two repairs, keep the branch, do not merge it, write `not merged` and the failing line at the top of the entry, and `git switch main`. The hall on `main` still has the hand-built feature. That is also a result.

@@ -8,7 +8,7 @@ go-deeper: ["YDKJS: Scope & Closures (2nd ed.) ch1–ch8 — https://github.com/
 ---
 # Scope and closures
 
-A *scope* is the region of a program where a name means something. In MambaScript every function is a scope, and every name you assign inside a function belongs to that function from its first line to its last. A *closure* is what you get when a function is written inside another function and then outlives it: the inner function keeps the names it could see, with their current values, for as long as it exists. Almost every bug that feels like "the variable changed when I was not looking" is a scope question, and almost every elegant trick with a function that remembers something is a closure.
+A *scope* is the region of a program where a name means something. In MambaScript every function is a scope, and a new local name belongs to the whole function. Assigning to a visible outer name updates that variable. A *closure* is what you get when a function is written inside another function and then outlives it: the inner function keeps the names it could see, with their current values, for as long as it exists. Almost every bug that feels like "the variable changed when I was not looking" is a scope question, and almost every elegant trick with a function that remembers something is a closure.
 
 > **If you already know JavaScript:** every MambaScript variable compiles to a `var` hoisted to the top of the nearest function; there is no `let`, `const`, block scope or temporal dead zone, and a first assignment is the declaration. Closures, `this`-free lexical lookup and the loop-closure problem work exactly as in JavaScript; `do (x) ->` is the IIFE that fixes the loop case.
 
@@ -16,7 +16,7 @@ A *scope* is the region of a program where a name means something. In MambaScrip
 
 | Form | Meaning |
 |---|---|
-| `name = value` | the first assignment in a function declares `name` for that whole function |
+| `name = value` | the first assignment declares a local unless an enclosing scope already owns `name` |
 | `(param) -> …` | a parameter is a name local to the function, even when an outer name matches |
 | `outer = -> inner = -> …` | the inner function sees every name of `outer`, and of the file around it |
 | `do -> …` | run a function immediately: a scope that leaks nothing |
@@ -44,10 +44,8 @@ Prints `3` and then `undefined`: `count` lives on inside `next`, but no name out
 # lexical scope: a function sees the names around where it was WRITTEN, not where it is called
 setting = 'outer'
 read = -> setting
-callFromElsewhere = ->
-  setting2 = 'inner'
-  read()
-present callFromElsewhere()
+callFromElsewhere = (setting) -> read()
+present callFromElsewhere 'inner'
 ```
 Prints `outer`. `read` was written next to the file-level `setting`, and that is the only `setting` it will ever see.
 
@@ -103,10 +101,10 @@ Prints `8`, `2` and `undefined`. `do ->` runs the function on the spot, hands ba
 
 ## How scope is decided
 
-Scope is settled when the program is compiled, not when it runs. The compiler walks each function, collects every name that is assigned anywhere inside it (including inside an `if`, a loop or an `attempt`), and declares all of them at the top of that function. Two consequences follow, and both are visible if you compile a file with `mamba -c -p`:
+Scope is settled when the program is compiled, not when it runs. The compiler walks each function, collects every name that is assigned anywhere inside it (including inside an `if`, a loop or an `attempt`), and declares new locals at the top of that function. Two consequences follow, and both are visible if you compile a file with `mamba -c -p`:
 
 1. **There is one kind of variable.** You never write a declaration keyword. The first assignment to a name that no enclosing function already has is the declaration; every later assignment, in the same function or in a nested one, is a plain write to that same variable.
-2. **Lookup walks outward.** When a function reads a name it does not assign itself, the compiler looks in the enclosing function, then the one around that, up to the file. The nearest scope that has the name wins. If no scope has it, the name is left alone and becomes a *free reference*: reading it at run time throws a `ReferenceError`, which is how misspelt names are caught.
+2. **Lookup walks outward.** When a function reads a name it does not assign itself, the compiler looks in the enclosing function, then the one around that, up to the file. The nearest scope that has the name wins. If no scope has it, the name is left alone and becomes a *free reference*: if the runtime also lacks the name, reading it throws a `ReferenceError`, which is how misspelt names are caught.
 
 Because a nested function reads outer names rather than copying them, a closure always sees the *current* value:
 
@@ -205,7 +203,7 @@ present value
 ```
 Prints `shadow` and then `outer`.
 
-**Comprehension and loop variables leak into the function, not out of it.** `squares = (k * k for k in [1, 2, 3])` leaves `k` equal to `3` afterwards, in the same function. Inside a function it does not leak any further: hoisting is per function.
+**Comprehension and loop variables leak into the function, not out of it.** `squares = (k * k forEvery k in [1, 2, 3])` leaves `k` equal to `3` afterwards, in the same function. Inside a function it does not leak any further: hoisting is per function.
 
 ```mamba
 squares = (k * k forEvery k in [1, 2, 3])
@@ -231,7 +229,7 @@ present err.message
 ```
 Prints `first failure` twice.
 
-**Assigning to a new name inside a function never creates a global.** The name is declared in the function. Reading a name nobody assigned anywhere is the only way to get a `ReferenceError`, and `typeof unknownName` is the safe way to probe for one.
+**Assigning to a new name inside a function never creates a global.** The name is declared in the function. Reading an unresolved name raises a `ReferenceError`, and `typeof unknownName` is the safe way to probe for one.
 
 ```mamba
 leak = ->

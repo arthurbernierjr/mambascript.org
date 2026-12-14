@@ -8,9 +8,9 @@ go-deeper: ["YDKJS: Types & Grammar (1st ed.) ch2 Values — https://github.com/
 ---
 # Numbers and precision
 
-There is one kind of number, and it is a *double*: a 64-bit binary fraction with about 15 to 17 significant decimal digits. There is no separate integer type, so `7 / 2` is `3.5`, and whole numbers are exact only up to about nine quadrillion. Because the fraction is binary, tenths and hundredths cannot be stored exactly, which is why `0.1 + 0.2` prints as `0.30000000000000004`. None of this is a bug; it is the same arithmetic every mainstream language uses. What matters is knowing where the edges are and which tool to pick when you reach one: an epsilon test, rounding, integer cents, or a BigInt.
+An ordinary `Number` is a *double*: a 64-bit binary fraction with about 15 to 17 significant decimal digits. Ordinary integers use the same representation, so `7 / 2` is `3.5`, and whole numbers are exact only up to about nine quadrillion. Because the fraction is binary, tenths and hundredths cannot be stored exactly, which is why `0.1 + 0.2` prints as `0.30000000000000004`. None of this is a bug; it is the same arithmetic every mainstream language uses. What matters is knowing where the edges are and which tool to pick when you reach one: an epsilon test, rounding, integer cents, or a BigInt.
 
-> **If you already know JavaScript:** IEEE 754 doubles, `Number.EPSILON`, `MAX_SAFE_INTEGER`, `NaN`, `-0`, 32-bit bitwise operators and `BigInt` literals are JavaScript's. Two compiler facts: `**` compiles to `Math.pow`, which rejects BigInt (multiply, or put the BigInt power in a backtick literal), and a float needs a digit before the point (`0.5`, never `.5`). `1_000_000` separators and `10n` literals are supported.
+> **If you already know JavaScript:** IEEE 754 doubles, `Number.EPSILON`, `MAX_SAFE_INTEGER`, `NaN`, `-0`, 32-bit bitwise operators and `BigInt` literals are JavaScript's. A float needs a digit before the point (`0.5`, never `.5`). `1_000_000` separators and `10n` literals are supported.
 
 ## Syntax
 
@@ -20,7 +20,7 @@ There is one kind of number, and it is a *double*: a 64-bit binary fraction with
 | `0xFF`, `0b1010`, `0o17` | hexadecimal, binary, octal |
 | `1_000_000`, `0b1010_1010` | digit separators, dropped by the compiler |
 | `10n`, `0xFFn`, `9_007_199_254_740_993n` | BigInt: whole numbers of any size, never mixed with plain numbers |
-| `a ** b`, `a **= b` | power (`Math.pow`); right-associative |
+| `a ** b`, `a **= b` | power, grouped from the right |
 | `a % b` | remainder, with the sign of `a` |
 | `a \| 0`, `a >> n`, `a >>> n`, `a & b` | 32-bit integer operations |
 | `Number.isNaN v`, `Number.isFinite v`, `Number.isInteger v`, `Number.isSafeInteger v` | tests without conversion |
@@ -46,7 +46,7 @@ present 9007199254740992 is 9007199254740993
 present Number.isSafeInteger 2 ** 53
 present 2 ** 53 + 1
 ```
-Prints `9007199254740991`, `true`, `false` and `9007199254740992`: past the safe limit, adding one does nothing.
+Prints `9007199254740991`, `true`, `false` and `9007199254740992`: at this particular value, adding one leaves the result unchanged.
 
 ```mamba
 # division never truncates; you choose the rounding
@@ -73,7 +73,7 @@ present round2 1.005
 present (255).toString 16
 present (5).toString().padStart 3, '0'
 ```
-Prints `2.50`, `string`, `3`, `-2`, `1.00`, `1.01`, `ff` and `005`. `1.005` is really `1.00499999…` in binary, so `toFixed 2` gives `1.00`; nudging by `Number.EPSILON` before rounding fixes the common two-decimal case.
+Prints `2.50`, `string`, `3`, `-2`, `1.00`, `1.01`, `ff` and `005`. `1.005` is really `1.00499999…` in binary, so `toFixed 2` gives `1.00`; nudging by `Number.EPSILON` before rounding changes this result but cannot guarantee accurate decimal rounding in general.
 
 ```mamba
 # a realistic one: a shop keeps money in integer cents and divides at the very end
@@ -101,7 +101,7 @@ present money tax
 present money cents + tax
 present 3.50 * 3 + 2.75 * 2
 ```
-Prints `$16.00`, `$1.42`, `$17.42` and `16`. The integer path never accumulates binary error; the last line shows the float path happening to land on a whole number here, which is luck, not a guarantee. Round once, at the tax line, and add integers.
+Prints `$16.00`, `$1.42`, `$17.42` and `16`. The integer subtotal stays exact within the safe range. The dollar calculation also works here because halves and quarters have exact binary representations. Round once, at the tax line, and add integers.
 
 ## What a double can hold
 
@@ -111,13 +111,13 @@ Fractions are a different story. A double can hold `0.5`, `0.25`, `0.75` and any
 
 Overflow does not throw. `Number.MAX_VALUE * 2` is `Infinity`, `1 / 0` is `Infinity`, `-1 / 0` is `-Infinity`, and `Infinity / Infinity` is `NaN`. `Infinity` is also a useful sentinel: `best = -Infinity` is the right starting value for a running maximum, because `Math.max()` of nothing is `-Infinity` and `Math.min()` of nothing is `Infinity`.
 
-`NaN` ("not a number") is what arithmetic produces when it has no answer: `0 / 0`, `2 / 'two'`, `Number 'abc'`, `+{}`. Its type is `'number'`, it is the only value not equal to itself, and it spreads: any arithmetic with a `NaN` operand is `NaN`. `Number.isNaN v` is the test; the global `isNaN` converts first and reports `isNaN 'text'` as `yes`.
+`NaN` ("not a number") is what arithmetic produces when it has no answer: `0 / 0`, `2 / 'two'`, `Number 'abc'`, `+{}`. Its type is `'number'`, it is the only value not equal to itself, and it spreads: most arithmetic with `NaN` produces `NaN`, though `NaN ** 0` gives `1`. `Number.isNaN v` is the test; the global `isNaN` converts first and reports `isNaN 'text'` as `yes`.
 
-Negative zero exists. `-0` prints as `0`, `-0 is 0` is `yes`, and only `Object.is -0, 0` (which is `no`) or `1 / -0` (which is `-Infinity`) can tell them apart. `Math.round -0.4` is `-0`. It almost never matters, except when a sign is being read off a result.
+Negative zero exists. `String(-0)` gives `'0'`, `-0 is 0` is `yes`, and only `Object.is -0, 0` (which is `no`) or `1 / -0` (which is `-Infinity`) can tell them apart. `Math.round -0.4` is `-0`. It almost never matters, except when a sign is being read off a result.
 
 ## Converting text to numbers
 
-`Number text` is strict about the content and lenient about whitespace: `'42'`, `'  42  '`, `'0x1f'`, `'1e3'` convert; `'42px'` is `NaN`; `''` and `'   '` are `0`, a trap when a form field is blank. `parseInt text, 10` reads the longest run of digits and ignores the rest: `'42px'` is `42`, `'abc'` is `NaN`. Always pass the radix. `parseFloat` does the same for decimals (`'3.14 is pi'` is `3.14`). Unary `+` is the same as `Number`.
+`Number text` is strict about the content and lenient about whitespace: `'42'`, `'  42  '`, `'0x1f'`, `'1e3'` convert; `'42px'` is `NaN`; `''` and `'   '` are `0`, a trap when a form field is blank. `parseInt text, 10` reads the longest run of digits and ignores the rest: `'42px'` is `42`, `'abc'` is `NaN`. Always pass the radix. `parseFloat` does the same for decimals (`'3.14 is pi'` is `3.14`). For text inputs unary `+` does the same conversion as `Number`.
 
 Two `parseInt` traps: it converts its argument to text first, so `parseInt 0.0000005` is `5` (the number prints as `5e-7`), and `list.map parseInt` passes the index as the radix, so `['1', '7', '11'].map parseInt` is `[1, NaN, 3]`. `list.map Number` is the conversion you meant.
 
@@ -129,7 +129,7 @@ A whole number with an `n` suffix is a BigInt, a separate type that holds intege
 
 - BigInt and plain numbers never mix in arithmetic. `1n + 1` throws a `TypeError` at run time, and the type checker reports it at compile time (MS2007) when both sides are known. Convert explicitly: `BigInt 2` or `Number big`.
 - Comparison across the types works (`1n < 2` is `yes`), and so does the loose equality that MambaScript does not have; `is` across the types is `no`.
-- `**` compiles to `Math.pow`, which cannot take a BigInt. Multiply in a loop, or write the power in embedded JavaScript: `` `2n ** 64n` ``.
+- In the 2.0.2 candidate, `2n ** 3n` produces `8n`. A BigInt exponent must be a nonnegative BigInt. In 2.0.0 and 2.0.1, use repeated multiplication because `Math.pow` rejects BigInts.
 - `Math.*` functions do not accept BigInt, and `JSON.stringify` refuses it.
 
 ```mamba
@@ -150,7 +150,7 @@ Prints `bigint`, `9007199254740993` (every digit kept), `9007199254740994n`, `3n
 
 ## Bitwise operators
 
-`&`, `|`, `^`, `~`, `<<`, `>>` and `>>>` first convert their operands to **32-bit signed integers**, then operate, then convert back. That makes them a fast way to truncate (`(7 / 2) | 0` is `3`) and the standard tools for flags and masks (`n & (n - 1)` is `0` exactly when `n` is a power of two; `n & -n` isolates the lowest set bit). It also means they are wrong above `2^31 - 1`: `2 ** 31 | 0` is `-2147483648`, because the sign bit flips. `>>` keeps the sign (`-8 >> 1` is `-4`); `>>>` is the unsigned shift (`-1 >>> 0` is `4294967295`). Past 32 bits, use `Math.floor` or BigInt.
+With ordinary numbers, `&`, `|`, `^`, `~`, `<<`, `>>` and `>>>` operate on 32 bits. BigInt operations preserve higher bits, and BigInt has no unsigned right shift. That makes them a fast way to truncate (`(7 / 2) | 0` is `3`) and the standard tools for flags and masks (for positive 32-bit integers, `n & (n - 1)` is `0` exactly when `n` is a power of two; `n & -n` isolates the lowest set bit). It also means they are wrong above `2^31 - 1`: `2 ** 31 | 0` is `-2147483648`, because the sign bit flips. `>>` keeps the sign (`-8 >> 1` is `-4`); `>>>` is the unsigned shift (`-1 >>> 0` is `4294967295`). Past 32 bits, use `Math.floor` or BigInt.
 
 ```mamba
 present 5 & 3, 5 | 3, 5 ^ 3, ~5
@@ -187,7 +187,7 @@ Prints `1 7 6 -6`, `8 -4 4294967295`, `-2147483648`, `true` and `2`.
 
 - 3.1 Mana Basics (Variables, Data Types, Operators, and Control Flow): the number type and its operators — /learn/3-1-mana-basics/
 - 9.2 Trial of Blades (Arrays, Objects, Big O, and Core Data Structures): bit tricks and the 32-bit trap in the bit-manipulation corpus — /learn/9-2-trial-of-blades/
-- 10.2 Sealed Gates (Stripe, Paid APIs, Webhooks, and Rate Limits): amounts in integer cents, the rule every payment API enforces — /learn/10-2-sealed-gates/
+- 10.2 Sealed Gates (Stripe, Paid APIs, Webhooks, and Rate Limits): amounts in integer cents, the convention used for the lesson’s payments — /learn/10-2-sealed-gates/
 
 ## Go deeper
 

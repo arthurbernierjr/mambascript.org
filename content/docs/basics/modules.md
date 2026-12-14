@@ -10,7 +10,7 @@ go-deeper: ["YDKJS: ES6 & Beyond ch3 — https://github.com/getify/You-Dont-Know
 
 A module is one file with its own variables. Nothing inside it is visible from outside unless the file says so with `share`, and nothing from another file is visible inside it unless it asks with `grab`. `share {add, TAX}` offers two names; `grab {add} from "./math"` takes one of them. A file may also share one main thing (`share Greeter`) that another file grabs by whatever name it likes (`grab Greeter from "./greeter"`). The same words load libraries installed with npm (`grab express from "express"`) and the runtime's own (`grab {readFile} from "fs/promises"`).
 
-> **If you already know JavaScript:** `grab`/`share` compile to `require`/`module.exports` (CommonJS, the default, byte-identical to 0.5.x) or to `import`/`export` with `mamba --esm` or a `"type": "module"` package; `share X` is the default export, `share {a, b}` named exports; `import` and `export` themselves are errors with a hint; `waitForIt import("m")` is a dynamic import.
+> **If you already know JavaScript:** `grab`/`share` compile to `require`/`module.exports` (the default CommonJS format) or to `import`/`export` with `mamba --esm` or a `"type": "module"` package; `share X` is the default export, `share {a, b}` named exports; `import` and `export` themselves are errors with a hint; `waitForIt import("m")` is a dynamic import.
 
 ## Syntax
 
@@ -27,7 +27,7 @@ A module is one file with its own variables. Nothing inside it is visible from o
 | `grab express from "express"` | a library from `node_modules` |
 | `grab {readFile} from "fs/promises"` | a module built into the runtime |
 | `share {add} from "./math"` | pass a share straight through |
-| `module = waitForIt import("./chart")` | load a module later, only when needed |
+| `chart = waitForIt import("./chart.mamba")` | load a module later, only when needed |
 
 Paths that start with `./` or `../` are files relative to the current one; bare names are packages. `grab` lines go at the top of the file and `share` at the bottom, by convention. The compiled output is CommonJS unless the project's `package.json` says `"type": "module"` or you compile with `--esm`; the MambaScript source is the same either way.
 
@@ -122,7 +122,7 @@ app.mamba:1:1  SyntaxError  import is JavaScript; MambaScript spells it differen
 
 **`grab` needs `from` unless you only want the side effects.** `grab fs` alone is an error (MS1122); write `grab fs from "fs"`. `grab "./setup"` with a quoted path and no name is the deliberate run-only form.
 
-**One main share per file, and named shares are not a main share.** `share Greeter` and `share Menu` in one file is an error (MS3003): a file has one main value. If a file offers several things, share them by name, `share {Greeter, Menu}`, and grab them with braces. Grabbing with braces something that was shared as the main value gives `missing`:
+**One main share per file, and named shares are not a main share.** `share Greeter` and `share Menu` in one file is an error (MS3003): a file has one main value. If a file offers several things, share them by name, `share {Greeter, Menu}`, and grab them with braces. In this CommonJS example, a named grab looks for a property on the main value and gets `missing`. ES modules can reject the missing export before execution:
 
 ```mamba fragment
 # greeter.mamba shares Greeter as its main value
@@ -136,7 +136,7 @@ grab Greeter from "./greeter"     # right
 
 **A module runs once.** The first `grab` runs the file and keeps the result; every later `grab` of the same path receives the same shared values. A counter shared from a module is one counter for the whole program, which is useful for a cache and a surprise for anything else.
 
-**Circular grabs give half-built modules.** If `a.mamba` grabs `b.mamba` and `b.mamba` grabs `a.mamba`, one of them sees an empty record at load time. Move the shared piece into a third file both can grab.
+**A circular dependency can expose unfinished values.** If two modules load each other, CommonJS can return a partially initialized export. ES modules can throw when code reads a binding before it is initialized. Move the shared piece into a third file both modules can load.
 
 **The output format follows the project, not the file.** In a `"type": "module"` package the same source compiles to `import`/`export`, a top-level `waitForIt` becomes a top-level `await`, and relative paths need their extension (`grab {add} from "./math.mamba"`). The [Modules in depth](/docs/hard-parts/modules-in-depth/) page covers the loader (`node --import mambascript/esm.js`) and mixing the two systems.
 

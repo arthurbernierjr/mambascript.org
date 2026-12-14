@@ -1,0 +1,92 @@
+# Export the same teaching diagrams as 1080 x 1350 branded PNGs for reuse.
+# Run after the site build with a new private output folder as the argument.
+grab fs from 'node:fs'
+grab path from 'node:path'
+grab {chromium} from 'playwright'
+grab {startServer} from '../build/test/lib'
+
+# Function · cards
+# Keep only the selected, reviewed panel and its title. Its caption supplies
+# context even outside the web article. Example    page.evaluate cards
+cards = ->
+  views = []
+  forEvery plate in Array.from document.querySelectorAll('[data-plate]')
+    controls = Array.from plate.querySelectorAll('button')
+    forEvery button, i in controls
+      panel = document.getElementById button.getAttribute('aria-controls')
+      views.push {
+        title: plate.querySelector('figcaption span').textContent
+        label: button.textContent
+        art: panel.querySelector('svg').outerHTML
+        caption: panel.querySelector('p').textContent
+        name: plate.dataset.plate
+      }
+  views
+
+# Function · compose
+# Fit the figure between the brand lockup and source URL. Use a separate
+# print canvas so the navigation never obscures a label. Example    compose view
+compose = (view) ->
+  document.body.replaceChildren()
+  document.body.style.cssText = 'margin:0;background:#0d0c0b;padding:0;overflow:hidden'
+  sheet = document.createElement 'article'
+  sheet.className = 'vis'
+  sheet.style.cssText = 'width:720px;height:900px;margin:0;border:none;border-radius:0;padding:40px 42px;display:flex;flex-direction:column;justify-content:space-between'
+  # Function · line
+  # Add plain text with a known type style. Example    line view.title, 'font-size:38px'
+  line = (text, style) ->
+    el = document.createElement 'div'
+    el.textContent = text
+    el.style.cssText = style
+    sheet.append el
+    el
+  brand = line 'MAMBASCRIPT  /  2.0', 'display:flex;align-items:center;gap:14px;font:600 19px var(--font-display);letter-spacing:.09em'
+  mark = document.createElement 'img'
+  mark.src = '/assets/brand/mark.svg'
+  mark.width = 42
+  mark.height = 42
+  brand.prepend mark
+  number = document.createElement 'span'
+  number.textContent = view.number
+  number.style.cssText = 'margin-left:auto;font:16px var(--font-mono);color:var(--green)'
+  brand.append number
+  line view.title, 'font:600 40px/1.1 var(--font-display)'
+  line view.label, 'font:23px var(--font-mono);color:var(--green)'
+  art = line '', 'height:412px;display:grid;align-items:center;background:radial-gradient(#c5bc9a26 1px,transparent 1px) 0 0/18px 18px;border-block:1px solid #b48b4155'
+  art.innerHTML = view.art
+  line view.caption, 'font:400 21px/1.45 var(--font-body);color:#eee4d2'
+  line 'mambascript.org/docs/reference', 'font:16px var(--font-mono);letter-spacing:.03em;color:var(--green)'
+  document.body.append sheet
+  waitForIt mark.decode()
+  waitForIt document.fonts.ready
+  if sheet.scrollHeight > 900 or sheet.scrollWidth > 720
+    panic make Error "Card overflow #{view.number}"
+
+# Function · exportCards
+# Use a local server with the site's CSP. Write only to a new folder and
+# shut down the browser and server even if capture fails. Example    exportCards './cards'
+exportCards = (out) ->
+  unless out
+    panic make Error 'Supply a new output folder.'
+  fs.mkdirSync out
+  browser = waitForIt chromium.launch()
+  server = waitForIt startServer()
+  attempt
+    page = waitForIt browser.newPage {viewport: {width:720,height:900}, deviceScaleFactor:1.5, reducedMotion:'reduce'}
+    views = []
+    forEvery slug in ['inside-the-compiler','how-frameworks-work','inside-kofu']
+      waitForIt page.goto "#{server.base}/docs/reference/#{slug}/"
+      views.push (waitForIt page.evaluate cards)...
+    unless views.length is 22
+      panic make Error "Expected 22 panels, found #{views.length}"
+    forEvery view, i in views
+      id = String(i+1).padStart 2, '0'
+      view.number = "#{id} / #{views.length}"
+      waitForIt page.evaluate compose, view
+      waitForIt page.screenshot {path:path.join(out, "#{id}-#{view.name}.png"), animations:'disabled'}
+    present "Exported #{views.length} reusable diagrams."
+  regardless
+    server.stop()
+    waitForIt browser.close()
+
+exportCards process.argv[2]

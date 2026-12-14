@@ -17,7 +17,7 @@ method, a `forEvery` can define several methods at once through `@::`, and an as
 
 > **If you already know JavaScript:** the blueprint compiles to a function wrapper that builds the
 > constructor, so arbitrary statements in the body are statements in that wrapper. `@count = 0` is
-> `Counter.count = 0` (a static property), `@::name` is `Counter.prototype[name]`.
+> `Counter.count = 0` (a static property), `@::[name]` is `Counter.prototype[name]`.
 
 ## Syntax
 

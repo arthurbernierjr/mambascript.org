@@ -14,7 +14,7 @@ docs:
 say:
   - "The server chooses the price and the account; the browser only asks."
   - "A success URL is a receipt screen, not proof of payment. The signed event is the proof."
-  - "Claim the event id first, then flip the order; a duplicate finds the claim and does nothing."
+  - "A finished claim makes a duplicate harmless. A retry can resume an unfinished claim."
 ---
 
 ## The hook
@@ -29,7 +29,7 @@ By the end of the session the capstone has an `Order` that starts `pending` and 
 
 Hosted Checkout is the shape to learn first, before subscriptions, portals, or saved cards. The browser sends one request to your API: "I want to buy the thing." Your API creates a Checkout Session with Stripe's SDK, naming the price id from the environment and attaching your own order id, and gets back a URL. The browser goes to that URL. Stripe's page collects the card. Stripe redirects the browser to your `success_url` or `cancel_url`. Separately, Stripe posts an event to your webhook route. The [quickstart](https://docs.stripe.com/checkout/quickstart) is that flow with the same four moving parts.
 
-Three facts fall out of the shape. The browser never names a price or an amount; it would be the easiest field in the world to edit. The browser never names an account; the account is `req.userId` from the token. And card numbers never touch your server, which is why you can build this at all without the compliance work a card-handling server needs. What you still own is everything else: the account, the fulfilment, refunds, disputes, and the question of whether a paid order means the feature is on. Fees and pricing are on Stripe's site and change by region and method; read them there, not here.
+Three facts fall out of the shape. The browser never names a price or an amount; it would be the easiest field in the world to edit. The browser never names an account; the account is `req.userId` from the token. Hosted Checkout collects card details on Stripe’s page. Review your integration’s compliance requirements separately. What you still own is everything else: the account, the fulfilment, refunds, disputes, and the question of whether a paid order means the feature is on. Fees and pricing are on Stripe's site and change by region and method; read them there, not here.
 
 ### A redirect is a receipt screen
 
@@ -47,7 +47,7 @@ Now walk the failure the transaction would have hidden. The process dies after t
 
 ### What the event says and what it does not
 
-`checkout.session.completed` arrives when the Checkout page finishes. For a card, `payment_status` on that session is already `paid`. For delayed methods it can be `unpaid`, and a later `checkout.session.async_payment_succeeded` carries the `paid`. The [fulfilment guide](https://docs.stripe.com/checkout/fulfillment) names both. The handler accepts both event types and then checks `payment_status === 'paid'` before it touches the order, which means a completed-but-unpaid session answers 200 and changes nothing. That is the middle state the third diagnosis is about: completed is not paid.
+`checkout.session.completed` arrives when the Checkout page finishes. For a card, `payment_status` on that session is already `paid`. For delayed methods it can be `unpaid`, and a later `checkout.session.async_payment_succeeded` carries the `paid`. The [fulfilment guide](https://docs.stripe.com/checkout/fulfillment) names both. The handler accepts both event types and then checks `session.payment_status is "paid"` before it touches the order, which means a completed-but-unpaid session answers 200 and changes nothing. That is the middle state the third diagnosis is about: completed is not paid.
 
 The session carries `client_reference_id`, which you set to your order's id when you created it. That is how an event finds its order. A test event fired from the CLI with `stripe trigger` has no such id, because your server did not create that session, so the handler answers 200 and logs "no order" for it. The signature was valid; there was nothing to fulfil. Keep that distinction in your notes, because it is the difference between a routing test and a fulfilment test.
 
@@ -73,7 +73,7 @@ STRIPE_WEBHOOK_SECRET=
 STRIPE_PRICE_ID=price_paste-yours
 ```
 
-Add the three names to `required` in `api/config.mamba` and export them:
+In `api/config.mamba`, update `required` and merge these three fields into the existing `config` object. Keep the startup checks, the original fields and one `share config` line.
 
 ```mamba
 required = ["MONGODB_URI", "JWT_SECRET", "PAGE_ORIGIN", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRICE_ID"]
@@ -133,7 +133,7 @@ share {Order, PaymentEvent}
 
 `checkoutSessionId` is `unique` and `sparse`, so two orders cannot point at one Stripe session, and orders that have not reached Stripe yet do not collide on a missing value. `_id` on the event is a string because Stripe's id is the identity; the second claim of the same id is the duplicate.
 
-`api/lib/stripe.mamba` is one line that fails loudly:
+Run `mkdir -p lib` inside `api/`. Create the shared client in `api/lib/stripe.mamba`.
 
 ```mamba
 grab Stripe from "stripe"
@@ -197,7 +197,7 @@ requirePaid = (req, res, next) ->
 share {router, requirePaid}
 ```
 
-Read the create route as a story. The order exists before Stripe hears about it, so an event can find it later. The price is `config.stripePriceId`; the body of the request is not read at all. `client_reference_id` carries the order id out and back. The idempotency key is the order id, so if your process retries the Stripe call for the same order it gets the same session instead of a second one. The response is 201 with the URL; the browser goes there.
+Read the create route as a story. The order exists before Stripe hears about it, so an event can find it later. The price is `config.stripePriceId`; the body of the request is not read at all. `client_reference_id` carries the order id out and back. The idempotency key is the order id, so if your process retries the Stripe call for the same order it gets the same session instead of a second one. The response is 201 with the URL. A second browser request creates a new order and therefore a new key. Before launching, handle repeated checkout attempts for the same purchase. This single-product example treats any paid order for the current user as access.
 
 `api/routes/webhooks.mamba` is the raw-body route:
 
@@ -282,11 +282,12 @@ share {router}
 
 The checkout session can finish before the create route has persisted its id. An existing order with no session association therefore returns 503 without marking the event processed; delivery can retry after the association is saved. A mismatched session never grants access. Add a test that pauses the create route before `order.save`, delivers the event, then retries after saving. A process crash before saving still needs reconciliation: recover the order's session using the same Stripe idempotency key, and document that operational step before release. This narrow example grants an idempotent database entitlement; sending an email or shipping goods would need its own durable outbox or equivalent design.
 
-Every branch answers. A bad signature is 400, which Stripe will retry and which will keep failing until the secret is right, which is what you want to see in the CLI. An irrelevant type is 200. A completed-but-unpaid session is 200 with no change. A valid event with no order is 200 and a log line. A thrown error, say Mongo is down, reaches the error handler from last session and becomes 500, and Stripe retries later; that is the correct outcome for a database outage.
+A bad signature receives 400. Check the endpoint’s signing secret and raw body before replaying the event. An irrelevant type is 200. A completed-but-unpaid session is 200 with no change. A missing or invalid order ID gets 200 and a log line. A valid ID that finds no order gets 200 without that log. A thrown error, say Mongo is down, reaches the error handler from last session and becomes 500, and Stripe retries later; that is the correct outcome for a database outage.
 
-Now the one edit to `api/app.mamba` that the whole session depends on. The webhook router mounts above `express.json`:
+Now the one edit to `api/app.mamba` that the whole session depends on. Replace the existing JSON parser and `rejectOperators` lines with the following block. Keep the webhook router above the parser.
 
 ```mamba
+grab {requireUser} from "./middleware/require-user"
 grab webhooks from "./routes/webhooks"
 grab payments from "./routes/payments"
 app.use "/api/webhooks", webhooks.router
@@ -302,7 +303,7 @@ app.get "/api/premium-feature", requireUser, payments.requirePaid, (req, res) ->
 }
 ```
 
-Two middlewares on the feature route, in that order. `requireUser` sets `req.userId`; `requirePaid` reads it. Swap them and `requirePaid` reads `undefined`, finds no paid order for nobody, and answers 403 to everyone including the paying customer.
+The feature route runs two middleware functions in order. `requireUser` sets `req.userId`; `requirePaid` reads it. Reversing them would query the database before establishing whose entitlement to check.
 
 Start the API: `node --require mambascript/register --env-file=.env server.mamba`. The line is `FATAL: missing environment variable STRIPE_WEBHOOK_SECRET`, because the value is still empty. Good. In a second terminal:
 
@@ -312,54 +313,60 @@ stripe listen --forward-to localhost:4100/api/webhooks/stripe
 
 It prints `Ready! Your webhook signing secret is whsec_...`. Paste that value into `api/.env`, start the API again, and this time the line is `listening on 4100`. Leave the CLI running. It is the tunnel from Stripe to your laptop for the rest of the session.
 
-Put the component in `client/src/PaidArea.mamba`, import it in `App.mamba`, and render it with `React.createElement(PaidArea, {me})` inside the signed-in branch. The success banner reads the query string once and then asks the server.
+Add `client/src/PaidArea.mamba`. In App, import PaidArea from `./PaidArea` and the lowercase `komponent` helper from `kofujs/view` for mounting children. Put `komponent PaidArea, {key: me.id}` immediately after the identity paragraph inside the signed-in branch. Keep the Sign out button. Removing this child discards the previous account’s entitlement.
 
 ```mamba
-grab React from 'react'
-grab {useState, useEffect} from 'react'
+# file: src/PaidArea.mamba
+grab {Komponent} from 'kofujs/core'
+grab {section, p, button} from 'kofujs/view'
 grab {api} from './api'
 
-PaidArea = ({me}) ->
-  [note, setNote] = useState ''
-  checkout = make URLSearchParams(window.location.search).get "checkout"
-  [paid, setPaid] = useState nothing
-  useEffect (->
-    cancelled = no
-    loadAccess = ->
-      r = waitForIt api '/api/payments/status'
-      return if cancelled
-      if r.ok then setPaid r.data.paid otherwise setNote r.data.error
-    loadAccess()
-    -> cancelled = yes
-  ), []
-  upgrade = ->
-    r = waitForIt api "/api/payments/create-checkout-session", {
-      method: "POST"
-    }
-    if r.ok and r.data.url
-      window.location.assign r.data.url
-    otherwise
-      setNote r.data.error or "checkout could not start"
-  notice = React.createElement 'p', {role: 'status'}, note
-  identity = React.createElement 'p', {}, "Signed in as #{me.name} (#{me.email})"
-  thanks = if checkout is 'success'
-    React.createElement 'p', {role: 'status'}, 'Thanks. Checking the order with the server.'
-  otherwise
-    nothing
-  accessLabel = if paid is nothing then 'checking' otherwise if paid then 'paid' otherwise 'not yet paid'
-  access = React.createElement 'p', {}, "Access: #{accessLabel}"
-  purchase = if paid
-    nothing
-  otherwise
-    React.createElement 'button', {type: 'button', onClick: upgrade}, 'Buy access'
-  React.createElement 'main', {}, notice, identity, thanks, access, purchase
+blueprint PaidArea inheritsFrom Komponent
+  state: -> {paid: nothing, busy: no, note: ''}
+  komponentDidMount: -> @refresh()
+  komponentWillUnmount: -> @gone = yes
+
+  refresh: =>
+    if @state.busy
+      return
+    @setState {busy: yes, paid: nothing, note: ''}
+    result = waitForIt api '/api/payments/status'
+    unless @gone
+      paid = result.ok and result.data.paid is yes
+      note = if result.ok then '' otherwise 'Could not check access'
+      @setState {paid, note, busy: no}
+
+  upgrade: =>
+    if @state.busy or @state.paid
+      return
+    @setState busy: yes
+    result = waitForIt api '/api/payments/create-checkout-session', {method: 'POST'}
+    unless @gone
+      if result.ok and result.data.url
+        location.assign result.data.url
+      otherwise
+        @setState {busy: no, note: 'Checkout could not start'}
+
+  present: ->
+    paid = @state.paid
+    note = @state.note
+    busy = @state.busy
+    returned = (make URLSearchParams location.search).get('checkout') is 'success'
+    label = if paid then 'paid' otherwise 'not yet paid'
+    section =>
+      if returned
+        p 'Thanks. Check the order with the server.'
+      p {role: 'status'}, note or (if busy then 'Checking access' otherwise "Access: #{label}")
+      button {onclick: @refresh, disabled: busy}, 'Refresh access'
+      if paid is no and not note and not returned
+        button {onclick: @upgrade, disabled: busy}, 'Buy access'
 
 share PaidArea
 ```
 
-Hooks run unconditionally inside `PaidArea`. App can conditionally mount that child after login without changing App's hook order. Preserve the sign-out control alongside it; logging out must unmount PaidArea so payment state is not reused for another account. Run the client, log in as Bran, and click Buy access. The network panel shows `POST /api/payments/create-checkout-session` returning 201 with a URL, and the tab goes to `checkout.stripe.com`. Pay with the test card `4242 4242 4242 4242`, any future expiry, any three digits, any postcode; the full list is on the [testing page](https://docs.stripe.com/testing). The browser comes back to `/?checkout=success`. The page says `Thanks` and then, a moment later, `Access: paid`, because the status request found the order the webhook flipped.
+Run the client in test mode. Sign in, click Buy access and inspect the checkout request. Use the provider’s [test fixtures](https://docs.stripe.com/testing). After the sandbox returns to `/?checkout=success`, read the access line. Paste that same URL into a fresh unpaid session and observe the difference. Only the authenticated status response decides which controls you can use.
 
-Sometimes the page asks before the event has landed. The redirect and the event travel on different paths, and the event can arrive a few seconds after the browser does. The order is still `pending`, `GET /api/payments/status` answers `{"paid":false}`, the page says `Access: not yet paid`, and the button is still there. That is correct, not a bug. Wait a moment and reload, or add a button beside the status line that calls `/api/payments/status` again. Do not have the page read `checkout=success` and say paid to cover the gap. The webhook is the only thing that flips the order, and the status route is the only thing the page trusts.
+Sometimes the page asks before the event has landed. The redirect and the event travel on different paths, and the event can arrive a few seconds after the browser does. The order is still `pending`, `GET /api/payments/status` answers `{"paid":false}`, the page says `Access: not yet paid`, and Refresh access is still available. Keep Buy access hidden on the success screen while the order settles. Wait a moment and use Refresh access to ask the server again. Do not have the page read `checkout=success` and say paid to cover the gap. The webhook is the only thing that flips the order, and the status route is the only thing the page trusts.
 
 Read the two terminals. The CLI printed `checkout.session.completed` with a `200` beside it. The API printed `webhook evt_... : order ... paid=1`. Now the evidence that matters. For a registered sandbox webhook endpoint, use its event id and endpoint id to replay it. The endpoint must reach your test server; the localhost listener alone is not a registered endpoint. For a fully local replay, use the captured payload in a MambaScript integration test and the SDK's test-signature helper. Do not expect a resend command without a destination to replay through `stripe listen`:
 
@@ -367,7 +374,7 @@ Read the two terminals. The CLI printed `checkout.session.completed` with a `200
 stripe events resend evt_paste-the-id --webhook-endpoint=we_paste-test-endpoint-id
 ```
 
-The API prints `webhook evt_...: duplicate, already processed`. In `mongosh`, `use <capstone-name>` then `db.orders.find({}, { status: 1 })` shows one order, `paid`, and `db.paymentevents.countDocuments()` is `1`. Stop the API, start it again, resend once more. Same two lines, same counts. The claim lives in the database, not in the process.
+For the registered endpoint, configure its own signing secret on the receiving server. For either replay method, expect `webhook evt_...: duplicate, already processed` from that server. In a fresh practice database, open `mongosh` and run `use <capstone-name>`. Then `db.orders.find({}, { status: 1 })` shows one order, `paid`, and `db.paymentevents.countDocuments()` is `1`. Stop the API, start it again, resend once more. Same two lines, same counts. The claim lives in the database, not in the process.
 
 Then one more. `curl -i http://localhost:4100/api/premium-feature` with no header is 401. With Bran's token it is 200 and `the gate is open`. Register Sera, log her in, and send her token: 403 and `a confirmed purchase is required`. Sera can open `/?checkout=success` in her browser all day. The page will say `not yet paid`, because the page asks the server and the server asks the order.
 
@@ -453,7 +460,7 @@ The success page says thank you, and a line in your code marks the account paid 
 
 ### Duplicate event repeats work
 
-Stripe delivered the same event twice, which it is allowed to do, and your handler sent the welcome email twice or incremented a credit balance twice. The handler was not idempotent. The claim on the event id is the fix, and the order of writes is the rest of the fix: claim, then the conditional update, then `processedAt`. If you wrote the order update first and the claim second, a crash between them makes the retry do the work again. If you check a `Set` in memory instead of a document, a restart forgets every claim. Replay the event with `stripe events resend`, restart, replay again, and read `db.paymentevents.countDocuments()`. One. Returning an error on the duplicate is also wrong: Stripe reads a non-2xx as "try again later."
+Stripe delivered the same event twice, which it is allowed to do, and your handler sent the welcome email twice or incremented a credit balance twice. The handler was not idempotent. The claim on the event id is the fix, and the order of writes is the rest of the fix: claim, then the conditional update, then `processedAt`. Only the conditional update prevents a second transition to paid. The claim alone cannot protect an email or another external side effect. If you check a `Set` in memory instead of a document, a restart forgets every claim. Replay the event with `stripe events resend`, restart, replay again, and read `db.paymentevents.countDocuments()`. One. Returning an error on the duplicate is also wrong: Stripe reads a non-2xx as "try again later."
 
 ### Delayed payment grants early access
 
@@ -466,11 +473,11 @@ Seal the gate in `~/projects/<capstone-name>/api`. Last session's API is stopped
 1. In the Dashboard, in test mode, create one product with a one-time price. Copy `price_...` and `sk_test_...` into `api/.env` as `STRIPE_PRICE_ID` and `STRIPE_SECRET_KEY`. Add `STRIPE_WEBHOOK_SECRET=` with no value for now.
 2. `npm install stripe`. Add the three names to `required` in `config.mamba`. Start the API: the line is `FATAL: missing environment variable STRIPE_WEBHOOK_SECRET`.
 3. Run `stripe listen --forward-to localhost:4100/api/webhooks/stripe`. Copy the `whsec_...` it prints into `.env`. Start the API: `listening on 4100`.
-4. Write `models/order.mamba`, `lib/stripe.mamba`, `routes/payments.mamba`, and `routes/webhooks.mamba`. Mount `/api/webhooks` above `express.json` in `app.mamba`, and `/api/payments` plus `/api/premium-feature` below it.
-5. Add the Buy access button and the status line to the client. Log in as Bran, buy with `4242 4242 4242 4242`, and come back. The API prints `paid=1`; the page says `Access: paid`.
-6. `stripe events resend evt_...` with the id from the CLI. The API prints `duplicate, already processed`. Stop the API, start it, resend again. Same line. `db.paymentevents.countDocuments()` is `1`.
+4. Create `lib/` with `mkdir -p lib`. Write `models/order.mamba`, `lib/stripe.mamba`, `routes/payments.mamba`, and `routes/webhooks.mamba`. Mount `/api/webhooks` above `express.json` in `app.mamba`, and `/api/payments` plus `/api/premium-feature` below it.
+5. Restart the API after editing the routes. Add the Buy access button and the status line to the client. Log in as Bran, buy with `4242 4242 4242 4242`, and come back. The API prints `paid=1`; the page says `Access: paid`.
+6. Replay the event using the registered sandbox endpoint and its ID as shown above, or use the signed local integration test. The API prints `duplicate, already processed`. Stop the API, start it, resend again. Same line. `db.paymentevents.countDocuments()` is `1`.
 7. `curl -i http://localhost:4100/api/premium-feature` with no header: 401. With Bran's token: 200. With Sera's token: 403.
-8. Change one character of `STRIPE_WEBHOOK_SECRET`, restart, and resend. The CLI shows `400` and the API logs nothing about an order. Put the secret back.
+8. Change one character of `STRIPE_WEBHOOK_SECRET`, restart, and resend. Check the delivery response or local test for `400`. The API should log nothing about an order. Restore the original secret and restart the API.
 
 If the CLI shows `400` on the very first real checkout, read the mount order in `app.mamba` before you touch the secret. A webhook router below `express.json` fails the signature on every event, with the right secret.
 
@@ -482,9 +489,9 @@ Write `docs/payments.md` in the capstone repo. One page.
 
 - The flow, in your words, as six lines: button, create route, Stripe page, redirect, event, order flip. Say which of the six is the evidence of payment and why the redirect is not.
 - The two collections and the three writes, in order. Say what a retry does after a crash between the first and second write.
-- The replay evidence: the event id, the two API log lines, the `countDocuments` output before and after a restart.
+- The replay evidence: a redacted event id, the two API log lines, the `countDocuments` output before and after a restart.
 - The three statuses on `/api/premium-feature`: no token, Bran, Sera.
-- The bad-secret evidence: the CLI's `400` line.
+- The bad-secret evidence from the delivery response or local test showing `400`.
 - Known gaps: refunds, disputes, and `async_payment_failed` are not handled yet, and the limiter's counter is per process.
 
 Then update `docs/threat-model.md`: a new boundary row for the webhook body, with the signature check as its control and the `400` as its evidence, and move "paid feature" out of Known gaps into a row with `requirePaid` and Sera's 403 beside it. Commit the API, the client, and both docs. `api/.env` stays out.
@@ -495,6 +502,6 @@ Idempotency is the name for claim-then-flip, rate limiting is the reasoning abou
 
 ## Before next session
 
-Next session the capstone gets its one AI feature, behind `requireUser` and `requirePaid`, with the provider key on the server and a token budget per user per day. Create an account at [platform.claude.com](https://platform.claude.com/) before you sit down, add a small amount of credit, and create an API key named after the capstone; the key is shown once, so paste it straight into `api/.env` as `ANTHROPIC_API_KEY` and nowhere else. Read the [models overview](https://platform.claude.com/docs/en/about-claude/models/overview) once so the two model names next session are not new.
+Next session the capstone gets its one AI feature, behind `requireUser` and `requirePaid`, with the provider key on the server and a token budget per user per day. Create an account at [platform.claude.com](https://platform.claude.com/) before you sit down, add a small amount of credit, and create an API key named after the capstone; the key is shown once, so paste it straight into `api/.env` as `ANTHROPIC_API_KEY` and nowhere else. Read the [models overview](https://platform.claude.com/docs/en/about-claude/models/overview) and note a model ID available to your account.
 
 Stop the API, the client, and the Stripe CLI with Ctrl-C. Nothing stays running. The order in your database stays `paid`, and Bran's token, if it has not expired, still opens the gate when you start the API next time.

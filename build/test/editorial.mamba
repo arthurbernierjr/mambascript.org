@@ -1,0 +1,82 @@
+# Check the authored lesson and documentation sources before publication.
+grab fs from 'node:fs'
+grab path from 'node:path'
+grab {sources} from '../sources.config'
+grab U from '../util'
+grab L from './lib'
+
+g = L.gate 'editorial'
+root = sources.CONTENT
+files = (folder) -> U.listFiles path.join(root, folder), (file) -> file.endsWith '.md'
+lessons = files 'learn/sessions'
+docs = files 'docs'
+interop = [
+  'docs/reference/how-frameworks-work.md'
+  'docs/reference/mambascript-guide.md'
+  'docs/fancy/decision.md'
+  'docs/fancy/index.md'
+  'docs/hard-parts/migrating-from-typescript.md'
+  'docs/basics/mambaview.md'
+  'docs/basics/project-templates.md'
+  'docs/reference/breaking-changes.md'
+  'docs/hard-parts/migrating-from-coffeescript.md'
+]
+# Keep attribution, library references and the learner's own shell variable.
+projects = [
+  'getify/You-Dont-Know-JS'
+  'auth0/node-jsonwebtoken'
+  'webpro/awesome-dotfiles'
+  '$account/hall-api.git'
+  '$account/hall-client.git'
+]
+inspect = (file) ->
+  name = path.relative(root, file).split(path.sep).join '/'
+  text = fs.readFileSync file, 'utf8'
+  unless name in interop
+    g.check not /\b(?:react|reactdom|jsx|mern|useState|useEffect|useRef|createRoot)\b/i.test(text), "#{name} mentions the old frontend"
+  g.check not /\bcreate-kofujs-app\b|\b(?:React|JSX)\b.{0,60}\/learn\/4-1[0-3]/i.test(text), "#{name} has outdated setup or course guidance"
+  g.check not /https?:\/\/[\w-]+\.(?:up\.railway\.app|vercel\.app|surge\.sh|netlify\.app)\b/i.test(text), "#{name} links to a deployment"
+  g.check not /\/examples\/(?!playground\/|mambascript-cafe\/)[\w-]+\//i.test(text), "#{name} points to an unrelated project"
+  forEvery match in Array.from(text.matchAll(/https?:\/\/github\.com\/([\w$.-]+\/[\w.-]+)/gi))
+    g.check match[1] in projects, "#{name} needs project link review"
+  g.check not /^(?:<<<<<<< |=======\s*$|>>>>>>> )|\b(?:lorem ipsum|insert copy here)\b/im.test(text), "#{name} has unfinished copy"
+
+# Lesson contracts
+# Require one unique overview per lesson, including three concrete outcomes.
+# Example: 4-11-the-second-circle.md must be backed by the 4-11 entry.
+goals = require '../../content/learn/outcomes.json'
+seen = make Set()
+g.check Object.keys(goals).length is lessons.length, 'Lesson summary count differs from the schedule'
+forEvery file in lessons
+  id = path.basename(file).split('-').slice(0, 2).join '-'
+  row = goals[id]
+  g.check row? and not seen.has(row.summary), "Missing or duplicate overview for #{id}"
+  seen.add row.summary
+  g.check (make Set row.outcomes).size >= 3, "Too few distinct outcomes for #{id}"
+  summaryWords = row.summary.trim().split(/\s+/).length
+  g.check summaryWords >= 30 and summaryWords <= 100, "Summary length for #{id}"
+  words = [row.summary, row.outcomes...].join(' ').trim().split(/\s+/).length
+  g.check words >= 30 and words <= 93, "Overview length for #{id}"
+
+inspect file forEvery file in lessons.concat(docs)
+# Include generated reference pages and links injected by the page templates.
+allowed = projects.concat ['arthurbernierjr/mambascript', 'arthurbernierjr/mambascript.org']
+rendered = L.listPages().filter (page) -> /^\/(?:learn|docs)\//.test page.url
+forEvery page in rendered
+  main = L.mainOf fs.readFileSync(page.file, 'utf8')
+  g.check main.length > 0, "#{page.url} is missing its main content"
+  if page.url.startsWith '/learn/'
+    unless page.url is '/learn/'
+      g.check main.includes('After this lesson, learners will be able to'), "#{page.url} lacks learner outcomes"
+    g.check not /\b(?:react|reactdom|jsx|mern|useState|useEffect|useRef|createRoot)\b/i.test(L.text(main)), "#{page.url} contains legacy frontend material"
+  forEvery link in Array.from(main.matchAll(/href=["']([^"']+)["']/gi))
+    target = L.decode link[1]
+    repo = target.match /^https?:\/\/github\.com\/([\w$.-]+\/[\w.-]+)/i
+    g.check repo[1] in allowed, "#{page.url} links to an unreviewed repository" if repo
+    g.check not /^https?:\/\/[\w-]+\.(?:up\.railway\.app|vercel\.app|surge\.sh|netlify\.app)\b/i.test(target), "#{page.url} links to a deployment"
+    g.check not /^\/examples\/(?!playground\/|mambascript-cafe\/)[\w-]+\//i.test(target), "#{page.url} links to an unrelated example"
+g.check rendered.length >= lessons.length + docs.length, 'Build the site before inspecting published content'
+present "Checked #{rendered.length} rendered pages."
+g.check lessons.length is 79 and docs.length > 0, 'Missing course or docs sources'
+present "Inspected #{lessons.length} lessons and #{docs.length} documentation pages."
+g.done 'Course and documentation links reviewed'

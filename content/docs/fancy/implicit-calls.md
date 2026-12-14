@@ -144,10 +144,7 @@ onFail e
 ```
 It prints `4`, `4` and then `x is not a function`.
 
-**A chain after a brace-less callback attaches to the callback's body.** `.map (n) -> n * 2` followed by
-an indented `.filter` line attaches the `.filter` to `2`, so the program fails with `2.filter is not a
-function`. Wrap the callback in parentheses to chain past it (the compiler repository lists this as the
-next grammar fix).
+**Wrap callbacks in chains that must run across versions.** Older compilers can attach an indented `.filter` to the end of a `.map` callback. The 2.0.2 candidate keeps this chain on the list. These parentheses make the grouping clear on both versions.
 
 ```mamba
 doubled = [1, 2, 3]

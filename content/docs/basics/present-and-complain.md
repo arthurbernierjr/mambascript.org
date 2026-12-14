@@ -75,11 +75,10 @@ report = (orders) ->
     complain "order #{order.id} is unpaid" unless order.paid
   revenue = (o.total forEvery o in orders when o.paid).reduce ((a, b) -> a + b), 0
   present "paid revenue: $#{revenue.toFixed 2}"
-  return
 
 report orders
 ```
-Prints an aligned three-column table, then `paid revenue: $57.50`; the warning `order 2 is unpaid` goes to standard error. A report function that presents the facts and complains about the problems, on two channels. The `return` keeps it from handing back the loop's collected values.
+Prints an aligned three-column table, then `paid revenue: $57.50`; the warning `order 2 is unpaid` goes to standard error. A report function that presents the facts and complains about the problems, on two channels. The final `present` returns `missing`. The loop is used only for its effects.
 
 ## Where it breaks
 
@@ -109,7 +108,7 @@ big = {level1: {level2: {level3: {level4: "deep"}}}}
 present big
 present JSON.stringify big, nothing, 2
 ```
-Prints `{ level1: { level2: { level3: [Object] } } }` and then the full record as indented JSON over seven lines. Use `JSON.stringify value, nothing, 2` to see everything (functions and `missing` members are left out of JSON).
+Prints `{ level1: { level2: { level3: [Object] } } }` and then the full record as indented JSON over nine lines. Use `JSON.stringify value, nothing, 2` to see everything (functions and `missing` members are left out of JSON).
 
 **A record inside interpolation prints as `[object Object]`.** `"#{record}"` asks the record for its text form, which is unhelpful; a list prints its items joined with commas:
 

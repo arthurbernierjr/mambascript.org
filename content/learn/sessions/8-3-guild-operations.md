@@ -1,6 +1,6 @@
 ---
 title: Guild Operations
-subtitle: Agile, SCRUM, Sprints, and Retros
+subtitle: Agile, Scrum, Sprints, and Retros
 hook: "A board on the wall does not clear dungeons. Today every Must story gets a size, the backlog becomes the four sprints Unit 12 actually runs, Sprint 1 gets a goal that fits, and you run your first retrospective on the work you already did in Unit 7."
 read: 60
 artifact: "docs/sprint-plan.md in the capstone repo: Fibonacci points on every Must and Should story calibrated against the guild hall, four sprints mapped to sessions 12.1–12.4 with capacity and slack, a Sprint 1 goal, a Definition of Done, the solo ceremonies, and a retrospective of Unit 7 with one experiment"
@@ -48,20 +48,20 @@ Scrum is the most common frame for working that way. It is a framework, not a me
 | Scrum Master | Protects the process; removes blockers; keeps the events honest | You, with a timer |
 | Developers | Decide how and build it; own the Sprint Backlog | You, at the keyboard |
 
-The Sprint is the container. A fixed length, scope does not change inside it, and a new Sprint starts the moment the last one ends. Inside it, four events:
+A sprint has a fixed length. You can renegotiate the work as you learn more, provided you protect the sprint goal. Four events give the sprint its rhythm.
 
 - **Sprint Planning** at the start: pick stories from the backlog that serve one goal, within capacity. Output: the Sprint Backlog and a Sprint Goal in one sentence.
 - **Daily Scrum**: fifteen minutes, every working day. What moved yesterday, what moves today, what is blocked. Solo, this is three lines in the plan file every day you work on the capstone.
 - **Sprint Review** at the end: show the working increment to someone who cares. Working software, not slides. Solo, this is a two-minute screen recording of the real thing, which you watch back, and which you send to one interviewee if they offered to look.
 - **Sprint Retrospective** after the review: what went well, what did not, what one thing changes next sprint. Solo, this is the template at the end of this page, filled honestly, with one experiment.
 
-Three artifacts, three commitments: the Product Backlog commits to a Product Goal (your MVP sentence); the Sprint Backlog commits to a Sprint Goal; the Increment commits to a Definition of Done. Each artifact is a list, and each commitment is the sentence that says what the list is for.
+Three artifacts, three commitments: the Product Backlog commits to a Product Goal (your MVP sentence); the Sprint Backlog commits to a Sprint Goal; the Increment commits to a Definition of Done. The backlogs describe work. The Increment is the usable result that meets the Definition of Done.
 
-On a large team these are three people and four meetings. On a capstone they are three hats and four habits, and the habits are the point. Pair programming is the fifth habit on real teams, driver and navigator swapping every twenty minutes; the solo version is explaining each chunk aloud to a rubber duck or to the AI chat from Unit 5, which exposes the gap between what you meant and what you wrote just as reliably.
+A team can have several Developers. On a capstone they are three hats and four habits, and the habits are the point. Some teams also pair up and swap driver and navigator roles every twenty minutes. Working solo? Explain each chunk aloud to a rubber duck and listen for gaps between what you meant and what you wrote.
 
 ### Relative size, calibrated on the hall
 
-Developers are bad at hours, reliably off by a factor of two or three, and hours punish the honest estimator. People are good at comparing. Story points are relative sizes: a two is about twice a one, a five is bigger than a three by more than the numbers suggest, and the scale skips numbers on purpose so you cannot pretend to know the difference between a six and a seven.
+It’s hard to predict how many hours a story will take when you’ve never built that feature. People are good at comparing. Story points are relative sizes: a five represents more work or uncertainty than a three, and the scale skips numbers on purpose so you cannot pretend to know the difference between a six and a seven.
 
 T-shirt sizes are the beginner's scale and Fibonacci points are the one teams use; here is the one mapping this path uses, and the row that has no number is deliberate.
 
@@ -75,9 +75,9 @@ T-shirt sizes are the beginner's scale and Fibonacci points are the one teams us
 
 An 8 exists on the Fibonacci scale, and you may use it for an L that you know will spill; a 13 is a story that should already have been split; a 21 is a project. XL has no points at all. If you cannot estimate it, you do not understand it yet, and a story you do not understand does not enter a sprint. Split it until each piece has a number. The reminder text in the tutor ledger needs a text-message provider, a scheduler, and a consent flow, three things you have never built; it is XL, and it stays in Could until it is three stories or until Unit 10 changes what you know.
 
-Planning poker is how a team estimates: everyone shows a card at once, and the disagreement between the two and the thirteen is the useful part, because it exposes a misunderstanding. Solo, you get the same effect by writing one sentence of reasoning next to every number, which is the rule for the sizes table in your file. If you cannot write the sentence, round up.
+Planning poker is how a team estimates: everyone shows a card at once, and the disagreement between the two and the thirteen is the useful part, because it exposes a misunderstanding. Solo, you get the same effect by writing one sentence of reasoning next to every number, which is the rule for the sizes table in your file. If you cannot justify a number, mark the story XL and split it.
 
-Velocity is the total of points finished in a sprint. After two sprints you know yours, and you use it to plan the third. It is a planning number, not a score, and the moment it becomes a target it stops measuring anything, because the only way to raise it is to inflate the estimates. Do not try to increase it. Try to predict it.
+Velocity is the total of points finished in a sprint. After two sprints you know yours, and you use it to plan the third. It is a planning number, not a score, and the moment it becomes a target it stops measuring anything, because inflated estimates can look like progress. Do not try to increase it. Try to predict it.
 
 ### Four sprints before the final demo
 
@@ -92,7 +92,7 @@ Unit 12 has four build sessions: 12.1 Foundation, 12.2 Build, 12.3 Harden, and 1
 
 The hours are yours to set, and setting them honestly is the whole exercise. Count the evenings you actually have between the sessions, not the ones you hope for. The capacity in points comes from the calibration: one session holds roughly the guild hall's login plus a list, a five and a two, so a session plus four evening hours holds something like ten to twelve points. Write the number, then plan under it, and leave the difference in the table as a row called slack. The slack is for the thing you did not predict, and there is always one.
 
-Every Must story lands in Sprint 1 or Sprint 2. Sprint 3 is tests, security, and deploy, which Units 7, 10, and 6 taught and which take a full session whether or not you believe it. Sprint 4 is where Should stories go, if the first three left room, and where the demo gets its seed data and its script.
+Every Must story lands in Sprint 1 or Sprint 2. Sprint 3 is tests, security, and deploy, which Units 7, 10, and 6 taught and which take a full session whether or not you believe it. Fit Should stories into spare capacity once the Musts are covered. Reserve time in Sprint 4 for demo data and a script.
 
 ### The Sprint 1 goal and the Definition of Done
 
@@ -229,7 +229,7 @@ Goal: A tutor can sign in, add a client, log a lesson, and see it listed.
 - Sprint 4: #7 statement link (5), demo seed and README (2). Total 7 of 8.
 ```
 
-Every Must is in Sprint 1 or 2. The two Could stories are not in any sprint, and the file says where they wait. If Sprint 1's slack turns out to be negative on the day, the goal says what to cut: the plain list in story 3 can wait for Sprint 2's unpaid list, and the goal still holds for sign in, add a client, log a lesson.
+Every Must is in Sprint 1 or 2. The two Could stories are not in any sprint, and the file says where they wait. If Sprint 1's slack turns out to be negative on the day, the goal says what to cut: the plain list in story 3 can wait for Sprint 2's unpaid list, but then rewrite the goal to cover signing in, adding a client and logging a lesson. The original goal promised a visible list.
 
 Now the board. Open the project from last session. Add a number field called Points: in the project's settings, Fields, New field, type Number, name `Points`; or from the terminal:
 
@@ -241,7 +241,7 @@ gh project field-create 1 --owner "@me" --name Points --data-type NUMBER
 Created field
 ```
 
-On the Board view, type each card's points into the field, and drag the four Sprint 1 cards from Backlog into Sprint 1. Everything else stays in Backlog. The In Progress column is still empty, and it stays empty until 12.1, because a card in progress is a promise to today.
+Create a card for the models and seed work, since it has no story number. On the Board view, type each card's points into the field, and drag the four Sprint 1 cards from Backlog into Sprint 1. Everything else stays in Backlog. The In Progress column is still empty, and it stays empty until 12.1, because a card in progress is a promise to today.
 
 The retrospective. You have not run a capstone sprint yet, so the practice retro is on the Unit 7 test suite, which you finished in session 7.4. Here is the example filled; yours will have different rows.
 
@@ -299,7 +299,7 @@ sprints = [
 
 backlog = [
   {id: "login", size: "L", moscow: "Must", sprint: 1}
-  {id: "models-seed", size: "S", moscow: "Must", sprint: 1}
+  {id: "models-seed", size: "S", moscow: "Task", sprint: 1}
   {id: "add-client", size: "XS", moscow: "Must", sprint: 1}
   {id: "log-lesson", size: "M", moscow: "Must", sprint: 1}
   {id: "unpaid-list", size: "S", moscow: "Must", sprint: 2}
@@ -307,9 +307,9 @@ backlog = [
   {id: "client-page", size: "M", moscow: "Should", sprint: 2}
   {id: "edit-delete", size: "M", moscow: "Should", sprint: 2}
   {id: "monthly-total", size: "S", moscow: "Should", sprint: 2}
-  {id: "tests", size: "L", moscow: "Must", sprint: 3}
-  {id: "security-pass", size: "M", moscow: "Must", sprint: 3}
-  {id: "deploy", size: "M", moscow: "Must", sprint: 3}
+  {id: "tests", size: "L", moscow: "Task", sprint: 3}
+  {id: "security-pass", size: "M", moscow: "Task", sprint: 3}
+  {id: "deploy", size: "M", moscow: "Task", sprint: 3}
   {id: "statement-link", size: "L", moscow: "Should", sprint: 4}
   {id: "demo-seed", size: "S", moscow: "Should", sprint: 4}
   {id: "reminder-text", size: "XL", moscow: "Could", sprint: nothing}
@@ -318,7 +318,9 @@ backlog = [
 plan = (sprint, items) ->
   chosen = _.filter items, (s) ->
     s.sprint is sprint.n
-  addPoints = (sum, story) -> sum + points story.size
+  addPoints = (sum, story) ->
+    panic make Error "Split the XL first" if story.size is "XL"
+    sum + points story.size
   total = _.reduce chosen, addPoints, 0
   n: sprint.n
   total: total
@@ -341,11 +343,11 @@ check _.every(plans, (p) ->
 check plans[0].total is 11 and plans[0].slack is 1, "Sprint 1 plans 11 of 12"
 
 musts = _.filter backlog, (s) ->
-  s.moscow is "Must" and s.size isnt "XL"
+  s.moscow is "Must"
 
 check _.every(musts, (s) ->
-  s.sprint is 1 or s.sprint is 2 or s.sprint is 3
-), "every Must lands in a sprint before Polish"
+  s.sprint is 1 or s.sprint is 2
+), "every Must story lands in Sprint 1 or 2"
 
 check _.find(backlog, (s) ->
   s.id is "reminder-text"
@@ -382,7 +384,7 @@ The tutor ledger is sized and shaped. Now yours. The board from 8.2 is open in a
 
 2. Fill the Shape table. Count the real hours you have between 12.1 and 12.2, 12.2 and 12.3, 12.3 and 12.4, and 12.4 and 12.5, and write them down. Set each capacity from the calibration: one session is about a five plus a two. Write a goal sentence for every sprint that names what a person can do, not which cards are done.
 
-3. Select Sprint 1. Login, the models and seed, and one resource end to end, under capacity, with the slack row filled. Check the sum by hand and check that every Must is in Sprint 1, 2, or 3. Write the Sprints 2–4 lines as story numbers with points and a "total of capacity".
+3. Select Sprint 1. Login, the models and seed, and one resource end to end, under capacity, with the slack row filled. Check the sum by hand and check that every Must story is in Sprint 1 or 2. Reserve Sprint 3 for hardening tasks. Write the Sprints 2–4 lines as story numbers with points and a "total of capacity".
 
 4. Write the Definition of Done as the five checkboxes, adding any evidence your product needs, and the four solo ceremonies with the real time you will give each one.
 
@@ -396,10 +398,10 @@ The tutor ledger is sized and shaped. Now yours. The board from 8.2 is open in a
 
 6. Run the practice retro on the Unit 7 test suite under `## Retro: Unit 7 test suite`, with at least two rows under Went well and Did not go well and exactly one experiment with a check.
 
-7. Commit and push:
+7. Save a screenshot of the board as `docs/board-sprint-1.png`. Crop out personal details and unrelated tabs before you commit.
 
    ```bash
-   git add docs/sprint-plan.md
+   git add docs/sprint-plan.md docs/board-sprint-1.png
    git commit -m "Sprint plan: sizes, four sprints, Sprint 1 goal, DoD, Unit 7 retro"
    git push
    ```
@@ -418,7 +420,7 @@ Evidence:
 
 - A Sizes table with points and a reasoning sentence on every Must and Should story, and `—` on any XL with a note on how it splits.
 - A Shape table with real hours, a capacity, and a goal sentence for each of the four sprints.
-- A Sprint 1 table whose total is at or under capacity, with the slack row filled, and a Sprints 2–4 block that places every Must before Polish.
+- A Sprint 1 table whose total is at or under capacity, with the slack row filled, and a Sprints 2–4 block that places every Must story by the end of Sprint 2.
 - A Definition of Done with at least five checkable lines, and the solo ceremonies with times.
 - A screenshot of the board named `board-sprint-1.png` in `docs/`, showing Points on the cards and the Sprint 1 column matching the table.
 - A Unit 7 retro with one experiment and a line saying how you will check it.

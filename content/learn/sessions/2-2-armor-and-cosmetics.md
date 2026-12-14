@@ -16,7 +16,7 @@ say:
   - "a rule is a selector and a list of declarations, and it lives in a file the head links to"
   - "when two rules disagree, compare the columns from the left: inline, then id, then class, then element"
   - "a tie goes to whichever rule comes later in the file; !important is how you stop being able to fix it"
-  - "padding is inside the box and gets painted; margin is outside and does not; width includes both once border-box is on"
+  - "padding is inside the box and gets painted; margin is outside and does not; border-box includes padding and borders in the width and leaves margins outside"
   - "style with classes; an id is for a link target and for a script, not for a color"
 ---
 
@@ -51,7 +51,7 @@ There are three places a rule can live, and two of them are traps.
 
 ![](diagram:session-2-2/fig1-rule-homes)
 
-**Inline**, on the element: `<h1 style="color: #1a1a2e">`. It works, it cannot be shared with the next page, and it beats every rule in every stylesheet. You will watch it win in the second stage, and then you will stop using it.
+**Inline**, on the element: `<h1 style="color: #1a1a2e">`. It works, it cannot be shared with the next page, and it outranks ordinary author stylesheet rules of the same importance. You will watch it win in the second stage, and then you will stop using it.
 
 **Internal**, a `<style>` block in the head. Legitimate for a ten-minute experiment in a file nobody else will open. The moment a second page wants the same header, you are copying, and the copies will drift.
 
@@ -65,13 +65,13 @@ The `href` is relative, same as an image. The file sits next to the HTML. The br
 
 ### Who wins
 
-The C in CSS is the cascade, and it is the part people skip, and then they spend a year adding `!important` because their perfectly correct rule keeps losing. It is losing to a procedure. The procedure, in order:
+The C in CSS is the cascade, and it is the part people skip, and then they spend a year adding `!important` because their perfectly correct rule keeps losing. For the rules in this exercise, which share an origin and have no cascade layers or active transitions, check these three things in order.
 
 1. **Importance.** A declaration marked `!important` is pulled out of the normal fight and beats one that is not. Two of them then fight each other by the rules below.
 2. **Specificity.** The more pointed selector wins.
 3. **Source order.** Same specificity, the one later in the file wins. The earlier one is struck through in DevTools, still visible, not applied.
 
-Specificity is four columns, compared from the left, and it is not a sum. The columns are: inline style, then ids, then classes (and attribute selectors, and pseudo-classes like `:hover`), then elements (and pseudo-elements).
+Compare the three columns of selector specificity from the left. Count IDs, then classes, attribute selectors and pseudo-classes such as `:hover`, then elements and pseudo-elements.
 
 ```css
 p                /* (0, 0, 1)  one element */
@@ -81,7 +81,7 @@ p.intro          /* (0, 1, 1)  a class and an element */
 #welcome .title  /* (1, 1, 0)  an id and a class */
 ```
 
-Fig 2 writes those three columns: ids, then classes, then elements. The inline column sits to their left, and for a normal rule it is empty. It is full only for a declaration written in a `style` attribute, which is why that attribute beats an id.
+Fig 2 shows these three counts. A declaration in a `style` attribute takes precedence over ordinary author stylesheet rules of the same importance, even one with an ID selector.
 
 A column to the left dominates any number in the columns to its right. One class beats a hundred elements. One id beats a hundred classes. An inline style beats an id. This is why the shortcut you will see in old posts, "id is 100, class is 10, element is 1, add them up," is a trap past nine. Eleven elements would add to 11 and appear to beat a class. They do not. Compare the columns. Do not add.
 
@@ -89,7 +89,7 @@ A column to the left dominates any number in the columns to its right. One class
 
 The practical consequence is a habit. **Style with classes.** They are reusable, and they sit in the weak column, so a later class can still be overridden by another class without a war. An id is unique on the page, which makes it a good anchor for a link and a good hook for a script, and a bad hook for a color, because the color then takes an id to override. Keep the id column empty in your stylesheets and you will rarely need `!important`.
 
-`!important` is the trapdoor in Fig 2. It wins, and the next person who needs to win against it, often you, next week, reaches for a second one. The file fills up with them and source order stops meaning anything. The legitimate use is a library you cannot edit, whose selector is stronger than anything you are willing to write. Your own code is not that library. If a rule is losing, the fix is a selector that honestly outranks the winner, or moving the winner. DevTools will show you the winner. Right-click the element, Inspect, and read the Styles panel. Struck through means it matched and lost. Not listed means the selector never matched, which is a typo or a file that is not linked.
+`!important` is the trapdoor in Fig 2. It wins, and the next person who needs to win against it, often you, next week, reaches for a second one. Source order can still break a tie, but you now have two sets of rules to compare. The legitimate use is a library you cannot edit, whose selector is stronger than anything you are willing to write. Your own code is not that library. If a rule is losing, the fix is a selector that honestly outranks the winner, or moving the winner. DevTools will show you the winner. Right-click the element, Inspect, and read the Styles panel. Struck through means it matched and lost. Not listed means the selector never matched, which is a typo or a file that is not linked.
 
 ### The box
 
@@ -111,9 +111,9 @@ Every element is a rectangle. A circle is a rectangle with rounded corners. The 
 }
 ```
 
-`margin: 24px auto` only centers a block that has a width. Auto eats the leftover horizontal space in equal shares. A block with no width is already as wide as its container, so there is no leftover, and auto does nothing you can see.
+`margin: 24px auto` centers a normal block when its width or maximum width leaves room on both sides. Auto eats the leftover horizontal space in equal shares. A block with no width is already as wide as its container, so there is no leftover, and auto does nothing you can see.
 
-Then the number that bites. By default, `width: 300px` is the content only. Padding and border are added. Twenty pixels of padding on each side and a three-pixel border make the box 346 pixels wide on the page, and the layout overflows by 46, and you blame the parent. `box-sizing: border-box` changes the contract: the 300 includes the padding and the border, and the content shrinks to fit. Every stylesheet you write for the rest of this path starts with this, before any other rule:
+In that example the last `padding` declaration wins, leaving 16 pixels on each side. For the next calculation, use the separate demo card from Walkthrough 3. By default, `width: 300px` is the content only. Padding and border are added. Twenty pixels of padding on each side and a three-pixel border make the box 346 pixels wide on the page, and the layout overflows by 46, and you blame the parent. `box-sizing: border-box` changes the contract: the 300 includes the padding and the border, and the content shrinks to fit. Every stylesheet you write for the rest of this path starts with this, before any other rule:
 
 ```css
 *,
@@ -123,7 +123,7 @@ Then the number that bites. By default, `width: 300px` is the content only. Padd
 }
 ```
 
-The star is the universal selector. It matches everything, including the `::before` and `::after` boxes you have not met yet, which is why they are named. Put it at the top so you never have to think about the other contract again.
+The star is the universal selector. It matches elements. The next two selectors extend the reset to the `::before` and `::after` pseudo-elements. Put it at the top so you never have to think about the other contract again.
 
 Two more words, because they explain why a `span` will not take a width. **Block** elements (`p`, the headings, `section`, `header`, `div`) stretch to fill the line and start on a new one. **Inline** elements (`span`, `a`, `strong`, `em`) sit in the line and ignore `width`, `height`, and vertical margin. **Inline-block** sits in the line and accepts a width. `display: none` removes the element from the layout entirely, as if it were not in the tree. You will measure inline and inline-block in the box stage, so the definitions have numbers under them.
 
@@ -160,7 +160,7 @@ Three stages, matching the three fights: painting a page, refereeing a conflict,
 body {
     margin: 0;
     font-family: var(--font-body);
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1.6;
     color: var(--color-text);
     background-color: var(--color-bg);
@@ -178,12 +178,13 @@ p {
 }
 
 a {
-    color: var(--color-accent);
-    text-decoration: none;
+    color: #00613d;
+    text-decoration: underline;
 }
 
-a:hover {
-    text-decoration: underline;
+a:hover,
+a:focus-visible {
+    text-decoration-thickness: 2px;
 }
 
 header {
@@ -250,7 +251,7 @@ footer a {
 
 A few lines that do more work than they look. `header h1` is a descendant selector, and it exists because the grouped `h1, h2, h3` rule already paints headings in the dark primary. A heading inside the dark header would be dark on dark. Two elements, `(0, 0, 2)`, beat one element, `(0, 0, 1)`, so the white wins, and only for a heading inside the header. The other headings stay dark. That is the cascade doing a small, correct thing.
 
-`max-width: 65ch` on `p` keeps a line readable. `max-width: 800px` and `margin: 0 auto` on `main` centers the column once the window is wider than 800. `nav li { display: inline-block }` is how a list becomes a row without flexbox, which is next session; today this is enough, and it is also the moment an inline element learns to take horizontal margin. `:hover` is a pseudo-class. It adds a class-column point, so `a:hover` beats `a`, and `nav a:hover` beats `nav a`. The underline comes back only while the pointer is there.
+`max-width: 65ch` on `p` keeps a line readable. `max-width: 800px` and `margin: 0 auto` on `main` centers the column once the window is wider than 800. `nav li { display: inline-block }` is how a list becomes a row without flexbox, which is next session; today this is enough, and the list items can now share a line while keeping their own dimensions. `:hover` is a pseudo-class. It adds a class-column point, so `a:hover` beats `a`, and `nav a:hover` beats `nav a`. Hover or focus a link to see its underline thicken. The darker green on white and brighter accent on dark backgrounds keep the links readable.
 
 `img { max-width: 100%; height: auto }` stops a portrait from blowing out the card. The height follows the width, so the picture does not stretch.
 
@@ -360,9 +361,9 @@ p { color: green; }                 /* (0, 0, 1) */
 #welcome-message { color: red; }    /* (1, 0, 0) beats the class */
 ```
 
-Open DevTools, inspect the paragraph, and read the Styles panel from top to bottom. The id is applied. The class and the element are struck through. Take the id off the element and the class wins. Take the class off and the element wins. Put `!important` on the green, watch it beat the id, and then delete it and feel relieved.
+Open DevTools, inspect the paragraph, and read the Styles panel from top to bottom. The id is applied. The class and the element are struck through. Take the id off the element and the class wins. Take the class off and the element wins. Restore the id and class. Put `!important` on the green, watch it beat the id, and then delete it and feel relieved.
 
-The stage runs the same fight against this page's real stylesheet. `.muted` and `.lose` are both single classes, so they tie, and `.lose` comes later in this page's own stylesheet, so the line is red. The third line carries `.win` and `.lose`, and `.lose` is later than `.win` too, so it is red as well: same column, source order, no mystery. Then an inline style beats the class. Then `!important` beats the inline style. Then the script takes the inline style away and the class returns, which is the cascade being reversible, as long as you did not paint yourself into `!important`.
+The stage runs the same fight against this page's real stylesheet. `.muted` and `.lose` are both single classes, so they tie, and `.lose` comes later in this page's own stylesheet, so the line is red. The third line carries `.win` and `.lose`, and `.lose` is later than `.win` too, so it is red as well: same column, source order, no mystery. Then an inline style beats the class. Then the script replaces that color with an important inline declaration. Use the paragraph in your own file to see competing declarations. Then the script takes the inline style away and the class returns, which is the cascade being reversible, as long as you did not paint yourself into `!important`.
 
 ```html stage=specificity
 <p class="muted">A class, and nothing stronger.</p>
@@ -388,7 +389,7 @@ present "inline removed, the class is back:", paint fight
 present "ok: specificity"
 ```
 
-**Walkthrough 3: measure the box.** Add a card, inspect it, and watch the box-model diagram in DevTools light up padding, then border, then margin as you hover the diagram. Then toggle `box-sizing` in the Styles panel, live, without saving, and watch the width jump. The stage does the arithmetic in public.
+**Walkthrough 3: measure the box.** Give a `div` the class `demo-card`, inspect it, and watch the box-model diagram in DevTools light up padding, then border, then margin as you hover the diagram. Then toggle `box-sizing` in the Styles panel, live, without saving, and watch the width jump. The stage does the arithmetic in public.
 
 ```css
 .demo-card {
@@ -401,7 +402,7 @@ present "ok: specificity"
 ```
 
 ```html stage=boxes
-<div id="card">
+<div id="card" class="demo-card">
     <h3>Box model demo</h3>
     <p>The numbers in the panel are measured off this card.</p>
 </div>
@@ -442,7 +443,7 @@ Background on the card fills the padding and stops at the border. The margin is 
 
 **The variables, since the file already uses them.** Fig 5 is the move that makes a palette a decision instead of a scavenger hunt. A custom property is a name you invent, stored on an element, visible to that element and everything inside it. Put the palette on `:root`, which is the document itself, and every rule can see it. `var(--color-accent)` is the call. Change the value in `:root` and every caller moves, which you should prove: set `--color-accent` to `#E8D800` in DevTools, on the `:root` rule, and watch the links. Nothing else was edited. That is the success criterion of the second exercise, and you can feel it in thirty seconds.
 
-The fonts come from somewhere else. Google Fonts gives you three `<link>` lines to paste in the head, above your stylesheet so the font is requested early. Pick one family for headings and one for body. This lesson page is not allowed to load them, its rules only load files from itself, so the stage cannot show Poppins. Your page can. After they load, DevTools' computed `font-family` on a heading names the one you chose, not the fallback. If it names the fallback, the link is wrong or the family name in CSS does not match the family name in the URL, character for character.
+The fonts come from somewhere else. Google Fonts gives you three `<link>` lines to paste in the head, above your stylesheet so the font is requested early. Pick one family for headings and one for body. This lesson page is not allowed to load them, its rules only load files from itself, so the stage cannot show Poppins. Your page can. The computed `font-family` lists the choices you requested. In Chrome DevTools, check **Rendered Fonts** under **Computed** to see which font actually drew the heading. If a fallback drew it, check the font request and the family name in your stylesheet.
 
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -461,7 +462,7 @@ body { font-family: var(--font-body); }
 h1, h2, h3 { font-family: var(--font-heading); }
 ```
 
-The name in quotes is the family. The name after it, `sans-serif`, is the fallback for the moment before the file arrives, and for the reader whose browser refused the request. Always leave a fallback. A page that specifies only a remote font renders in an invisible type until the font shows up, or in a broken one if it never does.
+The name in quotes is the family. The name after it, `sans-serif`, is the fallback for the moment before the file arrives, and for the reader whose browser refused the request. Always leave a fallback. If a download fails, the browser can use your fallback family. `display=swap` lets it show fallback text while the web font loads.
 
 ## Where it breaks
 
@@ -496,13 +497,13 @@ present "colour (with a u) was dropped. color before:", before, "color after:", 
 present "ok: broken"
 ```
 
-**Vertical margins collapse.** Forty plus forty is forty. The gap between those two paragraphs is the larger of the two margins, not the sum. This is the spec, and it is the reason "I added more margin and nothing happened" is usually true: the neighbor already had a margin at least that big. Horizontal margins do not collapse. Padding never collapses. If you want forty pixels of painted space, use padding. If you want a reliable gap inside a column of cards, padding on the parent, or a single margin on one side of each child, will do what you meant. Collapse is also why the first and last child's margins can escape the parent and appear outside it, when the parent has no padding and no border of its own. A single pixel of padding on the parent stops the escape. You will hit this the first time a heading's margin shows up above the card it lives in.
+**Adjacent vertical margins can collapse in normal block flow.** Forty plus forty is forty. The gap between those two paragraphs is the larger of the two margins, not the sum. This is the spec, and it is the reason "I added more margin and nothing happened" is usually true: the neighbor already had a margin at least that big. Horizontal margins do not collapse. Padding never collapses. If you want forty pixels of painted space, use padding. If you want a reliable gap inside a column of cards, padding on the parent, or a single margin on one side of each child, will do what you meant. Collapse is also why the first and last child's margins can escape the parent and appear outside it, when the parent has no padding and no border of its own. A single pixel of padding on the parent stops the escape. You will hit this the first time a heading's margin shows up above the card it lives in.
 
-**Inline elements ignore width.** The red chip was asked for 800 pixels and came back about as wide as its sentence. The request did not apply. `inline-block` or `block` is the fix, and the box stage already showed the number changing when the display changed: the short word "inline" stayed near 40 pixels when told to be 280, and the same words as an inline-block kept the 220 they were given. Setting a width on a `span` or an `a` and wondering why the layout ignored you is this.
+**Inline elements ignore width.** The red chip was asked for 800 pixels and came back about as wide as its sentence. The request did not apply. `inline-block` or `block` is the fix, and the box stage already showed the number changing when the display changed: the short word "inline" stayed near 40 pixels when told to be 280, and the second span, styled as an inline-block, kept the 220 they were given. Setting a width on a `span` or an `a` and wondering why the layout ignored you is this.
 
-**A property the language does not have is dropped, with no error.** `colour` is not `color`. `font-color` is not a property. `background` is, `back-ground` is not. The declaration vanishes, the rest of the rule stands, and the computed value stays whatever it was. DevTools does not list the dropped declaration under Styles. The console of the browser will sometimes underline it in the source. Read the property name against a reference the first few dozen times. The spelling is American, and it is not going to meet you halfway.
+**A property the language does not have is dropped, with no error.** `colour` is not `color`. `font-color` is not a property. `background` is, `back-ground` is not. The declaration vanishes, the rest of the rule stands, and the computed value stays whatever it was. DevTools may flag an invalid declaration in a stylesheet. A rejected `style.setProperty` call can leave no declaration to inspect. Read the property name against a reference the first few dozen times. The spelling is American, and it is not going to meet you halfway.
 
-**The three checks, in this order, whenever a rule seems to do nothing.** One: is the file linked? View Source and look for the `<link>`. A `href` with a typo, or a stylesheet saved in the wrong folder, means zero of your rules exist, and no amount of specificity will save a rule that was never loaded. Two: does the selector match? Inspect the element. If your rule is not in the Styles panel at all, the selector is wrong: a misspelled class, a descendant written in the wrong order (`a nav` is an anchor that contains a nav, which never happens), an id that is not on this element. Three: did it match and lose? It is in the panel and struck through. Read the rule above it that is not struck through. That is the winner. Beat it honestly, or remove it.
+**The three checks, in this order, whenever a rule seems to do nothing.** One: is the file linked? View Source and look for the `<link>`. A `href` with a typo, or a stylesheet saved in the wrong folder, means zero of your rules exist, and no amount of specificity will save a rule that was never loaded. Two: does the selector match? Inspect the element. If your rule is not in the Styles panel at all, the selector is wrong: a misspelled class, a descendant written in the wrong order (`a nav` selects a nav inside a link, while `nav a` selects a link inside a nav), an id that is not on this element. Three: did it match and lose? It is in the panel and struck through. Read the rule above it that is not struck through. That is the winner. Beat it honestly, or remove it.
 
 Two habits that are not in the stage because they are choices rather than parses. **Styling with an id**, then needing a variant, then reaching for `!important` because nothing else can beat the id. Start with the class and the fight never begins. **Copying a color in six places** instead of a custom property. The day you change the accent, you will find five of them. `:root` is the note the armorer kept on the slate.
 
@@ -512,7 +513,7 @@ Work in `html-css-foundations`, Live Server on, DevTools open. The stylesheet is
 
 **Exercise 1: a playground (20 minutes).** `css-playground.html` linked to `playground.css`. At least six different elements: headings, paragraphs, a link, a list, an image, a blockquote. At least one element selector, at least three class selectors, at least one descendant selector. Each of those elements carries at least three properties. The universal border-box reset is the first rule in the file. The page should be obviously not the browser's defaults: if a stranger can tell you wrote CSS, it passes. Checkpoint: inspect one element and point at your rule in the Styles panel. If it is not there, it is check one or check two.
 
-**Exercise 2: fonts and variables (20 minutes).** On `about-me.html`, add the Google Fonts links, then add `--font-heading` and `--font-body` to the `:root` you already have in `style.css`, and switch `body` and the headings to them. At least five custom properties, used with `var()` everywhere a color or a font or a spacing step repeats. Headings in one family, body in the other. Checkpoint: in DevTools, change `--color-accent` and watch every use of it move, without editing another line. Then look at a heading's computed font and read your family name, not the fallback.
+**Exercise 2: fonts and variables (20 minutes).** On `about-me.html`, add the Google Fonts links, then add `--font-heading` and `--font-body` to the `:root` you already have in `style.css`, and switch `body` and the headings to them. At least five custom properties, used with `var()` everywhere a color or a font or a spacing step repeats. Headings in one family, body in the other. Checkpoint: in DevTools, change `--color-accent` and watch every use of it move, without editing another line. Then check the heading’s rendered font to confirm the chosen family loaded.
 
 **The potion shop (the rest of the session).** `potion-shop.html` and `potion-shop.css`. HTML first, all of it, then CSS. The requirements:
 
@@ -556,7 +557,7 @@ Budget two to three hours if the shop did not get finished. Push before you clos
 
 ## Side quests
 
-Three pages in the library look further down roads you walked today. They are written for later units, so read the opening and the first picture, not the code.
+Find an element in a MambaView template that you could reuse for each potion. Pick one class name for it and explain how that class lets one CSS rule style every copy.
 
 ## Before next session
 
@@ -566,6 +567,6 @@ Spend ten minutes in DevTools on a site you think looks expensive. Inspect the h
 
 Next time: Formation Magic. Flexbox for a row or a column, grid for both at once, and the page rearranging itself when the window gets narrow. The armor you made today does not get replaced. It gets arranged. Keep the potion shop open next session; its cards are about to sit next to each other.
 
-> **Say:** "A rule is a selector and a list of declarations, and it lives in a file the head links to. When two rules disagree, compare the columns from the left: inline, then id, then class, then element. A tie goes to whichever rule comes later in the file. !important is how you stop being able to fix it. Padding is inside the box and gets painted; margin is outside and does not; width includes both once border-box is on. Style with classes. An id is for a link target and for a script, not for a color."
+> **Say:** "A rule is a selector and a list of declarations, and it lives in a file the head links to. When two rules disagree, compare the columns from the left: inline, then id, then class, then element. A tie goes to whichever rule comes later in the file. !important is how you stop being able to fix it. Padding is inside the box and gets painted; margin is outside and does not; border-box includes padding and borders in the width and leaves margins outside. Style with classes. An id is for a link target and for a script, not for a color."
 
 The frame did not change. The numbers on the slate did. That is the whole of CSS, and you can referee it now.

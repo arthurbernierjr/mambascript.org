@@ -9,7 +9,7 @@ docs:
   - /docs/basics/inheritsfrom-and-super/
   - /docs/fancy/blueprint-bodies/
 say:
-  - "Treat a constructor as an invariant-establishing function."
+  - "A constructor should leave every new actor ready to use."
   - "An ordinary method receives its object at the call site; a bound method keeps the receiver captured when it was created."
 ---
 
@@ -19,7 +19,7 @@ The monster manual gave you a useful blueprint. Now a teammate asks for a traini
 
 ## The idea
 
-Treat a constructor as an invariant-establishing function. After it finishes, the instance should be usable without a second secret initialization step. Constructor parameters written with @ assign instance properties directly. Ordinary methods live on the prototype; static methods belong to the constructor itself. Neither location is a reason to store every changing value there. Put each actor’s hit points on that actor. Put a shared creation rule on the blueprint. When an override calls super, it refers to the corresponding parent method, so the surrounding method name matters.
+A constructor should leave every new actor ready to use. Put the actor’s starting values in the constructor so the caller can use it immediately. Constructor parameters written with @ assign instance properties directly. Ordinary methods live on the prototype; static methods belong to the constructor itself. Neither location is a reason to store every changing value there. Put each actor’s hit points on that actor. Put a shared creation rule on the blueprint. When an override calls super, it refers to the corresponding parent method, so the surrounding method name matters.
 
 Before opening the reference laboratory, make the prediction below in your own notes. Keep the prediction when it is wrong and add the correction beside it. A corrected prediction is evidence of a changed model; replacing it with the answer hides the part you need to practice.
 
@@ -146,7 +146,7 @@ Prints `order #1 for Ava: $9.75 (paid)`, `order 1 is already paid`, `order #2 fo
 
 ### Where it breaks
 
-**A method handed around as a bare function loses `@`.** `greet = player.greet` then `greet()` runs with `@` pointing at nothing useful; this example assumes ordinary non-strict script/CommonJS output, so the global receiver yields `missing`. In ESM or an explicit strict function, the absent receiver throws instead:
+**An ordinary `->` method handed around as a bare function loses `@`.** `greet = player.greet` then `greet()` runs with `@` pointing at nothing useful; this example assumes ordinary non-strict script/CommonJS output, so the global receiver yields `missing`. In ESM or an explicit strict function, the absent receiver throws instead:
 
 ```mamba
 blueprint Player
@@ -191,7 +191,7 @@ present b.shared.length, b.own.length
 ```
 Prints `1 0`.
 
-**No getters, setters, `#private` fields or class fields.** `get size()`, `#secret` and `count = 0` inside a blueprint body are not MambaScript. Write a method (`size: -> @items.length`), a `_name` property by convention, and `@count = 0` in the constructor. `waitForIt` inside a constructor is also refused, because building a thing cannot wait; put the slow work in a method and call it after `make`.
+**No getters, setters, `#private` fields or class fields.** `get size()`, `#secret` and `count = 0` cannot declare per-instance fields. A plain assignment in the body runs when the blueprint is defined. Write a method (`size: -> @items.length`), a `_name` property by convention, and `@count = 0` in the constructor. `waitForIt` inside a constructor is also refused, because building a thing cannot wait; put the slow work in a method and call it after `make`.
 
 **The blueprint body runs as code.** It is a Fancy-tier property ([blueprint bodies](/docs/fancy/blueprint-bodies/)): you may compute members or declare helpers there, but a stray statement in the body runs once at definition time, not per instance.
 
@@ -209,7 +209,7 @@ When one kind of thing is a special case of another, you do not describe it from
 |---|---|
 | `blueprint Child inheritsFrom Parent` | `Child` has everything `Parent` has |
 | `constructor: (a, @b) ->` + `super a` | run the parent's constructor with `a`; keep `b` for the child |
-| `method: -> super() + " more"` | call the parent's `method` with no arguments and build on the result |
+| `method: -> super() + " more"` | forward this call’s arguments to the parent’s `method` and build on the result |
 | `method: -> super` | call the parent's `method` with the same arguments this one received |
 | `method: -> super a, b` | call it with chosen arguments |
 | a method with the same name as the parent's | overrides it; without `super`, the parent's version is not run |
@@ -275,7 +275,7 @@ Prints `Bit makes a sound (yip)` and `animalia`. Each `super` climbs one level: 
 blueprint Shape
   name :: String
   constructor: (@name) ->
-  area: -> 0
+  area: () :: Number -> 0
   describe: -> "#{@name} with area #{@area().toFixed 1}"
 
 blueprint Circle inheritsFrom Shape
@@ -294,7 +294,9 @@ blueprint Rect inheritsFrom Shape
 shapes = [make Circle(1), make Rect(2, 3), make Shape "blob"]
 present shape.describe() forEvery shape in shapes
 ```
-The field annotations here are deliberate. The current checker can confuse parent and child constructor signatures when their annotated parameter types differ. Keep the fields typed while this forwarding-constructor limitation is unresolved; do not disable strict checking. Runtime assertions still need to exercise construction.
+The field annotations here are deliberate. The parent stores a name while the children store dimensions. Keep strict checking enabled, then construct one of each and verify its name and area. An annotation cannot prove the constructor called `super` with the correct name.
+
+The parent promises a `Number` so its children can return fractional areas. Without the annotation the checker infers `Int` from `0`, which is too narrow for a rectangle with fractional dimensions.
 
 Prints `circle with area 3.1`, `rect with area 6.0`, `blob with area 0.0`. `describe` lives once in `Shape` and calls `@area()`, which each child supplies; this is the pattern that makes a list of mixed shapes easy to handle.
 
@@ -323,7 +325,7 @@ forEvery fail in [(-> panic make NotFound "order 7"), -> panic make Forbidden, -
   onFail err
     present handle err
 ```
-Prints `404 NotFound: order 7 not found`, `403 AppError: not allowed`, `500 unexpected: Cannot read properties of null (reading 'name')`. A family of errors with a shared shape; `areYouA AppError` catches the whole family at once. Note that `AppError` stores `@message` itself in its constructor; see the first trap below for why.
+Prints `404 NotFound: order 7 not found`, `403 AppError: not allowed`, `500 unexpected: Cannot read properties of null (reading 'name')`. A family of errors with a shared shape; `areYouA AppError` catches the whole family at once. Note that `AppError` stores `@message` itself in its constructor; see the `BadError` and `GoodError` comparison below for why.
 
 ### Where it breaks
 
@@ -361,11 +363,11 @@ Prints `true` and `found true GoodError: found`. Assign `@message` (and `@name`)
 
 **An override without `super` replaces, it does not extend.** If the parent's method did bookkeeping (counting, logging, validating), an override that forgets `super()` silently drops it. Decide on purpose: replace, or call `super()` and add to it.
 
-**`super` with a property access is not allowed.** `super.speak()` is an error (MS1117); inside `speak` write `super()`, and to reach a *different* parent method write `Animal::describe.call @`, a Fancy-tier form ([prototype patching](/docs/fancy/prototype-patching/)).
+**Call `super` before reading a property of its result.** For example, `super().length` reads the length of the returned value. `super.speak()` is an error (MS1117); inside `speak` write `super()`, and to reach a *different* parent method write `Animal::describe.call @`, a Fancy-tier form ([prototype patching](/docs/fancy/prototype-patching/)).
 
-**Bare `super` forwards the arguments it was given, which may not be what the parent wants.** In a constructor with a different parameter list, pass the arguments explicitly (`super name`), as the examples above do.
+**Both `super` and `super()` forward the arguments this method received.** In a constructor with a different parameter list, pass the arguments explicitly (`super name`), as the examples above do.
 
-**Statics and shared defaults are shared down the chain.** A list declared as a shared default in the parent is one list for every instance of every child. Create per-instance values in the constructor, as the [Blueprints](/docs/basics/blueprints/) page shows.
+**Statics are copied and default properties are inherited.** The compiler copies the parent’s own enumerable static properties when defining the child. Reassigning a parent static later does not update the copy. A list declared as a shared default in the parent is one list for every instance of every child. Create per-instance values in the constructor, as the [Blueprints](/docs/basics/blueprints/) page shows.
 
 ### Reading laboratory: blueprint bodies
 
@@ -378,7 +380,7 @@ method, a `forEvery` can define several methods at once through `@::`, and an as
 
 > **If you already know JavaScript:** the blueprint compiles to a function wrapper that builds the
 > constructor, so arbitrary statements in the body are statements in that wrapper. `@count = 0` is
-> `Counter.count = 0` (a static property), `@::name` is `Counter.prototype[name]`.
+> `Counter.count = 0` (a static property), `@::name` is `Counter.prototype.name` and `@::[name]` is `Counter.prototype[name]`.
 
 ### Syntax
 
@@ -578,7 +580,7 @@ Refactor one branch of the monster manual into a small inheritance family. The b
 
 ## Side quests
 
-Read [Blueprints](/docs/basics/blueprints/), [Inheritsfrom and super](/docs/basics/inheritsfrom-and-super/), [Blueprint bodies](/docs/fancy/blueprint-bodies/) when a specific rule needs a second pass. Choose the smallest example that answers your question, change one input and explain the result. The reference is a tool for resolving a question, not another checklist to scroll past.
+Read [Blueprints](/docs/basics/blueprints/), [inheritsFrom and super](/docs/basics/inheritsfrom-and-super/), [Blueprint bodies](/docs/fancy/blueprint-bodies/) when a specific rule needs a second pass. Choose the smallest example that answers your question, change one input and explain the result. The reference is a tool for resolving a question, not another checklist to scroll past.
 
 ## Before next session
 

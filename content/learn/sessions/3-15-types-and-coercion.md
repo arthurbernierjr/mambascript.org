@@ -1,7 +1,7 @@
 ---
 title: Types and Coercion
-subtitle: is is strict, truthiness, NaN, why there is no ==
-hook: "Every comparison is strict, the falsy values fit on one hand, and the one trap (NaN) has a name."
+subtitle: Strict equality, truthiness, NaN and numeric conversion
+hook: "Why does an empty score turn into zero? Learn which operations convert values, which compare them directly and how to recognize NaN."
 read: 55
 artifact: "score-input.mamba: explicit conversion and noncoercing comparisons"
 docs:
@@ -31,9 +31,9 @@ The following reading laboratory brings the relevant language rules and complete
 
 ### Reading laboratory: types and coercion
 
-Every value in a program has a *type*: it is a number, a piece of text, a truth value, and so on. Variables do not have types; they are boxes that can hold a value of one type now and another later. *Coercion* is what happens when an operator receives a value of the wrong type and converts it rather than complaining: `'5' - 2` gives `3` because `-` wants numbers, and `'5' + 2` gives `'52'` because `+` prefers text. These conversions follow fixed rules, and the rules are learnable. MambaScript removes the single worst source of confusion, the loose equality operator, and keeps the rest exactly as the engine defines them, so that what you learn here is what every browser and server does.
+Every value in a program has a *type*: it is a number, a piece of text, a truth value, and so on. At runtime a variable can hold values of different kinds over time. An annotation lets the compiler check a narrower contract before execution. *Coercion* is what happens when an operator receives a value of the wrong type and converts it rather than complaining: `'5' - 2` gives `3` because `-` wants numbers, and `'5' + 2` gives `'52'` because `+` prefers text. These conversions follow fixed rules, and the rules are learnable. MambaScript removes the single worst source of confusion, the loose equality operator, and keeps the rest exactly as the engine defines them, so that what you learn here is what every browser and server does.
 
-> **If you already know JavaScript:** the types, `typeof`, truthiness, `ToNumber`/`ToString`/`ToPrimitive` and relational comparison are JavaScript's. `is`/`isnt` are `===`/`!==`; there is no `==` in the language at all (`x?` compiles to the one legitimate `x != null`). `"#{x}"` compiles to `'' + x`, so interpolation asks `valueOf` first, where a template literal would call `toString`. Chained comparisons `a > b > c` mean `a > b and b > c`.
+> **If you already know JavaScript:** the types, `typeof`, truthiness, `ToNumber`/`ToString`/`ToPrimitive` and relational comparison are JavaScript's. `is`/`isnt` are `===`/`!==`; the legacy `==` spelling also compiles to strict equality (`x?` compiles to the one legitimate `x != null`). `"#{x}"` compiles to `'' + x`, so interpolation asks `valueOf` first, where a template literal would call `toString`. Chained comparisons `a > b > c` mean `a > b and b > c`.
 
 ### Syntax
 
@@ -96,8 +96,8 @@ Prints `false`, `true` and `[ 1, 'a' ]`. The string `'0'`, the string `'false'` 
 ```mamba
 # a realistic one: validating an order form, where every field arrives as text
 parsePrice = (text :: String) ->
-  value = Number text
   return nothing if text.trim() is ''
+  value = Number text
   return nothing unless Number.isFinite value
   value
 
@@ -124,7 +124,7 @@ Prints `[ 12.5, 3, 'none' ]`, `null`, `null` and `37.5`. `Number ''` would give 
 
 There are seven *primitive* types, string, number, bigint, boolean, undefined (`missing`), symbol and null (`nothing`), and one compound type, object, which includes arrays, functions, dates, regular expressions, maps and everything else you can put a property on. `typeof` names them, with two quirks worth memorising: `typeof nothing` is `'object'` (a bug from the first version of the engine that can never be fixed), and `typeof` of a function is `'function'` even though functions are objects.
 
-Arrays are objects, so `typeof [1, 2]` is `'object'`; use `Array.isArray`. For the full picture of what an object is, `Object::toString.call v` yields a tag such as `'[object Array]'`, `'[object Null]'` or `'[object Date]'`, which is the reliable way to tell built-in kinds apart.
+Arrays are objects, so `typeof [1, 2]` is `'object'`; use `Array.isArray`. For the full picture of what an object is, `Object::toString.call v` yields a tag such as `'[object Array]'`, `'[object Null]'` or `'[object Date]'`, which is a useful diagnostic. Objects can customize that tag with `Symbol.toStringTag`.
 
 Values of a primitive type copy by value: `b = a` then `b += 1` leaves `a` alone. Objects copy by reference: two variables can point at the same array, and a function that receives an array receives the reference, so `arr.length = 0` empties the caller's array while `arr = [0]` only rebinds the local name.
 
@@ -134,7 +134,7 @@ Primitives borrow methods from a wrapper object for the duration of one call (`'
 
 **To string.** `String v` and the `+` operator with a string operand. Numbers print as expected (`1e21` becomes `'1e+21'`), `nothing` is `'null'`, `missing` is `'undefined'`, arrays join their elements with commas and drop `nothing` and `missing` inside (`String [1, [2, 3]]` is `'1,2,3'`, `String [nothing]` is `''`), and a plain object is `'[object Object]'` unless it defines `toString`.
 
-**To number.** `Number v`, unary `+`, and every arithmetic operator except `+`. `'42'` and `'  42  '` become `42`; `''` and `'   '` become `0` (the trap); `'42px'` becomes `NaN`; `yes` is `1`, `no` is `0`; `nothing` is `0` but `missing` is `NaN`; `'0x10'` is `16`. A one-element array becomes that element (`Number [5]` is `5`), a longer one is `NaN`. `parseInt` and `parseFloat` are different animals: they read the longest numeric prefix and ignore the rest, which is why `parseInt '42px'` is `42` and why you always pass the radix (`parseInt text, 10`).
+**To number.** `Number v`, unary `+`, and every arithmetic operator except `+`. `'42'` and `'  42  '` become `42`; `''` and `'   '` become `0` (the trap); `'42px'` becomes `NaN`; `yes` is `1`, `no` is `0`; `nothing` is `0` but `missing` is `NaN`; `'0x10'` is `16`. An ordinary array first becomes text. For instance, `[5]` becomes `'5'` and converts to `5`, while `[1, 2]` becomes `'1,2'` and converts to `NaN`. `parseInt` and `parseFloat` are different animals: they read the longest numeric prefix and ignore the rest, which is why `parseInt '42px'` is `42` and why you always pass the radix (`parseInt text, 10`).
 
 **To boolean.** The falsy list above is the complete rule. Nothing else is falsy: not `'0'`, not `[]`, not `{}`, not a function. `if value` tests this conversion; `not not value` and `Boolean value` make it explicit.
 
@@ -148,15 +148,15 @@ present priced + 2
 present String priced
 present "#{priced}"
 ```
-Prints `42`, `forty` and `40`. The last line is the MambaScript-specific wrinkle: `"#{x}"` compiles to `'' + x`, so interpolation asks with the "default" hint and gets `valueOf`. A tagged template is a real template literal and asks for a string. When an object has only `toString`, as most do, the three agree.
+Prints `42`, `forty` and `40`. The last line is the MambaScript-specific wrinkle: `"#{x}"` compiles to `'' + x`, so interpolation asks with the "default" hint and gets `valueOf`. A JavaScript tagged template passes the interpolated value to its tag function, which decides how to use it. For ordinary objects, the conversion order matters when `valueOf` and `toString` produce different primitive values.
 
-**Relational comparison.** `<`, `>`, `<=`, `>=` compare two strings alphabetically (by character code, so `'10' < '9'` is `yes` and `'B' < 'a'`) and anything else as numbers (`'42' < 50`). A comparison involving `NaN` is false in every direction, so `'x' < 1`, `'x' > 1` and `'x' >= 1` are all `no`. `nothing >= 0` is `yes` because `nothing` becomes `0` for relational operators. The default `sort` compares as strings: `[10, 9, 1].sort()` gives `[1, 10, 9]`; always pass a comparator for numbers.
+**Relational comparison.** `<`, `>`, `<=`, `>=` compare two strings by UTF-16 code units (in order, so `'10' < '9'` is `yes` and `'B' < 'a'`) and anything else as numbers (`'42' < 50`). A comparison involving `NaN` is false in every direction, so `'x' < 1`, `'x' > 1` and `'x' >= 1` are all `no`. `nothing >= 0` is `yes` because `nothing` becomes `0` for relational operators. The default `sort` compares as strings: `[10, 9, 1].sort()` gives `[1, 10, 9]`; always pass a comparator for numbers.
 
 **`and` / `or` return an operand, not a boolean.** `'left' and 'right'` is `'right'`; `0 and 'x'` is `0`; `'' or 'default'` is `'default'`. This is why `name = input or 'anon'` works, and also why it replaces `0` and `''`. The existential default `input ? 'anon'` (or `input orElse 'anon'`) replaces only `nothing` and `missing`, so `0 ? 5` is `0`.
 
 ### Why there is no loose equality
 
-Other languages in this family have a second equality operator that converts before comparing. Its rules are not transitive (`'' == '0'` is false while `0 == ''` and `0 == '0'` are both true), depend on the order of eight sub-rules, and let `[] == false` and `[1, 2] == '1,2'` be true. MambaScript does not have it. `is` is always strict, `isnt` is its negation, and the only "loose" test the language offers is `x?`, which compiles to the one `== null` check everyone agrees on: it is `yes` for every value except `nothing` and `missing`.
+Other languages in this family have a second equality operator that converts before comparing. Its rules are not transitive (`'' == '0'` is false while `0 == ''` and `0 == '0'` are both true), depend on the order of eight sub-rules, and let `[] == false` and `[1, 2] == '1,2'` be true. MambaScript does not have it. `is` is always strict, `isnt` is its negation, and the only "loose" test the language offers is `x?`, which compiles to a `!= null` check: it is `yes` for every value except `nothing` and `missing`.
 
 If a lesson is specifically about the loose rules, embedded JavaScript in backticks runs them: `` `'1' == 1` `` is `yes`. Nothing else in a MambaScript program will ever coerce for equality.
 
@@ -184,7 +184,7 @@ Prints `number`, `false`, `true`, `false`, `true`, `true`, `-1`.
 
 **Interpolation is not `toString`.** As shown above, `"#{x}"` asks `valueOf` first. For an object with a custom `Symbol.toPrimitive`, interpolation passes the hint `'default'` where `String x` passes `'string'`. When the text form matters, write `String x` or call the method you mean.
 
-**`Number ''` is `0`, and `Number nothing` is `0`.** A blank input field and a missing value both turn into a valid number. Check `text.trim() isnt ''` and `value?` before converting, as the order form above does.
+**`Number ''` is `0`, and `Number nothing` is `0`.** A blank input field and `nothing` both turn into zero. In contrast, `Number missing` produces `NaN`. Check `text.trim() isnt ''` and `value?` before converting, as the order form above does.
 
 **`parseInt` reads a prefix and turns its argument into a string first.** `parseInt 0.0000005` is `5`, because the number prints as `5e-7`. `['1', '7', '11'].map parseInt` gives `[1, NaN, 3]`, because `map` passes the index as the radix. Use `_.map values, Number` for a plain conversion; the library map also supplies callback arguments, so `parseInt` still needs a wrapper with an explicit radix.
 
@@ -198,7 +198,7 @@ Prints `number`, `false`, `true`, `false`, `true`, `true`, `-1`.
 
 A number is written the way you would write it on paper: `42`, `3.5`, `-7`. Long numbers may take an underscore between groups of digits so they stay readable (`1_000_000`), and a whole number that must never be rounded takes an `n` at the end (`9_007_199_254_740_993n`). The usual arithmetic signs work: `+ - * /`, `%` for the remainder of a division, and `**` for powers.
 
-> **If you already know JavaScript:** these are JavaScript numbers (IEEE 754 doubles) and BigInts; `**` compiles to `Math.pow`, digit separators are dropped at compile time, and `.5` without the leading zero is a syntax error here.
+> **If you already know JavaScript:** these are JavaScript numbers (IEEE 754 doubles) and BigInts. Write `0.5` with a leading zero. The compiler drops digit separators. For powers, 2.0.0 and 2.0.1 use `Math.pow`. The 2.0.2 candidate emits native `**`, so `2n ** 3n` gives `8n`.
 
 ### Syntax
 
@@ -299,7 +299,7 @@ present 9007199254740993n
 present 10n * 10n
 present typeof 10n
 ```
-Prints `9007199254740991`, `9007199254740992` (rounded), `9007199254740993n` (exact), `100n`, `bigint`. Under `--strict`, `10n + 1` is a type error (MS2007) because it would fail when run; `**` also refuses BigInt, so multiply instead.
+Prints `9007199254740991`, `9007199254740992` (rounded), `9007199254740993n` (exact), `100n`, `bigint`. Under `--strict`, `10n + 1` is a type error (MS2007) because the operands have different numeric types. In 2.0.0 and 2.0.1, use repeated multiplication for BigInt powers. The 2.0.2 candidate also supports `2n ** 3n`, which gives `8n`.
 
 **Text that is not a number becomes `NaN`, and `NaN` is not even equal to itself.** Check with `Number.isNaN`:
 
@@ -347,7 +347,7 @@ Two questions you can ask a value: `typeof value` gives the type name as text; `
 ```mamba
 present typeof 42, typeof "Ava", typeof yes, typeof nothing, typeof missing
 ```
-Prints `number string boolean object undefined`. The `object` for `nothing` is a thirty-year-old quirk of the runtime that every language built on it inherits; test for `nothing` with `is nothing` or `exists` instead.
+Prints `number string boolean object undefined`. The `object` for `nothing` is a thirty-year-old quirk of the runtime that every language built on it inherits; use `value is nothing` for that exact value and `value exists` to rule out both `nothing` and `missing`.
 
 ```mamba
 order =
@@ -383,7 +383,7 @@ present describe present
 present describe "Ava"
 present describe 7
 ```
-Prints `deliberately empty`, `never set`, `a list of 3`, `something to call`, `a string: Ava`, `a number: 7`. One function that sorts out every kind of value; the chain of `if` / `else if` / `otherwise` is itself the function's result.
+Prints `deliberately empty`, `never set`, `a list of 3`, `something to call`, `a string: Ava`, `a number: 7`. One function that sorts out the sample values; the chain of `if` / `otherwise if` / `otherwise` is itself the function's result.
 
 ```mamba
 guild =
@@ -471,13 +471,13 @@ A falsy fallback can replace a valid score of zero. parseInt can accept a numeri
 
 ## Your turn
 
-Write parseScore(raw) returning a tagged result. Reject blank text, non-finite values, non-integers and negative values; accept zero. Preserve the original text in your test cases, not in public logs containing real player data. Verify that arithmetic receives the numeric value only after success. Compare a whitespace-padded valid integer with an empty field, and decide whether trimming is part of your public input contract.
+Write `parseScore raw` returning a tagged result. Reject blank text, non-finite values, non-integers and negative values; accept zero. Preserve the original text in your test cases, not in public logs containing real player data. Verify that arithmetic receives the numeric value only after success. Compare a whitespace-padded valid integer with an empty field, and decide whether trimming is part of your public input contract.
 
 Work in a new `.mamba` file. Keep the first implementation small enough to trace by hand, then run it with `mamba --strict` and the file name. After it works, change one boundary input and predict the new output before running again. For browser behavior, compile the source to the JavaScript file loaded by your HTML; do not paste raw MambaScript into DevTools and mistake a syntax error for a failed language rule.
 
 ## The quest
 
-Add a score-entry form to a copy of the arena. The handler reads text, validates it, then passes a number to the score updater. Invalid input leaves the previous score unchanged and shows a specific message. Use fictional test values covering blank text, whitespace, zero, a positive integer, a negative integer, a decimal, a numeric prefix followed by letters and an out-of-range value. Set a maximum score and test its exact boundary. Keep display formatting separate from numeric storage so a comma or unit label cannot reenter arithmetic accidentally. Your evidence includes the conversion table, the accepted result shape, the unchanged-state assertion on failure and a strict equality assertion that would fail if a string leaked through. Explain why a successful type annotation on the updater does not replace the form validator. Finally remove any fallback that silently turns failed conversion into zero.
+Add a score-entry form to a copy of the arena. The handler reads text, validates it, then passes a number to the score updater. Invalid input leaves the previous score unchanged and shows a specific message. Use fictional test values covering blank text, whitespace, zero, a positive integer, a negative integer, a decimal, a numeric prefix followed by letters and an out-of-range value. Set a maximum score and test its exact boundary. Decide whether to accept `'1e2'` and `'0x10'`. Both convert to integers, so enforce a decimal-only spelling separately if required. Keep display formatting separate from numeric storage so a comma or unit label cannot reenter arithmetic accidentally. Your evidence includes the conversion table, the accepted result shape, the unchanged-state assertion on failure and a strict equality assertion that would fail if a string leaked through. Explain why a successful type annotation on the updater does not replace the form validator. Finally remove any fallback that silently turns failed conversion into zero.
 
 ## Side quests
 

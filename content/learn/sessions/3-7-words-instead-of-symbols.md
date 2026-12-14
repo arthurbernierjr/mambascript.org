@@ -1,7 +1,7 @@
 ---
 title: Words Instead of Symbols
 subtitle: is, isnt, and, or, not, has, yes, no, nothing, missing, make, areYouA
-hook: "The symbols you learned to squint at become words you can say out loud; every comparison is strict and the program reads like a sentence."
+hook: "The symbols you learned to squint at become words you can say out loud; equality checks are strict and the program reads like a sentence."
 read: 55
 artifact: "gatekeeper.mamba: a rule engine with a truth table and explicit absence handling"
 docs:
@@ -62,7 +62,7 @@ MambaScript was built so that a program can be read out loud. Where most languag
 | `grab`, `share` | modules | [Modules](/docs/basics/modules/) |
 | `present`, `complain` | print, warn | [present and complain](/docs/basics/present-and-complain/) |
 
-All the words are reserved: none of them can be a variable name. `from` is the one exception; it is a keyword only after `grab` or in a `forEvery … from` loop.
+Many of these words are reserved. Others depend on context. For example, `from` introduces a source in `grab` or `forEvery … from`. Leave the built-in names `present` and `complain` available for output even though you can reassign them.
 
 ### Examples
 
@@ -131,7 +131,7 @@ Prints `Ava joined Night Owls`, `Ava is already in Night Owls`, a warning `nobod
 
 ### Where it breaks
 
-**`in` is for lists; `of` and `has` are for records.** Using `in` on a record asks whether the record is an item of a list, which is almost never the question:
+**`in` is for lists; `of` and `has` are for records.** Writing `"tea" in prices` searches `prices` as a list. To check for a key, try these forms.
 
 ```mamba
 prices =
@@ -155,15 +155,15 @@ present a isnt b
 ```
 Prints `false`, `true`, `true`. The first line asks whether `false` equals `6`.
 
-**The words cannot be reused as names.** `make = 1`, `share = x` and `bail = yes` stop the compiler. Pick another name; the [reserved words](/docs/reference/reserved-words/) page lists all of them.
+**Reserved words cannot be reused as names.** `make = 1`, `share = x` and `bail = yes` stop the compiler. Pick another name; the [reserved words](/docs/reference/reserved-words/) page lists all of them.
 
-**`thanos` works on keys, not on variables.** `thanos count` where `count` is a plain variable compiles but does nothing at run time; to clear a variable, assign `nothing` to it. Use `thanos record.key` or `thanos record[key]` to remove a key.
+**`thanos` works on keys, not on variables.** Applying `thanos` to a variable can generate invalid strict-mode JavaScript. To clear the binding, assign `nothing` to it. Use `thanos record.key` or `thanos record[key]` to remove a key.
 
 ### Reading laboratory: comparisons
 
 A comparison asks a question about two values and answers `yes` or `no`. `is` asks whether they are the same value; `isnt` asks whether they differ; `<`, `>`, `<=`, `>=` compare sizes. MambaScript has one rule that saves a lot of grief: `is` never guesses. `"1" is 1` is `no`, because a piece of text and a number are different values, however alike they look. A range check can be written the way it is spoken: `1 <= level <= 10`.
 
-> **If you already know JavaScript:** `is`/`isnt` are `===`/`!==`; there is no `==` (the symbol compiles to `===` too); `a < b < c` becomes `a < b && b < c` with `b` evaluated once; `x exists` is `x != null` (with a `typeof` guard for undeclared names); `a orElse b` is `a != null ? a : b`.
+> **If you already know JavaScript:** `is`/`isnt` are `===`/`!==`; the legacy `==` spelling also compiles to strict equality; `a < b < c` becomes `a < b && b < c` with `b` evaluated once; `x exists` is `x != null` (with a `typeof` guard for undeclared names); `a orElse b` is `a != null ? a : b`.
 
 ### Syntax
 
@@ -217,9 +217,9 @@ rank = (score :: Number) :: String ->
   otherwise if 50 <= score < 70 then "bronze"
   otherwise "none"
 
-present rank 95, rank 70, rank 69, rank 10
+present rank(95), rank(70), rank(69), rank 10
 ```
-Prints `gold silver bronze none`. Each test reads as the band it describes.
+Prints `gold silver bronze none`. Each test reads as the band it describes. Parentheses close the first three calls so each result reaches `present` as a separate argument.
 
 ```mamba
 players = [
@@ -252,7 +252,7 @@ b = a
 present a is b
 present _.isEqual [1, 2], [1, 2]
 ```
-Prints `false`, `true`, `true`, `true`. To compare contents, compare the parts, serialise both sides, or use `_.isEqual` from the [standard library](/docs/basics/standard-library/).
+Prints `false`, `true`, `true`, `true`. To compare contents, compare the individual parts or use `_.isEqual` from the [standard library](/docs/basics/standard-library/).
 
 **There is no loose comparison.** If you have seen another language answer `yes` to `"1" == 1`, forget it here: `==` compiles to the exact test. Convert first:
 
@@ -299,8 +299,8 @@ A boolean is an answer to a yes-or-no question, and MambaScript spells the two a
 |---|---|
 | `yes`, `on`, `true` | the positive answer |
 | `no`, `off`, `false` | the negative answer |
-| `a and b` (also `a also b`) | `yes` only when both are; stops at the first `no` |
-| `a or b` | `yes` when either is; stops at the first `yes` |
+| `a and b` (also `a also b`) | returns the first falsy operand or the last operand if both are truthy |
+| `a or b` | returns the first truthy operand or the last operand if both are falsy |
 | `not a` | the opposite answer |
 | `not not a`, `Boolean(a)` | turn any value into a plain `yes` or `no` |
 | `flag and= other`, `flag or= other` | update a flag in place |
@@ -375,7 +375,7 @@ present Boolean 0 or "fallback"
 ```
 Prints `2 fallback 0`, `true`, `true`. For "use this unless it is `nothing` or `missing`", prefer `orElse` (see [Comparisons](/docs/basics/comparisons/)): `or` would also replace `0` and `""`.
 
-**Only six values are `no`-like.** An empty list, an empty record and the text `"0"` all count as `yes`:
+**Check all seven falsy cases below, including BigInt zero.** An empty list, an empty record and the text `"0"` all count as `yes`:
 
 ```mamba
 printNoLike = (value) -> present "no-like"
@@ -412,7 +412,7 @@ canEnter = (alive :: Boolean, ticket :: Boolean, closed :: Boolean) :: Boolean -
 forEvery alive in [no, yes]
   forEvery ticket in [no, yes]
     forEvery closed in [no, yes]
-      expected = Boolean(alive) and Boolean(ticket) and not Boolean closed
+      expected = _.isEqual [alive, ticket, closed], [yes, yes, no]
       panic "gate mismatch" unless canEnter(alive, ticket, closed) is expected
 score = 0
 panic "zero was replaced" unless (score orElse 99) is 0
@@ -425,11 +425,11 @@ present 'ok: word-gates'
 
 ## Where it breaks
 
-A word operator can still be used for the wrong question. Replacing an absent value with or also replaces zero and empty text. Checking a property with has says that the key exists on the object or its prototype; it does not certify the value or promise that the property is owned directly. An inherited access property should not become authorization. Use an explicit own-property check when ownership is part of your contract, and validate the value separately.
+A word operator can still be used for the wrong question. Choosing a fallback with `or` also replaces zero and empty text. Checking a property with `has` says that the key exists on the object or its prototype; it does not certify the value or promise that the property is owned directly. An inherited access property should not become authorization. Use an explicit own-property check when ownership is part of your contract, and validate the value separately.
 
 ## Your turn
 
-Build canEnter(alive, ticket, closed) and exercise the complete truth table. Then build scoreLabel(score), where missing becomes “not played”, zero becomes “zero points” and positive values become a points sentence. Use no numeric strings inside the core calculation. At the boundary, convert a string deliberately and reject a failed conversion. Add a property-presence example with a present false value so your tests cannot accidentally treat false as an absent field.
+Build `canEnter alive, ticket, closed` and exercise the complete truth table. Then build `scoreLabel score`, where missing becomes “not played”, zero becomes “zero points” and positive values become a points sentence. Use no numeric strings inside the core calculation. At the boundary, convert a string deliberately and reject a failed conversion. Add a property-presence example with a present false value so your tests cannot accidentally treat false as an absent field.
 
 Work in a new `.mamba` file. Keep the first implementation small enough to trace by hand, then run it with `mamba --strict` and the file name. After it works, change one boundary input and predict the new output before running again. For browser behavior, compile the source to the JavaScript file loaded by your HTML; do not paste raw MambaScript into DevTools and mistake a syntax error for a failed language rule.
 

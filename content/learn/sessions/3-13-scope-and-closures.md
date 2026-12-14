@@ -1,6 +1,6 @@
 ---
 title: Scope and Closures
-subtitle: how MambaScript declares variables, hoisting as compiled, do, closures in loops
+subtitle: Variable declarations, hoisting and loop closures in MambaScript
 hook: "Where a name lives, why a loop's closures share it, and the one-word fix (do) when they should not."
 read: 55
 artifact: "closure-lab.mamba: independent counters and captured menu actions"
@@ -19,7 +19,7 @@ Every button in your arena menu announces the same final index. The labels are d
 
 ## The idea
 
-Lexical scope determines where a name resolves. The time of the call determines what value that binding currently holds. A closure combines those facts: it retains access to an enclosing binding after the outer call has returned. A fresh call creates fresh local bindings, so two counters from the same factory can remain independent. A loop does not create that fresh function scope by itself. do creates an immediate call, and a parameter in that call gives each stored callback its own binding.
+Lexical scope determines where a name resolves. The time of the call determines what value that binding currently holds. A closure combines those facts: it retains access to an enclosing binding after the outer call has returned. A fresh call creates fresh local bindings, so two counters from the same factory can remain independent. A loop does not create that fresh function scope by itself. `do` creates an immediate call, and a parameter in that call gives each stored callback its own binding.
 
 Before opening the reference laboratory, make the prediction below in your own notes. Keep the prediction when it is wrong and add the correction beside it. A corrected prediction is evidence of a changed model; replacing it with the answer hides the part you need to practice.
 
@@ -31,7 +31,7 @@ The following reading laboratory brings the relevant language rules and complete
 
 ### Reading laboratory: scope and closures
 
-A *scope* is the region of a program where a name means something. In MambaScript every function is a scope, and every name you assign inside a function belongs to that function from its first line to its last. A *closure* is what you get when a function is written inside another function and then outlives it: the inner function keeps the names it could see, with their current values, for as long as it exists. Almost every bug that feels like "the variable changed when I was not looking" is a scope question, and almost every elegant trick with a function that remembers something is a closure.
+A *scope* is the region of a program where a name means something. In MambaScript every function is a scope, and a new local name belongs to that function throughout its body. Assigning to an existing enclosing name updates that binding instead. A *closure* is what you get when a function is written inside another function and then outlives it: the inner function keeps the names it could see, with their current values, for as long as it exists. Almost every bug that feels like "the variable changed when I was not looking" is a scope question, and almost every elegant trick with a function that remembers something is a closure.
 
 > **If you already know JavaScript:** every MambaScript variable compiles to a `var` hoisted to the top of the nearest function; there is no `let`, `const`, block scope or temporal dead zone, and a first assignment is the declaration. Closures, `this`-free lexical lookup and the loop-closure problem work exactly as in JavaScript; `do (x) ->` is the IIFE that fixes the loop case.
 
@@ -39,7 +39,7 @@ A *scope* is the region of a program where a name means something. In MambaScrip
 
 | Form | Meaning |
 |---|---|
-| `name = value` | the first assignment in a function declares `name` for that whole function |
+| `name = value` | a fresh name belongs to this function. An existing outer binding is reused |
 | `(param) -> …` | a parameter is a name local to the function, even when an outer name matches |
 | `outer = -> inner = -> …` | the inner function sees every name of `outer`, and of the file around it |
 | `do -> …` | run a function immediately: a scope that leaks nothing |
@@ -67,10 +67,9 @@ Prints `3` and then `undefined`: `count` lives on inside `next`, but no name out
 # lexical scope: a function sees the names around where it was WRITTEN, not where it is called
 setting = 'outer'
 read = -> setting
-callFromElsewhere = ->
-  setting2 = 'inner'
+callFromElsewhere = (setting :: String) ->
   read()
-present callFromElsewhere()
+present callFromElsewhere 'inner'
 ```
 Prints `outer`. `read` was written next to the file-level `setting`, and that is the only `setting` it will ever see.
 
@@ -133,7 +132,7 @@ Prints `8`, `2` and `undefined`. `do ->` runs the function on the spot, hands ba
 Scope is settled when the program is compiled, not when it runs. The compiler walks each function, collects every name that is assigned anywhere inside it (including inside an `if`, a loop or an `attempt`), and declares all of them at the top of that function. Two consequences follow, and both are visible if you compile a file with `mamba -c -p`:
 
 1. **There is one kind of variable.** You never write a declaration keyword. The first assignment to a name that no enclosing function already has is the declaration; every later assignment, in the same function or in a nested one, is a plain write to that same variable.
-2. **Lookup walks outward.** When a function reads a name it does not assign itself, the compiler looks in the enclosing function, then the one around that, up to the file. The nearest scope that has the name wins. If no scope has it, the name is left alone and becomes a *free reference*: reading it at run time throws a `ReferenceError`, which is how misspelt names are caught.
+2. **Lookup walks outward.** When a function reads a name it does not assign itself, the compiler looks in the enclosing function, then the one around that, up to the file. The nearest scope that has the name wins. If no scope has it, the name is left alone and becomes a *free reference*: the runtime can still resolve a global such as `Math`. An ordinary read of an undeclared name with no global binding throws a `ReferenceError`.
 
 Because a nested function reads outer names rather than copying them, a closure always sees the *current* value:
 
@@ -232,7 +231,7 @@ present value
 ```
 Prints `shadow` and then `outer`.
 
-**Comprehension and loop variables leak into the function, not out of it.** `squares = (k * k for k in [1, 2, 3])` leaves `k` equal to `3` afterwards, in the same function. Inside a function it does not leak any further: hoisting is per function.
+**Comprehension and loop variables leak into the function, not out of it.** `squares = (k * k forEvery k in [1, 2, 3])` leaves `k` equal to `3` afterwards, in the same function. Inside a function it does not leak any further: hoisting is per function.
 
 ```mamba
 squares = (k * k forEvery k in [1, 2, 3])
@@ -274,7 +273,7 @@ Prints `local after all`, `undefined` and `undefined`.
 
 **Functions take their name from the variable.** There are no function declarations and no named function expressions; `helper = -> 1` gives the function the name `helper` for stack traces, and an anonymous `(-> 1).name` is the empty string. A recursive function refers to itself through its variable, which works because the variable is hoisted: `countdown = (n) -> if n is 0 then ['go'] otherwise [n].concat countdown(n - 1)`.
 
-**A closure keeps its variables alive.** That is the point, and it is also a memory consideration: a closure that only needs a total should close over the total, not over the array it was computed from. Setting a closed-over variable to `nothing` releases what it pointed at.
+**A closure keeps its variables alive.** That is the point, and it is also a memory consideration: a closure that only needs a total should close over the total, not over the array it was computed from. Setting a closed-over variable to `nothing` drops one reference. The old object can be collected once nothing else can reach it.
 
 ### Reading laboratory: variables and assignment
 
@@ -291,7 +290,7 @@ A variable is a name that holds a value. In MambaScript you make one by giving i
 | `total += 5`, `hp -= 1`, `n *= 2`, `n /= 2`, `n %= 3` | update in place |
 | `name or= "anon"` | assign only when the current value is `no`-like |
 | `options ?= {}` | assign only when the current value is `nothing` or `missing` |
-| `flag and= ready` | keep the value only when both are `yes`-like |
+| `flag and= ready` | assign `ready` only if `flag` is truthy |
 | `[a, b] = pair`, `{name, level} = player` | take a value apart into names ([Destructuring](/docs/basics/destructuring/)) |
 
 An assignment is also an expression with the assigned value as its result, so `present (n = 5) + 1` prints `6` and `if match = text.match pattern` tests the result it just stored. Names use letters, digits, `_` and `$`, and cannot start with a digit; the sentence words (`share`, `make`, `bail`, …) are [reserved](/docs/reference/reserved-words/).
@@ -417,8 +416,8 @@ Prints `[ 3, 3, 3 ]` and then `[ 1, 2, 3 ]`. `do (n) ->` calls a function at onc
 
 `do` calls a function immediately: `do -> present 'now'` defines a function and runs it in the same
 breath. Nobody needs the function afterwards, so it has no name. The point of running a function right
-away is what a function always gives you: its own variables. Anything assigned inside a `do` block stays
-inside, and anything passed to it as a parameter is frozen at the value it had when `do` ran. Those two
+away is what a function always gives you: its own variables. A fresh local name created in a `do` block stays
+inside. Parameters get their own bindings, but an object passed in can still change. Those two
 properties make `do` the tool for three jobs: capturing a loop variable for a callback, keeping helper
 names out of the surrounding code, and turning a block of statements into one value.
 
@@ -528,7 +527,7 @@ program.
 
 **A parameter shadows the outer variable; assigning to it changes nothing outside.** `do (x) -> x = 3`
 sets the copy. A `do` with *no* parameter list writes straight through to the outer `x`. Choose on
-purpose: list the names you want to freeze, leave out the ones you want to change.
+purpose: list the names you want to capture, leave out the ones you want to change.
 
 ```mamba
 x = 1
@@ -540,10 +539,10 @@ present x
 It prints `2` and then `2` again.
 
 **The parameter is filled with the outer variable of the same name, and that name must exist.** `do
-(label) ->` means "call with the current `label`". If no outer `label` exists, the parameter is
-`missing`, and the mistake is silent. A default (`do (label = 'none') ->`) makes the fallback explicit.
+(label) ->` means "call with the current `label`". An undeclared `label` can raise `ReferenceError` before the function runs.
+A declared variable that has not been assigned yet passes `missing`. A default (`do (label = 'none') ->`) makes the fallback explicit.
 
-**`do` without `->` is not a block.** The word needs a function literal; `do` followed by an indented
+**`do` without `->` is not a block.** The word needs a function; `do` followed by an indented
 block alone is a syntax error. Write `do ->` and indent the body under it.
 
 **Capture is only needed when the callback runs later.** Inside the loop body itself, `label` already
@@ -596,7 +595,7 @@ Work in a new `.mamba` file. Keep the first implementation small enough to trace
 
 ## The quest
 
-Create a configurable arena announcer factory. Each announcer receives a prefix and stores its own announcement count. Its announce method returns the prefixed message and increments that instance’s private count; its status method exposes the count without exposing the binding itself. Build menu callbacks for three rounds, each retaining its own round number, and pass them to an array you invoke later. Test two announcers with interleaved announcements so a global counter cannot pass accidentally. Test repeated calls to one menu action so capture cannot be mistaken for one-time execution. Then add a mutable options object and document whether later option changes should be visible. If they should not, copy the necessary primitive options at construction instead of claiming the closure made a snapshot. Your evidence is a scope diagram, a timeline and a set of output assertions. Apply the capture repair to one real menu handler in the game.
+Create a configurable arena announcer factory. Each announcer receives a prefix and stores its own announcement count. Its announce method returns the prefixed message and increments that instance’s private count; its status method exposes the count without exposing the binding itself. Build menu callbacks for three rounds, each retaining its own round number, store them in an array, then call each one later. Test two announcers with interleaved announcements so a global counter cannot pass accidentally. Test repeated calls to one menu action so capture cannot be mistaken for one-time execution. Then add a mutable options object and document whether later option changes should be visible. If they should not, copy the necessary primitive options at construction instead of claiming the closure made a snapshot. Your evidence is a scope diagram, a timeline and a set of output assertions. Apply the capture repair to one real menu handler in the game.
 
 ## Side quests
 

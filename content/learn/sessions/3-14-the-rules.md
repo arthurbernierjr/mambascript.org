@@ -1,6 +1,6 @@
 ---
 title: The @ Rules
-subtitle: the four call-site rules, detached methods, =>
+subtitle: Four rules for @, detached methods and bound callbacks
 hook: "What @ means depends on who called the function; four rules, one arrow, and no more lost @."
 read: 55
 artifact: "receiver-lab.mamba: detached methods, explicit receivers and bound callbacks"
@@ -31,9 +31,9 @@ The following reading laboratory brings the relevant language rules and complete
 
 ### Reading laboratory: this
 
-Inside a function, `@` (spoken "this") is a name for *the object the function is currently working for*. It lets one method body serve a thousand objects: `greet: -> "hi #{@name}"` reads the name of whichever object it was called on. The hard part is that `@` is not decided by where the function was written, the way every other name is. It is decided fresh on every call, by the shape of the call itself. Four rules cover every case, and once you can name the rule at a call site you can predict `@` without running the program.
+Inside a function, `@` (spoken "this") is a name for *the object the function is currently working for*. It lets one method body serve a thousand objects: `greet: -> "hi #{@name}"` reads the name of whichever object it was called on. For an ordinary `->` method, where you wrote the method does not decide `@`. It is decided fresh on every call, by the shape of the call itself. Four rules cover every case, and once you can name the rule at a call site you can predict `@` without running the program.
 
-> **If you already know JavaScript:** `@` is `this`, `@x` is `this.x`, and the four binding rules (default, implicit, explicit, `new`) are JavaScript's. The ordinary script/CommonJS output does not add a strict-mode directive automatically: a plain call to a function defined in that non-strict context substitutes the global object for `this`. An explicit `"use strict"` directive changes that behavior, and ES module output is inherently strict, so a plain call there supplies `undefined`. The compiler’s `--strict` option checks types; it does not select JavaScript runtime strict mode. Separately, `=>` compiles to a regular function with the outer `this` captured, not to a JavaScript arrow, so `arguments` inside it is its own.
+> **If you already know JavaScript:** `@` is `this`, `@x` is `this.x`, and the four binding rules (default, implicit, explicit, `new`) are JavaScript's. The ordinary script/CommonJS output does not add a strict-mode directive automatically: a plain call to a function defined in that non-strict context substitutes the global object for `this`. A strict directive in the emitted JavaScript changes that behavior, and ES module output is inherently strict, so a plain call there supplies `undefined`. The compiler’s `--strict` option checks types; it does not select JavaScript runtime strict mode. Separately, `=>` compiles to a regular function with the outer `this` captured, not to a JavaScript arrow, so `arguments` inside it is its own.
 
 The examples in this reading laboratory that print `undefined` after a bare property read assume ordinary non-strict script output. In an ES module or a strict function, reading a property through the absent receiver throws instead. The call-site lesson is the same: detaching an ordinary method loses the application object.
 
@@ -47,7 +47,7 @@ The examples in this reading laboratory that print `undefined` after a bare prop
 | `-> …` | a plain function: `@` is decided by the call site |
 | `=> …` | a bound function: `@` is fixed to the `@` of the place where it was written |
 | `f.call obj, a, b`, `f.apply obj, [a, b]` | call `f` with `@` set to `obj` |
-| `f.bind obj` | a new function whose `@` is `obj` no matter how it is called |
+| `f.bind obj` | a wrapper that uses `obj` for ordinary calls. Construction with `make` is an exception |
 | `make Blueprint args` | a constructor call: `@` is the newly created object |
 
 ### Examples
@@ -139,7 +139,7 @@ Prints three lines, `Sera joined Ravens`, `Bran joined Ravens`, `Kestrel joined 
 
 Two wrong models are worth clearing away first, because both are natural guesses.
 
-**`@` is not the function itself.** A function that writes `@calls += 1` to count its own calls is writing to whatever object the call site provided, not to the function object. In a bare call that is the global object (see the default rule below). To count on the function, use a closure, or bind the call to the function: `tally.call tally`.
+**`@` is not the function itself.** A function that writes `@calls += 1` to count its own calls is writing to whatever object the call site provided, not to the function object. A bare call supplies the global object only in a non-strict function. The same access in a strict function throws. To count on the function, use a closure, or bind the call to the function: `tally.call tally`.
 
 **`@` is not the lexical scope.** A method cannot reach its caller's local variables through `@`. Scope is decided where the function is written (see [Scope and closures](/docs/hard-parts/scope-and-closures/)); `@` is decided where it is called. The two systems never meet.
 
@@ -182,13 +182,13 @@ Prints `[ '> a', '> b' ]`.
 
 **3. Implicit binding.** `obj.method()`: the object directly before the dot is `@`. Only the *last* object in a chain counts: `outer.inner.read()` binds `@` to `inner`.
 
-**4. Default binding.** A bare call, `f()`, with nothing before the dot and no explicit context. `@` is then the global object. This is the rule that catches people, because a detached method (`detached = widget.read` then `detached()`), a method handed to a callback-taking API (`run widget.read`) and an assignment used as the callee (`(b.read = a.read)()`) all fall through to it.
+**4. Default binding.** A bare call, `f()`, with nothing before the dot and no explicit context. For an ordinary non-strict function, `@` then refers to the global object. For a strict function, including one defined in an ES module, it is `missing`. This distinction matters because a detached method (`detached = widget.read` then `detached()`), a method handed to a dispatcher that calls it bare (`run widget.read`) and an assignment used as the callee (`(b.read = a.read)()`) all fall through to it.
 
-Precedence, when two rules seem to apply: `make` beats explicit (`make boundFn` ignores the bound object), explicit beats implicit (`a.read.call b` uses `b`), implicit beats default. `nothing` or `missing` passed as the context to `call` or `apply` is treated as no context at all and falls to the default rule.
+Precedence, when two rules seem to apply: `make` beats explicit (`make boundFn` ignores the bound object), explicit beats implicit (`a.read.call b` uses `b`), implicit beats default. When you pass `nothing` or `missing` as the receiver to `call` or `apply`, an ordinary non-strict function substitutes the global object. A strict function receives either value unchanged.
 
 ### The bound function: =>
 
-`=>` opts out of the four rules. A function written with the fat arrow captures the `@` of the function around it at the moment it is created, and keeps it. `call`, `apply` and `bind` cannot change it; `make` cannot be used on it. This is what you want for callbacks that must reach the object they were written in:
+`=>` opts out of the four rules. A function written with the fat arrow captures the `@` of the function around it at the moment it is created, and keeps it. `call`, `apply` and `bind` cannot change that receiver. Even a call with `make` leaves the captured receiver in place. Use a blueprint when you want to construct a new object. This is what you want for callbacks that must reach the object they were written in:
 
 ```mamba
 holder =
@@ -206,15 +206,16 @@ Before `=>` existed, the idiom was `self = this` at the top of the outer functio
 
 ### Where it breaks
 
-**A plain call can leak state in non-strict output.** A function defined in ordinary script/CommonJS output without a strict-mode directive substitutes `globalThis` when called bare. The tally below demonstrates that case. In an ES module, or when the function is defined in strict code, the same bare call has an absent receiver and the `@calls` access throws. Neither behavior gives you the intended instance. Count with a closure when the counter does not need a receiver.
+**A plain call can leak state in non-strict output.** A function defined in ordinary script/CommonJS output without a strict-mode directive substitutes `globalThis` when called bare. The tally below demonstrates that case. In an ES module, or when the function is defined in strict code, the same bare call has an absent receiver and the `@[key]` access throws. Neither behavior gives you the intended instance. Count with a closure when the counter does not need a receiver.
 
 ```mamba
-tally = -> @calls = (@calls or 0) + 1
+key = Symbol 'calls'
+tally = -> @[key] = (@[key] or 0) + 1
 tally()
 tally()
-present tally.calls
-present globalThis.calls
-thanos globalThis.calls
+present tally[key]
+present globalThis[key]
+thanos globalThis[key]
 
 count = 0
 counted = -> count += 1
@@ -243,9 +244,9 @@ Prints `undefined`, `widget`, `widget`.
 
 **Methods found up the prototype chain still bind `@` to the receiver.** When `child.bump()` finds `bump` on a prototype object, `@` is `child`, so `@n = (@n or 0) + 1` creates `child.n` and never touches the prototype's `n`. This is the whole basis of sharing one method among many objects, and it is why state written through `@` lands on the instance. See [Prototypes](/docs/hard-parts/prototypes/).
 
-**`@` at the top of a file is not the global object.** In a program run by `mamba` the top-level `this` is the module's exports object. Use `globalThis` when you mean the global object.
+**`@` at the top of a file is not the global object.** In Node CommonJS, top-level `@` normally refers to the initial exports object. In an ES module it is `missing`. Use `globalThis` when you mean the global object.
 
-**A constructor that returns an object replaces the instance.** `make Replacer` where `Replacer` ends with `{replaced: yes}` gives you that literal, not the object `make` created. Constructors should end with `return` (or an assignment) so that `make` hands back the instance; a blueprint `constructor:` does this for you.
+**A constructor that returns an object replaces the instance.** `make Replacer` where `Replacer` ends with `{replaced: yes}` gives you that literal, not the object `make` created. Ordinary functions intended as constructors should end with a bare `return` so that `make` hands back the instance; a blueprint `constructor:` does this for you.
 
 ### Reading laboratory: blueprint bodies
 
@@ -258,7 +259,7 @@ method, a `forEvery` can define several methods at once through `@::`, and an as
 
 > **If you already know JavaScript:** the blueprint compiles to a function wrapper that builds the
 > constructor, so arbitrary statements in the body are statements in that wrapper. `@count = 0` is
-> `Counter.count = 0` (a static property), `@::name` is `Counter.prototype[name]`.
+> `Counter.count = 0` (a static property), `@::name` is `Counter.prototype.name` and `@::[name]` is `Counter.prototype[name]`.
 
 ### Syntax
 
@@ -482,7 +483,7 @@ present next()
 present _.map [1, 2, 3], (n :: Number) -> n * 10
 present _.sortBy [3, 1, 2], (n :: Number) -> n
 ```
-Prints `13`, `[ 10, 20, 30 ]`, `[ 1, 2, 3 ]`. A function can return a function that remembers `count`; functions are also handed to `map` and `sort` as arguments, with or without parentheses.
+Prints `13`, `[ 10, 20, 30 ]`, `[ 1, 2, 3 ]`. A function can return a function that remembers `count`; functions are also handed to `_.map` and `_.sortBy` as arguments, with or without parentheses.
 
 ```mamba
 prices =
@@ -490,8 +491,8 @@ prices =
   cake: 4.75
   soup: 3.2
 lineTotal = (item :: String, quantity :: Number = 1, discount :: Number = 0) :: Number ->
+  panic "unknown item: #{item}" unless Object.hasOwn prices, item
   price = prices[item]
-  panic "unknown item: #{item}" unless price exists
   price * quantity * (1 - discount)
 
 orderTotal = (lines, memberDiscount :: Number = 0) :: Number ->

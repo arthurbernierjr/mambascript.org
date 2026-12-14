@@ -21,7 +21,7 @@ A variable is a name that holds a value. In MambaScript you make one by giving i
 | `total += 5`, `hp -= 1`, `n *= 2`, `n /= 2`, `n %= 3` | update in place |
 | `name or= "anon"` | assign only when the current value is `no`-like |
 | `options ?= {}` | assign only when the current value is `nothing` or `missing` |
-| `flag and= ready` | keep the value only when both are `yes`-like |
+| `flag and= ready` | assign `ready` only if the current `flag` is truthy |
 | `[a, b] = pair`, `{name, level} = player` | take a value apart into names ([Destructuring](/docs/basics/destructuring/)) |
 
 An assignment is also an expression with the assigned value as its result, so `present (n = 5) + 1` prints `6` and `if match = text.match pattern` tests the result it just stored. Names use letters, digits, `_` and `$`, and cannot start with a digit; the sentence words (`share`, `make`, `bail`, …) are [reserved](/docs/reference/reserved-words/).

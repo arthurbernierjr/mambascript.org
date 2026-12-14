@@ -88,7 +88,7 @@ word = 'mamba'
 present 'a' <= word < 'n'
 ```
 It prints `[ 'A', 'B', 'C', 'F' ]` and `true`. Ranges of scores are the natural home of the chain, and
-strings compare by dictionary order, so the last line asks whether the word files under a through m.
+the last line checks whether the lowercase word falls between `'a'` and `'n'` using UTF-16 code unit order.
 
 ## Where it breaks
 
@@ -135,9 +135,7 @@ present 3 is [1, 2, 3].length is 3
 ```
 It prints `true`, `false` and `true`.
 
-**The middle value is cached, the ends are not.** Only the shared operand is computed once. A function
-call at either end runs as written, once, and a chain of four has two shared operands, each cached
-separately.
+**The middle value is cached, the ends are not.** Each operand runs at most once. If an earlier comparison fails, the rest of the chain is skipped. A chain of four values has two shared operands.
 
 ## In the course
 

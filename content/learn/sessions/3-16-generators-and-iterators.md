@@ -1,6 +1,6 @@
 ---
 title: Generators and Iterators
-subtitle: yield, yield from, forEvery x from, async generators
+subtitle: Generating values on demand with yield, yield from and asynchronous iteration
 hook: "A function that pauses and hands out values one at a time, and the loop that walks anything that can be walked."
 read: 55
 artifact: "round-stream.mamba: lazy rounds, delegation and early cleanup"
@@ -18,11 +18,11 @@ The round planner eagerly builds every round, but the player may leave after the
 
 ## The idea
 
-The iterable protocol produces an iterator, and an iterator produces records describing the next value and whether it is done. A generator function is a convenient producer of those records. yield suspends with a value; yield from delegates to another iterable. forEvery from consumes the protocol rather than indexing an array. Async iteration adds a promise boundary to the next result, so it requires awaiting each step. Decide whether your consumer needs all values, a prefix or a streaming response before choosing an eager array.
+The iterable protocol produces an iterator, and an iterator produces records describing the next value and whether it is done. A generator function is a convenient producer of those records. `yield` suspends the generator with a value. `yield from` delegates to another iterable. `forEvery x from source` uses the iterator protocol. Async iteration adds a promise boundary to the next result, so it requires awaiting each step. Decide whether your consumer needs all values, a prefix or a streaming response before choosing an eager array.
 
 Before opening the reference laboratory, make the prediction below in your own notes. Keep the prediction when it is wrong and add the correction beside it. A corrected prediction is evidence of a changed model; replacing it with the answer hides the part you need to practice.
 
-Create one iterator and advance it twice by hand. Predict the value and done fields each time, then exhaust it and call next once more. Predict the result of Array.from on that spent object. Now call the generator function again and explain why the new iterator starts over. Finally add a regardless cleanup flag and predict its value after breaking from a from loop versus simply abandoning manual next calls.
+Create one iterator and advance it twice by hand. Predict the value and done fields each time, then exhaust it and call next once more. Predict the result of Array.from on that spent object. Now call the generator function again and explain why the new iterator starts over. Finally set a cleanup flag inside `regardless` and predict its value after using `bail` in a `forEvery … from` loop and after simply stopping manual `next()` calls.
 
 ## The demonstration
 
@@ -30,7 +30,7 @@ The following reading laboratory brings the relevant language rules and complete
 
 ### Reading laboratory: iterators and generators
 
-An *iterator* is an object with one job: hand over the next value when asked, and say when there are no more. Anything that can produce such an object is *iterable*, and one loop, `forEvery x from source`, walks all of them the same way: arrays, strings, maps, sets, the characters of a file, the pages of a paginated service, a sequence that never ends. A *generator* is a function that builds an iterator for you: it runs until it reaches `yield`, hands out that value, pauses, and picks up exactly where it stopped when the next value is wanted. Together they let you write "the values in order" without first putting all of them in memory, and they are the machinery under `waitForIt` as well.
+An *iterator* is an object with one job: hand over the next value when asked, and say when there are no more. Anything that can produce such an object is *iterable*, and one loop, `forEvery x from source`, walks all of them the same way: arrays, strings, maps, sets and even a sequence that never ends. A *generator* is a function that builds an iterator for you: it runs until it reaches `yield`, hands out that value, pauses, and picks up exactly where it stopped when the next value is wanted. Together they let you write "the values in order" without first putting all of them in memory.
 
 > **If you already know JavaScript:** `forEvery x from it` is `for (x of it)`, a function containing `yield` is `function*`, `yield from` is `yield*`, `forEvery waitForIt x from s` is `for await`, and a function with both `waitForIt` and `yield` is an async generator. The iterator protocol (`next()` returning `{value, done}`, `Symbol.iterator`, `return()`, `throw()`) is unchanged. `[x...]` compiles to `Array.from(x)`, so iterables spread.
 
@@ -39,7 +39,7 @@ An *iterator* is an object with one job: hand over the next value when asked, an
 | Form | Meaning |
 |---|---|
 | `forEvery x from iterable` | walk any iterable; one variable, no index, no `by` |
-| `(f x for x from iterable when cond)` | collect from an iterable, with an optional filter |
+| `(f x forEvery x from iterable when cond)` | collect from an iterable, with an optional filter |
 | `g = -> … yield v …` | a function that yields is a generator; calling it returns an iterator |
 | `received = yield v` | hand out `v`, pause, and resume with the value passed to `next` |
 | `yield from other` | hand out every value of `other` in turn; evaluates to `other`'s return value |
@@ -86,22 +86,27 @@ Prints `[ 'h', 'e', 'y' ]`, `[ [ 'a', 1 ], [ 'b', 2 ] ]` and `[ 3, 1, 2 ]`.
 naturals = ->
   n = 0
   loop
-    yield n += 1
+    n += 1
+    yield n
+  return
 
 firstFive = []
-forEvery n from naturals()
-  bail if n > 5
-  firstFive.push n
+forEvery value from naturals()
+  firstFive.push value
+  bail if firstFive.length is 5
 present firstFive
 
 take = (count :: Int, source) ->
+  return unless count > 0
   forEvery x from source
-    return if count-- <= 0
     yield x
+    count -= 1
+    bail if count is 0
+  return
 
 present Array.from take 3, naturals()
 ```
-Prints `[ 1, 2, 3, 4, 5 ]` and `[ 1, 2, 3 ]`. `take` is itself a generator that stops its source early; chains of small generators like this are how large data is processed without holding it all.
+Prints `[ 1, 2, 3, 4, 5 ]` and `[ 1, 2, 3 ]`. `take` stops after the requested item without requesting an extra value. The final `return` keeps each loop out of result position so the generator does not build a hidden list as it runs.
 
 ```mamba
 # two-way messaging: yield sends a value out and receives the argument of the next call
@@ -148,7 +153,7 @@ Prints `[ 'sword', 'potion', 'rope' ]`, `[ 'SWORD', 'POTION' ]` and `[ 'squire',
 
 An iterator is any object with a `next` method that returns `{value, done}`. An iterable is any object with a `Symbol.iterator` method that returns an iterator. Arrays, strings, Maps, Sets, `arguments`, and the `keys()`, `values()` and `entries()` views are iterable out of the box; a plain object is not, which is why `forEvery k, v of obj` (keys) and `forEvery x from obj` (iterator) are different loops.
 
-`forEvery x from source` does exactly this: call `source[Symbol.iterator]()`, then call `next()` until `done` is `yes`, binding each `value` to `x`. Leaving the loop early with `bail` or `return` calls the iterator's `return()` method, if it has one, so that a generator's `regardless` blocks run and a resource is released. Spread (`[source...]`, `f source...`), destructuring from an iterable, `Array.from`, `make Map`, `make Set` and `Promise.all` all follow the same protocol.
+`forEvery x from source` does exactly this: call `source[Symbol.iterator]()`, then call `next()` until `done` is `yes`, binding each `value` to `x`. Leaving the loop early with `bail` or `return` calls the iterator's `return()` method, if it has one, so that a generator's `regardless` blocks run and a resource is released. Spread (`[source...]`, `f source...`), `Array.from`, `make Map`, `make Set` and `Promise.all` all follow the same protocol.
 
 You can write an iterator by hand when you need full control:
 
@@ -224,11 +229,11 @@ forEvery waitForIt p from pages()
   seen.push p
 present seen
 ```
-Prints `[ 'page 1', 'page 2', 'page 3' ]`. Before `waitForIt` existed, a generator driven by a small runner that resumed it with each promise's value was the way to write asynchronous code that reads top to bottom; `waitForIt` is that runner built into the language.
+Prints `[ 'page 1', 'page 2', 'page 3' ]`. Before `waitForIt` existed, a generator driven by a small runner that resumed it with each promise's value was the way to write asynchronous code that reads top to bottom; today `waitForIt` compiles to native `await`.
 
 ### Where it breaks
 
-**A loop at the end of a generator collects its values.** Everything is an expression, so a function whose last statement is a loop returns the collected list, and in a generator the collector becomes a `yield*`: the loop's body values are yielded a second time. End a generator with an explicit `return` when the loop's values are not meant to be the output.
+**A generator can both yield items and return a final value.** In `twice`, the loop yields each item twice because the body contains two `yield` statements. The loop also collects a final array. You can see that array by calling `next()` until `done` is true. `Array.from` only includes the yielded items.
 
 ```mamba
 twice = (xs :: Int[]) ->
@@ -243,17 +248,17 @@ once = (xs :: Int[]) ->
   return
 present Array.from once [1, 2]
 ```
-Prints `[ 1, 1, 2, 2 ]` (the body yields `x` twice, as written) and `[ 1, 2 ]`. The `return` makes sure nothing extra is yielded after the loop.
+Prints `[ 1, 1, 2, 2 ]` (the body yields `x` twice, as written) and `[ 1, 2 ]`. The explicit `return` in `once` prevents the loop from constructing a final result array.
 
 **A generator object is spent after one pass.** `g = numbers()` then `Array.from g` twice gives the values once and then `[]`. Keep the function, not the object, when you need to iterate again.
 
-**`forEvery … from` takes one variable and nothing else.** `forEvery x, i from xs` (an index), `forEvery own x from xs` and `forEvery x from xs by 2` are errors (MS4003). Count with your own variable, or walk `xs.entries()` and destructure `[i, x]`.
+**`forEvery … from` takes one binding or destructuring pattern.** `forEvery x, i from xs` (an index), `forEvery own x from xs` and `forEvery x from xs by 2` are errors (MS4003). Count with your own variable, or walk `xs.entries()` and destructure `[i, x]`.
 
 **`in`, `of` and `from` are three different loops.** `forEvery x in list` indexes an array; `forEvery k, v of obj` walks keys; `forEvery x from it` drives an iterator. A Map walked with `of` gives you its (absent) own keys, not its entries; a generator walked with `in` gives nothing at all, because it has no `length`.
 
 **A plain object is not iterable.** `forEvery x from {a: 1}` throws a `TypeError` at run time. Walk `Object.entries obj` with `from`, or use `forEvery k, v of obj`.
 
-**Leaving a loop early may not run cleanup you expected.** `bail` out of `forEvery x from gen` *does* call `gen.return()`, so `regardless` blocks run. Driving the iterator by hand with `next()` and simply stopping does not; call `return()` yourself.
+**A loop and a manual iterator handle early exit differently.** `bail` out of `forEvery x from gen` *does* call `gen.return()`, so `regardless` blocks run. Driving the iterator by hand with `next()` and simply stopping does not; call `return()` yourself.
 
 **`yield` as an operand needs parentheses.** `total = yield 1 + yield 2` is not what it looks like; write `(yield 1) + (yield 2)`, which is also how the compiler prints it.
 
@@ -291,7 +296,7 @@ listens and answers, which is powerful and takes a second reading every time.
 
 ### Readable alternative
 
-A generator that only hands values out, walked with `forEvery … from`. Keep the two-way conversation for
+Start with a generator that only hands values out and walk it with `forEvery … from`. Keep the two-way conversation for
 the rare protocol that needs it, and name the received value on its own line.
 
 ```mamba
@@ -387,10 +392,10 @@ deck.
 
 **A loop at the end of a generator collects, and the collection becomes the final value.** Everything
 is an expression, so a generator whose last statement is a loop still gathers one entry per iteration.
-When the loop body yields, the gathered values are handed out one by one (the compiler delegates to the
-collector with `yield from`); when the body does not yield, the gathered list is the generator's *return*
-value, visible to a caller that reads the `done: true` item. End the generator with `return` when neither
-is wanted.
+Each entry is the last expression’s value for that iteration. If the expression is `yield x`, the
+generator sends `x` to the caller and collects the value the caller sends back with `next(value)`.
+A plain `next()` sends back `missing`. The completed list appears in the final `done: true` result.
+End the generator with an explicit `return` to skip building the list.
 
 ```mamba
 report = (xs) ->
@@ -427,8 +432,8 @@ present it.next()
 ```
 It prints `[ 'a' ]` and then `{ value: 'stopped', done: true }`.
 
-**A plain `->` method loses `@` when detached.** `plain = d.dealPlain` then `plain()` throws, because
-`@cards` is read from nothing. Use `=>` for a generator method that will be passed around, or call it
+**A plain `->` method loses `@` when detached.** `plain = d.dealPlain` then `plain()` creates an iterator. Advancing it throws, because
+the detached call has lost its deck as the receiver. Use `=>` for a generator method that will be passed around, or call it
 on the deck.
 
 ```mamba
@@ -485,7 +490,7 @@ An iterator object usually represents progress, not a reusable collection. Keepi
 
 ## Your turn
 
-Write a round generator yielding numbered records. Consume a prefix manually and inspect the next result, then consume a fresh iterator with forEvery from. Add a delegating generator that yields a warmup round followed by the numbered rounds. Finally add cleanup under regardless and break after one round. Assert the cleanup flag instead of inferring cleanup from the last printed message.
+Write a round generator yielding numbered records. Consume a prefix manually and inspect the next result, then consume a fresh iterator with `forEvery round from rounds()`. Add a delegating generator that yields a warmup round followed by the numbered rounds. Finally add cleanup under `regardless` and use `bail` after one round. Assert the cleanup flag instead of inferring cleanup from the last printed message.
 
 Work in a new `.mamba` file. Keep the first implementation small enough to trace by hand, then run it with `mamba --strict` and the file name. After it works, change one boundary input and predict the new output before running again. For browser behavior, compile the source to the JavaScript file loaded by your HTML; do not paste raw MambaScript into DevTools and mistake a syntax error for a failed language rule.
 

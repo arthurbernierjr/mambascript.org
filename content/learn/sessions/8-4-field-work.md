@@ -19,7 +19,7 @@ say:
 
 ## The hook
 
-This is the session the unit was built for. In 8.1 you wrote questions that could not be answered with a kind lie and booked the people who would answer them. In 8.2 you wrote the backlog anyway, tagging every row as evidence or assumption so that today could happen. In 8.3 you sized it and shaped it into four sprints. Now the log in `docs/research.md` has P1, P2, and P3 in it, and some of what they said agrees with your idea, and some of it does not. The part that does not is the valuable part. A founder who finds out they were wrong during research is cheap. One who finds out during the final build has built the wrong thing.
+This is the session the unit was built for. In 8.1 you wrote questions that could not be answered with a kind lie and booked the people who would answer them. In 8.2 you wrote the backlog anyway, tagging every row as evidence or assumption so that today could happen. In 8.3 you sized it and shaped it into four sprints. Now the log in `docs/research.md` has P1, P2, and P3 in it, and some of what they said agrees with your idea, and some of it does not. The part that does not is the valuable part. Discovering a mistake during research costs you a few notes. Discovering it during the final build can cost you a sprint.
 
 By the end of today, the three logs become one combined empathy map and a page of insights where every pattern carries a count, the backlog has a change log with a participant id next to every promotion, demotion, addition, and deletion, the four-sprint plan has been re-checked against the new backlog and still fits, and all of it is written into `docs/product-spec.md` as version 1.0 with a two-minute recorded walkthrough. That file is what 12.1 opens. It is also honest about its own limits: how many people, who was not represented, and what result from the first increment would change the plan.
 
@@ -39,7 +39,7 @@ The empathy map from 8.1, filled from all three logs at once, with the participa
 
 ### One problem statement and two alternatives
 
-Choose one problem statement in four parts: a user, a context, an obstacle, and a consequence. "Independent tutors who are paid per lesson or per block lose track of who owes them after a missed lesson, and chasing feels personal enough that they sometimes write the money off" is a problem. "Tutors need a ledger app" is a solution wearing a problem's coat. Then write at least two responses to the problem, one of which is not software: a shared spreadsheet template with a calendar reminder, for instance. Comparing the capstone with the cheaper alternative tells you whether the software is proportionate, and it gives you the sentence a sceptical reader will ask for.
+Choose one problem statement in four parts: a user, a context, an obstacle, and a consequence. "Independent tutors who are paid per lesson or per block lose track of who owes them after a missed lesson, and chasing feels personal enough that they sometimes write the money off" is a problem. "Tutors need a ledger app" is a solution wearing a problem's coat. Then write at least two responses to the problem, one of which is not software: a paper ledger reviewed every Friday, for instance. Comparing the capstone with the cheaper alternative tells you whether the software is proportionate, and it gives you the sentence a sceptical reader will ask for.
 
 ### Tag every story, then change the backlog in the open
 
@@ -55,7 +55,7 @@ A promoted story has a size from 8.3, and the four-sprint table has capacities. 
 
 The first increment exists to produce usable behavior and evidence at the same time. A read-only list for one tutor may be enough to find out whether the information helps anyone decide whom to chase. Reminders, payments, and charts wait until that core view proves useful. This is not lowering quality; it is reducing scope while keeping a complete interaction a person can finish.
 
-Write the end-of-sprint conversation now, before any code exists. Which participant will try the increment, what task you will ask them to do with synthetic records, what you will watch for, and what result would change the plan. "P1 tries to find which client owes the most using seeded data; pass if she finds it in under a minute without help; if two of three testers fail, change the list, not add a tour." A test with no criterion written in advance can be narrated as a success no matter what happened. The criterion goes in the spec, in a block of its own.
+Write the end-of-sprint conversation now, before any code exists. Which participant will try the increment, what task you will ask them to do with synthetic records, what you will watch for, and what result would change the plan. "Three testers each try to find the client who owes the most using seeded data. Count a pass if they find the answer in under a minute without help. If two of three testers fail, change the list." A test with no criterion written in advance can be narrated as a success no matter what happened. The criterion goes in the spec, in a block of its own.
 
 ### Trace one story back and one criterion forward
 
@@ -119,8 +119,8 @@ The combined map, with ids on every entry.
 |---|---|
 | Opens more than one tool to answer who owes them (P1 row 2, P2 row 4); reads one diary backwards (P3 row 1). | Awkward when chasing (3 of 3). |
 | Tracks blocks or terms, not only lessons (P1, P2, P3). | Resigned about written-off money (P1, P3). |
-| Updates the record on a schedule, not at the lesson (P1). | Relieved when a client pays unprompted (P1). |
-| Has written money off rather than ask again (P1, P3). | |
+| Updates the record on a schedule, not at the lesson (P1). | Unsure of the answer after ten minutes (P1 row 2). |
+| Has written money off rather than ask again (P3 row 3). | |
 ```
 
 The insight page. Counts, not adjectives.
@@ -129,8 +129,8 @@ The insight page. Counts, not adjectives.
 ## Insights
 ### Patterns
 1. Answering "who owes me" is slow and uncertain. 3 of 3 (P1 row 2, P2 row 4, P3 row 1). For two of three it means more than one tool (P1 row 2, P2 row 4); P3 flips back through one diary.
-2. Chasing is personal, and a third ask is where people give up. 3 of 3 (P1 row 3, P2 row 2, P3 row 3).
-3. Money is tracked per block or per term as often as per lesson. 3 of 3 (P1 row 4, P2 row 1, P3 role line).
+2. Each tutor has reservations about chasing payments. Only P1 names a third request as the stopping point. 3 of 3 (P1 row 3, P2 row 2, P3 row 3).
+3. All three handle at least some payments by block or term. 3 of 3 (P1 row 4, P2 row 1, P3 role line).
 
 ### Pain points
 - Ten minutes and no confidence to answer one question (P1 row 2).
@@ -147,8 +147,8 @@ The insight page. Counts, not adjectives.
 - Blocks as a first-class thing a lesson draws down from.
 
 ### Validated assumptions
-- Tutors lose track after a missed lesson (idea sentence): P1 row 2, P2 row 1.
-- The awkwardness, not the spreadsheet, delays the chase (P0 interpretation, now evidence): P1 row 3, P3 row 3.
+- Tutors can lose track of outstanding fees. The link to a missed lesson remains untested. See P1 row 2, P2 row 1.
+- Some tutors hesitate to chase payment or write it off. See P1 row 3, P3 row 3.
 
 ### Invalidated assumptions
 - "Tutors track per lesson" (Lesson model, story 3): two of three charge per term or block; a lesson-only model misses the unit they think in.
@@ -160,13 +160,12 @@ The problem statement, and the two alternatives, including the one that is not s
 ```markdown
 ## Problem
 Independent tutors who are paid per lesson, per block, or per term lose
-track of who owes them after a missed lesson or mid-term, and chasing
-feels personal enough that two of three have written money off.
+track of who owes them. One tutor would rather lose money than ask
+a third time. Another has written off two blocks.
 
 ## Alternatives considered
-1. A spreadsheet template with a "paid?" column and a monthly calendar
-   reminder to update it. Cheap; already what P1 does; does not solve the
-   chasing, and the update happens "if I remember".
+1. A paper ledger with a weekly review. Cheap, but P3 already has to
+   flip through a diary to find each outstanding fee.
 2. A notes-app list per client with a running total (P2's method). Answers
    one client at a time; nothing across clients; nothing to send.
 3. The capstone: one place per tutor that answers who owes what, with a
@@ -187,14 +186,17 @@ The backlog change log, every line with an id.
   because it is a five; first card of Sprint 4.
 - #8 monthly total: Should → Could. 0 of 3 think in months; P2 and P3
   charge per term.
-- #11 reminder text: Could → Won't. 0 of 3 want it; P2 row 2 and P3
+- #11 reminder text: Could → Won't. 0 of 3 asked for it; P2 row 2 and P3
   row 4 refuse it, P3 row 2 asks for a page instead.
 - NEW #14 "As a tutor, I want to record a block of prepaid lessons for a
   client, so that each lesson draws down from it and the owed amount is
   right." Should, evidence: P1 row 4, P3 role line. Size M, 3. First pull
   into Sprint 2 if Sprint 1 ends on time.
-- #1 login, #3 log a lesson, #4 unpaid list, #5 mark paid: unchanged,
-  source now evidence: P1, P2, P3.
+- #1 login: still a technical dependency. Tag it hypothesis and count it
+  as a task so the five Must stories cover the user workflow.
+- #2 add a client, #3 log a lesson, #4 unpaid list, #5 mark paid: still
+  Must. Evidence for recording lessons and payments comes from P1 row 1,
+  P2 row 3 and P3 row 1.
 - #13 dark mode: unchanged, hypothesis, Won't.
 ```
 
@@ -219,8 +221,8 @@ The learning criterion, written before a line of code.
 
 ```markdown
 ## Learning criterion (end of Sprint 2)
-- who: P1 and P3, who both offered; synthetic records seeded for the test.
-- task: "Find which client owes you the most, and mark one lesson paid."
+- who: P1 and P3, if they agree. Use synthetic records seeded for the test.
+- task: "Find which client owes you the most."
 - watch for: time to the answer, hesitation, whether they open anything else.
 - pass: both find the right client in under a minute without help.
 - if it fails: change the list (ordering, totals per client), not add a tour.
@@ -298,7 +300,7 @@ The filled decision log for the ledger, which is the part people skip and the pa
 ## 8. Decision log
 - 2026-11-11: Client page becomes a Must, because 3 of 3 answer the money
   question per client; deferred the monthly total to Could.
-- 2026-11-11: Reminder text moves to Won't, because 0 of 3 want it and two
+- 2026-11-11: Reminder text moves to Won't, because 0 of 3 asked for it and two
   argued against it; the statement link carries the "neutral chase" need.
 - 2026-11-11: Lesson model gains an optional block, as story #14, Should,
   not in a sprint total; pulled first if Sprint 2 has slack.
@@ -306,9 +308,9 @@ The filled decision log for the ledger, which is the part people skip and the pa
 - Trace forward: "Given a lesson owned by another tutor, the request is
   refused with 404" → a Supertest case that logs in as tutor B and PATCHes
   tutor A's lesson, expecting 404 and an unchanged document.
-- Sample limits: all three teach one-to-one; nobody who runs group classes
-  or uses an agency's billing was interviewed; the block story may look
-  different for them.
+- Sample limits: P2 works through an agency but described private billing.
+  We did not ask about group classes or agency billing. The block story
+  may look different for those cases.
 ```
 
 The walkthrough is two to three minutes of screen recording, any recorder you like, with the spec open, answering four questions in order: who it is for, the biggest pain point you found and its count, the MVP, and the Sprint 1 goal. Watch it back once. If you hear yourself describing a feature nobody in the log asked for, the spec has a hypothesis row that is not labelled. Put the link, or the file, under Links.
@@ -325,7 +327,7 @@ log = make Set ["P1", "P2", "P3"]
 stories = [
   {id: "unpaid-list", cites: ["P1", "P2", "P3"]}
   {id: "client-page", cites: ["P1", "P2", "P3"]}
-  {id: "statement-link", cites: ["P2", "P3"]}
+  {id: "statement-link", cites: ["P3", "P3"]}
   {id: "reminder-text", cites: ["P4"]}
   {id: "dark-mode", cites: []}
   {id: "login", cites: []}
@@ -344,7 +346,7 @@ audit = (story :: EvidenceStory) :: AuditedStory ->
   real = _.filter story.cites, (id) ->
     log.has id
   id: story.id
-  support: real.length
+  support: (make Set real).size
   tag: if real.length then "evidence" otherwise "hypothesis"
 
 audited = _.map stories, audit
@@ -352,6 +354,7 @@ audited = _.map stories, audit
 byId = _.indexBy audited, "id"
 
 check byId["unpaid-list"].tag is "evidence" and byId["unpaid-list"].support is 3, "a story cited by three participants is evidence with support 3"
+check byId["statement-link"].support is 1, "two citations from P3 count as one participant"
 check byId["reminder-text"].tag is "hypothesis", "a citation to a participant who is not in the log does not count"
 check byId["dark-mode"].tag is "hypothesis" and byId["login"].tag is "hypothesis", "unproven ideas remain hypotheses, including the dependency"
 
@@ -360,9 +363,9 @@ ranked = _.sortBy audited, (story) -> -story.support
 check ranked[0].support is 3 and (ranked.indexOf(byId["statement-link"]) < ranked.indexOf byId["reminder-text"]), "patterns rank by how many said it, not by who asked loudest"
 
 assumptions = [
-  {text: "tutors lose track after a missed lesson", verdict: "validated", rows: ["P1:2", "P2:1"]}
+  {text: "tutors lose track of outstanding fees", verdict: "validated", rows: ["P1:2", "P2:1"]}
   {text: "tutors track per lesson", verdict: "invalidated", rows: ["P2:1", "P3:role"]}
-  {text: "a reminder text would help", verdict: "invalidated", rows: ["P2:2", "P3:2"]}
+  {text: "a reminder text would help", verdict: "invalidated", rows: ["P2:2", "P3:4"]}
 ]
 
 hasNextQuestion = (a) ->
@@ -408,7 +411,7 @@ check decide([{foundInUnder60s: yes, needHelp: yes}, {foundInUnder60s: no, needH
 present "ok: checkpoint-8-4"
 ```
 
-`EvidenceStory` and `AuditedStory` describe the boundary between raw citations and checked support. `_.indexBy audited, 'id'` constructs the lookup directly; duplicate ids would overwrite earlier entries, so the fixtures use unique story ids. `_.sortBy` returns a sorted copy. The `_.extend {}, unresolved, {next: ''}` check writes to a fresh target; the fixture records have only own enumerable fields. `_.extend` also copies inherited enumerable fields, so do not use that shortcut to sanitize untrusted objects. `concat` intentionally keeps duplicate evidence rows rather than deduplicating them.
+`EvidenceStory` and `AuditedStory` describe the boundary between raw citations and checked support. `_.indexBy audited, 'id'` constructs the lookup directly; duplicate ids would overwrite earlier entries, so the fixtures use unique story ids. `_.sortBy` returns a sorted copy. The `_.extend {}, unresolved, {next: ''}` check writes to a fresh target; the fixture records have only own enumerable fields. `_.extend` also copies inherited enumerable fields, so do not use that shortcut to sanitize untrusted objects. The `Set` in `audit` counts each participant once. You still need to read each cited row to see whether it supports the claim.
 
 ## Where it breaks
 
@@ -444,18 +447,19 @@ The ledger is done. Now yours, with whatever is in your log; if it is two interv
 
 7. Record the walkthrough, two to three minutes, four questions in order. Put the link under Links, or the file at `docs/walkthrough.mp4` if it is under a few megabytes; otherwise a link.
 
-8. Commit and push:
+8. Review the four documents and the walkthrough for private details. Check each participant’s name with `grep -riFl "<first name>" docs/` and inspect the video separately. Remove identifying details before staging anything.
 
    ```bash
    cd ~/projects/<capstone-name>
-   git add docs/
+   git add docs/research.md docs/user-stories.md docs/sprint-plan.md docs/product-spec.md
+   git diff --cached --stat
    git commit -m "Product spec v1.0: research, revised backlog, four-sprint plan"
    git push
    ```
 
-   You should see `main -> main`, and the four files plus the spec on GitHub, with ids and no names anywhere in `docs/`.
+   You should see `main -> main`, and the research, user stories, sprint plan and product spec on GitHub, with participant IDs in place of names.
 
-Before you push, search the folder once: `grep -ril "<a participant's first name>" docs/` should print nothing. If it prints a file, fix it, commit, and treat the previous push as public.
+If you chose a local video, include `git add docs/walkthrough.mp4` before the commit. Check the staged list for unexpected files. A later deletion cannot recall a file that has already been pushed.
 
 ## The quest
 
@@ -484,7 +488,7 @@ Self-check before you call it done, one line each, honestly:
 | Plan | Four sprints with hours, capacity, slack, and goals; Sprint 1 in full |
 | Learning | A criterion written before any code, with an if-it-fails |
 | Honesty | An invalidated assumption or the unresolved line, and a sample-limits paragraph |
-| Privacy | `grep -ril` for any name in `docs/` prints nothing |
+| Privacy | `grep -riFl` for any name in `docs/` prints nothing |
 
 ## Side quests
 
@@ -492,4 +496,4 @@ Read [Design patterns](/docs/hard-parts/design-patterns/) and identify which bou
 
 ## Before next session
 
-Next session, 9.1, starts a different kind of unit: TypeScript, with the guild hall's code as the thing you annotate, so put the capstone down for now. Two things carry forward. Any interview still outstanding goes into the log when it happens, and version 1.1 of the spec, with every booked interview in it and the backlog re-tagged, is pushed before 12.1; put a reminder at the end of Unit 10. Nothing is running on your machine, and the board stays with Sprint 1 filled and In Progress empty until you begin 12.1, when the spec is the first file you open.
+Set the capstone aside for 9.1. You’ll open a MambaScript practice project and compare strict type checks with runtime validation. TypeScript examples are there for comparison. Two things carry forward. Any interview still outstanding goes into the log when it happens, and version 1.1 of the spec, with every booked interview in it and the backlog re-tagged, is pushed before 12.1; put a reminder at the end of Unit 10. Nothing is running on your machine, and the board stays with Sprint 1 filled and In Progress empty until you begin 12.1, when the spec is the first file you open.

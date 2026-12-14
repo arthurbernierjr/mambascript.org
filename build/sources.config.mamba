@@ -22,7 +22,7 @@ sources =
   CONTENT: path.join SITE, 'content'
   BUILD: path.join SITE, 'build'
   ASSETS: path.join SITE, 'build', 'assets'
-  REGISTRY: path.join SITE, 'SITEMAP-AND-USER-STORIES.md'
+  REGISTRY: path.join SITE, 'build/pages.md'
   MANIFEST: path.join SITE, 'build', '.manifest.json'
   # Compiler repository material the reference pages are generated from.
   COMPILER_DOCS: path.join COMPILER, 'docs'

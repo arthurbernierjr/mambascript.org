@@ -8,13 +8,13 @@ go-deeper: ["Refactoring.Guru: Design Patterns — https://refactoring.guru/desi
 ---
 # Design patterns
 
-A design pattern is a shape that keeps turning up when programs are built out of objects: a problem that recurs, and the arrangement of a few objects that solves it well enough that people gave it a name. The names matter because they let two people agree on a design in one sentence ("make shipping a strategy") instead of twenty. The twenty-three patterns catalogued in 1994 come in three families: *creational* (how objects get made), *structural* (how they are composed) and *behavioural* (how they talk and divide responsibility). This page is the course's twenty-three reference cards rewritten in MambaScript: for each, the intent in one line, the problem, the sentence to say, where you have already used it in Node or React without knowing its name, and the pattern it is confused with. Six of them are shown as complete, runnable programs.
+A design pattern is a shape that keeps turning up when programs are built out of objects: a problem that recurs, and the arrangement of a few objects that solves it well enough that people gave it a name. The names matter because they let two people agree on a design in one sentence ("make shipping a strategy") instead of twenty. The twenty-three patterns catalogued in 1994 come in three families: *creational* (how objects get made), *structural* (how they are composed) and *behavioural* (how they talk and divide responsibility). This page is the course's twenty-three reference cards rewritten in MambaScript: for each, the intent in one line, the problem, the sentence to say, where you have already used it in Node or Kofu without knowing its name, and the pattern it is confused with. Six of them are shown as complete, runnable programs.
 
 > **If you already know JavaScript:** nothing here is language-specific. `blueprint`/`inheritsFrom` stand in for `class`/`extends`, and because functions are values, many patterns (Strategy, Command, Decorator, Observer) collapse to a function or a closure where the classic shape used a class. The ES `Proxy` object, `EventEmitter`, Express middleware and Redux are the platform's own instances of Proxy, Observer, Chain of Responsibility and Command.
 
 ## Syntax
 
-The patterns use four language features, all covered on their own pages:
+Here are the features to look for in the examples.
 
 | Feature | Used for |
 |---|---|
@@ -76,7 +76,7 @@ stopEmail()
 order.notify {type: 'refunded', id: order.id}
 present log
 ```
-Prints three lines: `email: order o-1 shipped`, `inventory: release hold on o-1`, `inventory: release hold on o-1`. The order knows nothing about email or inventory; the subscription returns the function that cancels it, which is how `addEventListener` and `store.subscribe` work.
+The printed array contains `email: order o-1 shipped`, `inventory: release hold on o-1`, `inventory: release hold on o-1`. The order knows nothing about email or inventory; `subscribe` returns a cancellation function, as `store.subscribe` does. DOM event listeners use a separate `removeEventListener` call.
 
 ```mamba
 # Decorator: same interface, wrapped; stack as many layers as you like
@@ -177,7 +177,7 @@ present root.size()
 present root.find /\.json$/
 present root.children[1].size()
 ```
-Prints `10780`, `[ 'sera.json', 'bran.json' ]` and `580`. The caller never asks "is this a folder"; `size` and `find` work on a file, a folder, or a folder of folders, which is how the DOM, React trees and Express routers inside routers behave.
+Prints `10780`, `[ 'sera.json', 'bran.json' ]` and `580`. The caller never asks "is this a folder"; `size` and `find` work on a file, a folder, or a folder of folders, which is how the DOM, Kofu component trees and Express routers inside routers behave.
 
 ```mamba
 # Command, with undo: a method call turned into a value that can be stored, replayed and reversed
@@ -206,7 +206,7 @@ history.run(insert editor, 'hello').run(insert editor, ' world').run(erase edito
 present editor.text
 history.undo()
 present editor.text
-history.undo().undo()
+history.undo()
 present editor.text
 ```
 Prints `hello wo`, `hello world` and `hello`. A command is just an object with `execute` and `undo`; the history is a stack of them. Redux actions, job queues and migrations with `up`/`down` are this shape.
@@ -231,9 +231,9 @@ Prints `hello wo`, `hello world` and `hello`. A command is just an object with `
 
 **Bridge.** Two hierarchies composed, not multiplied. *Problem:* N kinds of notification times M delivery channels gives N times M blueprints. *Say:* "N plus M instead of N times M." *Seen in:* loggers with transports, a renderer abstraction over several hosts, an ORM's query API over dialect drivers. *Confused with:* Adapter (retrofitted after the fact; a bridge is designed up front) and Strategy (one algorithm, not a whole implementation hierarchy).
 
-**Composite.** A tree whose leaves and branches share one interface (shown above). *Seen in:* the DOM, React children, abstract syntax trees, routers mounted in routers, menu trees. *Confused with:* Decorator (one child, adds behaviour) and Chain of Responsibility (a line, not a tree).
+**Composite.** A tree whose leaves and branches share one interface (shown above). *Seen in:* the DOM, nested Kofu components, abstract syntax trees, routers mounted in routers, menu trees. *Confused with:* Decorator (one child, adds behaviour) and Chain of Responsibility (a line, not a tree).
 
-**Decorator.** Same interface, wrapped (shown above). *Seen in:* `memoize`, `debounce`, `once`, `withRetry`, higher-order React components, `React.memo`, Express's `asyncHandler fn`. *Confused with:* Adapter (changes the interface), Proxy (controls access, usually one layer, owns the subject's lifecycle), Composite (many children).
+**Decorator.** Same interface, wrapped (shown above). *Seen in:* `memoize`, `debounce`, `once`, `withRetry`, Express's `asyncHandler fn`. *Confused with:* Adapter (changes the interface), Proxy (controls access, usually one layer, owns the subject's lifecycle), Composite (many children).
 
 **Facade.** One door in front of a messy building. *Problem:* placing an order means inventory, payment, shipping and email in the right order with rollback, and three controllers each re-implement the dance. *Say:* "a unified, higher-level interface to a subsystem." *Seen in:* `fs.readFile` (open, stat, read, close), `fetch`, `express()`, a service-layer `placeOrder` function. *Confused with:* Adapter (matches an *existing* interface) and Mediator (two-way; subsystems talk back).
 
@@ -251,11 +251,11 @@ Prints `hello wo`, `hello world` and `hello`. A command is just an object with `
 
 **Iterator.** `next()` and `done`, so any collection works with `forEvery … from`, spread and destructuring. *Seen in:* every `forEvery x from`, `Array.from`, Maps, Sets, generators, `for waitForIt` over streams, database cursors, paginated SDK iterators. *Confused with:* Visitor (pushes an operation in; an iterator pulls elements out) and Observer (pushes items to you; an iterator is pulled). See [Iterators and generators](/docs/hard-parts/iterators-and-generators/).
 
-**Mediator.** Hub and spoke: peers never reference each other. *Problem:* a checkout form where the country select resets the region, the postcode validates against the country, and submit enables only when all are valid. *Say:* "all traffic goes through the coordinator, which owns the rules." *Seen in:* "lift state up" in React, a Flux dispatcher, a chat server and its rooms, a form library's `control` object. *Confused with:* Observer (one subject broadcasting; a mediator holds the *logic* between many) and Facade (one-way).
+**Mediator.** Hub and spoke: peers never reference each other. *Problem:* a checkout form where the country select resets the region, the postcode validates against the country, and submit enables only when all are valid. *Say:* "all traffic goes through the coordinator, which owns the rules." *Seen in:* moving shared state into a parent Kofu component, a Flux dispatcher, a chat server and its rooms, a form library's `control` object. *Confused with:* Observer (one subject broadcasting; a mediator holds the *logic* between many) and Facade (one-way).
 
 **Memento.** A sealed snapshot now, handed back later to roll back. *Problem:* undo, rollback, "restore draft", without callers poking at private fields. *Say:* "the originator makes and restores snapshots; the caretaker stores them and never looks inside." *Seen in:* time-travel debugging, `history.pushState state`, database savepoints, Git commits and stashes, form drafts in local storage. *Confused with:* Command (stores the operation and its inverse; small but every operation needs an undo) and Prototype (copies to make a *new* object). In MambaScript: `snapshot: -> structuredClone {@items, @total}` and `restore: (m) -> {@items, @total} = m`.
 
-**Observer.** Subscribe, get pushed changes, unsubscribe (shown above). *Seen in:* `EventEmitter`, `addEventListener`, `AbortSignal`, `store.subscribe`, `useSyncExternalStore`, `MutationObserver`, WebSocket `onmessage`. *Confused with:* publish/subscribe (a broker in between; publisher and subscribers never meet) and Mediator (centralises logic).
+**Observer.** Subscribe, get pushed changes, unsubscribe (shown above). *Seen in:* `EventEmitter`, `addEventListener`, `AbortSignal`, `store.subscribe`, `ResizeObserver`, `MutationObserver`, WebSocket `onmessage`. *Confused with:* publish/subscribe (a broker in between; publisher and subscribers never meet) and Mediator (centralises logic).
 
 **State.** An object that appears to change its blueprint (shown above). *Seen in:* statechart libraries, a promise's `pending → fulfilled | rejected`, `readyState` fields, stream modes, a checkout wizard, reducers that switch on `state.status`. *Confused with:* Strategy (the *client* picks; strategies do not know each other; states switch themselves).
 
@@ -271,15 +271,15 @@ Prints `hello wo`, `hello world` and `hello`. A command is just an object with `
 
 **Singletons that hide state.** A module-level `make Map` is shared by every test in the process. Share a factory, or share a `reset`, as the [modules page](/docs/hard-parts/modules-in-depth/) and the [testing page](/docs/hard-parts/testing-with-jest/) say.
 
-**Observers that are never removed.** Every `subscribe` without the matching unsubscribe is a leak and a source of handlers firing on objects that no longer exist. Return the unsubscribe function from `subscribe`, as the example does, and call it in cleanup.
+**Observers that are never removed.** A long-lived publisher can keep subscribers alive after their screens close. Return the unsubscribe function from `subscribe`, as the example does, and call it in cleanup.
 
-**Decorator order.** `withCache withLogging(fn)` logs every call; `withLogging withCache(fn)` logs only the misses that reach `fn`, which is what the example shows. Decide the order on purpose and test it.
+**Decorator order.** `withCache withLogging(fn, log)` logs only cache misses. The example uses `withLogging withCache(fn), log` to log every call, including both coffee requests.
 
 **State objects that hold state.** The state objects in the State pattern are usually stateless and shared (`Paid` can be one instance); per-order data belongs on the context. If a state object starts accumulating fields, it is becoming a second context.
 
 **Mediator becomes a god object.** When every rule in the system lives in one coordinator, the hub is the hairball you were avoiding. Split by screen or by use case.
 
-**Memento of a shallow copy.** `{@items...}` snapshots the array reference, not its contents, so a later `push` changes the "snapshot". Use `structuredClone` or copy each level you intend to restore.
+**Memento of a shallow copy.** `{items: @items}` stores the array reference, not its contents, so a later `push` changes the "snapshot". Use `structuredClone` or copy each level you intend to restore.
 
 **Confusing look-alikes.** Adapter, Decorator, Proxy and Facade all wrap something; State and Strategy have the same structure; Command and Memento both support undo. The *Confused with* lines above are the test: what is varied (the interface, the behaviour, the access, the algorithm, the state, the operation) names the pattern.
 
@@ -287,13 +287,12 @@ Prints `hello wo`, `hello world` and `hello`. A command is just an object with `
 
 - 3.4 Objects and Orcs (Object-Oriented Programming): one blueprint, five hundred knights; the first place Strategy and State are a better answer than a growing `consider` — /learn/3-4-objects-and-orcs/
 - 4.3 The Listening Door (Create a server with Express): middleware is Chain of Responsibility, the router is a Composite, the error handler is a boundary — /learn/4-3-the-listening-door/
-- 4.11 The Second Circle (Effects, forms, and shared state): lifting state up is Mediator; effects subscribe and unsubscribe like Observers — /learn/4-11-the-second-circle/
+- 4.11 The Second Circle (Kofu lifecycle, forms and shared state): a shared owner coordinates updates to the list and tally. A component cleans up its timer when it unmounts — /learn/4-11-the-second-circle/
 - 9.5 Grand Architecture (System Design Fundamentals): the design document names its patterns so that a reviewer can argue with the boxes — /learn/9-5-grand-architecture/
 
 ## Go deeper
 
 - Refactoring.Guru's catalogue of the twenty-three patterns, with structure diagrams — https://refactoring.guru/design-patterns
-- The course's pattern cards (the source of this page's catalogue, in the owner's words): the Design Patterns section of the Super Coder prep library
 - MDN: Inheritance and the prototype chain, for the mechanism under every `blueprint` here — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Inheritance_and_the_prototype_chain
 - Smooth MambaScript, chapter 8, Object Orientation — /book/08-object-orientation/
 - Reference: `blueprint` → `class`, `inheritsFrom` → `extends`, `super` — /docs/reference/#blueprint--class, /docs/reference/#inheritsfrom--extends-super

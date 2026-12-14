@@ -10,8 +10,7 @@ go-deeper: ["YDKJS: Scope & Closures ch3 — https://github.com/getify/You-Dont-
 
 `do` calls a function immediately: `do -> present 'now'` defines a function and runs it in the same
 breath. Nobody needs the function afterwards, so it has no name. The point of running a function right
-away is what a function always gives you: its own variables. Anything assigned inside a `do` block stays
-inside, and anything passed to it as a parameter is frozen at the value it had when `do` ran. Those two
+away is what a function always gives you: its own variables. New local names stay inside the function. Assignments to existing outer names can change them. Parameters get fresh bindings, but an object passed in still refers to the same object. Those two
 properties make `do` the tool for three jobs: capturing a loop variable for a callback, keeping helper
 names out of the surrounding code, and turning a block of statements into one value.
 
@@ -130,10 +129,9 @@ present x
 It prints `2` and then `2` again.
 
 **The parameter is filled with the outer variable of the same name, and that name must exist.** `do
-(label) ->` means "call with the current `label`". If no outer `label` exists, the parameter is
-`missing`, and the mistake is silent. A default (`do (label = 'none') ->`) makes the fallback explicit.
+(label) ->` means "call with the current `label`". If `label` was never declared, evaluating the argument raises a `ReferenceError`. A declared variable without a value supplies `missing`. A default (`do (label = 'none') ->`) makes the fallback explicit.
 
-**`do` without `->` is not a block.** The word needs a function literal; `do` followed by an indented
+**`do` without `->` is not a block.** An inline body needs a function literal; `do` followed by an indented
 block alone is a syntax error. Write `do ->` and indent the body under it.
 
 **Capture is only needed when the callback runs later.** Inside the loop body itself, `label` already

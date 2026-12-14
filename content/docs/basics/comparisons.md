@@ -10,7 +10,7 @@ go-deeper: ["YDKJS: Types & Grammar ch4 — https://github.com/getify/You-Dont-K
 
 A comparison asks a question about two values and answers `yes` or `no`. `is` asks whether they are the same value; `isnt` asks whether they differ; `<`, `>`, `<=`, `>=` compare sizes. MambaScript has one rule that saves a lot of grief: `is` never guesses. `"1" is 1` is `no`, because a piece of text and a number are different values, however alike they look. A range check can be written the way it is spoken: `1 <= level <= 10`.
 
-> **If you already know JavaScript:** `is`/`isnt` are `===`/`!==`; there is no `==` (the symbol compiles to `===` too); `a < b < c` becomes `a < b && b < c` with `b` evaluated once; `x exists` is `x != null` (with a `typeof` guard for undeclared names); `a orElse b` is `a != null ? a : b`.
+> **If you already know JavaScript:** `is`/`isnt` are `===`/`!==`; the legacy `==` spelling also compiles to strict equality; `a < b < c` becomes `a < b && b < c` with `b` evaluated once; `x exists` is `x != null` (with a `typeof` guard for undeclared names); `a orElse b` is `a != null ? a : b`.
 
 ## Syntax
 
@@ -97,7 +97,7 @@ b = a
 present a is b
 present JSON.stringify([1, 2]) is JSON.stringify([1, 2])
 ```
-Prints `false`, `true`, `true`, `true`. To compare contents, compare the parts, serialise both sides, or use `_.isEqual` from the [standard library](/docs/basics/standard-library/).
+Prints `false`, `true`, `true`, `true`. JSON text matches for these simple lists. Serialization can drop fields or reflect key order. Compare the parts directly or use `_.isEqual` from the [standard library](/docs/basics/standard-library/).
 
 **There is no loose comparison.** If you have seen another language answer `yes` to `"1" == 1`, forget it here: `==` compiles to the exact test. Convert first:
 
@@ -130,12 +130,12 @@ Prints `10`, `0`, `true`. For "was a value given?", use `exists` and `orElse`; f
 
 **A chain with `is` compares neighbours, not all three.** `a is b is c` means `a is b and b is c`, which is what you want; but `a < b > c` means `a < b and b > c`, which says nothing about `a` and `c`. Mixed chains belong in the [Fancy tier](/docs/fancy/chained-comparisons/) with a comment above them.
 
-**A record and a list each have their own membership word.** `"tea" in prices` asks whether `"tea"` is an item of `prices`; for a record's keys the question is `prices has "tea"`. Mixing them up gives a quiet `no`, not an error. See [Words instead of symbols](/docs/basics/words-instead-of-symbols/).
+**A record and a list each have their own membership word.** `"tea" in prices` asks whether `"tea"` is an item of `prices`; for a record's keys the question is `prices has "tea"`. Mixing them up can silently change the question. For example, a list can have a `length` key without containing the string `"length"`. See [Words instead of symbols](/docs/basics/words-instead-of-symbols/).
 
 ## In the course
 
 - 3.7 Words instead of symbols: `is`, `isnt`, `and`, `or`, `not`, `has`, `yes`/`no`, `nothing`/`missing`, `make`, `areYouA` (/learn/3-7-words-instead-of-symbols/)
-- 3.15 Types and coercion: `is` is strict, truthiness, `NaN`, why there is no `==` (/learn/3-15-types-and-coercion/)
+- 3.15 Types and coercion: `is` is strict, truthiness, `NaN`, why `==` also compares strictly (/learn/3-15-types-and-coercion/)
 
 ## Go deeper
 

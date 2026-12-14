@@ -5,59 +5,36 @@ description: The MambaScript language documentation in three tiers, Language Bas
 ---
 # Docs
 
-These pages describe MambaScript 2.0, the whole language, for a reader who may never have written a
-program before. Nothing on a page assumes JavaScript. Where a JavaScript reader would want the
-equivalent, it sits in a boxed aside that starts **If you already know JavaScript**, and the compiled
-JavaScript is shown beside every example, so a learner who later meets JavaScript recognises it.
+Start with a question. How do you print a value, give a function a name or wait for a request? These pages show how to write each idea in MambaScript 2.0. You can start without knowing JavaScript. If you already use it, look for the comparison near the top of a page.
 
-The docs are one of three ways to learn the language. The [course](/learn/) teaches it in order, session
-by session, in the Super Coder voice. The [book](/book/), Smooth MambaScript, teaches programming itself
-with MambaScript as the language. The docs are the map: one page per feature, each linking to the
-sessions that teach it and the book chapter that uses it, and each linked back from them.
+For a guided project, follow the [course](/learn/). To work through programming concepts chapter by chapter, open [Smooth MambaScript](/book/). Come back here when you want to look up one feature.
 
 ## The tiers
 
-Readability is the selling point of the language, so the docs sort every feature by how readable it is,
-not by how advanced it is.
-
-| Tier | What is in it | How to read it |
+| Section | What you’ll find | Where to begin |
 |---|---|---|
-| [Language Basics](/docs/basics/) (31 pages) | the forms that read like a sentence: words instead of symbols, `forEvery`, `blueprint`, `attempt`/`onFail`, `waitForIt`, modules, the type annotations | in order, from Start here; every example is runnable and short |
-| [The Hard Parts](/docs/hard-parts/) (20 pages) | what a sentence has to slow down for: scope and closures, `@`, prototypes, coercion, asynchrony, generators, modules in depth, the type system, patterns, algorithms, the compiled output, testing, migration | one at a time, with the You Don't Know JS chapter open beside it; these are the deep pages |
-| [Fancy Stuff](/docs/fancy/) (22 pages) | the powerful forms that are harder to read: stacked postfix conditions, soak chains, comprehension tricks, labeled loops, tagged templates, computed keys, embedded JavaScript, prototype patching | when you meet one in code; every page shows the plain alternative and the comment the agent skill writes above the fancy form |
-| [Reference](/docs/reference/) (13 pages) | tables: keywords, operators, error codes, the command line, the API, reserved words, what is unsupported, what broke from 0.5, the style guide, the TypeScript comparison, the coverage matrix | by lookup; the long reference page lists every construct next to the JavaScript it becomes |
+| [Language Basics](/docs/basics/) | Values, functions, loops, blueprints, modules and optional types | Read in order. Change a value in a short example and predict the result. |
+| [The Hard Parts](/docs/hard-parts/) | Scope, closures, prototypes, asynchronous work, algorithms and testing | Pick the concept behind a problem you’re solving. |
+| [Fancy Stuff](/docs/fancy/) | Chained conditions, comprehensions, tagged templates and other compact forms | Compare a compact expression with the longer version before choosing one. |
+| [Visual guides](/docs/reference/#visual-guides) | The compiler, UI frameworks and Kofu | Follow a calculation or a click in an interactive diagram. |
+| [Reference](/docs/reference/) | Keywords, operators, diagnostics, command-line options and the compiler API | Look up a word or paste an error code into search. |
 
 ## The shape of a page
 
-Every Basics, Hard Parts and Fancy page has the same sections, in the same order, so you always know
-where to look:
+Start with the summary, then read the syntax and examples. **Where it breaks** explains common mistakes. **In the course** points to lessons that use the feature, and **Go deeper** collects related reading.
 
-1. a plain-English summary, two to four sentences;
-2. the **If you already know JavaScript** aside;
-3. **Syntax**, the forms as a list or table;
-4. (Fancy only) **Readable alternative**, the plain form side by side with the fancy one;
-5. **Examples**, two to five complete programs, simplest first, each with the JavaScript it compiles to
-   and the real output under it;
-6. **Where it breaks**, the quirks and traps, each with a runnable example of the trap and its fix;
-7. **In the course**, the sessions that teach the feature;
-8. **Go deeper**, the You Don't Know JS chapter, the MDN page, the book chapter and the reference entry.
-
-Every example on every page compiles with `--strict` under both of the compiler's parsers, and every
-example that prints shows what it actually printed; the site build fails otherwise.
+The site checks MambaScript examples with both parsers in strict mode. Some excerpts need surrounding code. Examples of invalid syntax show what to avoid.
 
 ## Reading the examples
 
-`present` is how a program shows a value; it is the first word to learn. Code reads top to bottom, and
-indentation (the spaces at the start of a line) says what belongs to what: the lines indented under `if
-ready` run only when `ready` is true. Words such as `is`, `and`, `not`, `yes` and `nothing` mean what they
-say. When a page uses a term for the first time, it defines it.
+Read the program from top to bottom. `present` displays a value. The spaces before it matter. They put it inside the `if ready` block, so it runs only when `ready` is true.
 
 ```mamba
 ready = yes
 if ready
   present 'the docs start here'
 ```
-It prints `the docs start here`.
+It prints `the docs start here`. Change `yes` to `no` and run it again. This time the program skips the indented line.
 
 ## Where to start
 
@@ -69,4 +46,4 @@ It prints `the docs start here`.
   [Migrating from TypeScript](/docs/hard-parts/migrating-from-typescript/), and the
   [vs TypeScript](/docs/reference/vs-typescript/) reference page.
 - Writing code with an AI editor: the [style guide](/docs/reference/style-guide/) and the
-  [prompts](/prompts/); the agent skill follows the same rules.
+  [writing prompts](/prompts/) explain the conventions the agent skill follows.

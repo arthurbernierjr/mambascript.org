@@ -56,9 +56,9 @@ Write the result into `docs/sprint-plan.md` under a new heading. Copy this into 
 A filled row looks like this:
 
 ```markdown
-| M1 Sign in with email and password | deployed | logged in as demo@example.com on https://YOUR-APP.up.railway.app, /api/me returned my id | none |
+| M1 Sign in with email and password | deployed | logged in as demo@example.com on https://app.example.org, /api/me returned my id | none |
 | M2 Create an entry and see it after reload | partial | POST /api/entries returns 201 locally; dashboard shows it until refresh, then empty | refresh |
-| M3 Upgrade with test checkout | local | Stripe test card works on localhost; live URL returns 500 (webhook secret missing) | persistence |
+| M3 Upgrade with test checkout | local | Stripe test card works on localhost; deployed webhook returns 400 with a mismatched signing secret | payment confirmation |
 ```
 
 The last column is the one that makes the table useful. "Partial" tells you nothing. "Partial, missing refresh" tells you where the bug is: the client is painting its own state and the server is not returning what it saved.
@@ -67,13 +67,13 @@ The last column is the one that makes the table useful. "Partial" tells you noth
 
 Walk the five parts for one story and keep a finger on each.
 
-The **form** is a controlled component in `client/src`, the shape you built in 4-11. It holds a draft, it has a button, and it calls a function in the parent when it has a trimmed, non-empty value. The **route** is an Express handler mounted under `/api`, behind the bearer-token middleware from 4-9 and 10-1, in `api/`. **Validation** runs on the server with the `express-validator` chains from 10-1, and it answers 400 with `{ "error": "..." }`, the body shape every route has used since 4-12. **Persistence** is a Mongoose `create` or `save` on a model that has an `owner` field set from `req.userId`, never from the body. The **refresh** is `GET /api/<resource>` filtered by `owner`, called from an effect on mount, so a reload paints what the database holds and not what the client remembers.
+The **form** is a controlled component in `client/src`, the shape you built in 4-11. It holds a draft, it has a button, and it calls a function in the parent when it has a trimmed, non-empty value. The **route** is an Express handler mounted under `/api`, behind the bearer-token middleware from 4-9 and 10-1, in `api/`. **Validation** runs on the server with the `express-validator` chains from 10-1, and it answers 400 with `{ "error": "..." }`, the body shape every route has used since 4-12. **Persistence** is a Mongoose `create` or `save` on a model that has an `owner` field set from `req.userId`, never from the body. The **refresh** is `GET /api/<resource>` filtered by `owner`, called from Kofu’s `komponentDidMount`, so a reload paints what the database holds and not what the client remembers.
 
 The failure path is the sixth thing, and it is part of the slice. If the save fails, the draft stays in the field and the error is visible. If validation rejects the input, nothing is written. If the user is signed out, the route answers 401 before it touches the database. You built each of these once in Unit 4 and again in Unit 10. Today you check that your capstone's most important story has all of them, on the deployed URL, not on a diagram.
 
 ### Folders, ports, and the two halves
 
-For this unit, `api/` is the Express half and `client/` is the webpack React half of `~/projects/<capstone-name>`, the layout 10-1 scaffolded and the one `railway.json` from 10-4 builds. If your capstone keeps the API at the repository root, drop the `cd api` from the commands and nothing else changes. The API listens on port 4100, the port it has used since 10-1. The webpack dev server is 5173. The hall-api on 4100 is a different project, and only one server runs at a time: stop anything else with Ctrl-C in its terminal before you start the capstone.
+For this unit, `api/` is the Express half and `client/` is the webpack Kofu half of `~/projects/<capstone-name>`, the layout 10-1 scaffolded and the one `railway.json` from 10-4 builds. If your capstone keeps the API at the repository root, adjust command paths, relative imports and the build scripts to match your layout. The API listens on port 4100, the port it has used since 10-1. The webpack dev server is 5173. The hall-api on 4100 is a different project, and only one server runs at a time: stop anything else with Ctrl-C in its terminal before you start the capstone.
 
 Secrets live in `api/.env`, read by `node --require mambascript/register --env-file=.env server.mamba`, the way 4-6 taught, or through `dotenv` if you took the library option in 10-1. Either way, the names in `.env` are the names the deploy needs, and the deploy has no way to read your laptop. That is why this sprint brings `api/.env.example`, the file 10-1 started with four names, up to date: the same keys as `.env`, empty values, so the README can say "copy this and fill it in" and mean it.
 
@@ -87,7 +87,7 @@ Demo day in this path is a solo event, and here is what it asks of you, so every
 
 ## The demonstration
 
-Carried over from Unit 10, and assumed by every command in this unit: the capstone is `~/projects/<capstone-name>` with `api/` and `client/` side by side. `api/app.mamba` exports `{ app }`, and `api/server.mamba` connects to Mongo and listens, printing `listening on 4100`. Every module in `api/` exports an object, so a `require` takes braces: `{ User }` from `api/models/user.mamba`, `{ requireUser }` from `api/middleware/require-user.mamba`, `{ validateRequest }` from `api/middleware/validate.mamba`, `{ router }` from each file in `api/routes/`. `requireUser` sets `req.userId`, one name, set in one place. On the client, `client/src/api.mamba` exports `apiBase`, chosen by the explicit development-port check: port 5173 calls localhost:4100; other deployments use an empty base and therefore the same origin. The same file keeps the token in `sessionStorage` under the key `capstoneToken`, the capstone's version of 4-12's `slateToken`, behind `getToken`, `setToken`, and `clearToken`. `api/.env` holds the names 10-4 deployed: `PORT`, `MONGODB_URI`, `JWT_SECRET`, `PAGE_ORIGIN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`, `ANTHROPIC_API_KEY`, `AI_MODEL`, `AI_DAILY_TOKEN_BUDGET`, `AI_ENABLED`, and `NODE_ENV`. The fixture account is `demo@example.com`. Where your capstone uses a different name, the sprints still use the Unit 10 name, and you translate.
+Carried over from Unit 10, and assumed by every command in this unit: the capstone is `~/projects/<capstone-name>` with `api/` and `client/` side by side. `api/app.mamba` exports `{ app }`, and `api/server.mamba` connects to Mongo and listens, printing `listening on 4100`. Use named `grab` imports for these modules — `{ User }` from `api/models/user.mamba`, `{ requireUser }` from `api/middleware/require-user.mamba`, `{ validateRequest }` from `api/middleware/validate.mamba`, `{ router }` from each file in `api/routes/`. `requireUser` sets `req.userId`, one name, set in one place. On the client, `client/src/api.mamba` exports `apiBase`, chosen by the explicit development-port check: port 5173 calls localhost:4100; other deployments use an empty base and therefore the same origin. The same file keeps the token in `sessionStorage` under the key `capstoneToken`, the capstone's version of 4-12's `slateToken`, behind `getToken`, `setToken`, and `clearToken`. `api/.env` holds the names 10-4 deployed: `PORT`, `MONGODB_URI`, `JWT_SECRET`, `PAGE_ORIGIN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`, `ANTHROPIC_API_KEY`, `AI_MODEL`, `AI_DAILY_TOKEN_BUDGET`, `AI_ENABLED`, and `NODE_ENV`. The fixture account is `demo@example.com`. Where your capstone uses a different name, the sprints still use the Unit 10 name, and you translate.
 
 One worked example, on a capstone whose Must-have M2 is "a signed-in member creates an entry and sees it after reload." Your resource has a different name. The shape of the work is the same.
 
@@ -113,9 +113,9 @@ financial-narrative.md  pitch                    research.md      system-design.
 
 That listing is the Noble Houses set from Unit 11. You see one of two sets, and `docs/funding-route.md` says which: on the Village road, `cap-table.md`, `pitch-deck.md`, and `pitch-deck.pdf` read `ownership.md`, `stakeholder-brief.md`, and `stakeholder-brief.pdf`, and `operating-budget.md` sits beside them. `funding-route.md`, `financial-narrative.md`, `runway.mamba`, and the `pitch/` folder are in both.
 
-A modified file you do not remember is the first finding. Read the diff, then commit it or `git checkout -- client/src/App.mamba`. Sprint 1 starts from a clean tree, because the deployed commit is the thing you are grading against, and a dirty tree is a tree nobody deployed.
+A modified file you do not remember is the first finding. Read the diff and identify the author before changing the file. Preserve work you’re unsure about. Sprint 1 starts from a clean tree, because the deployed commit is the thing you are grading against, and a dirty tree is a tree nobody deployed.
 
-Open the private window and grade. For M2 on the live URL: sign in as `demo@example.com`, create an entry, watch it appear, press reload. It is gone. Now the same on `localhost`. Stop any other server with Ctrl-C, then:
+This worked example assumes an existing entries feature and a fixture account. If either is missing, record that gap first, then build the model, routes and seed below before attempting the requests. Open a private window and grade. For M2 on the live URL: sign in as `demo@example.com`, create an entry, watch it appear, press reload. It is gone. Now the same on `localhost`. Stop any other server with Ctrl-C, then:
 
 ```bash
 cd ~/projects/<capstone-name>/api
@@ -191,7 +191,7 @@ router.post "/", requireUser, entryRules, validateRequest, (req, res) ->
 share {router}
 ```
 
-The capstone is CommonJS, the way 10-1 scaffolded it, so `require` is the right spelling here, and every `require` takes braces because 10-1 exported objects, `{ Entry }` and `{ requireUser }`, not bare values. `api/models/entry.mamba` follows `user.mamba`: a schema with `title`, `body`, an `owner` of type `ObjectId` with `ref: 'User'`, timestamps, and `module.exports = { Entry }`. In `api/app.mamba` the router mounts beside the others: `entries = require('./routes/entries')` at the top and `app.use('/api/entries', entries.router)` under `app.use('/api', auth.router)`. Restart, run the two curls again, and the second one returns an array with one entry. Now the browser: reload the dashboard and the entry is there. The refresh agrees. The slice is complete, and the table row changes from `partial` to `local`.
+MambaScript compiles these `grab` and `share` statements to CommonJS for the capstone. `api/models/entry.mamba` follows `user.mamba`: a schema with `title`, `body`, an `owner` of type `ObjectId` with `ref: 'User'`, timestamps, and `share {Entry}`. In `api/app.mamba` the router mounts beside the others: `grab entries from './routes/entries'` at the top and `app.use '/api/entries', entries.router` under `app.use '/api', auth.router`. Restart, run the two curls again, and the second one returns an array that includes the entry you just created. Now the browser: reload the dashboard and the entry is there. The refresh agrees. The slice is complete, and the table row changes from `partial` to `local`.
 
 It becomes `deployed` only after the fix is live, and that is 12-3's job, not today's. Today you commit it and note it. The seed script comes next, because the fix is useless without an account to demonstrate it with.
 
@@ -245,7 +245,7 @@ run = ->
   attempt
     waitForIt main()
   onFail err
-    complain err.message
+    complain 'Could not seed the demo database. Check the fixture flag, account and connection.'
     process.exit 1
 
 run()
@@ -274,7 +274,7 @@ STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 STRIPE_PRICE_ID=
 ANTHROPIC_API_KEY=
-AI_MODEL=claude-haiku-5-5
+AI_MODEL=
 AI_DAILY_TOKEN_BUDGET=50000
 AI_ENABLED=true
 NODE_ENV=development
@@ -391,7 +391,7 @@ The 9-5 record has a queue, a cache, and a second service, and you cannot say wh
 
 Work in `~/projects/<capstone-name>`. Stop any other server first.
 
-1. Clean the tree. Run `git status --short`. If anything prints, read the diff and commit it or discard it. `git log --oneline -1` is your current commit; write the short sha at the top of the status table.
+1. Clean the tree. Run `git status --short`. If anything prints, inspect the diff and preserve any work you don’t recognize. Commit only changes that belong in this sprint. `git log --oneline -1` is your current commit; write the short sha at the top of the status table.
 2. Grade every Must-have in a private window on the live URL, then on `localhost`. Add the Sprint 1 status table to `docs/sprint-plan.md` with one row per Must. Every row has one of the four states and, if not `deployed`, the missing part by name.
 3. Cut. If more than three rows are `partial` or `missing`, move Musts to Should until one coherent path remains. Record each move in the sprint plan with one sentence of reason, and move the matching cards on the GitHub Projects board from 8-2: `deployed` rows go to Done, the row you are about to finish goes to In Progress, everything else waits in Backlog or Sprint 1.
 4. Pick the row furthest from done and finish its slice. Run the two curls from the demonstration against your own route, with your own resource name. The read-back after the create must list the record. In the browser, create one and reload. It must still be there.
@@ -399,7 +399,7 @@ Work in `~/projects/<capstone-name>`. Stop any other server first.
 6. Commit `api/.env.example` with every key your server reads and nothing it does not. Confirm `.env` is in `.gitignore` with `git check-ignore api/.env`, which prints the path if it is ignored and nothing if it is not.
 7. Open your 9-5 architecture record. For every box, add one sentence of what it is for. Delete boxes that get no sentence.
 
-If a `GET` after a `POST` comes back empty, you are in the demonstration's bug. Print `req.userId` in both handlers and compare the key names before you touch the model.
+If a `GET` after a `POST` comes back empty, you are in the demonstration's bug. Compare the owner fields in both handlers with the claim set by `requireUser`. Check the response and the saved record using fictional test data.
 
 ## The quest
 
@@ -410,7 +410,7 @@ The deliverable is the Sprint 1 section of `docs/sprint-plan.md`, with the statu
 Evidence to keep in the repository:
 
 - `docs/sprint-plan.md` with the Sprint 1 status table, the commit sha it was graded against, and every cut explained.
-- The two curl commands and their output for the finished slice, pasted under the table as a `text` block.
+- The two curl commands and their responses for the finished slice, with the bearer token replaced by `$TOKEN` and only fictional data visible.
 - A screenshot named `docs/evidence/12-1-refresh.png` of the dashboard after a reload, showing the record you created.
 - `api/scripts/seed.mamba`, `npm run seed` in `api/package.json`, and `api/.env.example`.
 - The updated architecture record with one sentence per box.
@@ -422,6 +422,6 @@ SOLID is the vocabulary for the "what breaks if I delete this" question you just
 
 ## Before next session
 
-Sprint 2 builds the Should-haves that survived the cut, and it gives the core flow an explicit state machine so a double click, a failed save, and an empty list each do one predictable thing. Before then, finish the rows that were `local` and not `deployed` if the fix is small, and leave the deploy itself for 12-3. Read [Reacting to Input with State](https://react.dev/learn/reacting-to-input-with-state) once more with your form open; next session the `status` string from 4-11 grows into the thing that decides what the button does.
+Sprint 2 builds the Should-haves that survived the cut, and it gives the core flow an explicit state machine so a double click, a failed save, and an empty list each do one predictable thing. Before then, finish the rows that were `local` and not `deployed` if the fix is small, and leave the deploy itself for 12-3. Read [The Second Circle](/learn/4-11-the-second-circle/) once more with your form open; next session the `status` string from 4-11 grows into the thing that decides what the button does.
 
 Nothing stays running between sessions. Stop the server with Ctrl-C. Your deployed URL stays up on its own, which is the point of having one.

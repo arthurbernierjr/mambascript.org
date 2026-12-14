@@ -20,13 +20,13 @@ say:
 
 This is it. Build day. Arena day. The training arc is over and the tournament arc begins now.
 
-Over four sessions you learned to store data, write reusable functions, build object-oriented systems, manipulate the DOM and handle events. Each of those came with a lab and a quest, and each quest was a piece of a game pretending to be something else. The Monster Manual was a set of enemies. The Quest Log was a UI with state. Today you stop pretending and forge all of it into one thing: a real, playable, deployed game. Not a tutorial. Not a code-along. Your game, your rules, your code, with a live URL that anyone on the planet can open.
+Over five sessions you learned to store data, write reusable functions, build object-oriented systems, manipulate the DOM and handle events. Each of those came with a lab and a quest, and each quest was a piece of a game pretending to be something else. The Monster Manual was a set of enemies. The Quest Log was a UI with state. Today you stop pretending and forge all of it into one thing: a real, playable, deployed game. Not a tutorial. Not a code-along. Your game, your rules, your code, with a live URL that anyone on the planet can open.
 
-> *Word has spread across the realm. The Grand Arena is hosting its first-ever Builder's Championship, a tournament where adventurers prove their worth not with swords, but with code. Every competitor must enter the arena with a fully functional browser game, built from scratch using nothing but the three sacred arts: HTML, CSS, and JavaScript. No enchanted frameworks. No borrowed libraries. Just raw skill and three hours in the forge.*
+> *Word has spread across the realm. The Grand Arena is hosting its first-ever Builder's Championship, a tournament where adventurers prove their worth not with swords, but with code. Every competitor must enter the arena with a fully functional browser game, built from scratch using nothing but the three sacred arts: HTML, CSS, and MambaScript. No enchanted frameworks. Bring the standard library and write your own game logic. Just raw skill and three hours in the forge.*
 
-Four sessions ago you did not know what a variable was. Today you ship a product. That is not normal progress; keep that in mind at the two-hour mark when the win check is wrong for the third time.
+Five sessions ago you did not know what a variable was. Today you ship a product. That is not normal progress; keep that in mind at the two-hour mark when the win check is wrong for the third time.
 
-This session is shaped differently from the earlier sessions in this unit. The teaching part is short, about twenty minutes of reading, because the teaching is already done; what is new today is the **architecture** every browser game shares and the handful of utilities you have not met yet (timers, random numbers, shuffling, deployment). After that the session is three build sprints, a deploy, and playtesting. The page gives you a complete reference game you can read and run, a half-built one you finish, and a stage where the two bugs that eat project days are allowed to happen in front of you.
+This session is shaped differently from the earlier sessions in this unit. The teaching part is short, about twenty minutes of reading, because the teaching is already done; what is new today is the **architecture** every browser game shares and the handful of utilities you have not met yet (timers, random numbers, shuffling, deployment). After that the session is three build sprints, a deploy, and playtesting. The page gives you a complete reference game you can read and run, a skeleton to adapt to your own game, and a stage where the two bugs that eat project days are allowed to happen in front of you.
 
 Every demo here runs live, as in 3.5: the HTML is a fenced-off corner of this page, **Run live** executes the script against it, and the console under the code keeps logging while you play. One new thing: games have timers, and a timer started by a stage keeps ticking until something stops it. On this page, pressing Run live again stops whatever the previous run left running and says so in the console. Your own page will not be so polite, which is the point of the last stage.
 
@@ -44,7 +44,7 @@ Keep the picture. It answers the question that stalls most first games, "where d
 
 *Do not store what you can compute.* In tic-tac-toe you do not need a `moveCount` to detect a tie; the board array already knows. No winner and no `nothing` squares means tie. Redundant state drifts out of sync. Computed values never lie.
 
-*Use constants for fixed values.* `if (numGuesses > MAX_GUESSES)` reads like English and changes in one place. `if (numGuesses > 5)` is a magic number waiting to become a bug.
+*Use constants for fixed values.* `if guesses.length >= MAX_GUESSES` reads like English and changes in one place. `if guesses.length >= 3` is a magic number waiting to become a bug.
 
 *Group related state into objects.* Not `player1Name`, `player1Score`, `player2Name`, `player2Score`: a `players` object. Fewer variables, and features like "save game" become one `JSON.stringify`.
 
@@ -55,25 +55,28 @@ Keep the picture. It answers the question that stalls most first games, "where d
 ```mamba
 handleMove = (evt) ->
   return if winner
+  applyMove evt
   render()
 ```
 
+Here `applyMove` is the function you write to update the game state for the player’s action.
+
 *Split big renders.* When `render()` grows, break it into `renderBoard()`, `renderScore()`, `renderMessage()` and have `render()` call all three.
 
-**Three utilities you have not met.** `setInterval(callback, ms)` calls a function again and again at a fixed interval and returns an id; `clearInterval(id)` stops it. That is your countdown clock and, in Whack-a-Mole, your mole scheduler. `Math.random()` returns a float from 0 up to but not including 1, so `Math.floor(Math.random() * (max - min + 1)) + min` is a random integer from `min` to `max` inclusive; the `+ 1` is the part people forget, and without it the top value never appears. The **Fisher-Yates shuffle** randomises an array in place by walking from the end and swapping each element with a random earlier one; it is the right way to shuffle a deck or a question list, and `array.sort -> Math.random() - 0.5` is the wrong way, because it is biased: the comparator breaks `sort`'s rules, and the order it gives is visibly skewed.
+**Three utilities you have not met.** `setInterval callback, ms` schedules repeated calls and returns an ID. A busy event loop can delay a call. Use `clearInterval id` to stop the timer. That is your countdown clock and, in Whack-a-Mole, your mole scheduler. `Math.random()` returns a float from 0 up to but not including 1, so `Math.floor(Math.random() * (max - min + 1)) + min` is a random integer from `min` to `max` inclusive; the `+ 1` is the part people forget, and without it the top value never appears. The **Fisher-Yates shuffle** randomises an array in place by walking from the end and swapping each element with one chosen uniformly from the start through its own position, inclusive; it is the right way to shuffle a deck or a question list, and `array.sort -> Math.random() - 0.5` is the wrong way, because it is biased: the comparator breaks `sort`'s rules, and the order it gives is visibly skewed.
 
-**Deployment.** GitHub Pages serves static files straight from a repository. The main file must be `index.html`, in the root of the repo. Push, then in the repo's **Settings → Pages** set the source to *Deploy from a branch*, pick `main` and `/ (root)`, save, and the site is live at `https://USERNAME.github.io/REPO-NAME/` within a minute or two. Every push after that redeploys automatically.
+**Deployment.** GitHub Pages serves static files straight from a repository. The main file must be `index.html`, in the root of the repo. Push, then in the repo's **Settings → Pages** set the source to *Deploy from a branch*, pick `main` and `/ (root)`, save, then open the address shown in Pages once deployment finishes. Every push after that redeploys automatically.
 
 > **Say:** "State is the single source of truth; the DOM is a display. Guard, update state, render: every handler, in that order. Do not store what you can compute. Whoever starts a timer owns its id and must clear it. An ugly working game beats a perfect plan with no code."
 
 **The battle plan.** Staring at an empty file is where most projects die. Veterans do not start by coding; they start by planning, and the plan has a fixed order.
 
 
-Write **user stories** first, one per feature, from the player's side: *"As a player, I want to see my remaining lives so that I know how close I am to losing."* Each story is a to-do item. **Wireframe** the screen on paper: boxes and labels. The wireframe tells you what HTML elements you need and, more importantly, what data the game must track. **Pseudocode** the tricky bits, the win check and the turn flow, in plain language before writing MambaScript. **List your state**: everything the game must remember while running. Then **organise `app.mamba` into labelled sections**, always the same five, in this order: constants, state variables, cached DOM elements, event listeners, functions. Then **code in the proven order**: declare (but do not initialise) the state variables; write `init()`, which sets every state value and ends by calling `render()`; stub `render()`; write each handler as guard → update → `render()`; after every function assignment is in place, register the listeners and call `init()` for the starting screen; one user story at a time. **Commit at every milestone.** Board renders? Commit. Win check works? Commit. Your history should tell the story of the build.
+Write **user stories** first, one per feature, from the player's side: *"As a player, I want to see my remaining lives so that I know how close I am to losing."* Each story is a to-do item. **Wireframe** the screen on paper: boxes and labels. The wireframe tells you what HTML elements you need and, more importantly, what data the game must track. **Pseudocode** the tricky bits, the win check and the turn flow, in plain language before writing MambaScript. **List your state**: everything the game must remember while running. Then **organise `app.mamba` into labelled sections**, always the same five, in this order: constants, state variables, cached DOM elements, functions, event listeners. Then **code in the proven order**: assign `missing` to state variables that `init()` will fill; write `init()`, which sets every state value and ends by calling `render()`; stub `render()`; write each handler as guard → update → `render()`; after every function assignment is in place, register the listeners and call `init()` for the starting screen; one user story at a time. **Commit at every milestone.** Board renders? Commit. Win check works? Commit. Your history should tell the story of the build.
 
 ## The demonstration
 
-Four stages and one worker demo. The first stage is the architecture in miniature: a complete game in forty lines with the five labelled sections. The second is the same architecture written as a class, with a real timer. The third is a full reference game you can read top to bottom. The worker demo proves the utilities. The fourth stage is saved for *Where it breaks*.
+Four stages and one worker demo. The first stage is the architecture in miniature: a complete game with all five parts. The second is the same architecture written as a class, with a real timer. The third is a full reference game you can read top to bottom. The worker demo proves the utilities. The fourth stage is saved for *Where it breaks*.
 
 The stage stylesheet gains a few classes today, for game pieces:
 
@@ -88,7 +91,7 @@ button.win  { background: rgb(0 168 104 / .2); box-shadow: 0 0 0 1px #00A868; co
 
 ### 1. The skeleton, as a game
 
-Guess the Rune: six buttons, one secret, three guesses. Small enough to read in one go, complete enough to have every one of the five parts. Read the comment headers first, then the functions in the order the plan says to write them.
+Guess the Rune: six buttons, one secret, three guesses. Small enough to read in one go, complete enough to have every one of the five parts. Find the constants, state and DOM references first. Then trace the call from `init()` to `render()`.
 
 ```html stage=skeleton
 <h3>Guess the Rune</h3>
@@ -247,7 +250,7 @@ blueprint Game
     @activeHole = next
   handleWhack: (evt) ->
     hole = evt.target.closest "button[data-hole]"
-    return if not hole or not @isPlaying
+    return unless hole and @isPlaying
     idx = Number hole.dataset.hole
     if idx is @activeHole
       @score += 1
@@ -359,7 +362,7 @@ renderMessage = ->
     otherwise
       messageEl.textContent = "#{MARKS[turn]}'s turn"
 renderRecord = ->
-  recordEl.textContent = "X #{record[1]} · O #{record[(- 1)]} · ties #{record.T}"
+  recordEl.textContent = "X #{record[1]} · O #{record[-1]} · ties #{record.T}"
 handleMove = (evt) ->
   el = evt.target.closest "button[data-idx]"
   return unless el
@@ -370,7 +373,7 @@ handleMove = (evt) ->
   if winner isnt nothing
     record[winner] += 1
   otherwise
-    turn *= - 1
+    turn *= -1
   present "#{MARKS[board[idx]]} takes #{idx} →", (_.map board, (s) -> if s is nothing then "." otherwise MARKS[s]).join(""), "winner:", winner
   render()
 isWinningLine = (line) ->
@@ -445,7 +448,7 @@ n = 0
 while n < 100000
   max = Math.max max, Math.random()
   n += 1
-present "largest of 100,000 Math.random() calls:", max.toFixed(6), "(always below 1)"
+present "largest of 100,000 Math.random() calls:", max, "(always below 1)"
 secondDeal = shuffle deck
 sortCards = (cards :: String[]) :: String[] -> _.sortBy cards, _.identity
 panic "shuffle changed membership" unless _.isEqual sortCards(secondDeal), sortCards deck
@@ -562,7 +565,7 @@ renderTimer()
 present "ok: broken"
 ```
 
-Press **Start (leaky)** twice, quickly. The timer now loses two seconds per second, because two intervals are ticking, and the log shows `tick from #1` and `tick from #2` alternating. When it reaches zero, "Game Over!" prints, and then prints again, and again, because `endGameLeaky` never calls `clearInterval`. Your own game would keep shouting Game Over once a second until the tab closed; this stage gives up after four and tells you so. Now press **Stop everything**, then **Start (guarded)** twice. The second press is refused by the guard. The round runs once, ends once, and goes quiet, because the fix is three lines: a guard on `isPlaying`, `clearInterval` *before* `setInterval`, and `clearInterval` again when the game ends. The id returned by `setInterval` is the only handle you will ever have on that timer. Keep it in state. Whoever starts a timer owns its id and must clear it.
+Press **Start (leaky)** twice, quickly. The timer now loses two seconds per second, because two intervals are ticking, and the log shows ticks from two different interval IDs. When it reaches zero, "Game Over!" prints, and then prints again, and again, because `endGameLeaky` never calls `clearInterval`. Your own game would keep shouting Game Over once a second until the tab closed; this stage gives up after four and tells you so. Now press **Stop everything**, then **Start (guarded)** twice. The second press is refused by the guard. The round runs once, ends once, and goes quiet, because the fix is three lines: a guard on `isPlaying`, `clearInterval` *before* `setInterval`, and `clearInterval` again when the game ends. The id returned by `setInterval` is the only handle you will ever have on that timer. Keep it in state. Whoever starts a timer owns its id and must clear it.
 
 Then press **+1 by reading the label**. The label said `Score: 0`; `parseInt("Score: 0")` is `NaN`, because `parseInt` reads from the start of the string and the start is a word; `NaN + 1` is `NaN`; and the display now reads `Score: NaN`, which is what your players will screenshot. Press **+1 from state** and it is instantly correct again, because the number was never in the label; it was in `state.score`, and the label is a view of it. Every variation of this bug (reading the timer back out of the clock element, counting the cards on screen to decide whether the game is won, checking a class name to know whose turn it is) has the same cure: the state is the truth; the DOM is a display.
 
@@ -571,13 +574,13 @@ Then press **+1 by reading the label**. The label said `Score: 0`; `parseInt("Sc
 
 ### Compile the source the browser will load
 
-The browser does not execute a `.mamba` file directly. Keep your authored behavior in `app.mamba` (or `quest-log.mamba` for the quest log), and compile it to the `.js` file referenced by your HTML. Run `mamba --strict -c app.mamba` after each source edit. If the source uses `_`, also rebuild `app.bundle.js` with the bundling command explained below and load that bundle before reloading the page. For the quest log the matching command is `mamba --strict -c quest-log.mamba`. The Run panels already perform this translation; your own repository must do it too.
+The browser does not execute a `.mamba` file directly. In your new game folder, run `npm init -y`, run `npm install mambascript@2` and add `node_modules/` to `.gitignore`. Write your game in `app.mamba` and run `npx mamba --strict -c app.mamba` after each edit. If you use `_`, install `esbuild` locally, run `npx esbuild app.js --bundle --platform=browser --outfile=app.bundle.js` and load that bundle in your HTML. The Run panels already perform this translation; your own repository must do it too.
 
 Treat the generated file as an output, and make every behavioral correction in the MambaScript source. A fix typed only into generated JavaScript disappears on the next compile. Before publishing, compile again, load the page through a local HTTP server, and check that the browser requests the correct JavaScript path. A working source file and a stale output file can disagree; the Network panel tells you which output the visitor actually received. Commit the source and whichever generated output your static hosting workflow needs.
 
 ## Your turn
 
-Project day is structured as three build sprints with checkpoints, and the sprints are the plan. Do them in order. Do not skip Sprint 1 because "the HTML is the easy part"; a game with no layout has nowhere to render, and you will write the JavaScript twice.
+Project day is structured as three build sprints with checkpoints, and the sprints are the plan. Do them in order. Do not skip Sprint 1 because "the HTML is the easy part"; a game with no layout has nowhere to render, and you may have to rewrite your MambaScript handlers when the markup changes.
 
 **Sprint 1: HTML + CSS foundation (25 minutes).** Make the folder and the repository first, so every checkpoint below can be a commit: `mkdir -p ~/projects/memory-game && cd ~/projects/memory-game && git init`. The examples on this page use `memory-game`; if you chose another arena, name the folder for that game and nothing else changes. Create `index.html`, `style.css` and `app.mamba`; compile the source to `app.js` and link the CSS in `<head>` and the script with `<script src="app.bundle.js" defer></script>` after bundling `app.js` as described in 3.5. When the program has no module dependencies, a plain `app.js` script is sufficient. Read your quest-log page from the previous session for the script-tag placement, then close it and build the new layout yourself. Build the whole layout before adding behavior: the board area, the score and timer displays, the message line, the start/restart button, and any form your game needs. Hard-code a few pieces (two cards face up, a mole in a hole, the first question) so you can style the states before they exist. Checkpoint: the game is visible, styled and responsive in the browser, and `app.mamba` is still empty.
 
@@ -589,16 +592,16 @@ Then **deploy (20 minutes)**. On GitHub, create an empty public repository calle
 
 ```bash
 cd ~/projects/memory-game
-git add .
-git commit -m "win, lose and restart"
+git status --short
+# Review files and commit any final changes before pushing.
 git branch -M main
 git remote add origin git@github.com:YOUR_USERNAME/memory-game.git
 git push -u origin main
 # then on GitHub: Settings → Pages → Source: Deploy from a branch → main → / (root) → Save
-# live in a minute or two at https://YOUR_USERNAME.github.io/memory-game/
+# Open the deployment URL shown in Settings → Pages.
 ```
 
-The remote is the SSH form, `git@github.com:…`, because 1.4 set you up with a key; an `https://` remote would ask for a username and a token on every push. The GitHub step and the remote can also be one line, as in 1.4: `gh repo create memory-game --public --source=. --remote=origin --push`. Open the URL in an incognito window. If you see a 404, the file is not called `index.html` or it is not in the root of the repo; those two account for nearly every failed deploy. Then spend the rest of the time **playtesting**: send the URL to a friend or someone in your house and ask four questions. Does it work? Is it fun? Is anything confusing? Any bugs? Write down what they say before you argue with it.
+The remote is the SSH form, `git@github.com:…`, because 1.4 set you up with a key; an HTTPS remote uses separate credentials that a credential manager can store. The GitHub step and the remote can also be one line, as in 1.4: `gh repo create memory-game --public --source=. --remote=origin --push`. Open the URL in an incognito window. If you see a 404, check the deployment status, the URL, the branch and the spelling and location of `index.html`. Then spend the rest of the time **playtesting**: send the URL to a friend or someone in your house and ask four questions. Does it work? Is it fun? Is anything confusing? Any bugs? Write down what they say before you argue with it.
 
 > **Tip:** Test after every handler, not after every hundred lines. Save, refresh, click, read the console. The bug you introduced thirty seconds ago is easy to find; the one from forty minutes ago has friends.
 
@@ -606,11 +609,11 @@ The remote is the SSH form, `git@github.com:…`, because 1.4 set you up with a 
 
 > *The crowd gathers. The guild masters watch from the royal box. The announcer reads your name. This is your moment. Build something the crowd will remember. Build something that works. Build something you are proud of. Then deploy it to the Crystal Network so the entire realm can play it. Win or lose, every competitor who ships a working game earns the title of Builder. But those who go above and beyond? They earn Legendary status.*
 
-**The Arena Championship: Build Your Browser Game.** This is the Unit 3 project. Pick one arena and build it from scratch; no frameworks, no jQuery, no libraries.
+**The Arena Championship: Build Your Browser Game.** This is the Unit 3 project. Pick one arena and build it with MambaScript, its standard library and browser APIs. Write the game logic yourself.
 
 
-- **Option A, Memory Card Game (The Matching Spell).** A grid of 12 to 20 face-down cards (6 to 10 pairs). Click two to flip them; after a short delay they stay up if they match and flip back if they do not. Track attempts and time. Win when every pair is matched. Suggested class: `Card` with `value`, `isFlipped`, `isMatched`, `element`. You will want `shuffle` and a `setTimeout` for the flip-back. Use the live skeleton above as a reference only after your first independent attempt.
-- **Option B, Whack-a-Mole (Dungeon Whacker).** 9 to 12 holes; moles appear at random for one to two seconds and come faster as time goes on; a 30 to 60 second limit; score and high score. Suggested class: `Mole` with `holeIndex`, `isVisible`, `speed`, `element`. You will want `setInterval`, `clearInterval` and `randomInt`, and you have the shape in stage 2.
+- **Option A, Memory Card Game (The Matching Spell).** A grid of 12 to 20 face-down cards (6 to 10 pairs). Click two to flip them; after a short delay they stay up if they match and flip back if they do not. Track attempts and time. Win when every pair is matched. Set a time or attempt limit so a player can also lose. Suggested class: `Card` with `value`, `isFlipped`, `isMatched`, `element`. You will want `shuffle` and a `setTimeout` for the flip-back. Use the live skeleton above as a reference only after your first independent attempt.
+- **Option B, Whack-a-Mole (Dungeon Whacker).** 9 to 12 holes; moles appear at random for one to two seconds and come faster as time goes on; a 30 to 60 second limit; score and high score. Choose a target score that determines whether the player wins when time runs out. Suggested class: `Mole` with `holeIndex`, `isVisible`, `speed`, `element`. You will want `setInterval`, `clearInterval` and `randomInt`, and you have the shape in stage 2.
 - **Option C, Quiz Game (The Sage's Trial).** At least ten questions with four choices each, shuffled every playthrough; a correct answer gives +10 and green feedback; a wrong answer costs one of three lives and shows red. Win by finishing the questions, lose by running out of lives, then show the final score and a play-again. Suggested class: `Quiz` with `questions`, `currentIndex`, `score`, `lives`.
 - **Option D, Simple RPG Battle (Arena Combat Simulator).** Create a character (name, class); fight three to five enemies in turns; each turn choose normal attack, special, defend or potion; enemies pick attacks at random; damage is attack minus defence (never below zero); potions are limited; a battle log shows every action. Win by defeating every enemy; lose when HP hits zero. Suggested classes: `Character` as the base, `Player` and `Enemy` extending it, and `Battle`. Your Monster Manual from 3.4 is most of this.
 - **Option E, your own idea**, if something fires you up more than these; it only has to meet the technical requirements below at the same size.

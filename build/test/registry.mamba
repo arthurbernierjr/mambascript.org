@@ -1,4 +1,4 @@
-# Gate: the registry. SITEMAP-AND-USER-STORIES.md is the contract: public/ holds exactly the
+# Gate: the registry. build/pages.md is the contract: public/ holds exactly the
 # registry pages whose source exists (both directions); pages without a source are listed (a
 # warning; --strict fails); every page carries the registry's title and one H1, the global
 # acceptance criteria that are checkable statically (G1 G2 G3 G5 G11 G12), the template's parts, and

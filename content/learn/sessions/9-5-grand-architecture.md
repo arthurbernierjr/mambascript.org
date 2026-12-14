@@ -19,7 +19,7 @@ say:
 
 ## The hook
 
-The guild hall is one Node process on port 4100, one MongoDB, and a folder of static files, and in Unit 6 that shape went on the internet behind Nginx. It handles you and your test accounts without effort. The question this session asks is the one you have not had to answer yet: what happens at a thousand users, and at a hundred thousand? Which box fills up first, what do you add, and what does adding it cost in complexity and money?
+The guild hall uses one Node process, a MongoDB database, and a folder of static files, and in Unit 6 that shape went on the internet behind Nginx. It handles you and your test accounts without effort. The question this session asks is the one you have not had to answer yet: what happens at a thousand users, and at a hundred thousand? Which box fills up first, what do you add, and what does adding it cost in complexity and money?
 
 System design is answering that in writing, before the pressure arrives, with numbers you chose and can revise. Today you read `docs/product-spec.md` from Unit 8 with a different eye, estimate the workload it implies, draw the smallest architecture that serves it, trace one request through the drawing, walk one failure through it, and record one decision with its alternatives. The result is `docs/system-design.md` in your capstone repository, and it is the plan Unit 10 builds from and the document Unit 11 hands to anyone who asks whether the thing can scale.
 
@@ -39,17 +39,17 @@ What you should be able to draw on a napkin: a workload in requests per second a
 
 ### The shape you already run, and what each added box is for
 
-The capstone starts the way the hall runs: a browser loads a static webpack build, calls one Express API, and the API talks to one MongoDB. Unit 6 deployed the hall with Nginx on a VPS. Unit 10 introduces a managed-host alternative: one Railway service runs the API and serves the compiled client from the same origin, with a separately configured MongoDB service and Railway's proxy handling TLS and routing. The [Railway docs](https://docs.railway.com/) describe the pieces; the shape is the hall's shape with the Nginx box replaced by a managed one.
+The capstone starts the way the hall runs: a browser loads the Kofu client bundled by webpack, calls one Express API, and the API talks to one MongoDB. Unit 6 deployed the hall with Nginx on a VPS. Unit 10 introduces a managed-host alternative: one Railway service runs the API and serves the compiled client from the same origin, with a separately configured MongoDB service and Railway's proxy handling TLS and routing. The [Railway docs](https://docs.railway.com/) describe the pieces; the shape is the hall's shape with the Nginx box replaced by a managed one.
 
-Every box beyond that solves a specific, nameable problem. A load balancer spreads requests across several copies of the API so one process is not the limit, and it only helps once the API is stateless, which yours is, because the token carries the identity and the database carries everything else. Read replicas take the read traffic off the primary; MongoDB's [replication](https://www.mongodb.com/docs/manual/replication/) gives durability first and read scaling second, with the tradeoff that a replica can lag the primary by a moment. A cache keeps a hot read in memory so the database does not answer the same question a thousand times a minute. A queue moves slow work, an email, an image resize, a webhook, out of the request so the user is not waiting on it, at the cost of a second process that can crash and must not lose or duplicate the job. A CDN puts static files near the user. Each of these is a correct answer to a question. Write the question before you add the box.
+Every box beyond that solves a specific, nameable problem. A load balancer spreads requests across several copies of the API so one process is not the limit, and each copy must see the same persistent state. The token carries the identity. Check for process-local counters such as rate limits before adding a second instance. Read replicas take the read traffic off the primary; MongoDB's [replication](https://www.mongodb.com/docs/manual/replication/) gives durability first and read scaling second, with the tradeoff that a replica can lag the primary by a moment. A cache keeps a hot read in memory so the database does not answer the same question a thousand times a minute. A queue moves slow work, an email, an image resize, a webhook, out of the request so the user is not waiting on it, at the cost of a second process that can crash and must not lose or duplicate the job. A CDN puts static files near the user. Each of these is a correct answer to a question. Write the question before you add the box.
 
-Numbers about how much one process or one database can take are only true for one machine, one workload, and one day. Treat any figure you read as illustrative and replace it with one you measured: the hall's `GET /api/inbox` under a small load test from Unit 7 is a better capacity number for your design than any table on the internet. An index is the first scaling tool and the cheapest: the [indexes page](https://www.mongodb.com/docs/manual/indexes/) is the difference between a collection scan and a tree walk, the same difference you measured in 9.2 between `includes` and a `Set`.
+Numbers about how much one process or one database can take are only true for one machine, one workload, and one day. Treat any figure you read as illustrative and replace it with one you measured: the hall's `GET /api/inbox` under a small load test from Unit 7 is a better capacity number for your design than any table on the internet. An index is the first scaling tool and the cheapest: the [indexes page](https://www.mongodb.com/docs/manual/indexes/) is the difference between a collection scan and a tree walk, analogous to comparing a scan with a lookup in 9.2. A tree and a hash set have different costs.
 
 ### Monolith first, with the seam marked
 
 A design with five services, three queues, and no users has five deploys, three retry policies, and a distributed debugging problem it did not need. One process with internal modules, `auth`, `bookings`, `payments`, each owning its collections and exposing a few functions, gives you the boundary without the network. When a real pressure arrives, a module that needs its own scaling, a team that needs to ship apart, a failure domain you can name, the seam is already drawn. Until then the monolith is the correct architecture, and the design document says so in a sentence rather than apologizing for it.
 
-The one split worth making early is the static client from the API, which you already have: two Railway services, one serving files and one serving JSON. They scale differently and fail differently, and the split costs nothing but a CORS origin.
+Keep the client and API in separate source folders. Session 10.4 deploys both on one Railway service. If file traffic later crowds out API requests, consider serving static files separately and review deployment costs and cross-origin access.
 
 ### Caches, queues, and the second copy of the truth
 
@@ -69,9 +69,9 @@ An architecture decision record is a short named section: the context, the optio
 
 ## The demonstration
 
-One capstone, from the spec to the finished document. The sample is a booking app for a pottery studio's workshops, called Kilnbook, specified in Unit 8 the way yours was; your capstone differs, and the moves are the same. The user stories say: a member browses upcoming workshops, books a seat, pays, and gets a confirmation; the studio owner creates workshops, sets the seat count, and sees who is coming; a workshop description can be drafted by the AI feature from a few notes.
+One capstone, from the spec to the finished document. The sample is a booking app for a pottery studio's workshops, called Kilnbook, with a spec in the format from Unit 8; your capstone differs, and the moves are the same. The user stories say: a member browses upcoming workshops, books a seat, pays, and gets a confirmation; the studio owner creates workshops, sets the seat count, and sees who is coming; a workshop description can be drafted by the AI feature from a few notes.
 
-Workload first. Say two hundred members at launch, each visiting twice a week and making about twenty requests per visit, mostly reads, with one booking write per week. That is roughly `200 × 2 × 20 / 7` requests a day, around eleven hundred, which is a hundredth of a request per second on average. Peak is the Sunday evening when the new schedule goes up; call it eight times average. At a hundred times launch, twenty thousand members, the average is about one request per second and the peak around eight. Storage: a booking row is a few hundred bytes, a workshop row about the same; at a hundred times launch, with one booking per member per week, that is about a million rows a year, under a gigabyte. Those are planning numbers chosen from the stories, not measurements, and the document says so. The conclusion they support is specific: one Node process and one MongoDB are not the bottleneck at any size this document considers; the first real pressure is correctness under concurrent booking of the last seat, not throughput.
+Workload first. Say two hundred members at launch, each visiting twice a week and making about twenty requests per visit, mostly reads, with one booking write per week. That is roughly `200 × 2 × 20 / 7` requests a day, around eleven hundred, which is a hundredth of a request per second on average. Peak is the Sunday evening when the new schedule goes up; call it eight times average. At a hundred times launch, twenty thousand members, the average is about 1.32 requests per second and the peak about 10.58. Storage: a booking row is a few hundred bytes, a workshop row about the same; at a hundred times launch, with one booking per member per week, that is about a million rows a year, under a gigabyte. Those are planning numbers chosen from the stories, not measurements, and the document says so. The conclusion they support is specific: start with one Node process and one MongoDB database. Test concurrent attempts to book the last seat first. Measure throughput before claiming either component can handle the expected load.
 
 The model you can run here does the same arithmetic for a thousand and a hundred thousand daily users. It proves that the estimate depends on the peak factor and on the stated inputs, and nothing else. It does not measure capacity; a load test against your deployed API in Unit 10 is that measurement.
 
@@ -152,8 +152,8 @@ process restart (availability).
 | Rows per year (bookings) | 10,000 | 1,000,000 |
 | Storage per year | under 10 MB | under 1 GB |
 
-Conclusion: throughput is not the first problem at either size. The first problem is two members
-booking the last seat at the same moment.
+Conclusion: test two members booking the last seat at the same moment. Verify the peak
+request rate separately. The Sunday peak factor is our least certain input.
 
 ## 3. Architecture
 
@@ -161,7 +161,7 @@ booking the last seat at the same moment.
         |  HTTPS, JSON, Bearer token
     Express API + static client (Node 24, one Railway service)
         |  Mongoose
-    MongoDB (separate service, one primary)
+    MongoDB (separate replica set, one primary)
 
     API also calls external: Stripe (Checkout + webhook), Anthropic API (description drafts)
 
@@ -173,18 +173,19 @@ Stripe reports through the signed webhook. The AI feature reads workshop notes a
 POST /api/bookings { workshopId } with a member token.
 1. requireUser verifies the token and sets req.userId.
 2. The handler validates workshopId as a string and loads the workshop.
-3. One conditional update: find the workshop where seatsTaken < seatCount and increment seatsTaken;
-   if no document matches, answer 409 "workshop is full". This is the hall's conditional debit.
-4. Insert the booking { member, workshop, status: "pending" } and create a Stripe Checkout session.
+3. Start a transaction on a MongoDB replica set. Increment seatsTaken only if the workshop
+   has room. Abort and return 409 if the last seat is already taken.
+4. Insert the pending booking in the same transaction and commit. Create the Stripe Checkout
+   session afterward, using the booking ID as its idempotency key.
 5. Answer 201 with the Checkout URL. The booking becomes "paid" only when the webhook arrives.
 
 ## 5. One failure, walked through
 
 MongoDB restarts for 30 seconds while bookings are being made. The API's Mongoose calls fail with
 a connection error; the error handler answers 503 with { error: "try again in a moment" }; the
-client shows that sentence and keeps the form. No seat was incremented without its booking,
-because step 3 and step 4 run in that order and a failed step 4 is followed by a compensating
-decrement. A webhook that arrives during the outage is retried by Stripe; the handler is
+client shows that sentence and keeps the form. The seat count and pending booking commit
+together. If the result is uncertain, look up the existing booking before retrying. Reconcile
+unpaid reservations against Checkout before releasing expired seats in a transaction. A webhook that arrives during the outage is retried by Stripe; the handler is
 idempotent on the Stripe event id, so the retry completes the booking once.
 
 Timeouts: 5 s on Stripe and Anthropic calls, no retry inside a request; the client may retry a
@@ -200,15 +201,15 @@ PaymentEvent { stripeEventId unique, type, receivedAt }
 
 ## 7. Scaling plan
 
-At launch: as drawn. At 10×: add an index on Booking.member for the "my bookings" page; nothing
-else. At 100×: measure first; the expected first move is a second API instance behind Railway's
+At launch: as drawn. At 10×: check whether the existing compound index serves the member lookup
+on the “my bookings” page. At 100×: measure first; the expected first move is a second API instance behind Railway's
 load balancing, which the stateless token design already allows, then a read-heavy cache for the
-workshop list with a 60 s expiry, deleted on any workshop edit. Not before a measurement.
+workshop descriptions with a 60 s expiry, deleted on any workshop edit. Not before a measurement.
 
 ## 8. Cost
 
-Two Railway services plus the MongoDB add-on at the usage-based plan on https://railway.com/pricing;
-the numbers change, so the plan name and the link are recorded here rather than a figure. Stripe
+One Railway application service plus a MongoDB replica set. Check https://railway.com/pricing and
+the database provider’s pricing before committing to a plan. Stripe
 takes a per-transaction fee. The AI feature is metered per token and capped in code at a daily
 budget.
 
@@ -227,12 +228,14 @@ booking requests, in which case the AI route moves to its own service first.
 
 ## 10. Deferred alternatives
 
-A queue for confirmation email: not now, because the email is sent by the webhook handler and a
-failure there is retried by Stripe. A CDN for the static build: Railway's edge serves it; revisit
-if the client bundle grows past a few hundred kilobytes.
+Show confirmation on the booking page. Defer email until a durable delivery job can retry
+independently of webhook processing. Consider a CDN if the client bundle grows past a few
+hundred kilobytes.
 
 Changes: 2026-11-07 first version.
 ```
+
+The booking example needs a [MongoDB deployment that supports transactions](https://www.mongodb.com/docs/manual/core/transactions-production-consideration/). If the database you choose in 10.4 is a standalone instance, use a replica set for this design or store the reservation and seat count in one document with an atomic update.
 
 Read section 4 against section 3. Every hop in the trace is a box or an arrow in the drawing, and the one mechanism the quality requirements depend on, the conditional update in step 3, is named rather than assumed. Section 5 is the part most design documents skip, and it is the part a reviewer reads first, because it shows whether the author has thought about the system when it is not working. Section 9 is the decision record, inside the document, with the alternatives written down and a revisit condition that is a number.
 
@@ -317,7 +320,7 @@ Everything happens in your capstone repository, `~/projects/<capstone-name>`, wh
 
    Changes: <date> first version.
    ```
-3. Fill section 2 first, with your own inputs, and run the arithmetic in the checkpoint above with your numbers by changing the two `estimate` calls. Paste the resulting `peakRps` values into the table.
+3. Fill section 2 first, with your own inputs, and change the two `estimate` calls to match. Set `dailyUsers` to weekly visits divided by seven, `requestsPerUser` to requests per visit and `writesPerUser` to writes per visit. Paste the resulting `peakRps` values into the table.
 4. Draw section 3 as text. Every box is something you will actually deploy in Unit 10: the webpack build, the Express API, MongoDB, Stripe, the Anthropic API. Nothing else unless section 2 forced it.
 5. Trace the write from your top user story in section 4, naming the conditional update if the story involves a scarce thing, the way the hall's `spend` did.
 6. Walk the database-restart failure in section 5 and write the timeout for every external call.
@@ -337,11 +340,11 @@ Evidence to keep:
 - The traced request in section 4, in which every step corresponds to a box or an arrow in section 3.
 - The failure walkthrough in section 5, with a timeout written for every external call.
 - ADR-1 with two rejected options and a revisit condition that is a number.
-- The commit hash of the version you pushed, in the Changes line at the bottom.
+- The commit hash of the version you pushed. Record it in your submission notes after committing, since editing the document would create a new version.
 
 ## Side quests
 
-The interview-framework sheet is this document compressed into forty-five minutes out loud, the back-of-the-envelope sheet is the arithmetic from section 2 with the reference numbers you should treat as starting guesses, and the caching sheet is the four questions you owe before any cache goes in the drawing.
+Explain the design aloud without looking at your notes. Double the peak factor and recalculate the request rate. If you propose a cache, name the source of truth, key, expiry and invalidation event.
 
 ## Before next session
 

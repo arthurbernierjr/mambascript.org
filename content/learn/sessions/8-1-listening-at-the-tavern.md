@@ -31,7 +31,7 @@ By the end of this session the capstone exists as a folder, a repo, and a single
 
 You do not need a startup. You need one person and one task. Here is the method. Set a timer for ninety minutes and do the steps in order; the timer is there so you stop when it rings, not so you work faster.
 
-First, list ten tasks. Each one is something you, or somebody you can message today, did in the last month using a spreadsheet, a group chat, a paper notebook, or a tool they complained about. Write the person and the task, nothing else: "independent tutors, keeping track of who has paid", "a friend who runs a climbing club, collecting dues", "my cousin, planning meals for a shared flat". Do not write solutions. If a line contains the word "app", cross it out and write the task again.
+First, list ten tasks. Each one is something you or somebody you can message today did in the last month using a spreadsheet, a group chat, a paper notebook, or a tool they complained about. Write the person and the task, nothing else: "independent tutors, keeping track of who has paid", "a friend who runs a climbing club, collecting dues", "my cousin, planning meals for a shared flat". Do not write solutions. If a line contains the word "app", cross it out and write the task again.
 
 Second, cross out any line where you cannot name three real people who do that task and whom you could message this week. Not a demographic. Three names. The interviews in 8.4 are not optional, and a task with no reachable people is a task you cannot research.
 
@@ -66,11 +66,11 @@ The same rules as a table of questions you will be tempted to ask, and the quest
 | "Do you think this is a good idea?" | Begs for a compliment | "What have you tried to solve this?" |
 | "Would you pay ten dollars a month for this?" | Imaginary money costs nothing | "What do you spend on this today, in money or hours?" |
 | "Do you have this problem?" | Leading; yes is free | "Tell me about the last time you dealt with X." |
-| "What features would you want?" | Users design bad products | "Walk me through what you did the last time you did X." |
+| "What features would you want?" | A wish list skips the problem behind the request | "Walk me through what you did the last time you did X." |
 
 Three kinds of bad data come out of conversations, and you will hear all three this week. Compliments: "That sounds awesome." Fluff: "I would definitely use that." Ideas: "You should add a feature that..." A compliment is worth nothing. Fluff is a hypothetical dressed as a promise. An idea is a clue about a problem, and your job is to ask what happened the last time that problem showed up, not to write the feature down.
 
-The difference, in one exchange. Bad: "I am building a meal planning app. Do you think that is useful?" "Oh yeah, totally." Good: "When did you last plan meals for the week? Walk me through what happened." "Honestly, I tried once three months ago and gave up by Wednesday because I forgot to buy half the ingredients." The second answer told you the problem is not planning. It is the shopping list. Nobody would have said that to the first question.
+The difference, in one exchange. Bad: "I am building a meal planning app. Do you think that is useful?" "Oh yeah, totally." Good: "When did you last plan meals for the week? Walk me through what happened." "Honestly, I tried once three months ago and gave up by Wednesday because I forgot to buy half the ingredients." The second answer gives you a lead. Ask how they made their shopping list and where those ingredients got lost.
 
 ### Research starts with a decision
 
@@ -94,7 +94,7 @@ Seven numbered questions, each with at least one follow-up. Seven is the number 
 
 Before the first question, say what the research is for, how long it will take, and what happens to the notes. Ask separately before recording; a person can say yes to notes and no to a recording, and they can skip any question. Collect the minimum. You need the workflow, not their employer, their health, or a screenshot of their bank app.
 
-The log you push to GitHub uses participant ids: P0 for the practice interview, then P1, P2, P3 in the order the real interviews happen. The mapping from id to name lives in one place that is not the repo: a note on your phone, or a file in your home folder such as `~/participants-private.md`. Never a gitignored file inside the capstone; someone un-ignores it in a year. When the write-up is done and the spec is written in 8.4, delete the raw notes you no longer need.
+Keep original notes private. Before publishing a quote, get permission to share it publicly and remove details that could identify the speaker. Use a paraphrase marked as such when needed. The log you push to GitHub uses participant IDs: P0 for the practice interview, then P1, P2, P3 in the order the real interviews happen. The mapping from id to name lives in one place that is not the repo: a note on your phone, or a file in your home folder such as `~/participants-private.md`. Never a gitignored file inside the capstone; someone un-ignores it in a year. When the write-up is done and the spec is written in 8.4, delete the raw notes you no longer need.
 
 Recruit for behavior, not convenience. The friend you interview today is practice. Their desire to encourage you distorts the evidence, which is why the practice interview is labelled P0 and its empathy map says "practice" at the top. The real interviews are with people who did the task in the last month and can describe a specific afternoon when it went badly. Five conversations can reveal a pattern. They cannot give you a percentage, and the file should never pretend otherwise.
 
@@ -125,7 +125,7 @@ Make the folder and the repo first, so the research has somewhere to live. Nothi
 ```bash
 mkdir -p ~/projects/tutor-ledger/docs
 cd ~/projects/tutor-ledger
-git init
+git init -b main
 ```
 
 ```text
@@ -143,8 +143,8 @@ gh repo create tutor-ledger --public --source=. --push
 
 ```text
 ✓ Created repository you/tutor-ledger on GitHub
-✓ Added remote https://github.com/you/tutor-ledger.git
-✓ Pushed commits to https://github.com/you/tutor-ledger.git
+✓ Added remote https://example.org/learner/tutor-ledger.git
+✓ Pushed commits to https://example.org/learner/tutor-ledger.git
 ```
 
 Now the research file. Copy this into `docs/research.md` and fill it in. The example that follows the template is the same file filled for the tutor ledger.
@@ -264,7 +264,7 @@ they do in the hour after they notice.
    - Follow-up: "At what point did you stop?"
 ```
 
-Grade the seven against the table. None contains "would you". None mentions a ledger, an app, a reminder, or a dashboard. Four of them start with "the last time" or "right now". Question 2 asks for a frequency, which is a number the person can actually know, not a prediction. That is a script that passes.
+Grade the seven against the table. None contains "would you". None mentions a ledger, an app, a reminder, or a dashboard. Question 3 asks for the last time a payment was late. Question 6 asks what the tutor uses right now. Question 2 asks for a frequency, which is a number the person can actually know, not a prediction. That is a script that passes.
 
 Then the practice interview. The friend in this example tutors maths on weekends, which makes her a fair practice subject and a biased one; she is P0, and the file says so. Twenty minutes, phone call, notes only. The log is two columns and every row is tagged.
 
@@ -279,6 +279,7 @@ Then the practice interview. The friend in this example tutors maths on weekends
 | observation | "I have a Google Sheet with a column called Paid? and I fill it in when I remember." |
 | observation | Opened the bank app first, then the sheet, then the WhatsApp chat with the parent, to answer "who owes me". |
 | observation | "I texted her twice about the same lesson and felt awkward both times." |
+| observation | "When a parent pays without me asking, I feel relieved." |
 | interpretation | The awkwardness, not the spreadsheet, is what delays the second reminder. |
 | observation | "I once just let it go. It was thirty pounds and I could not face asking a third time." |
 | interpretation | A visible, neutral status might replace the personal text; worth asking real tutors. |
@@ -291,7 +292,7 @@ The empathy map comes from those rows and nowhere else.
 | Says | Thinks (inferred) |
 |---|---|
 | "I fill it in when I remember." | "I should be more organised than this." |
-| "I felt awkward both times." | "Asking a third time makes me look petty." |
+| "I texted her twice about the same lesson and felt awkward both times." | "Asking a third time makes me look petty." |
 
 | Does | Feels |
 |---|---|
@@ -321,7 +322,7 @@ The schedule is the last block you fill before you push. In the example, five pe
 
 Three of the five booked before 8.4. The names and numbers are in `~/participants-private.md`, which is not in the repo and never will be.
 
-Here is a small model you can run here. It proves three things about the file you are about to write: that a question containing a hypothetical is flagged and a question about a recent event is not, that interpretations in the log are kept but not counted as evidence, and that a shared log built from a name list contains ids and no names. It does not prove your questions are good, that your friend told you the truth, or that three people will turn up. Those you verify by doing them.
+Here is a small model you can run here. It proves three things about the file you are about to write: that a question containing a hypothetical is flagged and a question about a recent event is not, that interpretations in the log are kept but not counted as evidence, and that known names in the participant field become IDs. The example rejects unknown participants and leaves the text untouched. Check free text separately for identifying details. It does not prove your questions are good, that your friend told you the truth, or that three people will turn up. Those you verify by doing them.
 
 ```mamba run=checkpoint-8-1
 check = (condition :: Boolean, message :: String) ->
@@ -368,7 +369,8 @@ anonymise = (entries, people) ->
   ids = make Map _.map people, (name, i) ->
     [name, "P#{i + 1}"]
   _.map entries, (e) ->
-    who: ids.get(e.who) or e.who
+    panic make Error "Unknown participant" unless ids.has e.who
+    who: ids.get e.who
     text: e.text
 
 shared = anonymise [{who: "Maya", text: "texted twice"}, {who: "Theo", text: "bank app first"}], ["Maya", "Theo"]
@@ -377,7 +379,7 @@ check _.every(shared, (e) ->
   /^P\d+$/.test e.who
 ), "every entry in the shared log carries a participant id"
 
-check JSON.stringify(shared).indexOf("Maya") is -1, "no name survives into the shared file"
+check _.every(["Maya", "Theo"], (name) -> JSON.stringify(shared).indexOf(name) is -1), "neither sample name survives in this fixture"
 
 present "ok: checkpoint-8-1"
 ```
@@ -402,17 +404,17 @@ The symptom is a pushed file that contains a first name, an employer, a client's
 
 The example above was the tutor ledger. Now do it for the idea you chose this afternoon. Every step has a command or a file and the line you should see.
 
-1. Pick the idea with the ninety-minute method, write the one sentence, and choose `<capstone-name>`. Then create the folder and the repo:
+1. Pick the idea with the ninety-minute method, write the one sentence, and choose `<capstone-name>`. Replace the entire placeholder, including both angle brackets, before you run a shell command. Then create the folder and the repo.
 
    ```bash
    mkdir -p ~/projects/<capstone-name>/docs
    cd ~/projects/<capstone-name>
-   git init
+   git init -b main
    ```
 
    You should see `Initialized empty Git repository in ~/projects/<capstone-name>/.git/`; your terminal prints the absolute path for your machine.
 
-2. Write `README.md` with the idea sentence, commit it, and publish the repo with `gh repo create <capstone-name> --public --source=. --push`. You should see `✓ Pushed commits to https://github.com/YOU/<capstone-name>.git`.
+2. Write `README.md` with the idea sentence, commit it, and publish the repo with `gh repo create <capstone-name> --public --source=. --push`. Check that the push message names your own repository.
 
 3. Copy the template into `docs/research.md`. Fill the idea sentence, the decision, and the seven questions with at least one follow-up each. Read the questions aloud. If one sounds like a form, rewrite it as something you would say across a table.
 
@@ -422,9 +424,9 @@ The example above was the tutor ledger. Now do it for the idea you chose this af
 
 6. Build the P0 empathy map from the log and nothing else, with at least two entries in Says and Does, and write one pain point, one unmet need, and one opportunity, each pointing at a row. Write the reflection: which question worked, which you would change.
 
-7. Fill the schedule. Message five people tonight with one sentence each, asking for twenty minutes before Session 8.4. Book every yes with a date and a format. Put the names in `~/participants-private.md` or your phone, and only the role in the table. By the time you start 8.2 the table should show at least three rows with `booked: yes`.
+7. Fill the schedule. Message five people tonight with one sentence each, asking for twenty minutes before Session 8.4. Book every yes with a date and a format. Put the names in `~/participants-private.md` or your phone, and only the role in the table. Aim to have at least three rows with `booked: yes` by 8.2. Finish the interviews before 8.4.
 
-8. Commit and push:
+8. Read the public copy once more for names, contact details and identifying quotes. Commit and push only the reviewed copy.
 
    ```bash
    git add docs/research.md
@@ -449,7 +451,7 @@ Evidence:
 - A P0 log labelled practice, every row tagged observation or interpretation, at least five observations.
 - A P0 empathy map with the Says and Does columns filled from the log, and three insights that point at rows.
 - A schedule table with at least three rows booked, roles only, and a private name list that is not in the repo.
-- The commit `Research: script, P0 practice interview, schedule` visible at `https://github.com/YOU/<capstone-name>`.
+- The commit `Research: script, P0 practice interview, schedule` visible in your capstone repository.
 
 ## Side quests
 

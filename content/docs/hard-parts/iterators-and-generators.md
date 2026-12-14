@@ -8,7 +8,7 @@ go-deeper: ["YDKJS: Async & Performance (1st ed.) ch4 Generators — https://git
 ---
 # Iterators and generators
 
-An *iterator* is an object with one job: hand over the next value when asked, and say when there are no more. Anything that can produce such an object is *iterable*, and one loop, `forEvery x from source`, walks all of them the same way: arrays, strings, maps, sets, the characters of a file, the pages of a paginated service, a sequence that never ends. A *generator* is a function that builds an iterator for you: it runs until it reaches `yield`, hands out that value, pauses, and picks up exactly where it stopped when the next value is wanted. Together they let you write "the values in order" without first putting all of them in memory, and they are the machinery under `waitForIt` as well.
+An *iterator* is an object with one job: hand over the next value when asked, and say when there are no more. Anything that can produce such an object is *iterable*, and one loop, `forEvery x from source`, walks all of them the same way: arrays, strings, maps, sets, the characters of a file, the pages of a paginated service, a sequence that never ends. A *generator* is a function that builds an iterator for you: it runs until it reaches `yield`, hands out that value, pauses, and picks up exactly where it stopped when the next value is wanted. Together they let you write "the values in order" without first putting all of them in memory. Combine them with `waitForIt` to process values as they arrive.
 
 > **If you already know JavaScript:** `forEvery x from it` is `for (x of it)`, a function containing `yield` is `function*`, `yield from` is `yield*`, `forEvery waitForIt x from s` is `for await`, and a function with both `waitForIt` and `yield` is an async generator. The iterator protocol (`next()` returning `{value, done}`, `Symbol.iterator`, `return()`, `throw()`) is unchanged. `[x...]` compiles to `Array.from(x)`, so iterables spread.
 
@@ -17,7 +17,7 @@ An *iterator* is an object with one job: hand over the next value when asked, an
 | Form | Meaning |
 |---|---|
 | `forEvery x from iterable` | walk any iterable; one variable, no index, no `by` |
-| `(f x for x from iterable when cond)` | collect from an iterable, with an optional filter |
+| `(f x forEvery x from iterable when cond)` | collect from an iterable, with an optional filter |
 | `g = -> … yield v …` | a function that yields is a generator; calling it returns an iterator |
 | `received = yield v` | hand out `v`, pause, and resume with the value passed to `next` |
 | `yield from other` | hand out every value of `other` in turn; evaluates to `other`'s return value |
@@ -65,6 +65,7 @@ naturals = ->
   n = 0
   loop
     yield n += 1
+  return
 
 firstFive = []
 forEvery n from naturals()
@@ -73,9 +74,11 @@ forEvery n from naturals()
 present firstFive
 
 take = (count, source) ->
+  return unless count > 0
   forEvery x from source
-    return if count-- <= 0
     yield x
+    count -= 1
+    bail if count is 0
   return
 present Array.from take 3, naturals()
 ```
@@ -121,7 +124,7 @@ Prints `[ 'sword', 'potion', 'rope' ]`, `[ 'SWORD', 'POTION' ]` and `[ 'squire',
 
 An iterator is any object with a `next` method that returns `{value, done}`. An iterable is any object with a `Symbol.iterator` method that returns an iterator. Arrays, strings, Maps, Sets, `arguments`, and the `keys()`, `values()` and `entries()` views are iterable out of the box; a plain object is not, which is why `forEvery k, v of obj` (keys) and `forEvery x from obj` (iterator) are different loops.
 
-`forEvery x from source` does exactly this: call `source[Symbol.iterator]()`, then call `next()` until `done` is `yes`, binding each `value` to `x`. Leaving the loop early with `bail` or `return` calls the iterator's `return()` method, if it has one, so that a generator's `regardless` blocks run and a resource is released. Spread (`[source...]`, `f source...`), destructuring from an iterable, `Array.from`, `make Map`, `make Set` and `Promise.all` all follow the same protocol.
+`forEvery x from source` does exactly this: call `source[Symbol.iterator]()`, then call `next()` until `done` is `yes`, binding each `value` to `x`. Leaving the loop early with `bail` or `return` calls the iterator's `return()` method, if it has one, so that a generator's `regardless` blocks run and a resource is released. Spread (`[source...]`, `f source...`), `Array.from`, `make Map`, `make Set` and `Promise.all` all follow the same protocol. Array destructuring reads by index. Convert a Set first with `[a, b] = Array.from values`.
 
 You can write an iterator by hand when you need full control:
 
@@ -201,7 +204,7 @@ Prints `[ 'page 1', 'page 2', 'page 3' ]`. Before `waitForIt` existed, a generat
 
 ## Where it breaks
 
-**A loop at the end of a generator collects its values.** Everything is an expression, so a function whose last statement is a loop returns the collected list, and in a generator the collector becomes a `yield*`: the loop's body values are yielded a second time. End a generator with an explicit `return` when the loop's values are not meant to be the output.
+**A generator can both yield items and return a final value.** In `twice`, the loop yields each item twice because the body contains two `yield` statements. The loop also collects a final array. You can see that array by calling `next()` until `done` is true. `Array.from` only includes the yielded items.
 
 ```mamba
 twice = (xs) ->
@@ -216,17 +219,17 @@ once = (xs) ->
   return
 present Array.from once [1, 2]
 ```
-Prints `[ 1, 1, 2, 2 ]` (the body yields `x` twice, as written) and `[ 1, 2 ]`. The `return` makes sure nothing extra is yielded after the loop.
+Prints `[ 1, 1, 2, 2 ]` (the body yields `x` twice, as written) and `[ 1, 2 ]`. The explicit `return` in `once` prevents the loop from constructing a final result array.
 
 **A generator object is spent after one pass.** `g = numbers()` then `Array.from g` twice gives the values once and then `[]`. Keep the function, not the object, when you need to iterate again.
 
 **`forEvery … from` takes one variable and nothing else.** `forEvery x, i from xs` (an index), `forEvery own x from xs` and `forEvery x from xs by 2` are errors (MS4003). Count with your own variable, or walk `xs.entries()` and destructure `[i, x]`.
 
-**`in`, `of` and `from` are three different loops.** `forEvery x in list` indexes an array; `forEvery k, v of obj` walks keys; `forEvery x from it` drives an iterator. A Map walked with `of` gives you its (absent) own keys, not its entries; a generator walked with `in` gives nothing at all, because it has no `length`.
+**`in`, `of` and `from` are three different loops.** `forEvery x in list` indexes an array; `forEvery k, v of obj` walks keys; `forEvery x from it` drives an iterator. A Map walked with `of` gives you enumerable property names, not its entries; a generator walked with `in` gives nothing at all, because it has no `length`.
 
 **A plain object is not iterable.** `forEvery x from {a: 1}` throws a `TypeError` at run time. Walk `Object.entries obj` with `from`, or use `forEvery k, v of obj`.
 
-**Leaving a loop early may not run cleanup you expected.** `bail` out of `forEvery x from gen` *does* call `gen.return()`, so `regardless` blocks run. Driving the iterator by hand with `next()` and simply stopping does not; call `return()` yourself.
+**A loop and a manual iterator handle early exit differently.** `bail` out of `forEvery x from gen` *does* call `gen.return()`, so `regardless` blocks run. Driving the iterator by hand with `next()` and simply stopping does not; call `return()` yourself.
 
 **`yield` as an operand needs parentheses.** `total = yield 1 + yield 2` is not what it looks like; write `(yield 1) + (yield 2)`, which is also how the compiler prints it.
 

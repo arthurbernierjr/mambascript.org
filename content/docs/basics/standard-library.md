@@ -89,7 +89,7 @@ totals = _.map byCustomer, (list, customer) -> {customer, total: _.reduce list, 
 present _.sortBy totals, (t) -> -t.total
 present _.template("<%= customer %> spent $<%= total %>")(totals[0])
 ```
-Prints `2`, `database connected` (once), then `[ { customer: 'Bo', total: 80 }, { customer: 'Ava', total: 57.5 } ]` and `Ava spent $57.5`. `memoize` remembers answers so the same question is not asked twice; `once` guards setup code; a group-then-map-then-sort pipeline turns a flat list of orders into a ranked summary; `template` fills a text with members of a record.
+Prints `2`, `database connected` (once), then `[ { customer: 'Bo', total: 80 }, { customer: 'Ava', total: 57.5 } ]` and `Ava spent $57.5`. `memoize` remembers answers so the same question is not asked twice; `once` guards setup code; a group-then-map-then-sort pipeline turns a flat list of orders into a ranked summary; `template` fills a string with values from a record. Compile only trusted template source. Escape interpolated data separately when rendering HTML.
 
 ## Where it breaks
 
@@ -103,7 +103,7 @@ present typeof _.filter
 ```
 Prints `undefined`. Reserve `_` for the library in every example, whether or not the current snippet calls it. Use a descriptive unused name such as `unusedItem`. The same rule applies to callback parameters, loops and error bindings. The snippet above deliberately demonstrates the failure; it is not a recommended assignment.
 
-**Callbacks receive three arguments.** `_.map list, parseInt` gives wrong answers because `parseInt` reads the second argument as a base; `_.each list, present` prints the index and the list too. Wrap: `_.map list, (s) -> parseInt s`.
+**The `_.map` and `_.each` callbacks receive three arguments.** `_.map list, parseInt` gives wrong answers because `parseInt` reads the second argument as a base; `_.each list, present` prints the index and the list too. Wrap: `_.map list, (s) -> parseInt s`.
 
 **Property shortcuts depend on the helper.** `_.groupBy`, `_.indexBy` and `_.countBy` accept a property name or callback, and `_.pluck` takes a property name. `_.sortBy list, "age"` and `_.max list, "level"` are not supported: write `_.sortBy list, (p) -> p.age` and `_.max list, (p) -> p.level`. `_.max` chooses the last tied maximum in this runtime; document a different tie policy explicitly when needed. Grouping helpers use ordinary object buckets: use validated domain keys, or a Map for arbitrary untrusted keys.
 

@@ -1,7 +1,7 @@
 ---
 title: Seals and Signets
 subtitle: bcrypt, JWT, and authentication with curl
-hook: "No React yet. A password becomes a hash, a login returns a signed token, and the next request carries that token in a header. The server is the only thing that believes it."
+hook: "No Kofu yet. A password becomes a hash, a login returns a signed token, and the next request carries that token in a header. The server is the only thing that believes it."
 read: 60
 artifact: "Register, login, and a protected route, exercised with curl and a Bearer token"
 diagrams:
@@ -19,7 +19,7 @@ say:
 
 ## The hook
 
-The courier will hand a quest to anyone who can reach the port. That was the right shape while you were proving status codes. It is not a seal. This session adds three pieces, and none of them is React. A password is hashed with bcrypt before it is stored. A login compares the guess to that hash and, on a match, returns a token from `jwt.sign`. The next request carries the token in `Authorization: Bearer`, and `jwt.verify` is the only thing that makes the server believe it. You will exercise all of this with curl, the way you have driven every door in this unit. A button you hide in HTML is not part of the design. The route checks the token, or the route is open.
+The courier will hand a quest to anyone who can reach the port. That was the right shape while you were proving status codes. It is not a seal. This session adds three pieces, and none of them is Kofu. A password is hashed with bcrypt before it is stored. A login compares the guess to that hash and, on a match, returns a token from `jwt.sign`. The next request carries the token in `Authorization: Bearer`, and `jwt.verify` is the only thing that makes the server believe it. You will exercise all of this with curl, the way you have driven every door in this unit. A button you hide in HTML is not part of the design. The route checks the token, or the route is open.
 
 By the end you can register a user, log in, call a protected route with the token, and watch that route answer 401 when the token is missing, edited, or expired. The database shows a hash. It does not show the password you typed.
 
@@ -92,7 +92,7 @@ What you should be able to draw on a napkin: hash on the way in, compare on logi
 
 ### Register, then look at the document
 
-Two packages first, in `~/projects/guild-door`: `npm install bcrypt jsonwebtoken`. bcrypt is a native module and compiles on install; if that step fails on your Node version, `npm install bcryptjs` is a pure JavaScript package callable from MambaScript with the same `hash` and `compare` calls, and `require('bcryptjs')` is the only line that changes. The register route is a JSON route. `express.json()` is already mounted in front, from the courier session. These three routes live in `server.mamba`, below the two router mounts and above the 404. The body is `{ "name": "Ada", "password": "correct horse" }`. Reject a missing name, a password that is not a string, and a password shorter than 8 characters with 400. That length is the rule for this project, a floor so you do not hash an empty string and call it a seal. The cost factor does not add characters the person did not choose.
+Two packages first, in `~/projects/guild-door`: `npm install bcrypt jsonwebtoken`. bcrypt uses a native module and may need a local build; if that step fails on your Node version, `npm install bcryptjs` is a pure JavaScript package callable from MambaScript with the same `hash` and `compare` calls, and you can replace the bcrypt import with `grab bcrypt from 'bcryptjs'`. The register route is a JSON route. `express.json()` is already mounted in front, from the courier session. These three routes live in `server.mamba`, below the two router mounts and above the 404. The body is `{ "name": "Ada", "password": "correct horse" }`. Reject a missing name, a password that is not a string, and a password shorter than 8 characters with 400. That length is the rule for this project, a floor so you do not hash an empty string and call it a seal. The cost factor does not add characters the person did not choose.
 
 ```mamba
 grab bcrypt from "bcrypt"
@@ -120,7 +120,7 @@ app.post "/api/register", (req, res) ->
 
 The response is 201 and one body. The body has the id and the name. It does not have `password`, and it does not have `passwordHash`. Sending the hash to the client publishes the thing you are about to protect. The client already knows the password. They typed it. They do not need the hash, and no later request should send the hash back as a credential. The credential from here on is the token.
 
-Do not `present req.body` on this route. The body contains the password, and a log file is a second database you forgot to seal. Log the name if you must log something. Log the status. Leave the password in the argument to `bcrypt.hash` and nowhere else.
+Do not `present req.body` on this route. The body contains the password, and a log file is a second database you forgot to seal. Log the status without identifying the user. Leave the password in the argument to `bcrypt.hash` and nowhere else.
 
 After a successful register, inspect the fictional practice account with `inspect-user.mamba` in the guild-door project. Reuse the official MongoDB driver installed in 4.5. This script reads the same `.env` as the server and prints only a hash prefix and whether an accidental plaintext field exists. It closes its connection even when a query fails.
 
@@ -144,7 +144,7 @@ onFail err
   process.exitCode = 1
 ```
 
-Run `npx mamba inspect-user.mamba`. You see `hashPrefix: "$2"` and `hasPlaintextField: no`; no full hash or password is printed. If you do, stop and fix the create before you build login. A login that compares against a plaintext field with `is` will "work" from curl and fail the moment the lesson is about a stolen copy of the collection. The collection is the thing you are practicing to lose safely.
+Run `npx mamba inspect-user.mamba`. For the practice account, look for a `$2` hash prefix and `hasPlaintextField: false` in Node’s output. If the prefix is wrong or a plaintext field exists, stop and fix registration before building login. Never print the complete hash or password.
 
 `COST` is a binding we keep unchanged by convention, so the number is not an unlabeled argument. Uppercase spelling does not create an immutable JavaScript `const`; MambaScript assignment introduces or updates a binding. `10` matches the examples in the bcrypt documentation. If a login feels slow on your machine, you do not drop the cost to `1` to make the demo pleasant. You wait. A cost you lower for convenience is the weak hash the authentication-failure notes are about.
 
@@ -236,14 +236,18 @@ app.get "/api/me", requireUser, (req, res) ->
 
 Scheme comparison is case-insensitive. The token itself is not. Changing a character in the token fails `verify`. Extra words in the header, or a token pasted into a query string, are not this design. The URL is logged in more places than the authorization header. Keep the token out of the path and out of the query.
 
-Startup is where the secret is required. This is the `main()` you wrote in the keeper session, with two lines added: the check for the secret before anything connects, and `waitForIt prepareDummyHash()` before `listen`.
+Update the keeper’s startup function. Check both environment variables, connect, wait for indexes and prepare the dummy hash before listening. Keep the existing top-level `attempt/onFail` around `main()`.
 
 ```mamba
 main = ->
   unless process.env.JWT_SECRET
     complain "JWT_SECRET is missing"
     process.exit 1
+  unless process.env.MONGODB_URI
+    panic make Error "MONGODB_URI is missing"
   waitForIt mongoose.connect process.env.MONGODB_URI
+  waitForIt Quest.init()
+  waitForIt User.init()
   waitForIt prepareDummyHash()
   app.listen port, ->
     present "listening on " + port
@@ -252,7 +256,7 @@ main = ->
 A process that listens without a secret will throw inside `sign` on the first login, and the stack may include paths you did not mean to show. Exit first. The environment is how you pass the value, and the mechanism is the one from the keeper session: a line in `.env`, read by `npx mamba server.mamba`. Generate the value instead of inventing it:
 
 ```bash
-node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+openssl rand -hex 32
 ```
 
 Paste the output into `.env` as the second line, so the file reads:
@@ -302,7 +306,7 @@ If you prefer a GUI, Postman does the same four requests: https://www.postman.co
 
 None of those calls used a browser page. None of them depended on a button being visible. If you add a page later that hides the account link until login, leave `requireUser` on the route. Curl without a header must still get 401. That is the sentence to write in your notes: a hidden button is not security. The route checks the token.
 
-While the terminal is open, look at the login request and confirm you are not also logging it on the server. Then look at the shell one more time. The hash is still a hash. Your shell history holding the password in a curl line is the client remembering what the human typed. The vault should not be a copy of it.
+Use only fictional credentials in these commands. Shell history can retain them. Keep request bodies and authorization headers out of logs, screenshots and committed notes.
 
 ### What the token is not
 
@@ -321,6 +325,8 @@ Add `JWT_SECRET` to `.env`, stop the old server with Ctrl-C, and start it again 
 If login returns 500, the secret was missing at sign time, or `dummyHash` was unset, or MongoDB was down. If login returns 200 and `/api/me` returns 401 for the token you just received, the secret used to sign and the secret used to verify are not the same value. One process, one `process.env.JWT_SECRET`, read in both places. A fallback string in one file and the environment in the other will do this, and the fallback string is also the committed-secret bug.
 
 If the hash in the shell equals the password, `bcrypt.hash` is not on the path that saves. Search the register handler for `User.create` and look at the object. The keys should be `name` and `passwordHash`. There should not be a key `password`.
+
+**Practice model only.** The checkpoint uses invented arithmetic to illustrate control flow. Never use those functions to store passwords or sign tokens. Use the real libraries in the server.
 
 ```mamba run=checkpoint-4-9
 check = (condition :: Boolean, message :: String) ->
@@ -516,15 +522,15 @@ Use two fictional accounts to test missing credentials, invalid credentials and 
 Write `SEALS.md`. It should prove the three evidence lines with your own requests.
 
 - Hash: the stored field name, the prefix you saw, and a statement that the password you typed is not the stored value. Redact the hash if you paste it. Do not paste the password.
-- Token: the login status, the fact that the JSON has a token, and the three `/api/me` results: Bearer 200, missing header 401, edited token 401. You may paste a token you are about to throw away by rotating the secret. Do not paste a token you will keep using, and do not paste the secret.
+- Token: the login status, the fact that the JSON has a token, and the three `/api/me` results: Bearer 200, missing header 401, edited token 401. Use placeholders for every token and secret, including expired tokens.
 - Requests: the four curl lines you ran, with the token and the password replaced by placeholders, and the expiry experiment's 401.
 
 Add where `JWT_SECRET` comes from, and the startup behavior when it is missing. Commit the user model, the routes, the middleware, `.gitignore` if you changed it, and `SEALS.md`. Do not commit `.env`.
 
 ## Side quests
 
-Authentication is who you are and authorization is what you may do, the notes on authentication failures cover weak hashes, missing expiry, and tokens in logs beside the code you just wrote, and broken access control is the next bug, which stays invisible if you only call the route as yourself.
+Authentication establishes identity. Authorization determines which records that identity may access. Read the notes on authentication failures for weak hashes, missing expiry and tokens in logs. Then ask how you would catch an ownership bug with two accounts.
 
 ## Before next session
 
-The seal you can prove with curl is the one the next screen will carry. React is the page as a description of UI from state, and it is the next session's whole subject. You do not need it to believe the hash or the token. When a component later hides a button, the route you just wrote is still the door. Read the React learn page's opening only if you want a preview. Arrive able to say, without looking, what `bcrypt.hash` stores, what `jwt.verify` checks, and which header the client has to send. Stop the server with Ctrl-C. Next session starts a different project, `primer`, and nothing in `guild-door` needs to be running for it.
+The seal you can prove with curl is the one the next screen will carry. Kofu describes the page from state, and it is the next session's whole subject. You do not need it to believe the hash or the token. When a component later hides a button, the route you just wrote is still the door. Read [the primer](/learn/4-10-the-illusionist-s-primer/) only if you want a preview. Arrive able to say, without looking, what `bcrypt.hash` stores, what `jwt.verify` checks, and which header the client has to send. Stop the server with Ctrl-C. Next session starts a different project, `primer`, and nothing in `guild-door` needs to be running for it.

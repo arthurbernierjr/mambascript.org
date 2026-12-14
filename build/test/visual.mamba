@@ -1,0 +1,90 @@
+# Check the five guides against real browser rendering and the production
+# content policy. Optional screenshots support visual review of every diagram.
+grab {chromium} from 'playwright'
+grab assert from 'node:assert/strict'
+grab L from './lib'
+grab entries from '../render/reference-text.json'
+
+pages =
+  'inside-the-compiler': {compiler: 3, ast: 2}
+  'how-frameworks-work': {ui: 6, delivery: 3, architecture: 5}
+  'inside-kofu': {request: 3}
+  'kofu-guide': {}
+  'mambascript-guide': {}
+
+# Function · inspectPanel
+# Test the live SVG bounds after each selection. A responsive page can fit
+# the viewport while a long label still clips at the edge of its own SVG.
+# Example    panel.evaluate inspectPanel
+inspectPanel = (panel) ->
+  svg = panel.querySelector 'svg'
+  out = []
+  forEvery item in Array.from(svg.querySelectorAll('text'))
+    coords = item.getBoundingClientRect()
+    area = svg.getBoundingClientRect()
+    if coords.left < area.left - 1 or coords.right > area.right + 1
+      out.push item.textContent
+  out
+
+# Test · checkPage
+# Select every alternative and require the matching panel to be visible.
+# Example    waitForIt checkPage page, base, 'inside-kofu', 390
+checkPage = (page, base, slug, width) ->
+  response = waitForIt page.goto "#{base}/docs/reference/#{slug}/"
+  assert.equal response.status(), 200
+  waitForIt page.evaluate(-> document.fonts.ready)
+  assert.ok (waitForIt page.evaluate(-> document.documentElement.scrollWidth <= innerWidth + 1)), slug
+  main = waitForIt page.locator('main').innerText()
+  assert.doesNotMatch main, /FIGURE-|REFERENCE-/
+  diagrams = pages[slug]
+  assert.equal (waitForIt page.locator('[data-plate]').count()), Object.keys(diagrams).length
+  forEvery name in Object.keys diagrams
+    figure = page.locator "[data-plate='#{name}']"
+    buttons = figure.locator 'button'
+    assert.equal (waitForIt buttons.count()), diagrams[name]
+    forEvery index in [0...diagrams[name]]
+      button = buttons.nth index
+      waitForIt button.focus()
+      waitForIt button.press 'Enter'
+      assert.equal (waitForIt button.getAttribute('aria-pressed')), 'true'
+      assert.equal (waitForIt figure.locator('.vis-panel:visible').count()), 1
+      panel = figure.locator "#plate-#{name}-#{index}"
+      assert.ok (waitForIt panel.isVisible())
+      clipped = waitForIt panel.evaluate inspectPanel
+      assert.deepEqual clipped, [], "#{width}px #{name} clipped #{clipped.join ', '}"
+      if process.env.GUIDE_SCREENSHOTS and index is 0
+        waitForIt button.evaluate (el) -> el.blur()
+        waitForIt figure.evaluate (el) -> el.scrollIntoView {block: 'center', behavior: 'instant'}
+        waitForIt figure.screenshot {path: "#{process.env.GUIDE_SCREENSHOTS}/#{width}-#{name}.png", animations: 'disabled'}
+  main
+
+# Suite · run
+# Ensure all twenty reviewed source notes reach the two field guides, and
+# that disabling scripts leaves all alternatives readable. Example    run()
+run = ->
+  browser = waitForIt chromium.launch()
+  server = waitForIt L.startServer()
+  attempt
+    forEvery width in [1440,834,390]
+      page = waitForIt browser.newPage {viewport: {width, height: 1000}, reducedMotion: 'reduce'}
+      errors = []
+      page.on 'pageerror', (e) -> errors.push e.message
+      texts = []
+      forEvery slug in Object.keys pages
+        content = waitForIt checkPage page, server.base, slug, width
+        texts.push content
+      all = texts.join('\n').replace(/\s+/g,' ')
+      forEvery id in Object.keys entries
+        assert.ok all.includes(entries[id].body), "Unrendered source explanation #{id}"
+      assert.deepEqual errors, []
+      waitForIt page.close()
+      present "All five guides and 22 diagram states passed at #{width}px."
+    page = waitForIt browser.newPage {javaScriptEnabled: no}
+    waitForIt page.goto "#{server.base}/docs/reference/inside-the-compiler/"
+    assert.equal (waitForIt page.locator('.vis-panel:visible').count()), 5
+    assert.equal (waitForIt page.locator('.vis-controls:visible').count()), 0
+  regardless
+    server.stop()
+    waitForIt browser.close()
+
+run()

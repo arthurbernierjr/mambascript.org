@@ -1,0 +1,28 @@
+# The diagram controls only switch between pre-rendered alternatives.
+# No user code is evaluated and every example remains in the document.
+
+# Function · connect
+# Bind native buttons to their labelled diagrams. Keep focus on the control
+# so keyboard readers can compare alternatives. Example    connect figure
+connect = (figure) ->
+  buttons = Array.from figure.querySelectorAll 'button'
+  # Function · select
+  # Only the chosen description should be read by the live region.
+  # Example    select buttons[1]
+  select = (chosen) ->
+    forEvery button in buttons
+      active = button is chosen
+      button.setAttribute 'aria-pressed', String(active)
+      panel = document.getElementById button.getAttribute('aria-controls')
+      panel.hidden = not active
+    return
+  # Function · activate
+  # Use the registered button even when the click lands on its label.
+  # Example    button.addEventListener 'click', activate
+  activate = (event) -> select event.currentTarget
+  button.addEventListener 'click', activate forEvery button in buttons
+  select buttons[0]
+  figure.querySelector('.vis-controls').hidden = no
+  return
+
+connect figure forEvery figure in Array.from(document.querySelectorAll('[data-plate]'))

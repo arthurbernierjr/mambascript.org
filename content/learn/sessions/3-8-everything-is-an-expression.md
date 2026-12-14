@@ -31,9 +31,9 @@ The following reading laboratory brings the relevant language rules and complete
 
 ### Reading laboratory: everything is an expression
 
-In many languages a program is made of two kinds of thing: *statements*, which do something (an `if`, a loop, a `try`), and *expressions*, which are worth something (`2 + 2`, a function call). In MambaScript there is only the second kind. An `if` is worth the branch that ran; a `consider` is worth its matching `when`; an `attempt` is worth whichever of its blocks finished; a loop is worth the list of its body's values; and a function is worth its last line, so `return` is rarely written. This removes a whole category of temporary variables and makes a function read as a description of its answer. It also has a few consequences you must know, because a loop that quietly builds a list, or a `return` that is quietly missing, will surprise you until you do.
+In many languages a program is made of two kinds of thing: *statements*, which do something (an `if`, a loop, a `try`), and *expressions*, which are worth something (`2 + 2`, a function call). MambaScript lets you use many control structures as expressions. An `if` is worth the branch that ran; a `consider` is worth its matching `when`; an `attempt` is worth whichever of its blocks finished; a loop is worth the list of its body's values; and a function is worth its last line, so `return` is rarely written. This removes a whole category of temporary variables and makes a function read as a description of its answer. It also has a few consequences you must know, because a loop that quietly builds a list, or a `return` that is quietly missing, will surprise you until you do.
 
-> **If you already know JavaScript:** statements have no reachable completion value in JavaScript; MambaScript compiles `x = if c then a else b` to an `if` that assigns in each branch (or a ternary), `x = consider …` to a `switch` inside an immediately-called function, and a loop in value position to a collecting function with an `accum$` array. The implicit return is CoffeeScript's rule: the last expression of a function is returned, and a trailing loop is collected unless you write `return`.
+> **If you already know JavaScript:** JavaScript does not allow an `if` statement on the right of an assignment. MambaScript compiles `x = if c then a otherwise b` to an `if` that assigns in each branch (or a ternary), `x = consider …` to a `switch` inside an immediately-called function, and a loop in value position to a collecting function with an `accum$` array. A function implicitly returns its final expression. Finish with an explicit `return` when a trailing loop should run only for its side effects.
 
 ### Syntax
 
@@ -42,7 +42,7 @@ In many languages a program is made of two kinds of thing: *statements*, which d
 | `x = if c then a otherwise b` | the value of the branch that ran; `if` with no `otherwise` is `missing` when false |
 | `x = consider v` + `when` lines | the value of the matching `when` body (or `otherwise`) |
 | `x = attempt … onFail e …` | the last expression of the block that finished |
-| `x = (expr for item in list when cond)` | a comprehension: the collected values |
+| `x = (expr forEvery item in list when cond)` | a comprehension: the collected values |
 | `x = (body while cond)`, loops in tail position | the collected body values |
 | `f = -> … last` | a function returns its last expression |
 | `return` on its own line | return `missing` and stop collecting |
@@ -92,7 +92,7 @@ present countdown 3
 Prints `[ 2, 4, 6 ]`, `[ 10, 20 ]` and `[ 2, 1, 0 ]`. The second function has no comprehension syntax at all; the loop is simply its last line, so its values are returned. The third shows that `while` collects too, and that the collected value is the body's last expression (`n -= 1` is worth the new `n`).
 
 ```mamba
-# an explicit turns collecting off; an if that is not taken is worth missing
+# an explicit return turns collecting off; an if that is not taken is worth missing
 quiet = (xs :: Number[]) :: () ->
   forEvery x in xs
     x * 10
@@ -146,17 +146,17 @@ present board.join '\n'
 cheapest = _.min menu, (item :: Item) -> item.price
 present cheapest.name
 ```
-Prints `coffee: in stock`, `bagel: sold out`, `soup*: only 2 left` and `bagel`. Every variable in `describe` is assigned from a construct that would be a statement elsewhere; `reduce`'s callback is a one-line `if` whose value is the accumulator.
+Prints `coffee: in stock`, `bagel: sold out`, `soup*: only 2 left` and `bagel`. Every variable in `describe` is assigned from a construct that would be a statement elsewhere; `_.min` uses the supplied callback to compare prices.
 
 ### What a construct is worth
 
-**`if` / `unless`.** The last expression of the branch that ran. With no `otherwise`, a false condition is worth `missing`. The postfix forms (`x if c`, `x unless c`) are the same `if` written after its body and are also expressions, though they read best as statements.
+**`if` / `unless`.** The last expression of the branch that ran. With no `otherwise`, a skipped branch produces `missing`. That happens for a false `if` condition or a true `unless` condition. The postfix forms (`x if c`, `x unless c`) are the same `if` written after its body and are also expressions, though they read best as statements.
 
 **`consider`.** The last expression of the `when` body that matched, or of `otherwise`. With no match and no `otherwise`, `missing`. Without a subject, each `when` is a boolean test and the first true one wins.
 
 **`attempt`.** The last expression of the attempt block if it finished, otherwise of the `onFail` block. `regardless` runs but is never the value.
 
-**Loops.** `forEvery`, `while`, `until` and `loop` in value position collect the last expression of each iteration into a new array, skipping iterations that `keepGoing` past the end. A comprehension `(expr forEvery x in xs when c)` is this with the body written first. A loop in *statement* position (not the last line, not on the right of `=`) collects nothing and costs nothing.
+**Loops.** `forEvery`, `while`, `until` and `loop` in value position collect the last expression of each iteration into a new array, skipping iterations that `keepGoing` past the end. A comprehension `(expr forEvery x in xs when c)` is this with the body written first. A loop in *statement* position (not the last line, not on the right of `=`) skips building an array, although the loop body still runs.
 
 **Functions.** The last expression of the body. If the last line is an `if`, the return is pushed into each branch; if it is a loop, the loop is collected; if it is an assignment, the assigned value is returned; if it is a call to something that returns nothing, so does the function. `return` on its own line returns `missing`.
 
@@ -202,7 +202,7 @@ present 'ok: native-control'
 
 ### Where it breaks
 
-**A function that ends in a loop returns a list you did not ask for.** Event handlers, setup functions and test bodies often end with a loop; each one builds and returns an array. It is harmless until the result is used (a test runner treats a returned value as a mistake; a generator yields the collected values again). End the function with `return` when the loop's values are not the answer.
+**A function that ends in a loop returns a list you did not ask for.** Event handlers, setup functions and test bodies often end with a loop; each one builds and returns an array. The extra array takes memory and some test runners reject unexpected return values. A generator can expose that array in its final `done: true` result, separate from the items it yields. End the function with `return` when the loop's values are not the answer.
 
 ```mamba
 setup = (names :: String[]) ->
@@ -232,7 +232,7 @@ Prints `[ true, true ]` and `{ a: true, b: true }`. The first version returns th
 
 **The value of a `consider` with no match is `missing`, not an error.** Add an `otherwise` that panics when every case should be covered: `otherwise panic "unknown kind #{kind}"`.
 
-**Postfix forms bind to the nearest value, not the whole statement, after an implicit object.** `save name: n if ok` makes the `if` part of the value of `name`. Use braces, `save {name: n} if ok`, or a block. The style guide makes braces the default for exactly this reason.
+**Postfix forms bind to the nearest value, not the whole statement, after an implicit object.** `save name: n if ok` makes the `if` part of the value of `name`. Use an indented `if ok` block to guard the whole call. For a short inline record, `save {name: n} if ok` works too.
 
 ### Reading laboratory: postfix forms
 
@@ -306,7 +306,7 @@ printFood = (food :: String) :: () -> present food.toUpperCase()
 printFood food forEvery food in menu when food isnt 'cheese'
 ```
 It prints `RICE` and `BEANS`. The `when` filter rides along with the trailing loop, and the loop variable
-`food` is only in play for that one line.
+`food` still belongs to the enclosing function. Avoid relying on its value after the loop.
 
 ```mamba
 shippingFor = (order) ->
@@ -341,7 +341,7 @@ out.push 'b' if yes unless yes
 out.push 'c' if yes and not no
 present out
 ```
-It prints `[ 'a', 'c' ]`. The third line is what the second line should have been.
+It prints `[ 'a', 'c' ]`. The third push combines two tests with `and`. Its condition succeeds, while the second push is skipped.
 
 **A trailing `if` after a brace-less object binds to the last value, not to the call.** This is the trap
 that bites Express code: `res.json msg: 'nope' unless ok` always responds. The object `msg: 'nope'` has no
@@ -352,14 +352,14 @@ whole statement.
 ```mamba
 save = (record) -> present record
 ready = no
-save name: 'x' if ready
-save {name: 'y'} if ready
+save name: ('x' if ready)
+if ready
+  save name: 'y'
 present 'done'
 ```
-It prints `{ name: undefined }` and then `done`. The first `save` ran with a half-built object; the second
-never ran. Write the braces.
+It prints `{ name: undefined }` and then `done`. The parentheses make the first call intentional. The second call runs only when `ready` is true. Take the parentheses off the first field and the 2.0.2 candidate reports MS2011. A strict build stops so you can decide which behavior you meant.
 
-**A trailing `if` has no `otherwise`.** `present 'x' if yes else 'y'` is a syntax error (`else cannot be
+**A trailing `if` has no `otherwise`.** `present 'x' if yes otherwise 'y'` is a syntax error (`otherwise cannot be
 used here`). Either the prefix form with `then`, or two lines.
 
 ```mamba
@@ -369,8 +369,8 @@ present size
 ```
 It prints `big`.
 
-**As a value, a failed trailing `if` is `missing`.** `w = 'big' if n > 50` leaves `w` as `missing` when the
-test fails, which then flows into the next line as `undefined`. When the variable must always hold
+**A trailing `if` can skip the assignment entirely.** If `w` is new, `w = 'big' if n > 50` leaves it `missing` when the
+test fails. If `w` already had a value, it keeps that value. When the variable must always hold
 something, give it the other branch.
 
 ```mamba
@@ -412,7 +412,7 @@ present 'ok: expression-rewards'
 
 ## Where it breaks
 
-A false branch without otherwise yields missing. A recovery function can return an Error object as data by accident when the intended behavior was to throw it. A trailing loop can allocate an array of results even when the caller only wanted side effects. And regardless is cleanup, not a replacement result. When debugging, inspect typeof, Array.isArray and the actual returned value at the caller. Avoid adding fallback strings until you know which branch stopped producing the intended result.
+An `if` expression without `otherwise` yields `missing` when its condition fails. A recovery function can return an Error object as data by accident when the intended behavior was to throw it. A trailing loop can allocate an array of results even when the caller only wanted side effects. And regardless is cleanup, not a replacement result. When debugging, inspect typeof, Array.isArray and the actual returned value at the caller. Avoid adding fallback strings until you know which branch stopped producing the intended result.
 
 ## Your turn
 
@@ -422,7 +422,7 @@ Work in a new `.mamba` file. Keep the first implementation small enough to trace
 
 ## The quest
 
-Build a reward board from an array of completed quests. Each record has title, difficulty and completed. A badge function returns a string for every accepted difficulty; an unknown difficulty returns a clearly named fallback. A comprehension keeps completed quests and collects their display lines. A parser accepts a JSON representation and returns either a usable list or a failure record with a message. Keep parsing failure distinct from a valid empty list. In a second version, replace the comprehension with a tail-position forEvery loop and prove the collected values are identical. In a third version, print each line and deliberately return missing. Document why that third function has a different contract even though its visible output looks similar. Your evidence must include the empty input, one completed quest, mixed completion states, an unknown difficulty and malformed JSON. End with a before-and-after diff of one arena helper; review every final expression before accepting it.
+Build a reward board from a mix of finished and unfinished quests. Each record has `title`, `difficulty` and `completed` fields. A badge function returns a string for every accepted difficulty; an unknown difficulty returns a clearly named fallback. A comprehension keeps completed quests and collects their display lines. A parser accepts a JSON representation and returns either a usable list or a failure record with a message. Keep parsing failure distinct from a valid empty list. In a second version, replace the comprehension with a tail-position forEvery loop and prove the collected values are identical. In a third version, print each line and deliberately return missing. Document why that third function has a different contract even though its visible output looks similar. Your evidence must include the empty input, one completed quest, mixed completion states, an unknown difficulty and malformed JSON. End with a before-and-after diff of one arena helper; review every final expression before accepting it.
 
 ## Side quests
 

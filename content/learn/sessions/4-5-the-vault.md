@@ -19,7 +19,7 @@ say:
 
 ## The hook
 
-Restart the process from last session and curl `GET /quests`. The array is empty. The creates you watched return 201 lived in the memory of that one process, and the operating system took the memory back when the process exited. Nothing in Express saves your objects. A database is the other kind of memory: a separate program whose job is to keep documents after your server stops, to let every request see the same documents, and to refuse a write that breaks a rule you declared. MongoDB keeps those documents in collections. An index is how a find stays a find. A unique index is also a rule.
+Restart the process from last session and curl `GET /quests`. The array is empty. The creates you watched return 201 lived in the memory of that one process, and the operating system took the memory back when the process exited. Nothing in Express saves your objects. A database is the other kind of memory: a separate program whose job is to keep documents after your server stops, to let every request see the same documents, and to refuse a write that breaks a rule you declared. MongoDB keeps those documents in collections. An index can help a query find matching documents without scanning the collection. A unique index is also a rule.
 
 By the end of the session you can describe a quest collection on paper: the fields a document needs, which field is unique, what `_id` is for, and why a find on an unindexed field becomes a scan. You can say, without a metaphor doing the work, why a variable is not a database.
 
@@ -33,7 +33,7 @@ MongoDB's unit of storage is a document. A document is a set of fields. The valu
 
 Collections do not make every document wear the same fields. You can insert `{ title: "Ring the bell" }` and then insert `{ title: "Fetch the water", status: "open", hero: "Ada" }`. Both land. That freedom is useful when a document genuinely has optional detail, and it is also how bad data gets in. Nothing in the storage engine checks that a quest has a title unless you add something that checks. Next session Mongoose will check in the application. Today, notice that the database will store whatever document you hand it, and the only structural guarantees you get for free are the ones you create on purpose: `_id`, and any indexes you build.
 
-`_id` is the identity field. If you insert a document and do not supply `_id`, MongoDB assigns one. An ObjectId is 12 bytes. In the shell and in JSON it usually appears as 24 hexadecimal characters. Two inserts do not share an `_id`. You do not invent identity by taking `array.length + 1` in the server, which is what the last session's model did, and which resets, or collides, the moment two processes run. The database assigns `_id` once, and the value survives restart. When a later route says `/quests/:id`, that segment will be this value, not a count you kept in a process variable.
+`_id` is the identity field. When you omit `_id` in this exercise, the MongoDB driver generates an ObjectId for the insert. An ObjectId is 12 bytes. In the shell and in JSON it usually appears as 24 hexadecimal characters. Two inserts do not share an `_id`. Last session’s `nextId` counter resets on restart. Two server processes could assign the same number independently. The stored `_id` survives a restart. When a later route says `/quests/:id`, that segment will be this value, not a count you kept in a process variable.
 
 An index is a second structure, maintained beside the collection, that maps a field's value to the documents that hold it. The collection already has an index on `_id`. A find by `_id` uses that index. A find by `title`, or by `hero`, reads documents until it has answered the query, unless you built an index on that field. Reading the documents one after another is a collection scan. At twenty documents you will not feel it. At two million documents it is a different program: every unindexed find walks the collection, and every extra field you filter in application code after the fact means you already paid to read more than you needed. The index costs something on the write, because an insert or an update has to update the index too. You pay that cost so the read does not scan. The side quest on indexes is that trade, read on purpose before the collection is large enough to make the lesson expensive.
 
@@ -41,7 +41,7 @@ A unique index is the same structure plus a rule. `createIndex({ hero: 1 }, { un
 
 The Express process's job narrows. It opens a connection when it starts, it sends queries, it turns the result into the HTTP response you already know how to write. It is not the vault. Two requests handled by the same process see the same documents because both queries go to the same database, not because they share a module-level array. Two Node processes, behind a later deploy, can do the same, which an array can never do. You are not deploying two processes today. You are drawing the boundary so you do not paint yourself into the array.
 
-What you should be able to draw on a napkin: Node holds a connection. A database holds collections. A collection holds documents. A document has fields and an `_id`. An index avoids a scan. A unique index is a rule. Restarting Node does not empty the collection. Restarting Node does empty the array.
+What you should be able to draw on a napkin: Node holds a connection. A database holds collections. A collection holds documents. A document has fields and an `_id`. A useful index can avoid a collection scan. A unique index is a rule. Restarting Node does not empty the collection. Restarting Node does empty the array.
 
 ![](diagram:session-4-5/fig1-model)
 
@@ -60,20 +60,20 @@ quest =
 
 That object is what you would send to an insert. After the database accepts it, the stored document also has `_id`. Your in-memory model used `id` as a string you incremented. The stored field is `_id`. The HTTP layer can still present it as `id` later, in the representation, if you want the client to see a friendlier name. The collection itself uses `_id`. Write the difference down. Mixing them is how a route looks up `id`, finds nothing, and returns 404 for a document that is sitting right there.
 
-Field types are part of the shape even when the collection will not enforce them. `status` is a string from a small set: `open`, `done`, `failed`. `title` is a string and it is required in your rules, even though a bare insert will accept a document without it. `hero` is a string, and it is the field you will make unique if one hero can hold one active quest in this exercise. Write "required" and "unique" on the paper model as intentions. Next session those intentions become a schema and an index. Today they are still intentions unless you create the index yourself in the shell. The evidence line is that you can say which fields a quest must have before Mongoose enforces them.
+Field types are part of the shape even when the collection will not enforce them. `status` is a string from a small set: `open`, `done`, `failed`. `title` is a string and it is required in your rules, even though a bare insert will accept a document without it. `hero` is a string, and it is the field you will make unique if each hero can hold only one quest across all statuses. Write "required" and "unique" on the paper model as intentions. Next session those intentions become a schema and an index. Today they are still intentions unless you create the index yourself in the shell. The evidence line is that you can say which fields a quest must have before Mongoose enforces them.
 
-Different documents may omit `hero`. That is a legal use of flexible fields. A document that omits `title` is not a different kind of quest. It is a broken one. Flexibility does not mean you stop having a shape. It means the shape is your rule, living in the application and in the indexes, rather than a rigid form the storage engine fills with empty columns.
+Before you add the unique index, several documents may omit `hero`. Once the single-field unique index shown below exists, only one document can have a missing or null `hero`. Give each sample quest a distinct hero unless you are deliberately testing a duplicate. A document that omits `title` is not a different kind of quest. It is a broken one. Flexibility does not mean you stop having a shape. It means the shape is your rule, living in the application and in the indexes, rather than a rigid form the storage engine fills with empty columns.
 
 ### The shell, so you can see durability without Express
 
-Nothing so far has installed a database. Do that now, once, from the official pages, and nowhere else. You want MongoDB Community Server running locally on port 27017, and the shell, `mongosh`, beside it. Follow the installation page for your machine: macOS at https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-os-x/ (Homebrew: `brew tap mongodb/brew && brew install mongodb-community && brew services start mongodb-community`, which installs `mongosh` with it), Ubuntu on WSL or on its own at https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-ubuntu/ (the `mongodb-org` package includes `mongosh`; start the server the way that page's "Run MongoDB Community Edition" section shows), and any other Linux from the index at https://www.mongodb.com/docs/manual/installation/. If your install did not bring the shell, https://www.mongodb.com/docs/mongodb-shell/install/ is the shell's own page. Then confirm both halves from a terminal:
+Nothing so far has installed a database. Do that now, once, from the official pages, and nowhere else. You want MongoDB Community Server running locally on port 27017, and the shell, `mongosh`, beside it. Follow the installation page for your machine: macOS at https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-os-x/ (Homebrew: `brew tap mongodb/brew && brew install mongodb-community && brew services start mongodb-community`, which installs `mongosh` with it), Ubuntu on WSL or on its own at https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-ubuntu/ (the `mongodb-org` package includes `mongosh`; start the server the way that page's "Run MongoDB Community Edition" section shows), and any other Linux from the index at https://www.mongodb.com/docs/manual/installation/. If your install did not bring the shell, https://www.mongodb.com/docs/mongodb-shell/install/ is the shell's own page. First check the shell from a terminal.
 
 ```bash
 mongosh --version
 # The MambaScript driver program below checks the connection.
 ```
 
-The first line prints a version. The second prints `{ ok: 1 }`, which means a server is listening on 27017 and the shell can reach it. If it prints a connection error instead, the server is installed and not started. Start it the way your platform's page says, and run the ping again before you go on. A hosted cluster is not part of this unit; the vault lives on your machine.
+This command checks the shell version only. The program below also sends a ping to MongoDB. Look for `ok: 1` in its output. If the connection fails, verify the local service and port before continuing.
 
 `mongosh` is an administrative shell whose input language is JavaScript. Our application experiments stay in MambaScript. Create `vault-step.mamba` in the guild-door project and install the official driver with `npm install mongodb`. Use this runner, placing each small operation below inside its `attempt` block, after the connection. The `db` object here deliberately exposes two named driver collections so the examples below have a visible owner. It is not the shell's global `db`.
 
@@ -111,7 +111,7 @@ waitForIt db.quests.insertOne {
 present waitForIt db.quests.find({}).toArray()
 ```
 
-`find` with no filter prints the collection. You will see `_id` on the document even though you did not pass one. Copy that value. Find by it using `present waitForIt db.quests.findOne({_id: make ObjectId "PASTE_ID"})`; replace the placeholder with the copied 24-character id. The next example instead searches by title, so compare the two filters.
+An empty filter selects all documents. `toArray()` collects the results for `present`. You will see `_id` on the document even though you did not pass one. Copy that value. Find by it using `present waitForIt db.quests.findOne({_id: make ObjectId "PASTE_ID"})`; replace the placeholder with the copied 24-character id. The next example instead searches by title, so compare the two filters.
 
 ```mamba
 present waitForIt db.quests.find({
@@ -150,7 +150,7 @@ present waitForIt db.quests.find({
 }).explain "executionStats"
 ```
 
-You are looking for one token in the plan, not for a benchmark. Under `queryPlanner.winningPlan`, and again under `executionStats.executionStages`, the `stage` field is either `COLLSCAN` or `IXSCAN`. `COLLSCAN` is a collection scan: the find walked documents. `IXSCAN` is an index scan: it used an index, and the plan names which one. `totalDocsExamined` tells you how many documents the operation actually touched. On a tiny collection the numbers are boring, and that boredom is the trap. The plan kind is the fact to write down. If the field you will search by shows a collection scan, the index is still missing, even if the curl returned in milliseconds.
+Inspect `queryPlanner.winningPlan` and `executionStats.executionStages`, including nested stages. A `FETCH` stage may contain an `IXSCAN` that found keys before the database fetched documents. A `COLLSCAN` means the planner chose to scan the collection. It may do that even when an index exists. Record the chosen plan, `totalDocsExamined` and `totalKeysExamined` before and after indexing. Tiny collections may show little difference.
 
 The order of fields inside a compound index matters when you get there. A single-field index is enough for this session: one index on `hero` if hero is how you look quests up, and the unique flag if the rule is one quest per hero. Do not index every field because the list was short. Each index is more work on insert and on update. The read you actually do, by id or by the field on the map, is the one that earns an index. The side quest is the cost of having them and the cost of not having them. Read it while creating an index is still a one-line command.
 
@@ -170,7 +170,7 @@ Shared data is the other consequence. Two curls hit two request handlers. Both c
 
 Write the failures on the model so next session's schema is a translation, not a discovery.
 
-A quest with no `title` must not be stored. A `status` outside `open`, `done`, and `failed` must not be stored. Two documents must not claim the same `hero` once you have decided hero is unique. `_id` is assigned by the database and is not a field the client sends on create. A find by `_id` uses the identity index. A find by `title` scans until you index `title`. Documents may include extra fields today, because the collection will not stop them, and that is the hole a schema is for.
+A quest with no `title` must not be stored. A `status` outside `open`, `done`, and `failed` must not be stored. Two documents must not claim the same `hero` once you have decided hero is unique. `_id` is generated at insertion and is not a field the client sends on create. A find by `_id` uses the identity index. A find by `title` scans until you index `title`. Documents may include extra fields today, because the collection will not stop them, and that is the hole a schema is for.
 
 If you cannot say those sentences about your own collection, you do not have a model yet. You have a sample insert. The artifact is the sentences.
 
@@ -178,13 +178,13 @@ If you cannot say those sentences about your own collection, you do not have a m
 
 Run the driver experiment against a local MongoDB. Then run the memory experiment against the server you already have. Write down both results. The point is the difference, observed, not a new framework.
 
-If you want the driver visible in Node without Mongoose, the official driver is `mongodb`. This unit's next session uses Mongoose on top of that world, so do not build a second style of application today. A short script is enough to see an insert survive a restart of Node. Save it as `vault-check.mamba` in `~/projects/guild-door`, run `npm install mongodb` once so the `require` resolves, and run it with `npx mamba vault-check.mamba`. Delete the file before you commit. Mongoose brings its own copy of this driver next session, and the server should not carry a second way of talking to the vault. You can also skip the script entirely; the runner experiment above is the evidence that matters.
+For an optional second experiment, save the following as `vault-check.mamba` in `~/projects/guild-door`. It uses the driver you installed for `vault-step.mamba` and a separate local collection. Follow the setup instructions below before running `npx mamba vault-check.mamba`. Keep this experiment separate from the Express server.
 
 ```mamba
 grab {MongoClient: MongoClient} from "mongodb"
 
 main = ->
-  uri = process.env.MONGODB_URI or "mongodb://127.0.0.1:27017/guild"
+  uri = "mongodb://127.0.0.1:27017/guild"
   client = make MongoClient uri
   waitForIt client.connect()
   quests = client.db("guild").collection "vault_driver_practice"
@@ -231,7 +231,7 @@ waitForIt db.vault_driver_practice.createIndex {
 
 The scratch collection now contains one Ada and its own unique index. Run the script again with the same `hero`, and watch the duplicate key error. The Node process did not decide that. The database did. If the script's `onFail` only prints the message, read it. `11000` is the code you will handle on purpose when the model layer is Mongoose.
 
-For the scan, use the same runner. `explain` a find on `title` before you index `title`, and again after `waitForIt db.quests.createIndex({title: 1})`. Write down which plan scanned and which plan used the index. You do not need a million documents to see the plan change. You need the plan, so the later slowness has a name.
+For the scan, use the same runner. `explain` a find on `title` before you index `title`, and again after `waitForIt db.quests.createIndex({title: 1})`. Record both plans, even if the planner chooses a scan twice. The checkpoint below assumes an indexed lookup with one match. Real queries can examine many keys and documents.
 
 ```mamba run=checkpoint-4-5
 check = (condition :: Boolean, message :: String) ->
@@ -334,7 +334,7 @@ The in-memory model uses `_.clone` for a shallow copy of these plain fixture rec
 
 Restart the process and the array is empty. The write never left memory. The 201 you returned was honest about the HTTP request and silent about durability. The client thinks the quest exists. The next process has never heard of it.
 
-The fix is to insert into the collection and to treat the driver's acknowledgement as the moment you may send 201. A push onto an array, followed by `res.status(201)`, is the bug, even if the handler is split into a beautiful model module. The module is still the process. Look at where the object lives after the handler returns. If the only copy is in a assignment or a module-level array, you are in this diagnosis. Prove the repair the way the evidence line says: insert, stop the process, start it, read the document back from the database.
+The fix is to insert into the collection and to treat the driver's acknowledgement as the moment you may send 201. A push onto an array, followed by `res.status(201)`, is the bug, even if the handler is split into a beautiful model module. The module is still the process. Look at where the object lives after the handler returns. If the only copy is in a local variable or a module-level array, you are in this diagnosis. Prove the repair the way the evidence line says: insert, stop the process, start it, read the document back from the database.
 
 A close cousin is trusting a fixture you typed into the file. The fixture looks like data. It is source code. It vanishes the moment you deploy a different file, and it is shared by no one. Seed scripts that insert documents are fine. Arrays that pretend to be the seed are the variable again.
 
@@ -342,7 +342,7 @@ A close cousin is trusting a fixture you typed into the file. The fixture looks 
 
 Two documents claim the same hero, or the same email when you get to users. The database allowed it because you never forbade it. The route even checked `find` first and then inserted, and two requests passed the `find` before either insert landed. That race is why the check belongs in a unique index and not only in an `if`.
 
-Create the index. If creation fails, the collection already contains duplicates. Find them, decide which document wins, remove or change the other, then create the index again. After it exists, the second insert errors with code `11000`. Handle that in the application when the model layer exists. Until then, you should at least see the error in the shell and recognize it. A unique: true comment in a note, with no index in `getIndexes()`, is the same bug as no rule at all.
+Create the index. If creation fails with a duplicate key error, the collection already contains duplicates. Find them, decide which document wins, remove or change the other, then create the index again. After it exists, the second insert errors with code `11000`. Handle that in the application when the model layer exists. Until then, you should at least see the error in the shell and recognize it. A unique: true comment in a note, with no index in `getIndexes()`, is the same bug as no rule at all.
 
 ### Scan
 
@@ -352,9 +352,9 @@ Run `explain` on the filter you actually send. If you see a collection scan on `
 
 ## Your turn
 
-1. Write the quest document on paper. Fields, types, which are required, which is unique, and the fact that `_id` is assigned by the database.
+1. Write the quest document on paper. Fields, types, which are required, which is unique, and how the driver supplies `_id` when you omit it.
 2. Start MongoDB locally and run `vault-step.mamba` against the `guild` database. Insert a quest. Copy its `_id`. Find it by that `_id` and by its title.
-3. Stop every Node process. Open the shell again. Confirm the document is still there. Then restart your Express process and confirm the in-memory list is empty. Write both observations in complete sentences.
+3. Stop only your practice server. Run `vault-step.mamba` again with just the read operation. Confirm the document is still there. Then restart your Express process and confirm the in-memory list is empty. Write both observations in complete sentences.
 4. Insert a second quest with the same `hero`. Then create a unique index on `hero`. If the index refuses to build, remove the duplicate and create it again. Insert one more duplicate and copy the error, including `11000`.
 5. `explain` a find on `title` before and after an index on `title`. Write down whether each plan scanned the collection or used the index.
 6. Sketch the two boxes, process and database, and put the connection string on the line between them. The string in your notes can be the local URI. Do not paste a password into the note if you add one later.
@@ -382,6 +382,6 @@ MongoDB is one answer in the SQL-versus-NoSQL trade-off, and the unique field pl
 
 ## Before next session
 
-Next session puts a keeper at the door of this collection. Mongoose is a schema, a model, and validators that run when you save, and the queries it gives you return promises. The collection is still the collection. Read the Mongoose guide's opening, the validation page, and the section of the queries page that shows JavaScript await on a find; our source spells that wait `waitForIt`. Arrive knowing that `unique` is an index helper and not a validator that runs in MambaScript, because the validation page says so and the duplicate you just produced is the proof.
+Next session puts a keeper at the door of this collection. Mongoose is a schema, a model, and validators that run when you save, and its queries support `waitForIt`. The collection is still the collection. Read the Mongoose guide's opening, the validation page, and the section of the queries page that shows JavaScript await on a find; our source spells that wait `waitForIt`. Arrive knowing that `unique` is an index helper and not a validator that runs in MambaScript, because the validation page says so and the duplicate you just produced is the proof.
 
-Bring `VAULT.md`. The schema you write should be a translation of that page, not a new invention with a different set of fields. Leave MongoDB running; it is a service now, and it stays up between sessions. Stop any `node` process with Ctrl-C.
+Bring `VAULT.md`. The schema you write should be a translation of that page, not a new invention with a different set of fields. Leave MongoDB running; it is a service now, and it stays up between sessions. Stop your practice server with Ctrl-C.

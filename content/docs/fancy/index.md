@@ -13,7 +13,7 @@ language and all compile to ordinary JavaScript. They are here, apart from the B
 readable form exists for every one of them, and the [style guide](/docs/reference/style-guide/) says to
 prefer it unless the fancy form reads as one sentence.
 
-These pages are 500 to 900 words plus examples. Each one adds a section the other tiers do not have,
+Each page includes a section called
 **Readable alternative**, which shows the plain form side by side with the fancy one and the exact comment
 the MambaScript agent skill writes above a fancy form so the next reader learns it instead of guessing:
 

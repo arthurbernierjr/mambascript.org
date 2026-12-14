@@ -59,7 +59,7 @@ It prints `line 1` and then `line 2`: each occurrence is replaced with its own l
 ```mamba
 present __MAMBA_VERSION__
 ```
-It prints `2.0.0`, the version of the compiler that compiled the program.
+It prints the version of the compiler that built the program. If you run the generated JavaScript with a different compiler installed, the embedded version stays the same.
 
 ```mamba
 present [typeof __DATE__, typeof __TIME__, typeof __DATETIMEMS__, __DATETIMEMS__ > 0]
@@ -99,11 +99,9 @@ built = __DATE__
 now = (make Date).toDateString()
 present typeof built is typeof now
 ```
-It prints `true`; the two values agree only when the program is compiled and run on the same day.
+It prints `true` because both values are strings. This compares their types, so the result stays true even when the dates differ.
 
-**An unknown double-underscore name is an error.** `__NOPE__` is MS1115 under the default parser. The fallback
-PEG parser (`--parser peg`) reads it as an ordinary variable name instead, so a typo in a macro that compiles
-fine under `--parser peg` fails at run time with "not defined".
+**An unknown double-underscore name is an error.** The 2.0.2 candidate rejects `present __NOPE__` under both parsers. The default parser identifies the invalid macro directly. The PEG parser may report a syntax error at the end of the line.
 
 **The file name is whatever the compiler was handed.** `mamba src/app.mamba` stamps `src/app.mamba`; the
 same file compiled from another directory stamps another path. Programs that compare `__FILENAME__` to a

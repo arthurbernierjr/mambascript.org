@@ -19,7 +19,7 @@ say:
 
 ## The hook
 
-The door from last session will answer any path you register. That freedom is how a server turns into a pile of names like `/getQuests`, `/doQuest`, and `/quest/delete`. A client can call them. A cache cannot tell which ones are safe to store. A teammate cannot tell which file owns the rule. Today you stop naming actions and start naming things. A quest is a resource. The method is the verb. The bytes you send back are a representation, and right now that representation is JSON. MVC is the split that keeps the noun, the decision, and the bytes from collapsing into one function that knows everything.
+The door from last session will answer any path you register. That freedom is how a server turns into a pile of names like `/getQuests`, `/doQuest`, and `/quest/delete`. A client can call them. Caches rely on the HTTP method and caching headers to decide what they may store. A teammate cannot tell which file owns the rule. Today you stop naming actions and start naming things. A quest is a resource. The method is the verb. The bytes you send back are a representation, and right now that representation is JSON. MVC is the split that keeps the noun, the decision, and the bytes from collapsing into one function that knows everything.
 
 By the end of the session you can draw a map of the quest resource: method, path, success status, and which of model, view, or controller owns the work. You can say why a create answers 201, and why `res.json` is not the same call as `res.send` of a string you built by hand.
 
@@ -27,7 +27,7 @@ By the end of the session you can draw a map of the quest resource: method, path
 
 ## The idea
 
-A resource is a noun you can point at. Quests are a resource. One quest is a resource. The path identifies which noun. `/quests` is the collection. `/quests/42` is one quest, if `42` is its id. The path does not say "get" or "create" or "search." Those words are methods. `GET` reads a representation. `POST` asks the collection to accept a new quest. `PUT` replaces the representation of one quest. `PATCH` sends a partial change. `DELETE` removes the quest. The same path `/quests/42` can be all of `GET`, `PUT`, `PATCH`, and `DELETE`, and they stay distinct because the method is part of the request, not part of the spelling.
+A resource is a noun you can point at. Quests are a resource. One quest is a resource. The path identifies which noun. `/quests` is the collection. `/quests/42` is one quest, if `42` is its id. The path does not say "get" or "create" or "search." Choose an HTTP method for the action. `GET` reads a representation. `POST` asks the collection to accept a new quest. `PUT` replaces the representation of one quest. `PATCH` sends a partial change. `DELETE` removes the quest. The same path `/quests/42` can be all of `GET`, `PUT`, `PATCH`, and `DELETE`, and they stay distinct because the method is part of the request, not part of the spelling.
 
 That split is what RFC 9110 is about, in the part that assigns meaning to methods. `GET` is safe: intermediaries are allowed to assume it does not change the resource. A `GET` that deletes a quest is a lie the protocol will not catch, and a cache may replay it. `PUT` and `DELETE` are idempotent: doing them twice leaves the resource in the same state as doing them once. `POST` is not. Two identical `POST /quests` calls are allowed to create two quests. You will care about that again when a browser refresh resubmits a form. Today, care about it because the status code is how the client tells those outcomes apart without reading your function names.
 
@@ -64,7 +64,7 @@ Collection routes and item routes are different resources. `POST` goes to the co
 
 The controller coordinates. It does not invent quest rules, and it does not hand-format JSON. A create controller looks like this in responsibilities, even before the database exists:
 
-The body is either an object or it is not. Last session's parser is why. If `req.body` is missing, that is a stack bug, not a validation bug. If `title` is missing or blank, the controller responds 400 and does not call the model. If the title is present, the controller passes `{ title: title }` to the model and waits. On success it responds 201 with the value the model returned, which may contain an id and a default status the client never sent. On a failure the model throws, the error reaches the handler you wrote last session, and the status follows the error. The controller does not catch merely to `present` and then fall off the end. That is the hanging request again.
+If `req.body` is missing, check that the client sent a body with the right content type and that `express.json()` ran before the router. Then validate the parsed value before using its fields. If `title` is missing or blank, the controller responds 400 and does not call the model. If the title is present, the controller passes `{ title: title }` to the model and waits. On success it responds 201 with the value the model returned, which may contain an id and a default status the client never sent. On a failure the model throws, the error reaches the handler you wrote last session, and the status follows the error. The controller does not catch merely to `present` and then fall off the end. That is the hanging request again.
 
 The model function for a list returns an array. An empty board is `[]` and status 200. Emptiness is not a 404. A 404 means the resource named in the path does not exist. The collection exists even when it contains nothing. The item route is the opposite: a well-formed id that matches nothing is 404, with a JSON body that says so, one object, not a stack trace. You will meet a third case in the Mongoose session, a malformed id, and that one is 400. Leave room for it on the map. Do not call every failure 500, and do not call every failure 200 with `{ ok: no }` buried in the body. The status is the sentence. The body is the detail.
 
@@ -81,7 +81,7 @@ It does not read `req`. It does not know what a quest is. Controllers call it. I
 
 `res.json` calls `JSON.stringify` on the value. A few results surprise people who only ever `present` objects in a browser, where the console shows live objects rather than text.
 
-A field whose value is `missing` is omitted. `{ title: 'Ring the bell', note: undefined }` becomes `{"title":"Ring the bell"}`. The client cannot tell "you stored null" from "you left the key out." If absence matters, store `nothing` on purpose. A `Date` becomes an ISO string. You will not get a date object back from `JSON.parse` on the client. A function on the object disappears. A `BigInt` throws. Circular structures throw. None of these are Express bugs. They are the grammar of JSON, and they happen before the bytes hit the socket.
+An object property set to `missing` disappears from JSON. For example, `{ title: 'Ring the bell', note: missing }` becomes `{"title":"Ring the bell"}`. Set `note` to `nothing` and the key survives with the value `null`. Dates normally become ISO strings. JSON omits function-valued object properties, and serialization fails on BigInt values or circular references unless you handle them explicitly.
 
 Strings are escaped. A title containing a quote, a backslash, or a newline survives `res.json` and fails the hand-built version:
 
@@ -148,7 +148,7 @@ create = (req, res) ->
   res.status(201).json quest
 ```
 
-The controller knows HTTP. The model knows the default status. Neither builds a string of JSON by hand. When the array is replaced by a database, `createQuest` changes and this controller stays. That is the point of the split. If the controller imported a schema, or the model imported Express, the split has already failed and the map's "who decides" column is fiction.
+The controller knows HTTP. The model knows the default status. Neither builds a string of JSON by hand. When you switch to a database, the controller will need to wait for the write. It can keep the same status and response format. That is the point of the split. If the controller imported a schema, or the model imported Express, the split has already failed and the map's "who decides" column is fiction.
 
 ### Verbs that do not belong in the path
 
@@ -340,9 +340,9 @@ The filtered action sentence prints only mutations: `printMutation action forEve
 
 ### Verb in the path
 
-`/getQuests`, `/createQuest`, `/quests/delete` hide the method, so caches and clients cannot tell a read from a write. The log line `GET /getQuests` looks like a read and might be one, until someone adds a side effect because the name sounded like a command. The log line `POST /getQuests` is a write that the path claims is a read. Neither URL tells the truth without opening the handler.
+Clients and caches can see the HTTP method. A path like `/getQuests` repeats the verb, and `POST /getQuests` sends conflicting signals to a reader. Name the collection `/quests` and use the HTTP method to describe the operation.
 
-Rename by the noun. The collection is `/quests`. One quest is `/quests/:id`. The method carries the verb. If a client already calls the old path, keep the old route as a temporary forwarder that calls `next` into the real handler, or answer 404 and fix the client. Do not let both spellings grow separate behavior. Two paths that create quests will drift, and the map will not say which status is real.
+Rename by the noun. The collection is `/quests`. One quest is `/quests/:id`. The method carries the verb. If a client already calls the old path, temporarily register the same handler on both paths, or answer 404 and fix the client. Do not let both spellings grow separate behavior. Two paths that create quests will drift, and the map will not say which status is real.
 
 ### Wrong status
 
@@ -354,7 +354,7 @@ A validation failure returned as 500 is the same family of bug. The client did s
 
 ### JSON as a string
 
-`res.send` of a hand-built string forgets the content type, and a quote in the title breaks the body. It shows up the first time a player names a quest with an apostrophe or a quote, which they will do immediately. The handler looked fine when every title was `hello`.
+`res.send` of a hand-built string forgets the content type, and a quote in the title breaks the body. It shows up the first time a player names a quest with a double quote or a backslash, which they will do immediately. The handler looked fine when every title was `hello`.
 
 Replace the concatenation with an object and `res.json`. If you need a field renamed for the client, rename it in the object, then serialize once. Do not `JSON.stringify` yourself and then `res.send` the string unless you also set the content type, and even then you have done `res.json`'s job by hand. One path. One serializer.
 
@@ -365,7 +365,7 @@ If the body is already a string because some earlier layer stringified it, `res.
 1. Write the map, on paper or in the quest file, before you add routes. Six rows. Method, path, success status, and the layer that owns the decision.
 2. Split a model module from the router. The model holds the array, the default status, and functions that take plain values. It does not import Express.
 3. Implement `GET /quests`, `POST /quests`, and `GET /quests/:id` to match the map. Empty list is 200 and `[]`. Missing id is 404 and a JSON message. Create is 201 and the quest, including the id and `status: "open"`.
-4. Curl each one with `-i`. Copy the status line and the `Content-Type` into the map. If the type is not `application/json`, you sent a string.
+4. Curl each one with `-i`. Copy the status line and the `Content-Type` into the map. Look for `application/json`, sometimes followed by a charset. If you see `text/html`, check whether you sent a string instead of calling `res.json`.
 5. Add the broken string route, curl a title that contains a quote, watch `JSON.parse` fail, then delete the route.
 6. Add `GET /quests?status=open` as a filter inside the collection handler, not as a new path. Confirm `POST /getQuests` does not exist.
 
@@ -389,7 +389,7 @@ Turn the map into `RESOURCE.md`. One table for the quest resource. Each row is a
 - Create's status line is `201`, and a missing quest's status line is `404`.
 - The content type on every success and error you implemented is `application/json`.
 
-Add a fourth note that points at the files: the model has no `req`, the controller has no schema and no stored array of its own, and the response call has no database call. You do not have a schema yet. Say that plainly, so the next session has somewhere to put one. Commit the model, the router, and `RESOURCE.md`.
+Add a fourth note that points at the files: the model has no `req`, the controller has no schema and no stored array of its own, and the response call has no database call. You do not have a schema yet. Say that plainly, so the next session has somewhere to put one. Commit the model, the router, the updated `server.mamba` and `RESOURCE.md`.
 
 ## Side quests
 

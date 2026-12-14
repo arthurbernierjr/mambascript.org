@@ -105,7 +105,7 @@ Prints `3 items`, `#{count} items`, `# heading`. If you want a literal `#{` in d
 
 **A block comment needs its closing `###`.** An unclosed one swallows the rest of the file and the compiler reports MS1014 (unclosed block comment) at the opener. Keep the closing marker on its own line so it is easy to spot.
 
-**Comments do not survive compilation.** Nothing you write in a comment reaches the JavaScript, the browser or a log. A note the program must carry at run time (a version, a licence banner) has to be a string value, not a comment.
+**Comments do not survive compilation.** The compiler drops comments from generated JavaScript. Source maps, published source files and compiler diagnostics can still reveal them. Keep secrets out of comments. A note the program must carry at run time (a version, a licence banner) has to be a string value, not a comment.
 
 **An indented comment does not open a block, and an outdented one does not close it.** This is what you want, but it means a comment cannot stand in for a body:
 

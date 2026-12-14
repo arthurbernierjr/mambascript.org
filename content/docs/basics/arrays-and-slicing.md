@@ -28,7 +28,7 @@ An array is an ordered list of values: `["tea", "cake", "soup"]`. Positions star
 | `list.sort (a, b) -> a - b`, `list.reverse()`, `list.join ", "` | order and join |
 | `[a..., b...]` | join lists ([Rest and spread](/docs/basics/rest-and-spread/)) |
 
-A slice is always a copy; the original is untouched. To replace a stretch in place, use `splice`.
+An array slice makes a shallow copy. Changing the new list leaves the original list intact, but both lists still refer to the same nested objects. To replace a stretch in place, use `splice`.
 
 ## Examples
 
@@ -140,7 +140,7 @@ present menu[5], menu[5] exists, menu.length
 ```
 Prints `undefined false 1`. Check `length` or `exists` before trusting a position that came from elsewhere.
 
-**A callback written without parentheses swallows the rest of the chain.** `.map (x) -> x * 2` followed by `.filter …` on the next line attaches `.filter` to `x * 2`, which fails when run. Wrap the callback:
+**Use parentheses when chaining callbacks across compiler versions.** In older versions, the next dotted line can attach to the callback body. The 2.0.2 candidate handles an unwrapped callback in this pattern. For compatibility, write the chain this way.
 
 ```mamba
 doubled = [1, 2, 3]
@@ -154,7 +154,7 @@ Prints `[ 4, 6 ]`. See [Indentation](/docs/basics/indentation/) for how lines co
 
 - 3.2 Spell Crafting: Functions, Scope, Closures, and Array Methods (/learn/3-2-spell-crafting/)
 - 3.3 The Proving Grounds: Destructuring, copying, counting, and three problems without a net (/learn/3-3-the-proving-grounds/)
-- 3.9 Comprehensions, ranges and slices: `(x for x in xs when …)`, `[1..n]`, `by`, `list[1..3]` (/learn/3-9-comprehensions-ranges-and-slices/)
+- 3.9 Comprehensions, ranges and slices: `(x forEvery x in xs when …)`, `[1..n]`, `by`, `list[1..3]` (/learn/3-9-comprehensions-ranges-and-slices/)
 
 ## Go deeper
 

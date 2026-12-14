@@ -1,143 +1,82 @@
 ---
 title: The Illusionist's Primer
-subtitle: React with Decision and MambaScript
-hook: "The page stops being a string you send once. Decision lets you describe React UI in MambaScript. React renders that description from state. Change the state, and React updates the DOM."
+subtitle: Kofu components, props and state in MambaScript
+hook: "Delete the middle quest. The last row moves up, but its note must stay put. Give each record a stable identity and let Kofu update the page."
 read: 55
-artifact: "A small React app: components, props, useState, a list with keys, and a controlled input"
+artifact: "A Kofu quest board with controlled inputs, stable keys and functional state updates"
 diagrams:
   - fig1-model
   - fig2-diagnosis
   - fig3-evidence
 docs:
-  - /docs/fancy/decision/
+  - /ecosystem/kofujs/
   - /ecosystem/bundlers/
 say:
-  - "A component is a function that returns UI. Props are its arguments."
+  - "A Komponent receives props. Its present method describes what belongs on screen."
   - "State is memory that triggers a new render when you set it. Do not edit the old value."
   - "A list needs a stable key. The index is not stable if the list can reorder."
 ---
 
 ## The hook
 
-The quest board you rendered from Express was finished before it left the server. The browser received a string of HTML, painted it, and sat there. Change a title and the honest version of that design builds a new string and replaces the page. That works. It is a poor fit for a board you sort, filter, and type into, because every keystroke would be a round trip and a full repaint you did not ask for. React lives in the browser for this other kind of program. It does not replace Node, and it does not listen on a port. It is a library that keeps a description of the interface and updates the DOM when that description changes.
+Express can send a complete quest board as HTML. Now try editing one title while another row has a note in progress. Replacing the whole board can lose the note or move the cursor. In this lesson you’ll use Kofu in the browser to update the rows that changed. Kofu can also render the first page on the server. We’ll start with local state so you can see what each click does.
 
-A component is a function that returns UI. Props are its arguments. You pass a quest in, and the function returns a description of one row. You do not call `document.createElement` yourself. State is memory that triggers a new render when you set it. Do not edit the old value. `useState` gives you the current value and a setter. The setter schedules another pass through your function. During that pass the function runs from the top, sees the new value, and returns the next tree. React then updates the DOM to match. If you mutate the old object and skip the setter, the screen stays where it was, because nothing asked React to look again.
+A quest has a title, a completion flag and an id. The board owns those facts. The note you are typing beside one row belongs to that row for now. Type “ask Ivo” on the third line, then delete the second line. You can tell whether the program knows what a quest is by watching which title ends up beside your note.
 
 By the end of this session you have a small client on your machine: a parent that holds a list, a child that receives a title and a callback, a controlled input, and a key on every row that is the record's id. There is no login and no database. The artifact is the loop. State in, UI out, an event, new state. You should be able to say what the next render shows before you click.
 
-> *The board Express sent was a painting of one moment. React is a rule for painting the next one.*
+> *The board Express sent was a painting of one moment. Kofu is a rule for painting the next one.*
 
 ## The idea
 
-React's own starting point, [react.dev/learn](https://react.dev/learn), is the map for this session. The page you want open beside the editor is [Describing the UI](https://react.dev/learn/describing-the-ui). A component is a MambaScript function whose name starts with a capital letter. It returns a description of elements. Decision is the element builder used in this course. `tags.$(QuestRow, {title: quest.title}, [])` records the component function and its props. `tags.$('li', {}, [quest.title])` records a DOM tag. Pass the component function itself, not its name as a string. React's documentation uses JSX to describe the same trees; translate the attributes to a props object and the nested content to Decision children.
+Open the [Kofu overview](/ecosystem/kofujs/) and keep the [bundler guide](/ecosystem/bundlers/) nearby. Today you only need the browser part of Kofu. The compiler reads your MambaScript, the bundler follows your imports, and the browser receives a program that can respond to a click without asking the server to draw another page. You can unplug the network after the page arrives and still finish every exercise here.
 
-[Passing Props to a Component](https://react.dev/learn/passing-props-to-a-component) is the second page. Props are the arguments. The parent writes them as attributes. The child receives one object. `QuestRow = (props) ->` and then `props.title`, or `QuestRow = ({ title, onComplete }) ->` if you destructure. The child reads props. It does not assign to them. If the row needs to tell the parent that someone clicked Done, the parent passes a function, and the child calls that function. Data down, a callback down. The child does not reach up and edit the parent's variables. It cannot see them.
+Start with a picture of one quest. Put the title on the left, a field for a private note beside it, and two buttons on the right. Draw a box around the row. Everything outside the box has to come in through a prop. Everything the row wants the board to do has to travel back through a callback. That gives you a useful first draft of the interface before you pick up the keyboard.
 
-[State: A Component's Memory](https://react.dev/learn/state-a-components-memory) is the third page, and it is the one that changes how you write the rest of the unit. A local variable inside the function dies at the end of the render. The next time React calls your function, the variable is created again from the initializer. That is why a `count = 0` followed by `count = count + 1` inside a click handler, if you wrote the increment into the function body instead of the handler, either resets forever or increments during render and confuses you. State is the memory that survives. `[count, setCount] = useState(0)` returns the value from this render and a setter. Calling the setter asks React to render this component again with the next value. The call does not change `count` in the current render. Until the function runs again, `count` is still the old number. That single fact explains most of the "I added one and nothing happened" hours.
+In MambaScript a blueprint names a kind of thing you can create. A blueprint that inherits from `Komponent` gets a place for props, a state update method and a way to request a new presentation. Kofu makes an instance when it first needs that row. Your job is to describe what that instance knows and what it should show. The spelling of the base blueprint matters. There really is a K at the beginning.
 
-Rendering and committing are two steps, and [Render and Commit](https://react.dev/learn/render-and-commit) names them. A setter is the trigger. React then calls your component functions and builds the next tree in memory. That is the render. Nothing on the screen has changed yet. Then React compares that tree with the previous one and updates the DOM nodes that actually differ. That is the commit. You do not search the document for a node and set `textContent`. If you do, the next render will overwrite your edit, or your edit will sit there while React's idea of the UI says something else. One of those two stories is true, and both of them are bugs. The DOM is React's output. Your output is the tree you return.
+The method named `present` here is part of the component contract. When you call the language builtin `present 'hello'` in a terminal exercise, you print a message. When Kofu calls a component's method, it expects a description of the view back. Leave the outer tag as the last expression in the method. If a debugging statement comes after it, you just changed the return value.
 
-[Responding to Events](https://react.dev/learn/responding-to-events) is how the tree grows a behavior. You pass a function, you do not call it. `onClick: addQuest` waits. `onClick: addQuest()` calls `addQuest` while rendering, which in the best case adds a row on every render and in the usual case blows up because you are setting state during render without meaning to. The handler receives an event object. For a click you often ignore it. For an input, `event.target.value` is the string currently in the field. Naming the prop `onClick` is React's convention on a DOM element. Your own component can take `onComplete` or `onAdd`. Those names are yours. They are still just props that happen to be functions.
+The view library supplies ordinary functions named after tags. A call to `ul` can take an indented function as its child block. Calls inside that block contribute children in order. If there are three quests, a loop contributes three rows. If there are none, the block contributes no rows. Keep that block synchronous. Await the network in another method and ask for a fresh presentation when the data arrives.
 
-A controlled input is the same idea with the value living in state. The field's `value` is the state variable. The field's `onChange` calls the setter with `event.target.value`. The screen shows state. Typing is an event that sets state. If you leave `value` off and only read the DOM inside the submit handler, the input is uncontrolled, and you have a second copy of the text that React is not tracking. The primer uses the controlled form because the next session's form, and the todo form after that, need the draft to be data you can keep when a request fails. Start with the draft as state now. [State as a snapshot](https://react.dev/learn/state-as-a-snapshot) is the page that makes the handler honest: the handler closes over the state from the render that created it. Two calls to `setCount(count + 1)` in that handler both see the same `count`. You wanted two increments. You get one. The fix is the functional updater, `setCount((current) -> current + 1)`, which receives the latest queued value. [Queueing a Series of State Updates](https://react.dev/learn/queueing-a-series-of-state-updates) shows the pair side by side. Read it when the click "eats" an update. That is the stale increment, and it is ordinary, not a broken build.
+Watch the arrows. Inside the row, `@props` refers to the current instance. A bound arrow keeps that receiver when a handler runs later. A plain arrow is fine for a helper that only uses its arguments. The difference gets expensive when you hand a method to a button and discover that the event came from a perfectly good button with no idea what a quest array is.
 
-Lists are [Rendering Lists](https://react.dev/learn/rendering-lists). Decision collects the elements created in its child block; the primer uses `forEvery` to create a row for each quest. Each element needs a `key` that is stable and unique among its siblings. The key is how React matches the previous row to the next row when the array is reordered, inserted into, or spliced. The database id, or the id you assigned when the row was created, is the key. The index in the array is what React falls back to if you omit `key`, and the rendering-lists page tells you why that fallback goes wrong: the index changes when the list changes, so React thinks the item at position 1 is the same component as the previous item at position 1. Local state inside that component stays with the position. Delete the middle row and the component that used to hold the middle draft is reused for the row that slid up. The draft you typed on the last row unmounts with the key that disappeared. `key: index` is the bug with a prop attached. `key: Math.random()` is a worse bug: every render every row looks new, inputs lose focus, and state inside the row is thrown away. Keys are not passed into the component as a prop. If the row needs its id, pass `id` as its own prop. The key is a hint to React, and the child never sees it.
+Props are inputs for this presentation. If the parent marks a quest complete, the row receives a new quest value. Read that value each time. Initializing a second copy of the title inside the row would give the user two possible answers to a simple question. Which title did we save? A note that has never been sent to the board is different. The row can own that draft because nobody else is trying to change it.
 
-Derived values are computed while rendering. The number of open quests is `quests.filter((quest) -> not quest.done).length`. That number does not need `useState`. If you copy it into state, you now have two sources, and they will disagree the moment you update one and forget the other. The same trap shows up with props. A child that does `useState(props.title)` captures the title from the first render. The parent later passes a new title. The child still shows the captured one. The state is a copy, and nothing in the setter pipeline knows the prop changed. Render `props.title`. If you need a value that is fully determined by props and state you already have, compute it into a first assignment during render. The page for the longer version of this rule is next session. Today the rule is enough to stop you storing a mirror.
+A click starts a small chain of events. The browser dispatches the click. The handler asks the board to toggle a specific id. The board maps its current list into a new one and submits a patch. Kofu records the new state immediately and schedules work on the view. The next presentation reads the new list. The renderer compares the description with the previous one and updates the necessary DOM nodes.
 
-Older posts will show you `class Quest extends React.Component` and `this.setState`. Those are the previous API. The pages linked above use functions, and so does this session. A post that starts with `npx create-react-app` is also describing a toolchain that is no longer the one you want. The client in this unit is bundled with webpack. webpack's loader compiles MambaScript, serves the page, and rebuilds when you save. It is not your API server. Express is still the API server, later. Today webpack is only there so the browser can run the components.
+There are two clocks in that last paragraph. Read `@state.count` immediately after calling `@setState` and the new value is already there. Read the text in the browser at the same instant and it may still say the old number. Test the state calculation as a calculation. When your evidence is a heading on the page, wait for the heading to change.
 
-If you can only keep one sketch: `useState` holds the list and the draft. An event calls a setter with the next value, and it does not mutate the old array. React renders by calling your functions, then commits the difference to the DOM. A child gets props and calls callbacks. Each row's key is the id you stored on the record when it was created.
+That distinction makes a good prediction exercise. Take a picture of the number three. Add one to the number in the picture twice. Both answers are four. Now tell somebody to take the number on the board, add one and write it back, twice. The second instruction sees four and leaves five. The two buttons in the demonstration let you run both experiments against exactly the same component.
 
 ![](diagram:session-4-10/fig1-model)
 
-### A function, its arguments, and the tree
+### Follow one row from the parent to the page
 
-Put the smallest component in a file and read it as a function call.
-
-```mamba
-grab tags from './tags'
-
-QuestRow = (props) ->
-  tags.$ 'li', ->
-    tags.$ 'span', props.title
-    tags.$ 'button', {type: 'button', onClick: props.onComplete}, 'Done'
-```
-
-`QuestRow` returns one `li`. The title is not fetched from anywhere. It is `props.title`, which means the parent had to pass it. The button's click calls `props.onComplete`, which means the parent had to pass a function. `type="button"` matters once this row sits inside a `form`. A button without a type defaults to submit, and the form will navigate. You will lose an hour to that default in the next session if you meet it there first. Meet it here.
-
-The parent decides the data.
+Here is the shape of the boundary. The first argument is the blueprint. The second argument carries the record and the two things the row can ask its parent to do. The lowercase helper records a child in the tag block. A quoted string would only be text.
 
 ```mamba
-grab tags from './tags'
-
-Board = ->
-  startingQuests = [
-    {id: 'q1', title: 'Mend the gate', done: no}
-    {id: 'q2', title: 'Fetch lamp oil', done: no}
-  ]
-  [quests, setQuests] = useState startingQuests
-
-  completeQuest = (id) ->
-    setQuests (current) ->
-      _.map current, (quest) ->
-        return quest if quest.id isnt id
-        id: quest.id
-        title: quest.title
-        done: yes
-
-  tags.$ 'ul', ->
-    _.each quests, (quest) ->
-      rowProps =
-        key: quest.id
-        title: quest.title
-        onComplete: -> completeQuest quest.id
-      tags.$ QuestRow, rowProps
+showRow = (quest, toggle, remove) ->
+  komponent QuestRow, {key: quest.id, quest, toggle, remove}
 ```
 
-Walk one click. The render that painted the screen closed over `quests` with two objects, both `done: no`. You click Done on `q1`. `completeQuest('q1')` runs. The updater receives the current array and returns a new array. The first object is a new object with `done: yes`. The second object is the same reference as before, which is fine, because it did not change. `setQuests` is called with that new array. React renders `Board` again. `quests` is now the new array. `map` runs again. `QuestRow` for `q1` receives `title` still equal to `Mend the gate`. Nothing in this particular child displays `done`, so the DOM text may not change, and that is all right. Add `{quest.done ? 'done' : 'open'}` to the row and the commit updates that text. The point of the walk is the identity of the data. The old array was not edited. The new array is the next state. `current.map` and the object spread you may prefer, `{ ...quest, done: yes }`, both allocate the next value. `current.find(...).done = true` edits the old value. If you then `setQuests(current)`, you handed React the same reference it already had. React is allowed to skip the render. The screen stays stale, and the mutation is waiting inside the array for some later render to accidentally reveal it.
+Kofu takes the key for its own bookkeeping. The child reads the id from the quest. Keeping those jobs separate lets you change a label, translate a button or move a record without accidentally replacing a person’s unfinished work. When you are debugging, print the record id in a temporary span next to the field. You should be able to follow it with your finger as rows disappear.
 
-That is the whole contract of the primer. Functions return UI. Props carry the title and the callback. State is replaced by the setter. The list carries ids, and the ids are the keys.
+### The input is a round trip
 
-### What a render is allowed to do
+A controlled input has two directions. State supplies its value whenever the board is presented. The input event supplies the next string whenever the user edits the field. The handler takes the string immediately. Keeping the whole event would keep a reference to a live element whose value could change again before you use it.
 
-A render should be pure. Given the same props and state, the function returns the same tree, and it does not change anything else while doing it. Logging a value is a harmless side observation. Adding a quest during render is not harmless. Fetching during render is not harmless. Starting a timer during render is not harmless. Those belong in an event or, next session, in an effect. The symptom of work done during render is a loop, or a row that appears twice in development. The mount below wraps the tree in `StrictMode`. In development, StrictMode renders twice so that a render which secretly changes something is easier to see. The extra pass goes away in the production build. If a log prints twice and the screen is correct, you are looking at that check, not at two quests.
+Try leaving the input handler in place and removing the value. Typing still appears to work because a browser already knows how to edit a field. Now submit a quest. The list gains a row, the draft in memory becomes empty, and the old text is still visible. You broke the direction that takes a state change back to the user.
 
-`useState` initializers run on the first render of that component instance. `useState 0` uses `0`. `useState -> readAnExpensiveThing()` uses the function form so the expensive call happens on mount and not on every render. You do not need the function form for a constant. You do need to know it exists so you do not put a function in state by accident: `useState(someFunction)` treats `someFunction` as an initializer and stores its return value. To store a function you would use the nested form. You will not store functions this session. You will pass them as props.
+Try the reverse experiment. Keep the value and remove the input handler. Type something, then make the board present again by completing a quest. The old value comes back. The browser had a temporary edit, but the application never learned about it. Restore both directions before continuing.
 
-When the next state depends on the previous state, use the updater function. When it does not, a direct value is fine. `setDraft(event.target.value)` does not need the previous draft. The event already has the whole next string. `setQuests(quests.concat(row))` needs the previous list, and it will be wrong if two updates in the same event both read `quests` from the render. Prefer `setQuests((current) -> current.concat([row]))` any time you are building the next array from the old one. The habit is cheap. The bug is not.
+The submit handler belongs to the form. Pressing Enter in the field and pressing the Add button should take the same path. Prevent the browser’s default navigation before checking the title. Even a rejected title should leave the board where it is. Trim at the boundary so a string of spaces cannot create an invisible row.
 
-Objects are replaced, not merged. If you later keep one state object `{ draft: '', quests: [] }` and you call `setState({ draft: 'x' })`, the next state is `{ draft: 'x' }` and the list is gone. Class components used to merge. Function components do not. Separate `useState` calls are the simple way to keep the draft and the list from trampling each other. One object is fine when you always copy the fields you intend to keep.
+### A count without a second source of truth
 
-### The input that shows state
+Suppose you add a number called openCount to the board and remember to increment it on every addition. Now remove a completed quest. Should the count go down? What about reopening a quest? Each new action gives you another chance to forget the rule. Instead, name the predicate that recognizes an incomplete row and count the rows that pass it. The calculation belongs right next to the heading that consumes the answer.
 
-A controlled field is a loop you can draw.
-
-```mamba
-grab tags from './tags'
-
-Composer = (props) ->
-  [draft, setDraft] = useState ''
-
-  onSubmit = (event) ->
-    event.preventDefault()
-    title = draft.trim()
-    return unless title
-    props.onAdd title
-    setDraft ''
-
-  inputProps =
-    value: draft
-    onChange: (event) -> setDraft event.target.value
-    'aria-label': 'Quest title'
-  tags.$ 'form', {onSubmit: onSubmit}, ->
-    tags.$ 'input', inputProps
-    tags.$ 'button', {type: 'submit'}, 'Add'
-```
-
-The `value` prop is `draft`. If `draft` is `''`, the field is empty. You type the letter `M`. `onChange` runs. `setDraft('M')` schedules a render. The next render passes `value: "M"`. The field shows `M` because state says `M`, not because the browser was allowed to keep a private copy. Submit calls `preventDefault` so the browser does not load a new page. The parent receives the trimmed title through `onAdd`. Then `setDraft('')` clears the field on the following render. If you clear the field by reaching into `event.target.form` and setting a DOM value, you have stepped outside the loop, and the next keystroke will fight you.
-
-This is the evidence named Input. The field shows state, and typing calls the setter. If you remove `value` and the field still accepts typing, you have an uncontrolled input. Put `value` back. An input with `value` and no `onChange` is frozen. React will warn you. The warning is the bug report. Wire the setter.
+The standard library gives you the two operations used most here. Mapping keeps the number of records and can change the value of one. Filtering keeps the records that satisfy a test and can shorten the list. In the toggle handler the other rows pass through unchanged. In the delete handler the only rejected row is the one whose id you supplied. Neither operation needs to know what a button looks like.
 
 ### Identity in a list
 
@@ -153,21 +92,22 @@ The local draft here means state inside the row, a note the parent does not hold
 
 Delete id `b`. The next array is `a`, then `c`.
 
-If the key is `quest.id`, React sees that `a` is still there and `c` is still there and `b` is gone. The component that belongs to `c` stays mounted. Its note still says "ask Ivo". The component that belonged to `b` unmounts, and "two bottles" goes with it. That is the behavior you want.
+If the key is `quest.id`, Kofu sees that `a` is still there and `c` is still there and `b` is gone. The component that belongs to `c` stays mounted. Its note still says "ask Ivo". The component that belonged to `b` unmounts, and "two bottles" goes with it. That is the behavior you want.
 
-If the key is the index, React sees a component at index 0 and a component at index 1, same as it would if the data had only changed inside those positions. Index 0 is still `a`, and "hinges" stays, correctly, by luck. Index 1 used to be `b` and is now `c`. The component instance at key `1` stays mounted, so it still holds "two bottles", and it now renders the title Copy the roster. The note "ask Ivo" lived on key `2`, and key `2` no longer exists, so that note is gone. You deleted the lamp-oil row and the roster row inherited the lamp-oil note. The rendering-lists page describes this as the index failing when items are inserted, deleted, or reordered. Sorting the array is the same bug without a deletion. The component stays at the position. The record moves. The note does not move with the record.
+If the key is the index, Kofu sees a component at index 0 and a component at index 1, same as it would if the data had only changed inside those positions. Index 0 is still `a`, and "hinges" stays, correctly, by luck. Index 1 used to be `b` and is now `c`. The component instance at key `1` stays mounted, so it still holds "two bottles", and it now renders the title Copy the roster. The note "ask Ivo" lived on key `2`, and key `2` no longer exists, so that note is gone. You deleted the lamp-oil row and the roster row inherited the lamp-oil note. The same problem occurs when you insert a row above the others. Sorting the array is the same bug without a deletion. The component stays at the position. The record moves. The note does not move with the record.
 
 The fix is not to stop using local state. The fix is a key that moves with the record. Store the id on the object at creation. Use it as `key`. Pass it as a normal prop if the child needs to hand it back. Do not derive the key from the title. Two quests can share a title. Do not derive it from the position. The position is what just changed.
 
 ## The demonstration
 
-Create a client folder named `primer` beside your other practice projects. This is an explicit webpack setup: the compiler handles MambaScript and Decision builds React elements. There is no JSX compiler and no assumed framework template. Use Node 24 or newer and the MambaScript 2.0 compiler throughout this unit.
+Use Node 24 or newer and the Kofu 2 preview archive for this course. The published legacy package has a different API. Put the framework archive named `kofujs-2.0.0-alpha.1.tgz` beside the folder you are about to create. If you build the preview from source, use the framework tarball from the output of `npm run launch:build` in Kofu’s `packages` workspace. Use the same archive for the later clients. Keep a copy available wherever you run a clean install.
 
 ```bash
+cd ~/projects
 mkdir primer
 cd primer
 npm init -y
-npm install mambascript react react-dom
+npm install mambascript@2 ../kofujs-2.0.0-alpha.1.tgz
 npm install --save-dev webpack webpack-cli webpack-dev-server html-webpack-plugin
 mkdir src tools public
 ```
@@ -244,128 +184,97 @@ Create `index.html`. The HTML plugin inserts the generated bundle, so do not poi
 </html>
 ```
 
-Create `src/tags.mamba` once. Every component imports the same Decision binding. A tag string such as `'li'` describes a DOM element; a function such as `QuestRow` describes your component. Capitalized component names are a useful convention, but the actual function value is what distinguishes a component from a tag here.
+Create `src/main.mamba`. This file connects one Kofu root to the empty element in the HTML. Call mount once. A button click requests an update through state. Mounting again would ask two roots to manage the same element.
 
 ```mamba
-grab React from 'react'
-grab Decision from 'mambascript/decision'
-tags = Decision React
-share tags
+# file: src/main.mamba
+grab {mount} from 'kofujs/core'
+grab App from './App'
+mount App, document.getElementById 'root'
 ```
 
-After creating `src/main.mamba` and `src/App.mamba` below, run `npm run dev` and open `http://localhost:5173`. An occupied port is an error; stop the other practice client before starting this one. `npm run build` writes the production bundle to `dist`. Later clients repeat these exact files with their own `App.mamba`; do not invent a webpack scaffold command.
-
-You do not need a second framework that also wants to own routing and data loading. Express will be the server again two sessions from now. This folder is only the client. `npm run dev` is the development server. `npm run build` later emits static files. Neither of those commands is a deploy, and neither of them talks to MongoDB.
-
-`src/main.mamba` is the mount. Create this file after the build setup above.
+Create `src/App.mamba`. Read the child first. It has no knowledge of the array position, the number in the heading or the id that will be assigned to the next quest. Then read the parent and circle every place a new array crosses the state boundary.
 
 ```mamba
-grab tags from './tags'
-grab {StrictMode} from 'react'
-grab {createRoot} from 'react-dom/client'
-grab App from './App.mamba'
+# file: src/App.mamba
+grab {Komponent} from 'kofujs/core'
+grab {main, h1, form, input, button, ul, li, span, p, komponent} from 'kofujs/view'
 
-rootElement = document.getElementById 'root'
-root = createRoot rootElement
-app = tags.$ StrictMode, -> tags.$ App
-root.render app
-```
+blueprint QuestRow inheritsFrom Komponent
+  state: -> {note: ''}
 
-`index.html` has `<div id="root"></div>`. `createRoot` is the current mount API. If a tutorial tells you `ReactDOM.render`, it is old. Use this mount. It imports `App` as a default export, so every `App.mamba` in this unit is written `share App` to match it. A named export here is a blank page with a console message about a missing default.
+  edit: (event) => @setState note: event.target.value
 
-`src/App.mamba` is the primer. Decision's indented child function collects the elements created inside it. `tags.text value` adds plain text when text must share a parent with an element; passing a string directly to `tags.$` is simpler for a text-only element. Props can be an indentation-based named object or a small braced object argument. React components and state updaters return their last expression naturally. Event handlers use early returns for invalid input, without an extra return at the end. A loop that builds children is intentional here: Decision collects each tag; the loop's resulting array is not used as an additional child.
+  present: ->
+    {quest, toggle, remove} = @props
+    change = -> toggle quest.id
+    drop = -> remove quest.id
+    li =>
+      span quest.title
+      input {'aria-label': "Note for #{quest.title}", value: @state.note, oninput: @edit}
+      button {onclick: change}, if quest.done then 'Reopen' otherwise 'Done'
+      button {onclick: drop}, 'Delete'
 
-```mamba
-grab tags from './tags'
-grab {useState} from 'react'
+blueprint App inheritsFrom Komponent
+  state: ->
+    titles = ['Mend the gate', 'Fetch lamp oil', 'Copy the roster']
+    build = (title, index) -> {title, id: String(index + 1), done: no}
+    {quests: _.map(titles, build), draft: '', count: 0}
 
-QuestRow = (props) ->
-  [note, setNote] = useState ''
-  noteProps =
-    value: note
-    onChange: (event) -> setNote event.target.value
-    placeholder: 'note'
-  completeProps =
-    type: 'button'
-    onClick: -> props.onComplete props.id
-  removeProps =
-    type: 'button'
-    onClick: -> props.onRemove props.id
-  tags.$ 'li', ->
-    tags.$ 'strong', props.title
-    tags.$ 'span', if props.done then ' done' otherwise ' open'
-    tags.$ 'input', noteProps
-    tags.$ 'button', completeProps, 'Done'
-    tags.$ 'button', removeProps, 'Remove'
+  edit: (event) => @setState draft: event.target.value
 
-Composer = (props) ->
-  [draft, setDraft] = useState ''
-
-  onSubmit = (event) ->
+  add: (event) =>
     event.preventDefault()
-    title = draft.trim()
-    return unless title
-    props.onAdd title
-    setDraft ''
+    title = @state.draft.trim()
+    unless title
+      return
+    quest = {title, id: crypto.randomUUID(), done: no}
+    @setState {quests: @state.quests.concat([quest]), draft: ''}
 
-  inputProps =
-    value: draft
-    onChange: (event) -> setDraft event.target.value
-    'aria-label': 'Quest title'
-  tags.$ 'form', {onSubmit: onSubmit}, ->
-    tags.$ 'input', inputProps
-    tags.$ 'button', {type: 'submit'}, 'Add'
+  toggle: (id :: String) =>
+    flip = (row) ->
+      if row.id is id then Object.assign({}, row, {done: not row.done}) otherwise row
+    @setState quests: _.map @state.quests, flip
 
-App = ->
-  startingQuests = [
-    {id: 1, title: 'Mend the gate', done: no}
-    {id: 2, title: 'Fetch lamp oil', done: no}
-  ]
-  [quests, setQuests] = useState startingQuests
-  [nextId, setNextId] = useState 3
-  openQuests = _.filter quests, (quest) -> not quest.done
-  openCount = openQuests.length
+  remove: (id :: String) =>
+    keep = (row) -> row.id isnt id
+    @setState quests: _.filter @state.quests, keep
 
-  addQuest = (title :: String) ->
-    quest =
-      id: nextId
-      title: title
-      done: no
-    setNextId nextId + 1
-    setQuests (current) -> current.concat [quest]
+  repeat: =>
+    next = @state.count + 1
+    @setState count: next
+    @setState count: next
 
-  completeQuest = (id) ->
-    setQuests (current) ->
-      _.map current, (quest) ->
-        return quest if quest.id isnt id
-        id: quest.id
-        title: quest.title
-        done: yes
+  twice: =>
+    increment = (previous) -> {count: previous.count + 1}
+    @setState increment
+    @setState increment
 
-  removeQuest = (id) ->
-    setQuests (current) ->
-      _.filter current, (quest) -> quest.id isnt id
+  row: (quest) =>
+    komponent QuestRow, {key: quest.id, quest, toggle: @toggle, remove: @remove}
 
-  tags.$ 'main', ->
-    tags.$ 'h1', "Open quests: #{openCount}"
-    tags.$ Composer, {onAdd: addQuest}
-    tags.$ 'ul', ->
-      forEvery quest in quests
-        rowProps =
-          key: quest.id
-          id: quest.id
-          title: quest.title
-          done: quest.done
-          onComplete: completeQuest
-          onRemove: removeQuest
-        tags.$ QuestRow, rowProps
+  present: ->
+    incomplete = (quest) -> not quest.done
+    remaining = _.filter(@state.quests, incomplete).length
+    main =>
+      noun = if remaining is 1 then 'quest' otherwise 'quests'
+      h1 "#{remaining} open #{noun}"
+      form {onsubmit: @add}, =>
+        input {'aria-label': 'New quest', value: @state.draft, oninput: @edit}
+        button {type: 'submit'}, 'Add'
+      ul => @row quest forEvery quest in @state.quests
+      p "Count #{@state.count}"
+      button {onclick: @repeat}, 'Replace twice'
+      button {onclick: @twice}, 'Increment twice'
 
 share App
 ```
 
-`openCount` is derived. There is no `useState` for it and no effect. Change `done` and the heading changes because `App` rendered again and recomputed the filter. `QuestRow` holds `note` so you can watch keys. Type a different note into each row. Remove the first row. The remaining note stays with the remaining title. Then, once, change `key: quest.id` to `key: index` and use the loop header `forEvery quest, index in quests`. Type notes, remove the first row, and watch the note stick to the position. Put the id key back. That five-minute breakage is the lesson. Leaving the index key in because "it still renders" is how the bug ships.
+Run `npm run dev`. Write three notes, complete the first quest, then remove the middle quest. Your heading should read “1 open quest” because only the last remaining quest is open. Check that completing the final quest restores the plural label at zero. Add a new quest with the same title as an existing one. Their notes should stay independent.
 
-The checkpoint is a model of those three rules. It does not mount React. The Run button checks a standalone model; it does not mount a React application. The webpack app on your machine is the demonstration. The model checks the decisions the app is making.
+Check the two counter buttons on fresh loads. Replace twice uses the one value captured in `next`. Increment twice calls the same function with the current state on each invocation. Try changing the first button to read `@state.count` again on the second line. Explain why the result changes even if you only saw the browser repaint once.
+
+The Run button checks the arithmetic and the identity rules in isolation. Use the actual page to check focus, typing, deletion and the form’s default behavior.
 
 ```mamba run=checkpoint-4-10
 check = (condition :: Boolean, message :: String) ->
@@ -442,7 +351,7 @@ check openCount is 1, "the open count is derived from the list"
 present "ok: checkpoint-4-10"
 ```
 
-Collection transformations use `_.map` and `_.filter` with the collection first. `_.each` is for actions: each callback invocation creates a separate parameter binding, which matters when a later event handler closes over that item. A plain action loop is shorter when it does not capture an item. The Map example deliberately uses `Map.set` and `Map.get`: preserving a numeric key separately from a string key is the behavior being demonstrated.
+Collection transformations use `_.map` and `_.filter` with the collection first. `_.each` is for actions: each callback invocation creates a separate parameter binding, which matters when a later event handler closes over that item. A plain action loop is shorter when it does not capture an item. The Map example deliberately uses `Map.set` and `Map.get`: it stores a draft under the chosen key and retrieves it after deletion.
 
 ## Where it breaks
 
@@ -450,47 +359,39 @@ Collection transformations use `_.map` and `_.filter` with the collection first.
 
 ### Stale increment
 
-Two clicks, or two setter calls inside one click, computed `count + 1` from the same render. You had 0 on the screen. You expected 2. You still have 1. The handler closed over `count`. Both calls scheduled the value `1`, and the second schedule replaced the first. Nothing in the browser is broken. The queue did what you asked.
+If both buttons add one, check where you read the count. A helper that closes over a value computed before the first patch has frozen that number. Give the updater a parameter and use it. If both buttons add two, check whether you accidentally read the instance twice in the replacement experiment. The two replacements must start with the same captured number.
 
-The updater form reads the queued value, not the render's value. `setCount((current) -> current + 1)` twice from 0 yields 2. Use that form when the next value is a function of the previous one: increment, toggle, append, remove. Use the direct form when the next value is complete by itself, which is the usual case for an input's `onChange`. If a counter button sometimes misses clicks only when you click fast, you are in this section. Open the queueing page and look at the pair of examples. Then search your handler for `setX(x +` or `setQuests(quests.` and change the ones that build on previous state.
-
-A cousin of this bug is the mutated array. You `quests.push(row)` and then `setQuests(quests)`. The push already edited the array React is holding. The setter receives the same reference. The screen does not update, or it updates later when some other setter forces a render and suddenly the sneaked row appears. Allocate the next array. `concat`, `filter`, `map`, and object copy all do that. `push`, `splice`, and assigning a field do not.
+A similar bug hides inside an array. A push changes the array another piece of code may still be reading. With a new array you can put the old and new values beside one another and explain exactly what changed. Try printing their lengths in the handler before you submit the patch. A deletion should shorten only the new list.
 
 ### Index key
 
 Deleting the second row leaves the wrong note on the row that slid into its place. Sometimes the symptom is smaller. An input keeps focus on the wrong record. A checkbox stays checked after a sort. You will not see it at all if the row has no local state and every pixel comes from props, because props update even when the instance is reused. The bug is still there, waiting for the first piece of state you add inside the row.
 
-Look at the `map`. If the key expression mentions the loop index, or if there is no key and React is warning, this is the section you are in. The warning text is "Each child in a list should have a unique key prop." A missing warning does not clear you. An index is a unique key among siblings for a single render, so React is satisfied and still wrong across renders. Put the id in the data. If you are generating rows in the client before any database exists, assign the id once, with a counter or `crypto.randomUUID()`, and store it on the object. Recomputing a fresh random id inside `map` is the random-key bug. The id is created when the record is created, and then it is stable for the life of that record.
-
-After you switch to id keys, type a note, delete a different row, and confirm the note stayed with its title. That is the evidence named Key. Each row's key is the record id.
+Inspect the child call in the parent. An array position identifies a seat, and someone else can occupy that seat after a deletion. Put the record id on the component call itself. A key buried on the input arrives too late to tell the parent which component instance belongs to the surviving quest.
 
 ### Derived state copied
 
-A prop was copied into state and then went stale. The parent passes `title="Mend the gate"`. The child initializes `useState(props.title)` and renders that state. Later the parent renames the quest to "Mend the postern". The child function runs again because the parent rendered again, but `useState` does not re-run the initializer. The state still says "Mend the gate". You now have two titles, and the one on screen is the one nobody asked for.
-
-The same shape appears without props. You store `openCount` in state and try to remember to `setOpenCount` every place you change `quests`. You will miss one place. The heading drifts from the list. Delete the extra state. Compute `openCount` while rendering, next to the `return`. It cannot drift, because it does not have a life of its own.
-
-There is a documented escape when a child truly must reset local state because a prop identity changed, and it is not an effect. Next session's reading, [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect), shows adjusting state during render when the incoming id differs from a stored id. You do not need that pattern for a title you can render directly. If you reach for `useEffect` to copy `props.title` into state, stop. You are building the bug with extra steps. Render the prop, or derive the value. The evidence named Props is the child rendering the title it was given and calling the callback it was given. If the child has its own copy of the title, the evidence is already failing.
+A copied title can stay on its initial value long after the parent has changed it. Display the current prop. If you need an editable title, name the field draftTitle and decide when a save, cancel or record change should replace that draft. The user can then predict which action discards their typing. A new record id gives Kofu a natural boundary for a fresh instance.
 
 ## Your turn
 
-Build the primer in a webpack and Decision project of your own. The sample above is a starting point, not a file to drop in unexamined.
+Build the primer in a webpack and Kofu project of your own. The sample above is a starting point, not a file to drop in unexamined.
 
 1. Scaffold `~/projects/primer` with the explicit webpack setup above. Run the dev server. Confirm the page loads from the URL the terminal prints.
-2. Replace the starter `App` with a list of quests held in `useState`. Each quest has an id, a title, and a done flag. The id is not the array index.
+2. Replace the starter `App` with a list of quests held in `App.state`. Each quest has an id, a title, and a done flag. The id is not the array index.
 3. Render a child component that receives the title, the id, the done flag, and two callbacks. The child does not own the quest array.
 4. Add a controlled composer. The input's `value` is state. Submit prevents the browser navigation, trims the title, refuses an empty title, and calls the parent's add function. The field clears because the draft state goes back to an empty string.
-5. Show the count of open quests as a first assignment computed during render. Do not store the count.
+5. Calculate the open count from the current quests inside `present`. Keep it out of component state.
 6. Give each row a local note input, keyed by quest id. Type distinct notes. Delete the middle row. Confirm the surviving notes stay with their titles. Switch the key to the index once, repeat the delete, see the note jump, and switch the key back.
-7. Add a `[count, setCount] = useState(0)` to `App` and show the number. Then add a button that calls the functional updater twice in one click, and a button that calls `setCount(count + 1)` twice. Click each. Write down both results. They should be 2 and 1 if you started from 0.
+7. Run both counter experiments from zero and record the results. Explain where the number one was captured in the first case and where the second increment found it in the other.
 
 If the page is white, open the browser console before you touch the logic. A syntax error in MambaScript, a component passed as a string, or a missing default export will blank the page with a message. Read the first message.
 
-### Full-stack build, chapter 6: find Decision in the client
+### Full-stack build, chapter 6: connect a Kofu client
 
-Open `src/index.mamba` and `src/App.mamba` in `fullstack-lab`. Follow the React root into the Decision component. Change the heading, then extract a small component with an explicit prop. Keep the counter and API greeting working.
+Keep the API from your earlier lab running. Build this client beside it and point your next load method at the greeting endpoint. Draw a line from the HTML root to the mount call, then to the first child. Mark the prop carrying the greeting. Keep any database access on the server. This client replaces the starter’s presentation layer, so keep your previous version available for a comparison.
 
-Record which code runs during the build, on the server and in the browser. Edit `public/styles.css` for the presentation. Add routing only when your application needs another screen; no client router is included in this shell.
+Record which code runs during the build, on the server and in the browser. Identify one change to the heading that needs only a browser rebuild and one change to a saved record that must go through the API.
 
 The frontend row of `FULLSTACK-BUILD.md` should identify the entry point, one component boundary and the prop it receives. Server secrets must never appear in that prop or the compiled browser bundle.
 
@@ -500,18 +401,18 @@ The frontend row of `FULLSTACK-BUILD.md` should identify the entry point, one co
 
 Write `PRIMER.md` in the webpack project. One page, in your own words, tied to the code you actually ran.
 
-- Props. Name the child, the title prop it renders, and the callback it calls. Quote the Decision call where the parent passes both.
-- Input. Say where the draft state lives, what `onChange` writes, and what you see in the field after one keystroke. Mention `preventDefault` and what the browser does without it.
+- Props. Name the child, the `quest.title` value it renders, and the callback it calls. Quote the `komponent` call where the parent passes both.
+- Input. Say where the draft state lives, what `oninput` writes, and what you see in the field after one keystroke. Mention `preventDefault` and what the browser does without it.
 - Key. Record the id expression you used. Describe the delete you performed with id keys, and the delete you performed with index keys, including which note ended up on which title.
 - Stale update. Record the two buttons and the two resulting numbers.
-- Derived count. Point at the first assignment and confirm there is no setter for that number.
+- Derived count. Point to the expression that counts open quests and explain why the count needs no setter.
 
-Run `git init` in `~/projects/primer` if you have not already; the scaffolded folder is not a repository until you do, and the template's `.gitignore` already lists `node_modules` and `dist`. Commit the source and `PRIMER.md`. This folder is the client. The server you built earlier stays a different project until the session that joins them. Do not paste Express into this one to make it feel finished. The finish line today is a screen whose next frame you can predict from the state.
+Run `git init` in `~/projects/primer` if you have not already; the scaffolded folder is not a repository until you do, and you need to create `.gitignore` yourself with `node_modules/`, `.build/` and `dist/` on separate lines. Commit the source and `PRIMER.md`. This folder is the client. The server you built earlier stays a different project until the session that joins them. Do not paste Express into this one to make it feel finished. The finish line today is a screen whose next frame you can predict from the state.
 
 ## Side quests
 
-A screen of components that contain components is the composite pattern, and an onClick is the observer pattern with React notifying your handler, so read those two sheets while the tree still fits on a page.
+A screen of components that contain components is the composite pattern, and an onclick is the observer pattern with Kofu notifying your handler, so read those two sheets while the tree still fits on a page.
 
 ## Before next session
 
-Next session the list stops being private to one component. Two children will need the same quests, which means the state moves up to the parent that contains them, and a form will be the way a new quest gets in. An effect will show up for the first time, and the hard part is noticing the work that is not an effect. Read [Sharing State Between Components](https://react.dev/learn/sharing-state-between-components) and the opening of [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect) before you sit down. You are arriving able to say what a prop, a setter, and a key are. The next hour spends those three on a slightly larger tree, and then it spends its care on the question of when you are allowed to step outside React at all.
+Next session the list and a separate tally need the same quests. Bring a drawing of the tree and mark the closest parent that can give both children the same array. We will introduce a timer and a fixture request and follow what happens to both when their owner leaves the page.

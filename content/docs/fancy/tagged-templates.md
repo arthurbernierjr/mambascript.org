@@ -126,7 +126,7 @@ It prints `tag saw abc`. The same line with backticks around `abc` stops the com
 hint to write `tag"…"`.
 
 **Adjacent values leave empty pieces behind.** A tag that joins `strings` and `values` by index must not
-skip empty strings: `tag"#{1}#{2}"` has three pieces, two of them empty.
+skip empty strings: `tag"#{1}#{2}"` has three pieces, all of them empty.
 
 ```mamba
 show = (strings, values...) -> {strings: Array.from(strings), values}

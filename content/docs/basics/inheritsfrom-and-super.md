@@ -8,7 +8,7 @@ go-deeper: ["YDKJS: Objects & Classes ch3 — https://github.com/getify/You-Dont
 ---
 # inheritsFrom and super
 
-When one kind of thing is a special case of another, you do not describe it from scratch. `blueprint Dog inheritsFrom Animal` says a dog is an animal with some differences: it gets every property and method `Animal` has, can add its own, and can replace (override) the ones that should behave differently. Inside an overriding method or constructor, `super` calls the version from the blueprint above, so the new behaviour can build on the old instead of repeating it.
+When one kind of thing is a special case of another, you do not describe it from scratch. `blueprint Dog inheritsFrom Animal` says a dog is an animal with some differences: it inherits the methods and shared defaults of `Animal`, can add its own, and can replace (override) the ones that should behave differently. Inside an overriding method or constructor, `super` calls the version from the blueprint above, so the new behaviour can build on the old instead of repeating it.
 
 > **If you already know JavaScript:** `inheritsFrom` is `extends` (the word `extends` still works); `super name` in a constructor is `super(name)`, `super()` in a method calls the parent's method of the same name, and bare `super` forwards all the arguments; the output uses an `extends$` helper over prototypes, so a subclass of `Error` must set `@message` itself.
 
@@ -16,14 +16,14 @@ When one kind of thing is a special case of another, you do not describe it from
 
 | Form | Meaning |
 |---|---|
-| `blueprint Child inheritsFrom Parent` | `Child` has everything `Parent` has |
+| `blueprint Child inheritsFrom Parent` | `Child` inherits methods and shared defaults from `Parent` |
 | `constructor: (a, @b) ->` + `super a` | run the parent's constructor with `a`; keep `b` for the child |
-| `method: -> super() + " more"` | call the parent's `method` with no arguments and build on the result |
+| `method: -> super() + " more"` | forward this call’s arguments to the parent’s `method` and build on the result |
 | `method: -> super` | call the parent's `method` with the same arguments this one received |
 | `method: -> super a, b` | call it with chosen arguments |
 | a method with the same name as the parent's | overrides it; without `super`, the parent's version is not run |
 | `child areYouA Parent` | `yes`: an instance belongs to every blueprint in its chain |
-| `Child.staticName` | statics are inherited too |
+| `Child.staticName` | the child copies the parent’s own enumerable static properties when it is defined |
 
 A child without a constructor uses the parent's. A chain may be as long as it needs (`Puppy inheritsFrom Dog inheritsFrom Animal`), and each `super` goes exactly one level up.
 
@@ -78,12 +78,12 @@ blueprint Puppy inheritsFrom Dog
 present (make Puppy "Bit").speak()
 present Puppy.kingdom
 ```
-Prints `Bit makes a sound (yip)` and `animalia`. Each `super` climbs one level: `Puppy` asks `Dog`, which asks `Animal`. Statics come down the chain too.
+Prints `Bit makes a sound (yip)` and `animalia`. Each `super` climbs one level: `Puppy` asks `Dog`, which asks `Animal`. Each child copies the static property when its blueprint runs.
 
 ```mamba
 blueprint Shape
   constructor: (@name) ->
-  area: -> 0
+  area: () :: Number -> 0
   describe: -> "#{@name} with area #{@area().toFixed 1}"
 
 blueprint Circle inheritsFrom Shape
@@ -99,6 +99,8 @@ blueprint Rect inheritsFrom Shape
 shapes = [make Circle(1), make Rect(2, 3), make Shape("blob")]
 present shape.describe() forEvery shape in shapes
 ```
+The parent promises a `Number` so its children can return fractional areas. Without the annotation the checker infers `Int` from `0`, which is too narrow for a rectangle with fractional dimensions.
+
 Prints `circle with area 3.1`, `rect with area 6.0`, `blob with area 0.0`. `describe` lives once in `Shape` and calls `@area()`, which each child supplies; this is the pattern that makes a list of mixed shapes easy to handle.
 
 ```mamba
@@ -126,7 +128,7 @@ forEvery fail in [(-> panic make NotFound "order 7"), (-> panic make Forbidden),
   onFail err
     present handle err
 ```
-Prints `404 NotFound: order 7 not found`, `403 AppError: not allowed`, `500 unexpected: Cannot read properties of null (reading 'name')`. A family of errors with a shared shape; `areYouA AppError` catches the whole family at once. Note that `AppError` stores `@message` itself in its constructor; see the first trap below for why.
+Prints `404 NotFound: order 7 not found`, `403 AppError: not allowed`, `500 unexpected: Cannot read properties of null (reading 'name')`. A family of errors with a shared shape; `areYouA AppError` catches the whole family at once. Note that `AppError` stores `@message` itself in its constructor; see the `Error` example below for why.
 
 ## Where it breaks
 
@@ -164,16 +166,16 @@ Prints `true` and `found true GoodError: found`. Assign `@message` (and `@name`)
 
 **An override without `super` replaces, it does not extend.** If the parent's method did bookkeeping (counting, logging, validating), an override that forgets `super()` silently drops it. Decide on purpose: replace, or call `super()` and add to it.
 
-**`super` with a property access is not allowed.** `super.speak()` is an error (MS1117); inside `speak` write `super()`, and to reach a *different* parent method write `Animal::describe.call this`, a Fancy-tier form ([prototype patching](/docs/fancy/prototype-patching/)).
+**Call `super` before reading a property of its result.** For example, `super().length` reads the length of the returned value. `super.speak()` is an error (MS1117); inside `speak` write `super()`, and to reach a *different* parent method write `Animal::describe.call this`, a Fancy-tier form ([prototype patching](/docs/fancy/prototype-patching/)).
 
-**Bare `super` forwards the arguments it was given, which may not be what the parent wants.** In a constructor with a different parameter list, pass the arguments explicitly (`super name`), as the examples above do.
+**Both `super` and `super()` forward the arguments this method received.** In a constructor with a different parameter list, pass the arguments explicitly (`super name`), as the examples above do.
 
-**Statics and shared defaults are shared down the chain.** A list declared as a shared default in the parent is one list for every instance of every child. Create per-instance values in the constructor, as the [Blueprints](/docs/basics/blueprints/) page shows.
+**Mutable defaults can be shared across the hierarchy.** A list declared as a shared default in the parent is one list for every instance of every child. Create per-instance values in the constructor, as the [Blueprints](/docs/basics/blueprints/) page shows.
 
 ## In the course
 
 - 3.4 Objects and Orcs: Object-Oriented Programming (/learn/3-4-objects-and-orcs/)
-- 3.10 Blueprints and `@`: `blueprint`, `constructor: (@x) ->`, `inheritsFrom`, `super`, statics (/learn/3-10-blueprints-and-this/)
+- 3.10 Blueprints and `@`: `blueprint`, `constructor: (@x) ->`, `inheritsFrom`, `super`, statics (/learn/3-10-blueprints-and/)
 
 ## Go deeper
 

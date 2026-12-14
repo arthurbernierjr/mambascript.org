@@ -25,7 +25,7 @@ Three dots after a name do one of two jobs, depending on where they stand. In a 
 | `{id, rest...} = record` | a pattern | gather the members not named into `rest` |
 | `({id, rest...}) -> …`, `forEvery {n, rest...} in list` | parameters, loops | the same pattern anywhere a value is taken apart |
 
-A spread copies one level: the new list or record holds the same inner values as the old one, not copies of them. A rest in a pattern copies own members only, in the order they were written.
+A spread copies one level: the new list or record holds the same inner values as the old one, not copies of them. Object rest collects the remaining own enumerable string keys. Numeric index keys can appear before other keys even when written later.
 
 ## Examples
 
@@ -86,7 +86,7 @@ log order.customer, "ordered", order.count, "drinks"
 log line forEvery line in order.lines
 present order.choices
 ```
-Prints `[cafe] Ava ordered 2 drinks`, `[cafe] latte (regular, oat milk)`, `[cafe] mocha (regular, oat milk)`, then `{ size: 'regular', milk: 'oat', sugar: 1 }`. The order takes any number of drinks after the fixed arguments; the options are merged over the defaults with two spreads; the logger gathers what it is given and pours it out again in front of a prefix.
+Prints `[cafe] Ava ordered 2 drinks`, `[cafe] latte (regular, oat milk)`, `[cafe] mocha (regular, oat milk)`, then `{ size: 'regular', milk: 'oat', sugar: 1 }`. The order takes any number of drinks after the fixed arguments; the options are merged over the defaults with two spreads; the logger gathers what it is given and prints it after the `[cafe]` prefix.
 
 ## Where it breaks
 

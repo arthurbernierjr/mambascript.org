@@ -1,0 +1,53 @@
+/* Interactive reference illustrations. Diagrams retain all labels in print. */
+.vis{margin:32px 0 42px;isolation:isolate;color:var(--heading);border:1px solid #615031;border-radius:20px;background:radial-gradient(ellipse at 22% 50%,#36281175,transparent 54%),#0d0d11;box-shadow:0 12px 32px #0003;overflow:hidden}
+.vis figcaption{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:20px 5% 15px;font:600 clamp(20px,3vw,27px)/1.12 var(--font-display)}
+.vis figcaption span+span{font:12px/1.4 var(--font-mono);color:var(--green);letter-spacing:.13em;white-space:nowrap}
+.vis-controls:not([hidden]){display:flex;flex-wrap:wrap;padding:0 5% 20px;gap:7px}
+.vis-controls button{font:500 14px/1.4 var(--font-body);padding:9px 14px;border-radius:9px;border:1px solid #ffffff40;color:#eee9df;background:#19191d;cursor:pointer}
+.vis-controls button:hover{border-color:var(--green)}
+.vis-controls button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.vis-controls button[aria-pressed=true]{background:linear-gradient(120deg,#ffe8a3,#ecb852);color:#201701;font-weight:700;border-color:#f9d882}
+[data-plate=ast] button{font-family:var(--font-mono)}
+.vis-panel{background-image:radial-gradient(#c5bc9a20 .95px,transparent 1px);background-size:18px 18px;border-top:1px solid #ffe09828}
+.vis-panel p{padding:18px 5% 21px;border-top:1px solid #ffe09828;background:#191711;margin:0;font:400 16px/1.65 var(--font-body);color:#f2e8d1}
+.vis svg{display:block;width:100%;max-width:720px;height:auto;margin:0 auto;padding-block:10px;fill:#fcf4e5;font:20px var(--font-mono);text-anchor:middle}
+.vis svg :is(.v-value,.v-kicker){text-anchor:start}
+.vis .v-value{font-size:25px}
+.vis .v-kicker,.vis .v-micro{font:600 17px var(--font-body);letter-spacing:.095em;fill:#f6cb70}
+.vis :is(.v-wire,.v-light,.v-ring,.v-guide){fill:none;stroke:#ad8740;stroke-width:2}
+.vis .v-light{stroke-dasharray:13 300;stroke:#fff0b8;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 5px #ffc04e)}
+.vis .v-guide{stroke:#8b7751;stroke-dasharray:3 7}
+.vis .v-tip{fill:#ffda86}
+.vis .v-slab{fill:#382f1d;stroke:#ffdf8c;stroke-width:1.5}
+.vis .v-edge{fill:#7b5721;stroke:#dbab49;stroke-width:1.2}
+.vis .v-ring{stroke:#ddab59;stroke-width:1}
+.vis circle,.vis .v-capsule{fill:#262015;stroke:#f5c461;stroke-width:2}
+.vis .v-layer circle{fill:#ffe7a0;filter:drop-shadow(0 0 8px #e0a838)}
+.vis .v-l1 :is(.v-slab,.v-edge){stroke:#83d5e6;fill:#16303b}
+.vis .v-l1 :is(.v-ring,circle){stroke:#83d5e6}
+.vis .v-l1 :is(.v-kicker,circle){fill:#94deec;filter:none}
+.vis .v-leg text,.vis .v-out{fill:#a3e9ff;font-size:20px}
+.vis .v-number,.vis .v-sign{fill:#ffe091;font-size:26px}
+.vis .v-l1{--delay:.43s}.vis .v-l2{--delay:.86s}.vis .v-l3{--delay:1.29s}
+@media(prefers-reduced-motion:no-preference){
+  .vis .v-light{animation:trace-flow 1.5s var(--delay,0s) 2 linear both}
+  .vis :is(.v-layer,.v-leg){animation:trace-bright .85s var(--delay,0s) 1}
+  @keyframes trace-flow{from{stroke-dashoffset:20}to{stroke-dashoffset:-291}}
+  @keyframes trace-bright{50%{filter:drop-shadow(0 0 8px #efb44a88)}}
+}
+@media(max-width:540px){
+  .vis{margin-inline:-6px}
+  .vis figcaption span+span{display:none}
+  .vis-controls button{padding:9px 10px}
+  .vis .v-kicker,.vis .v-micro{font-size:21px;letter-spacing:0}
+  .vis svg{font-size:23px}
+  .vis .v-leg text{font-size:22px}
+  .vis .v-value{font-size:26px;letter-spacing:-.04em}
+}
+@media print{.vis-controls{display:none!important}.vis-panel[hidden]{display:block!important}.vis-panel{break-inside:avoid}.vis{print-color-adjust:exact}}
+.visual-index{scroll-margin-top:120px;padding:24px 6%;margin:0 0 40px;border:1px solid #655332;border-radius:18px;background:radial-gradient(ellipse at 100% 0%,#49371877,transparent 58%),#111114}
+.visual-index h2{margin:0 0 16px}
+.visual-index>a{display:flex;gap:18px;align-items:baseline;padding:16px 0;border-block-start:1px solid #ffe19740;text-decoration:none;font:600 22px/1.3 var(--font-display)}
+.visual-index b{font:16px var(--font-mono);color:var(--blue)}
+.visual-index small{display:block;margin-top:4px;font:400 16px/1.45 var(--font-body);color:var(--soft)}
+.vis-controls button{min-height:44px}

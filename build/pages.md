@@ -1,62 +1,7 @@
-# mambascript.org — Sitemap & User Stories (the registry)
+# Public page registry
 
-If a page is not in this document it must not exist; if it is here it must exist. The build reads
-this file: every listed URL must be produced, every produced page must be listed, and the registry
-gate fails otherwise. Pages are identified by ID; sources are the files whose content the page
-reproduces (nothing on a page may come from anywhere else, except `content/` files whose front
-matter says `editorial: true`).
-
-## Principles (the owner's, 2026-12-05)
-
-One site, one project. Borrow and expand, never shrink: the Super Coder course is the base and the
-voice; You Don't Know JS depth and the Smooth MambaScript and coffeescript.org quirks are added in
-that voice. The docs assume no JavaScript, link to course sessions and are linked back. Three tiers:
-Language Basics, The Hard Parts, Fancy Stuff. Readability is the selling point. Licensing: YDKJS is
-cited and linked only (CC BY-NC-ND 4.0); Smooth MambaScript is adapted with attribution (CC-BY 3.0);
-coffeescript.org's reference is adapted with attribution (MIT); the course, the examples and the
-compiler docs are the owner's.
-
-## Top navigation
-
-Start Here · Learn · Docs (Basics / Hard Parts / Fancy Stuff / Reference) · Book · Examples ·
-Ecosystem · Prompts · Benchmarks · Resources
-
-## Global acceptance criteria (every page)
-
-- G1 The URL is exactly as listed, served as `<url>index.html`, HTTP 200 (the 404 page: 404).
-- G2 `<title>` is "{Title} · {Section} · MambaScript" (home: "MambaScript — code that reads like a sentence").
-- G3 One H1 = Title; H2/H3 ids; a right-rail "On this page".
-- G4 Every MambaScript code block compiles with `--strict` under both parsers; every `run=` block
-  prints `ok:`; blocks marked `fragment` are counted and compile with the fragment wrapper.
-- G5 Every docs page shows the compiled JavaScript next to each MambaScript example (the compiler
-  runs in the build; the playground runs it in the browser).
-- G6 No dead links: internal links resolve to listed pages or anchors; external links return 200/301.
-- G7 Responsive at 1440 / 834 / 390; no horizontal scroll; tap targets ≥ 44 px.
-- G8 Accessibility: landmarks, skip link, visible focus, contrast ≥ 4.5:1, reduced motion honoured,
-  keyboard-operable search, menu, tabs and gates.
-- G9 In `search-index.json` with title, section, url, headings.
-- G10 A page that cites You Don't Know JS carries the attribution line and links the chapter; it
-  never reproduces its text or code.
-- G11 Docs pages carry "In the course" (sessions) and "Go deeper" (YDKJS chapter, MDN, book chapter)
-  blocks; course sessions carry "Docs" links; both directions are checked by the registry gate.
-- G12 Fancy-tier pages carry a "Readable alternative" box with the plain form and the exact
-  `# fancy:` comment the agent skill writes.
-
-## Page templates
-
-- T-HOME (1): hero with the lede from the story (two sentences and a link), the one-program proof
-  (prompts/why-mambascript excerpt), the three tiers, Start Here, the course, the book, the examples.
-- T-DOC: the three-tier docs page: plain-English summary (no JS assumed) · "If you already know
-  JavaScript" aside · syntax · examples (MambaScript + compiled JS, runnable) · "Where it breaks" ·
-  "In the course" · "Go deeper" · (Fancy) "Readable alternative".
-- T-REF: a reference table page (keywords, operators, errors, CLI, API, reserved words, style guide,
-  vs TypeScript, coverage matrix).
-- T-SESSION: a course session (the Super Coder template: eight fixed H2s, `say` lines, side quests,
-  checkpoints, terminals, save points).
-- T-BOOK: a book chapter: prose, runnable code, exercises with a solutions toggle.
-- T-EXAMPLE: a curated public description of an example application: its purpose, experience, and learning links.
-  Operational repository documentation is never imported into public example pages.
-- T-PLAIN: any other markdown page.
+The site build expands these route tables and verifies the declared page count.
+Sources identify public documentation and examples; this file is build data.
 
 ## Pages by section
 
@@ -71,11 +16,11 @@ Ecosystem · Prompts · Benchmarks · Resources
 | CREDITS | /credits/ | T-PLAIN | content/credits.md: CoffeeScript Redux (Michael Ficarra), Jeff Nelson, Kyle Simpson, E. Hoigaard, Marijn Haverbeke, the sisters |
 | NOT-FOUND | /404.html | T-PLAIN | content/404.md |
 
-### Learn (67 now; 80 after the Unit 3 additions)
+### Learn (80)
 | ID | URL | Template | Source |
 |---|---|---|---|
-| LEARN | /learn/ | T-PLAIN | content/learn/PLAN.md (the PRD and session map until the sessions exist, then the path page) |
-| LEARN-n.m | /learn/n-m-slug/ | T-SESSION | content/learn/sessions/n-m-slug.md (66, written next round; the registry lists them from content/learn/PLAN.md's table) |
+| LEARN | /learn/ | T-PLAIN | content/learn/schedule.md (course schedule) |
+| LEARN-n.m | /learn/n-m-slug/ | T-SESSION | content/learn/sessions/n-m-slug.md (79 sessions; expanded from content/learn/schedule.md) |
 
 ### Docs: landing pages (4)
 | ID | URL | Template | Source |
@@ -170,10 +115,15 @@ Ecosystem · Prompts · Benchmarks · Resources
 | F-HARDCODE | /docs/fancy/mambaview-hardcode/ | T-DOC | "MambaView" |
 | F-DECISION | /docs/fancy/decision/ | T-DOC | "Decision" |
 
-### Docs: Reference (23)
+### Docs: Reference (28)
 | ID | URL | Template | Source |
 |---|---|---|---|
 | R-INDEX | /docs/reference/ | T-REF | docs/reference.md (whole, as the long page) |
+| R-GUIDE-1 | /docs/reference/inside-the-compiler/ | T-REF | content/docs/reference/inside-the-compiler.md |
+| R-GUIDE-2 | /docs/reference/how-frameworks-work/ | T-REF | content/docs/reference/how-frameworks-work.md |
+| R-GUIDE-3 | /docs/reference/inside-kofu/ | T-REF | content/docs/reference/inside-kofu.md |
+| R-GUIDE-4 | /docs/reference/mambascript-guide/ | T-REF | content/docs/reference/mambascript-guide.md |
+| R-GUIDE-5 | /docs/reference/kofu-guide/ | T-REF | content/docs/reference/kofu-guide.md |
 | R-KEYWORDS | /docs/reference/keywords/ | T-REF | src/syntax-tables.mamba (generated) |
 | R-OPERATORS | /docs/reference/operators/ | T-REF | "Operators" + precedence from tables |
 | R-ERRORS | /docs/reference/errors/ | T-REF | "Error messages" + lib/diagnostics CATALOGUE (anchors #msNNNN; the compiler's `See` links land here) |
@@ -242,10 +192,4 @@ Ecosystem · Prompts · Benchmarks · Resources
 | BENCH-TS | /benchmarks/vs-typescript/ | T-PLAIN | docs/vs-typescript.md "Speed" + bench-ts output |
 
 ## Counts
-Global 7 · Learn 67 (80) · Docs landing 4 · Basics 31 · Hard Parts 20 · Fancy 22 · Reference 13 · Book 16 · Examples 7 · Ecosystem 10 · Prompts 10 · Benchmarks 2 · **Total 232**.
-
-## Gates (ported from the course site's build and extended)
-registry contract both directions · links · every code block compiles `--strict` under both parsers ·
-`run=` blocks print `ok:` · example outputs match the repos · search index · UI at 390/834/1440 ·
-accessibility · coverage matrix · YDKJS attribution on citing pages · Examples "how it was built"
-steps re-run against the repos.
+Global 7 · Learn 80 · Docs landing 4 · Basics 31 · Hard Parts 20 · Fancy 22 · Reference 28 · Book 16 · Examples 7 · Ecosystem 10 · Prompts 10 · Benchmarks 2 · **Total 237**.

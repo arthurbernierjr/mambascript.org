@@ -43,7 +43,7 @@ I want <some goal or action>,
 so that <some reason or benefit>.
 ```
 
-The shape forces three things that a feature list lets you skip. Who wants this, not "the app should". Why they want it, which is the benefit, not the feature. And a size small enough to build in a sprint, because a story that needs the paragraph to describe it is an epic wearing a story's clothes.
+The shape forces three things that a feature list lets you skip. Who wants this, not "the app should". Why they want it, which is the benefit, not the feature. And a size small enough to build in a sprint, because a story that needs a paragraph to describe it is an epic wearing a story's clothes.
 
 | Bad story | Why it fails | Good story |
 |---|---|---|
@@ -175,9 +175,9 @@ Independent tutors keep track of which clients have paid in a spreadsheet,
 and they lose track of who still owes them after the second missed lesson.
 
 ## MVP
-For one independent tutor: log each lesson against a client, see every
-unpaid lesson in one list, and mark lessons paid. No reminders, no
-payments, no sharing in the first version.
+An independent tutor can sign in, add clients, log lessons, see who
+owes money and mark lessons paid, without reminders, card payments
+or shared access in the first version.
 
 ## Stories
 | # | story | source | MoSCoW |
@@ -188,7 +188,7 @@ payments, no sharing in the first version.
 | 4 | As a tutor, I want to see every unpaid lesson in one list, so that I know who owes me without opening three apps. | evidence: P0 (practice), row 2 | Must |
 | 5 | As a tutor, I want to mark a lesson paid, so that the unpaid list stays true. | evidence: P0 (practice), row 1 | Must |
 | 6 | As a tutor, I want a page per client showing paid and unpaid lessons, so that I can answer "what do you owe me" before a call. | assumption | Should |
-| 7 | As a tutor, I want a statement link for one client, so that chasing is a link rather than a personal text. | assumption (from P0 interpretation, row 6) | Should |
+| 7 | As a tutor, I want a statement link for one client, so that chasing is a link rather than a personal text. | assumption (from P0 interpretation, row 7) | Should |
 | 8 | As a tutor, I want a monthly total of paid and unpaid, so that I know what the month was worth. | assumption | Should |
 | 9 | As a tutor, I want to edit or delete a lesson, so that a typo does not become a false debt. | assumption | Should |
 | 10 | As a tutor, I want to export lessons as CSV, so that my accountant can have them. | assumption | Could |
@@ -218,9 +218,9 @@ The MoSCoW block with its reasons.
 1. #1 login, because every other story needs an owner.
 2. #3 log a lesson, because without lessons there is nothing to be unpaid.
 3. #4 unpaid list, because it is the one question P0 opened three apps to answer.
-4. #5 mark paid, because a list that cannot change is a spreadsheet.
+4. #5 mark paid, because a settled debt must leave the unpaid list.
+5. #2 add a client, because story #3 needs a client on its first screen.
 ### Should
-#2 add a client is a Must in practice and is folded into #3's first screen;
 #6, #7, #8, #9.
 ### Could
 #10, #11.
@@ -246,7 +246,7 @@ RICE for the top ten, with the effort in sprints. Reach is out of ten tutors.
 | 11 | 6 | 2 | 0.5 | 3 | 2 |
 ```
 
-The table says "mark paid" first and "login" seventh, and the plan will build login first anyway, because of the dependency. That is the score doing its job: it makes you say the reason out loud. The score also demotes the reminder text, which felt urgent after P0's awkward-text story, to a 2, because confidence is a guess and effort is three sprints. Write that sentence under the table.
+Sort the scores from highest to lowest. Mark paid ranks first with 40 and login ranks eighth with 5. The plan still puts login first because the other stories depend on it. That is the score doing its job: it makes you say the reason out loud. The score also demotes the reminder text, which felt urgent after P0's awkward-text story, to a 2, because confidence is a guess and effort is three sprints. Write that sentence under the table.
 
 Now the board. Stories become issues, so a card and a story are the same thing. Labels first, then the Must and Should rows as issues.
 
@@ -265,7 +265,7 @@ gh issue create --title "Unpaid list" --label must --body "As a tutor, I want to
 
 Creating issue in you/tutor-ledger
 
-https://github.com/you/tutor-ledger/issues/1
+https://example.org/learner/tutor-ledger/issues/1
 ```
 
 One issue per Must and Should story, nine commands, the same shape. Then the project. `gh` needs the `project` scope, which the Unit 1 login did not ask for; refresh once, and the browser opens to approve it.
@@ -277,14 +277,14 @@ gh project create --owner "@me" --title "tutor-ledger"
 
 ```text
 ✓ Authentication complete.
-https://github.com/users/you/projects/1
+https://example.org/users/learner/projects/1
 ```
 
 That number, `1` here, is the project number. Link it to the repo and add the first issue as a card.
 
 ```bash
 gh project link 1 --owner "@me" --repo you/tutor-ledger
-gh project item-add 1 --owner "@me" --url https://github.com/you/tutor-ledger/issues/1
+gh project item-add 1 --owner "@me" --url "$(gh issue view 1 --json url --jq .url)"
 ```
 
 ```text
@@ -292,7 +292,7 @@ Linked 'tutor-ledger' to repo 'you/tutor-ledger'
 Added item
 ```
 
-The columns are the one part done in the browser, because they are options of the Status field. Open the project URL. Switch the view to Board if it is not already. Open the project's settings from the menu at the top right, choose Fields, choose Status, rename `Todo` to `Backlog`, and add an option `Sprint 1` after it, leaving `In Progress` and `Done` as they are. Back on the board, every card you added sits in Backlog. Drag nothing yet. Sprint 1 is 8.3's decision. Paste the project URL under `## Board` in the file, commit, and push.
+The columns are the one part done in the browser, because they are options of the Status field. Open the project URL. Switch the view to Board if it is not already. Open the project's settings from the menu at the top right, choose Fields, choose Status, rename `Todo` to `Backlog`, and add an option `Sprint 1` after it, leaving `In Progress` and `Done` as they are. Back on the board, assign any cards without a status to Backlog. Sprint 1 is 8.3's decision. Paste the project URL under `## Board` in the file, commit, and push.
 
 Here is a small model you can run here. It proves that a story sentence without a "so that" is rejected, that RICE ranks the example the way the table does, that a low score does not demote a dependency, that the Must bucket stays at five or fewer, and that scoring does not reorder the source file. It does not prove your stories are the right ones. Only P1, P2, and P3 can do that, and they do it in 8.4.
 
@@ -302,7 +302,7 @@ check = (condition :: Boolean, message :: String) ->
   present 'PASS:', message
 
 isStory = (text :: String) ->
-  /^As an? [^,]+, I want [^,]+, so that .+\.$/.test text
+  /^As an? [^,]+, I want .+, so that .+\.$/.test text
 
 check isStory("As a tutor, I want to mark a lesson paid, so that the unpaid list stays true."), "who, what, why is a story"
 check not isStory("Add Redis."), "a task with no user and no why is not a story"
@@ -372,40 +372,41 @@ The symptom is two readings of "a tutor can manage lessons" that both get marked
 
 ## Your turn
 
-The example was the tutor ledger with its P0. Yours has its own idea sentence and its own P0. Nothing runs during this session; it is a file, nine `gh` commands, and one browser tab.
+The example was the tutor ledger with its P0. Yours has its own idea sentence and its own P0. Leave the server off. You’ll work in a Markdown file, the `gh` CLI and one browser tab.
 
 1. Open `~/projects/<capstone-name>/docs/research.md` and, with the P0 map beside you, copy the template into `docs/user-stories.md`. Write the problem line from the README and leave the MVP line empty until step 4.
 
 2. Write fifteen to twenty stories in the table, every one in the who, what, why shape with a full stop, and fill the source column honestly: `evidence: P0 (practice), row N` or `assumption`. Run each row through INVEST and the bad/good table on your own; for every story you reject, write one line under the table saying why. Expect most rows to say assumption.
 
-3. Write acceptance criteria for the five stories you expect to be Must: at least a normal case, a boundary, and a failure case each. Read each criterion and ask whether a Supertest case from Unit 7 could check it. If not, rewrite it until one could.
+3. Write acceptance criteria for the five stories you expect to be Must: at least a normal case, a boundary, and a failure case each. Choose Supertest for API behavior and Playwright for visible browser behavior. If neither can check a criterion, describe a result a tester could observe.
 
 4. Sort into MoSCoW. Three to five Musts, each with a "because". At least two rows in Won't. Then write the MVP as one sentence: who, what it does, what it does not do. Check that the MVP is the Must list and nothing else.
 
 5. Score the top ten with RICE, reach out of ten users, effort in sprints, and write one sentence under the table about any place where the ranking and the plan disagree and why the plan wins.
 
-6. Create the labels and one issue per Must and Should story:
+6. Create both labels. Repeat the issue command for each Must and Should story, choosing the matching label and replacing the sample text.
 
    ```bash
    cd ~/projects/<capstone-name>
    gh label create must --color d73a4a --description "MoSCoW: must have"
+   gh label create should --color fbca04 --description "MoSCoW: should have"
    gh issue create --title "<short name>" --label must --body "<the story sentence>. Source: <evidence or assumption>."
    ```
 
    You should see `✓ Label "must" created in YOU/<capstone-name>` once, and an issue URL ending in `/issues/N` for each story.
 
-7. Create the board and add the Must and Should issues as cards:
+7. Create the board and substitute its project number for `<number>`. Repeat `item-add` for each issue, replacing the `1` in `gh issue view 1` with that issue’s number.
 
    ```bash
    gh auth refresh -s project
    gh project create --owner "@me" --title "<capstone-name>"
    gh project link <number> --owner "@me" --repo YOU/<capstone-name>
-   gh project item-add <number> --owner "@me" --url https://github.com/YOU/<capstone-name>/issues/1
+   gh project item-add <number> --owner "@me" --url "$(gh issue view 1 --json url --jq .url)"
    ```
 
-   You should see a project URL of the form `https://github.com/users/YOU/projects/<number>` and then `Added item` once per issue.
+   You should see your own GitHub project URL and then `Added item` once per issue.
 
-8. In the browser, open the project, switch to the Board view, and edit the Status field: rename `Todo` to `Backlog`, add `Sprint 1` after it, keep `In Progress` and `Done`. Every card should be in Backlog. If you chose Trello or Notion instead, make the same four columns and one card per Must and Should story.
+8. In the browser, open the project, switch to the Board view, and edit the Status field: rename `Todo` to `Backlog`, add `Sprint 1` after it, keep `In Progress` and `Done`. Assign every card to Backlog. If you chose Trello or Notion instead, make the same four columns and one card per Must and Should story.
 
 9. Paste the board URL under `## Board`, then commit and push:
 

@@ -1,9 +1,9 @@
 ---
 title: Warding the Kingdom
-subtitle: Add Payments and AI to Your Capstone
+subtitle: Audit and Deploy Your Capstone
 hook: "Today the capstone goes live. You write the security audit with a piece of evidence beside every line, put a second limiter and an off switch on the AI routes, and deploy the API, the page, and a database to Railway so that from next session on the capstone is a URL and not a folder."
 read: 60
-artifact: "docs/security-audit.md with evidence beside every Must, a rate-limited and switchable AI feature, and the capstone's first deploy at a live Railway URL with a production Stripe webhook"
+artifact: "docs/security-audit.md with evidence beside every Must, a rate-limited and switchable AI feature, and the capstone's first deploy at a live Railway URL with a Stripe test-mode webhook"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -21,7 +21,7 @@ say:
 
 Three sessions ago the capstone was a folder of documents. It now registers users through a validated chain, takes a test payment through a verified webhook, and summarizes a document through a budgeted call to a model. None of it is on the internet. Unit 11 starts with the sentence "open your capstone's live URL," so today ends with one.
 
-Before the deploy comes the audit. Not a checklist of ticks, which is a list of claims, but a page where every line points at the curl, the log line, or the command output that proves it. The audit is also where you decide what blocks a release and what does not: an unsigned webhook that could mark orders paid blocks; a missing favicon does not. Then two small edits to the AI routes, a limiter per user and a switch you can flip without a deploy, because the provider will have a bad hour one day and the rest of your product should not share it. Then `railway init`, `railway up`, a database, variables, a domain, and a webhook endpoint in Stripe's dashboard that has its own signing secret. By the end of the session `curl -i https://YOUR-APP.up.railway.app/api/health` answers 200 with Helmet's headers, and a test card bought on the live page flips an order in a database you do not run.
+The examples use `https://app.example.org` as a placeholder for your deployed app. Before the deploy comes the audit. Not a checklist of ticks, which is a list of claims, but a page where every line points at the curl, the log line, or the command output that proves it. The audit is also where you decide what blocks a release and what does not: an unsigned webhook that could mark orders paid blocks; a missing favicon does not. Then two small edits to the AI routes, a limiter per user and a switch you can flip without editing code, because the provider will have a bad hour one day and the rest of your product should not share it. Then `railway init`, `railway up`, a database, variables, a domain, and a webhook endpoint in Stripe's dashboard that has its own signing secret. By the end of the session `curl -i https://app.example.org/api/health` answers 200 with Helmet's headers, and a test payment on the live page changes an order to paid in a database you do not run.
 
 > *A ward is not a wall you built once. It is a list of doors, and beside each door, the proof that you tried it.*
 
@@ -35,13 +35,13 @@ Four actors are enough to exercise every row: an anonymous visitor with no token
 
 ### Exercise the combinations
 
-Each integration works alone. The failures live where they meet. A webhook retried after the account was deleted. A model timeout after the budget was reserved and before it was settled. A payment that completes while the AI switch is off. Draw those transitions and decide which part of the code owns the final state. For the capstone's three features the answers are short, and they are in the code you wrote: the webhook answers 200 and logs "no order" when it finds nothing; the reservation stays standing when the call does not settle; the switch answers 503 and the order flips regardless.
+Each integration works alone. The failures live where they meet. A webhook for an unknown order. A model timeout after the budget was reserved and before it was settled. A payment that completes while the AI switch is off. Draw those transitions and decide which part of the code owns the final state. For the capstone's three features the answers are short, and they are in the code you wrote: the webhook acknowledges an unknown order with 200 and logs a missing or invalid reference; the reservation stays standing when the call does not settle; the switch answers 503 and the order flips regardless.
 
 For payments, exercise the invalid signature, the duplicate, the unpaid completion, and the unknown order. For the AI, exercise the oversized input, the exhausted budget, the provider refusing connections, and the stream cut off halfway. For access, exercise every protected route as the anonymous visitor and as the second account. After each failure, look at the state after the visible error: is the event still retryable, is the reservation still there, was a partial record written. The evidence is what the database says, not what the page said.
 
 ### A switch is part of the boundary
 
-The assistant is a feature. The process is the product. If the provider is slow, a stalled provider request should reach its configured twenty-second timeout and return a clear fallback, and a request to the login route should not notice. You already have a timeout per SDK request. Counting and generation are sequential provider requests, so their combined wait can approach forty seconds plus local work; measure the end-to-end deadline separately and do not advertise twenty seconds for the whole route. Today you add two more controls on the AI router: a limiter keyed by `req.userId`, because an authenticated caller who is under the daily token budget can still make two hundred calls a minute, and an environment switch, `AI_ENABLED`, read at request time, so that turning the feature off is a variable change and a restart rather than a code change and a deploy. The [observability side quest](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) is the reasoning for why the log line on every refusal carries the event id, the user id, or the reservation, and never the token.
+The assistant is a feature. The process is the product. If the provider is slow, a stalled provider request should reach its configured twenty-second timeout and return a clear fallback, and a request to the login route should not notice. You already have a timeout per SDK request. Counting and generation are sequential provider requests, so their combined wait can approach forty seconds plus local work; measure the end-to-end deadline separately and do not advertise twenty seconds for the whole route. Today you add two more controls on the AI router: a limiter keyed by `req.userId`, because a caller can spend a daily budget in a burst even with the general IP limit, and an environment switch, `AI_ENABLED`, read at request time, so that turning the feature off is a variable change and a restart rather than a code change and a deploy. The [observability side quest](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) is the reasoning for why the log line on every refusal carries the event id, the user id, or the reservation, and never the token.
 
 ### Blockers, and the rest
 
@@ -51,9 +51,9 @@ Write the go/no-go rule before the review, not during it. The capstone's blocker
 
 The capstone is two folders and one database. In development that is three processes on your machine. In production it is one service on Railway that runs the API and serves the built page from the same origin, plus a MongoDB add-on Railway runs beside it. One origin means `PAGE_ORIGIN` is the service's own URL, the client's `apiBase` is empty so requests are same-origin, and Helmet's default Content-Security-Policy now governs the page, which is fine because the webpack build loads its scripts from `'self'`.
 
-Three facts about running behind Railway's proxy. The port comes from the environment as `PORT`, which `config.mamba` already reads. Requests arrive with an `X-Forwarded-For` header, and the limiter from 10-1 keys on `req.ip`, so `app.set('trust proxy', 1)` is the line that makes `req.ip` the visitor and not the proxy; without it the limiter counts every visitor as one address and the library prints a warning about the header. And there is no `.env` file on the server; `node --require ./api/node_modules/mambascript/register api/server.mamba` without `--env-file` reads the variables Railway injects, and `config.mamba` refuses to start until all of them are there, which is exactly the behaviour you want on the first deploy.
+Three facts about running behind Railway's proxy. The port comes from the environment as `PORT`, which `config.mamba` already reads. Requests arrive with an `X-Forwarded-For` header, and the limiter from 10-1 keys on `req.ip`, so verify the number of trusted proxy hops before setting `trust proxy`. The one-hop example below only applies when every request takes that path. And there is no `.env` file on the server; `node --require ./api/node_modules/mambascript/register api/server.mamba` without `--env-file` reads the variables Railway injects, and `config.mamba` refuses to start until all of them are there, which is exactly the behaviour you want on the first deploy.
 
-The webhook changes too. The `whsec_` in your `.env` belongs to the Stripe CLI's listener on your laptop. The deployed server needs an endpoint registered in the Stripe Dashboard at `https://YOUR-APP.up.railway.app/api/webhooks/stripe`, and that endpoint has its own signing secret, which goes into Railway's variables and nowhere else. Two endpoints, two secrets, one route.
+The webhook changes too. The `whsec_` in your `.env` belongs to the Stripe CLI's listener on your laptop. The deployed server needs an endpoint registered in the Stripe Dashboard at `https://app.example.org/api/webhooks/stripe`, and that endpoint has its own signing secret, which goes into Railway's variables and nowhere else. Two endpoints, two secrets, one route.
 
 The VPS from Unit 6 is the other path, and it still works: the hall's procedure in [the world gate](/learn/6-4-opening-the-world-gate/), with the capstone's variables in the server's `.env` and `pm2` restarting `node --require ./api/node_modules/mambascript/register api/server.mamba`. Railway is the path this session walks as a worked managed-host deployment; the VPS path remains valid when its operational tradeoffs fit your project.
 
@@ -101,7 +101,7 @@ Last run: (date)
 ## Should
 | Control | Status | Evidence |
 |---|---|---|
-| AI switch turns the feature off without a deploy | | |
+| AI switch turns the feature off without editing code | | |
 | provider outage leaves the rest of the app working | | |
 | npm audit read in api/ and client/, fixes applied without --force | | |
 | error responses carry no stack traces | | |
@@ -121,7 +121,7 @@ A filled Must row looks like this:
 
 Every Evidence cell names something you can re-run. "Checked" is not evidence. A date and a step number are.
 
-Now the two edits to `api/routes/ai.mamba`. The limiter keys by user, so it goes after `requireUser` has set `req.userId`, and the switch goes first, so a turned-off feature costs nothing at all:
+In `api/routes/ai.mamba`, replace the existing `router.use requireUser, requirePaid` line with the following block. The limiter keys by user, so it goes after `requireUser` has set `req.userId`, and the switch goes first, so a turned-off feature costs nothing at all:
 
 ```mamba
 grab {rateLimit} from "express-rate-limit"
@@ -146,11 +146,11 @@ requireAiEnabled = (req, res, next) ->
 router.use requireAiEnabled, requireUser, requirePaid, aiLimiter
 ```
 
-`AI_ENABLED=true` goes into `.env`. It is read from `process.env` on every request on purpose, rather than copied into `config.mamba` at startup, so that a later version of the switch could be flipped without a restart; today a restart is fine. Start the API with `AI_ENABLED=false`, send Bran's summarize request, and the status is `503` with `the AI feature is switched off`. Send the login request: `200`. That is the second diagnosis, exercised. Set it back to `true`.
+`AI_ENABLED=true` goes into `.env`. It is read from `process.env` on every request on purpose, rather than copied into `config.mamba` at startup, so that a later version of the switch could be flipped without a restart; today a restart is fine. Start the API with `AI_ENABLED=false`, send Bran's summarize request, and the status is `503` with `the AI feature is switched off`. Send the login request: `200`. That is the second diagnosis, exercised. Set it back to `true` and restart the API.
 
-The outage test is one variable too. The SDK reads `ANTHROPIC_BASE_URL` when it is set, so start the API once with `ANTHROPIC_BASE_URL=http://127.0.0.1:9` in the environment, a port that refuses connections, and send the summarize request. Within a moment: `502` and `summary unavailable`, and the API terminal says `ai summarize failed:` with a connection error. Then `/api/premium-feature` with the same token: `200`. The page, if you open it, shows `Access: paid`, the panel, and a status of `failed` after you press Summarize; nothing else on the page knows. `db.aiusages.find()` shows the reservation still standing, because the call did not settle, which is the honest number. Unset the variable and restart.
+The outage test is one variable too. The SDK reads `ANTHROPIC_BASE_URL` when it is set, so start the API once with `ANTHROPIC_BASE_URL=http://127.0.0.1:9` in the environment, a port that refuses connections, and send the summarize request. Within a moment: `502` and `summary unavailable`, because `countTokens` cannot reach the provider. Then `/api/premium-feature` with the same token: `200`. The page, if you open it, shows `Access: paid`, the panel, and a status of `failed` after you press Summarize; nothing else on the page knows. Compare `db.aiusages.find()` before and after. The total should be unchanged because token counting failed before the reservation. To test a retained reservation, simulate a successful count followed by a generation failure. Unset the variable and restart.
 
-Now the production shape. Three files at the repo root. `package.json` makes the root a project Railway can build and start:
+Now prepare the three root files, including the lockfile. Make sure the Kofu archive referenced by the client lockfile is in the build context. `package.json` makes the root a project Railway can build and start:
 
 ```json
 {
@@ -181,9 +181,9 @@ Run `npm install` once at the root so a `package-lock.json` exists beside it; th
 }
 ```
 
-The client helper from 10-1 uses the explicit localhost API only when the page is on development port 5173. The production bundle uses an empty base and therefore its own origin. No secret or provider key belongs in a webpack definition or browser bundle. Build locally, start the API on 4100, and confirm the network panel shows same-origin `/api` requests.
+The client helper from 10-1 uses the explicit localhost API only when the page is on development port 5173. The production bundle uses an empty base and therefore its own origin. No secret or provider key belongs in a webpack definition or browser bundle. After adding the static file handler below, build locally, start the API on 4100 and confirm the network panel shows same-origin `/api` requests.
 
-Then edit `api/app.mamba` to serve the compiled page after API routes and before the 404. The example assumes exactly one trusted proxy in production. Verify that topology with your host and confirm an attacker-supplied forwarded header cannot change the client identity; [Express explains why a mismatched proxy policy is unsafe](https://expressjs.com/en/guide/behind-proxies/).
+Then edit `api/app.mamba` to serve the compiled page after API routes. Replace the existing 404 handler with this block and keep the error middleware last. The example assumes exactly one trusted proxy in production. Verify that topology with your host and confirm an attacker-supplied forwarded header cannot change the client identity; [Express explains why a mismatched proxy policy is unsafe](https://expressjs.com/en/guide/behind-proxies/).
 
 ```mamba
 grab path from "node:path"
@@ -195,7 +195,7 @@ distDir = path.join __dirname, "..", "client", "dist"
 if fs.existsSync distDir
   app.use express.static distDir
   app.get "/{*splat}", (req, res, next) ->
-    if req.path.startsWith "/api/"
+    if req.path is "/api" or req.path.startsWith "/api/"
       return next()
     res.sendFile path.join distDir, "index.html"
 
@@ -207,7 +207,7 @@ app.use (req, res) -> res.status(404).json {
 
 `/{*splat}` is Express 5's spelling of "any path." The guard sends API misses on to the JSON 404 and everything else to the page, so `/?checkout=success` on the live site loads the app. Check it locally once: `cd client && npm run build`, then start the API, and `http://localhost:4100/` serves the page from the same port as the API. Delete `client/dist` afterwards, or leave it; `.gitignore` already excludes it, and the server builds its own.
 
-Commit all of it. Then, from the repo root, the deploy. The first command creates a project and links the folder to it:
+Review the staged files for secrets, commit the app and check the intended Railway workspace. A public sandbox purchase is available to anyone with the test card. While the payment gate is in test mode, restrict the deployment to your testers or use a stubbed provider. Keep `AI_ENABLED=false` outside supervised tests and set a provider spending limit before enabling paid generation. Then deploy from the repo root. The first command creates a project and links the folder to it:
 
 ```bash
 cd ~/projects/<capstone-name>
@@ -227,24 +227,25 @@ railway add --database mongo --json
 railway domain
 ```
 
-The first prints the new database service's id and name. The second prints `https://<something>.up.railway.app`; copy it. Open the project in the browser with `railway open` and click the database service's Variables tab: the connection URL is named `MONGO_URL` and has no database name on the end. Now set every variable the API needs on the app service in one command. The `${{MongoDB.MONGO_URL}}` form is a reference to the other service's variable, resolved by Railway, so the password never passes through your shell history:
+Copy the HTTPS origin for the app service. Replace `https://app.example.org` throughout this lesson with that origin. In Stripe’s test environment, create an endpoint for `https://app.example.org/api/webhooks/stripe` and select `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Use the [secret assigned to that endpoint](https://docs.stripe.com/events/manage-webhook-endpoints#signature-errors). The local CLI listener uses a different secret.
 
-```bash
-railway variable set \
-  'MONGODB_URI=${{MongoDB.MONGO_URL}}/<capstone-name>' \
-  JWT_SECRET=paste-a-new-openssl-rand-hex-32 \
-  PAGE_ORIGIN=https://<something>.up.railway.app \
-  STRIPE_SECRET_KEY=sk_test_paste-yours \
-  STRIPE_WEBHOOK_SECRET=pending \
-  STRIPE_PRICE_ID=price_paste-yours \
-  ANTHROPIC_API_KEY=sk-ant-paste-yours \
-  AI_MODEL=claude-haiku-5-5 \
-  AI_DAILY_TOKEN_BUDGET=50000 \
-  AI_ENABLED=true \
-  NODE_ENV=production
-```
+Open the app service’s [Variables tab](https://docs.railway.com/variables). Enter the following settings privately before starting the service. Keep the values out of your shell history, evidence files and browser bundle.
 
-A new `JWT_SECRET`, not the one from your laptop; the two environments do not share tokens. `STRIPE_WEBHOOK_SECRET=pending` is a placeholder that lets the process start; the real value comes in a minute. Changing variables triggers a redeploy. Watch it:
+| Setting | Value |
+|---|---|
+| `MONGODB_URI` | Reference the database service’s `MONGO_URL`. Include the application database name before any query string. |
+| `JWT_SECRET` | A fresh random value generated for this deployment |
+| `PAGE_ORIGIN` | The app service’s HTTPS origin |
+| `STRIPE_SECRET_KEY` | Your test API key |
+| `STRIPE_WEBHOOK_SECRET` | The test endpoint’s signing secret |
+| `STRIPE_PRICE_ID` | Your test price ID |
+| `ANTHROPIC_API_KEY` | The server’s provider key |
+| `AI_MODEL` | The ID you evaluated in 10.3 |
+| `AI_DAILY_TOKEN_BUDGET` | `50000` for this exercise |
+| `AI_ENABLED` | `false` until the supervised test |
+| `NODE_ENV` | `production` |
+
+Apply the changes and watch the deployment log.
 
 ```bash
 railway logs
@@ -253,20 +254,14 @@ railway logs
 The line you want is `listening on` followed by the port Railway chose. Then, from your laptop:
 
 ```bash
-curl -i https://<something>.up.railway.app/api/health
+curl -i https://app.example.org/api/health
 ```
 
 `200`, `{"ok":true}`, and `X-Content-Type-Options: nosniff` in the headers. The barrier is on the internet.
 
-If you would rather use MongoDB Atlas than Railway's add-on, the [getting started page](https://www.mongodb.com/docs/atlas/getting-started/) walks through a free cluster; its connection string starts `mongodb+srv://` and is the whole `MONGODB_URI`, with the database name in the path. Allow access from anywhere in Atlas's network list for a first deploy, because Railway's outbound addresses change, and write that choice into Known gaps.
+If you use MongoDB Atlas, set `MONGODB_URI` to the application connection string with the database name in its path. Review the [Atlas IP access list](https://www.mongodb.com/docs/atlas/security/ip-access-list/) and restrict access to an approved connection path. If your host has no stable outbound address, arrange private connectivity or use the database service from the exercise.
 
-The webhook is the last variable. In the Stripe Dashboard, in test mode, open Developers and then Webhooks, and add an endpoint; the Dashboard may call it a destination. The URL is `https://<something>.up.railway.app/api/webhooks/stripe`. Select the two events, `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Stripe shows the endpoint's signing secret once. Then:
-
-```bash
-railway variable set STRIPE_WEBHOOK_SECRET=whsec_paste-the-endpoint-secret
-```
-
-Another redeploy, another `listening on` line. Now the whole flow on the live site. Open the URL, register a new account, log in, press Buy access, pay with `4242 4242 4242 4242`, and come back to `/?checkout=success`. The page says `Access: paid`. `railway logs` shows `webhook evt_...: order ... paid=1`. In the Stripe Dashboard, the endpoint's page shows the delivery with a `200`. Paste a paragraph into the panel and press Stream. Words arrive. Fill in the live URL at the top of `docs/security-audit.md`, and the last two Must rows now have evidence from a server you do not run.
+Test the whole flow. Register on the deployed site, log in and choose Buy access. In Stripe test mode, use the test card `4242 4242 4242 4242`. When you return to `/?checkout=success`, verify that the page shows paid access and that the endpoint received a successful delivery. Check for `paid=1` in the app log. For a restricted test, set `AI_ENABLED=true`, apply the change and try streaming a summary. Switch it off again after verifying the result. Record the URL, date and outcomes in `docs/security-audit.md` without including secrets.
 
 Here is a small model you can run here. It models the release gate: a list of Must controls, each with a status and an evidence string, and the rule that a tick without evidence is not a pass and that one failing Must blocks the release. It proves the rule can be stated. It does not prove any control; the audit's Evidence column and the live curl are where those are proven.
 
@@ -278,6 +273,7 @@ check = (condition :: Boolean, message :: String) ->
 
 reviewRelease = (musts) ->
   blockers = []
+  blockers.push "no Must controls supplied" unless musts.length
   forEvery row from musts
     evidenced = typeof row.evidence is "string" and row.evidence.trim().length > 0
     if row.status is "PASS" and evidenced
@@ -287,10 +283,12 @@ reviewRelease = (musts) ->
   go: blockers.length is 0
   blockers: blockers
 
+check reviewRelease([]).go is no, "an empty checklist blocks release"
+
 audit = [{
   control: "ownership enforced on every protected route"
   status: "PASS"
-  evidence: "curl as Sera on Bran order id: 403 (10.4 step 3, 2026-11-19)"
+  evidence: "curl as Sera on premium feature: 403 (10.4 step 4, 2026-11-19)"
 
 }, {
   control: "webhook signature verified over the raw body"
@@ -318,13 +316,13 @@ fixed = _.map audit, (row) ->
     return {
       control: row.control
       status: "PASS"
-      evidence: "countDocuments 1 before and after restart (10.4 step 3)"
+      evidence: "countDocuments 1 before and after restart (10.2 step 6)"
     }
   if row.control.indexOf("AI routes") is 0
     return {
       control: row.control
       status: "PASS"
-      evidence: "429 with AI_DAILY_TOKEN_BUDGET=900; 429 on the 31st call"
+      evidence: "429 with budget below current usage, 429 on the 31st call in a fresh window"
     }
   row
 
@@ -337,14 +335,14 @@ actorMatrix = (route, actor) ->
       free: 403
       paid: 200
       otherPaid: 200
-    "GET /api/orders/:id":
+    "GET /api/payments/status":
       anonymous: 401
-      free: 404
+      free: 200
       paid: 200
-      otherPaid: 404
+      otherPaid: 200
   table[route][actor]
 
-check actorMatrix("GET /api/premium-feature", "free") is 403 and actorMatrix("GET /api/orders/:id", "otherPaid") is 404, "the matrix states the expected status before the request is sent"
+check actorMatrix("GET /api/premium-feature", "free") is 403 and actorMatrix("GET /api/payments/status", "otherPaid") is 200, "the matrix states the expected status before the request is sent"
 present "ok: checkpoint-10-4"
 ```
 
@@ -360,7 +358,7 @@ The same shape with a different costume: an order marked paid by anything other 
 
 ### AI outage blocks core product
 
-The provider timed out and the whole page went blank, or the login route hung behind the same failure. The assistant is a feature, not the process. Give the call a time limit, which `timeout: 20000` on the client is; catch its failure and answer a clear 502 on that route alone; keep the switch so the route can be turned off without a deploy. Test it by pointing the client at a port that refuses connections, `ANTHROPIC_BASE_URL=http://127.0.0.1:9`, not by hoping the provider stays up through the demo. Then look at state after the failure: the reservation is still standing, no partial summary was saved, and `/api/premium-feature` still answers 200.
+The provider timed out and the whole page went blank, or the login route hung behind the same failure. The assistant is a feature, not the process. Give the call a time limit, which `timeout: 20000` on the client is; catch its failure and answer a clear 502 on that route alone; keep the switch so the route can be turned off without editing code. Test it by pointing the client at a port that refuses connections, `ANTHROPIC_BASE_URL=http://127.0.0.1:9`, not by hoping the provider stays up through the demo. Then look at state after the failure: a failed count leaves the total unchanged, a failed generation retains its reservation, no partial summary was saved, and `/api/premium-feature` still answers 200.
 
 ### Checklist has no evidence
 
@@ -371,22 +369,22 @@ The audit is all PASS and no cell says how. A tick is a claim. Attach the eviden
 Ward the kingdom from `~/projects/<capstone-name>`. The Railway CLI is logged in; the Stripe Dashboard is in test mode; nothing local is running.
 
 1. Write `docs/security-audit.md` from the template. Fill the Inventory from your routes and the Must rows from the evidence you already have in `docs/threat-model.md`, `docs/payments.md`, and `docs/ai-feature.md`. Leave the live URL blank.
-2. Add `aiLimiter` and `requireAiEnabled` to `routes/ai.mamba` and `AI_ENABLED=true` to `.env`. With `AI_ENABLED=false`, summarize is `503` and login is `200`. With `true`, the thirty-first summarize call in fifteen minutes is `429`.
-3. Start with `ANTHROPIC_BASE_URL=http://127.0.0.1:9`. Summarize is `502` within a moment; premium is `200`; the reservation row is still there.
+2. Add `aiLimiter` and `requireAiEnabled` to `api/routes/ai.mamba` and `AI_ENABLED=true` to `api/.env`. With `AI_ENABLED=false`, summarize is `503` and login is `200`. With `true`, send empty text as a paid user. The first thirty requests in a fresh window fail validation with `400` without spending tokens. The thirty-first returns `429`.
+3. Start with `ANTHROPIC_BASE_URL=http://127.0.0.1:9`. Summarize is `502` within a moment; premium is `200`; the user’s token total stays unchanged. Remove the override and restart the API before exercising the actor matrix.
 4. Run the actor matrix: anonymous, Sera, Bran, and a second paid account against every `/api` route, with curl. Write the expected status before each call and the observed status beside it in the audit.
-5. Add the root `package.json`, `railway.json`, `client/.env.production`, `trust proxy`, and the static block. Build the client locally once and confirm `http://localhost:4100/` serves the page. Commit.
+5. Add the root `package.json`, `railway.json`, the verified proxy setting and the static file handler. Build the client locally once and confirm `http://localhost:4100/` serves the page. Commit.
 6. `railway init`, then `railway up`. The deploy log shows `FATAL: missing environment variable MONGODB_URI`. `railway add --database mongo --json`, then `railway domain`.
-7. `railway variable set` with every variable, a fresh `JWT_SECRET`, and `STRIPE_WEBHOOK_SECRET=pending`. `railway logs` shows `listening on`. `curl -i https://<your-domain>/api/health` is `200` with `X-Content-Type-Options: nosniff`.
-8. Create the Stripe endpoint for `https://<your-domain>/api/webhooks/stripe`, set its secret, and buy access on the live site with the test card. `railway logs` shows `paid=1`; the page shows `Access: paid`; the panel streams.
+7. Register the Stripe test endpoint for your deployed domain and enter its signing secret with the other settings in the app service’s Variables tab. Generate a fresh `JWT_SECRET` for this deployment. Check that `/api/health` returns `200` with `X-Content-Type-Options: nosniff`.
+8. Buy access on the deployed site with a Stripe test card. Confirm `paid=1` in the logs and paid access on the page. Verify the stream in a restricted test as described above and switch generation off afterwards.
 9. Fill in the live URL, the last run date, and the release decision in the audit. Commit and push.
 
-If step 7 shows `mongo connect failed`, open the database service's Variables tab and compare `MONGO_URL` with what you appended; the database name goes before any `?` in the URL. If step 8 shows `400` on the endpoint page in Stripe, the variable still says `pending` or holds the CLI's secret instead of the endpoint's.
+If step 7 shows `MongoDB connection failed`, open the database service's Variables tab and compare `MONGO_URL` with what you appended; the database name goes before any `?` in the URL. If step 8 shows `400` on the endpoint page in Stripe, check that you used the signing secret for the deployed endpoint and that the route still receives the raw request body.
 
 ## The quest
 
 ![](diagram:session-10-4/fig3-evidence)
 
-The deliverable is `docs/security-audit.md`, complete, with the live URL at the top and a release decision at the bottom, committed and pushed. Every Must row has a status and an evidence cell that names a command, a step number, and a date. Known gaps lists what is not done with the session that does it: refunds and `async_payment_failed`, a limiter store shared across processes, Atlas's open network list if you chose Atlas, and the tests Unit 12 will add around the three features.
+The deliverable is `docs/security-audit.md`, complete, with the live URL at the top and a release decision at the bottom, committed and pushed. Every Must row has a status and an evidence cell that names a command, a step number, and a date. Known gaps lists what is not done with the session that does it: refunds and `async_payment_failed`, a limiter store shared across processes, and the tests Unit 12 will add around the three features.
 
 - The live URL, and the `curl -i` of `/api/health` against it showing `200` and Helmet's headers.
 - The `railway logs` line `webhook evt_...: order ... paid=1` from a purchase on the live site.

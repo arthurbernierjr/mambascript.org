@@ -10,7 +10,7 @@ go-deeper: ["YDKJS: Types & Grammar ch5 — https://github.com/getify/You-Dont-K
 
 Inside a `consider`, a `when` normally names one value: `when 1 then 'one'`. A *when list* names several,
 separated by commas: `when 1, 2 then 'small'`. The branch runs if the subject equals any one of them. It is
-the compact way to say "these three days are the weekend" or "these codes all mean success", and the branch
+the compact way to say "these two days are the weekend" or "these codes all mean success", and the branch
 still ends where it ends: there is no falling through into the next `when`, ever. The list is a list of
 literal values or expressions written out in the line; it is not a way to test membership in an array you
 already have.

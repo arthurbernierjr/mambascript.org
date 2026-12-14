@@ -18,16 +18,16 @@ A test is a small program that runs a piece of your code with known input and ch
 |---|---|
 | `describe 'unit', -> …` | a group of tests, nested as deep as you like |
 | `it 'does the thing', -> …` | one test; the string is the sentence that will be reported |
-| `expect(value).toBe other` | strict equality (`is`) |
+| `expect(value).toBe other` | `Object.is` equality, which distinguishes signed zeros and treats `NaN` as equal to itself |
 | `expect(value).toEqual other` | deep equality for objects and arrays |
 | `expect(-> risky()).toThrow /message/` | the function panics, with a matching message |
 | `expect(waitForIt promise).toBe v` | wait for the promise, then check |
-| `expect(promise).rejects.toThrow()` | the promise rejects |
+| `waitForIt expect(promise).rejects.toThrow()` | the promise rejects |
 | `beforeEach -> …`, `afterEach`, `beforeAll`, `afterAll` | set-up and tear-down around each test or each file |
 | `it.skip`, `it.only`, `describe.each` | leave one out, run one alone, run a table of cases |
 | `return` as the last line of a body | end a body whose last expression is not an `expect` |
 
-Project configuration, in `package.json`:
+Install `mambascript` and `jest` as project dependencies and merge the following settings into `package.json`. The environment variable syntax assumes a POSIX shell.
 
 ```json
 {
@@ -56,7 +56,7 @@ blueprint Menu
   find: (name) -> @items.find((item) -> item.name is name) ? nothing
 
 priced = (item) ->
-  panic 'price must be a number' unless typeof item.price is 'number'
+  panic 'price must be a number' unless Number.isFinite item.price
   item
 
 share {Menu, priced}
@@ -93,7 +93,7 @@ describe 'Menu', ->
 ```mamba
 # the assertion vocabulary, runnable here with a tiny stand-in for expect
 expect = (actual) ->
-  toBe: (other) -> present (if actual is other then 'ok' otherwise "FAIL: #{actual} isnt #{other}")
+  toBe: (other) -> present (if Object.is(actual, other) then 'ok' otherwise "FAIL: #{actual} isnt #{other}")
   toEqual: (other) -> present (if JSON.stringify(actual) is JSON.stringify(other) then 'ok' otherwise 'FAIL')
   toThrow: (pattern) ->
     attempt
@@ -158,17 +158,17 @@ A test earns its place by being able to fail. Before writing the code, write the
 
 Three kinds of fact are worth a test each. **The happy path**: the function gives the right answer for ordinary input. **The edges**: empty list, zero, `nothing`, the largest allowed value, the one past it. **The refusals**: bad input panics with the message you intend, a missing token is a 401, a missing record is a 404. Test behaviour through the public surface (what `share` exposes), not private helpers, so that the tests survive a refactor.
 
-Keep each test independent. State shared between tests through a module-level variable is the classic source of a suite that passes alone and fails together; `beforeEach` rebuilds it, and a store or database used by API tests gets a `reset` that drops everything.
+Keep each test independent. State shared between tests through a module-level variable is the classic source of a suite that passes alone and fails together; `beforeEach` rebuilds it, and API tests use a dedicated test store. Reset only data owned by the test.
 
 ## Mechanics that bite
 
 **The implicit return.** A test body whose last line is a loop returns the collected list, and a body whose last line is an assignment or a call returns that value; Jest treats a returned non-promise value as a mistake in some versions and as noise in others. End with an `expect`, or with a bare `return`. The same applies to `describe` and `beforeEach` bodies.
 
-**Asynchronous bodies.** A `waitForIt` anywhere in the body makes it return a promise, which Jest awaits, so a test fails when the awaited promise rejects and when an `expect` after it fails. Without `waitForIt`, an assertion inside a `.then` or a timer runs after the test has already passed. Prefer `waitForIt` to callbacks and `done`.
+**Asynchronous bodies.** A `waitForIt` anywhere in the body makes it return a promise, which Jest awaits, so a test fails when the awaited promise rejects and when an `expect` after it fails. An unreturned promise or an untracked timer can run an assertion after the test has finished. Jest also waits for a promise returned directly. Prefer `waitForIt` to callbacks and `done`.
 
 **Expected failures.** `expect(-> f()).toThrow` needs a *function*; `expect(f()).toThrow` runs `f` before `expect` sees it and the panic escapes the test. For promises, `expect(p).rejects.toThrow /message/` with a `waitForIt` in front, or `attempt`/`onFail` and an `expect` on the caught error.
 
-**Identity versus contents.** `toBe` is `is`; `toEqual` compares structure; `toMatchObject` checks the listed keys only; `toBeCloseTo` is for floats (`0.1 + 0.2`); `toBeNull`, `toBeUndefined` and `toBeNaN` exist for the values `is` handles badly.
+**Identity versus contents.** `toBe` uses `Object.is`; `toEqual` compares structure; `toMatchObject` checks the listed keys only; `toBeCloseTo` is for floats (`0.1 + 0.2`); `toBeNull()`, `toBeUndefined()` and `toBeNaN()` make those expectations explicit.
 
 **Timers.** `jest.useFakeTimers()` and `jest.advanceTimersByTime ms` make a debounce or a timeout testable in no real time; remember `jest.useRealTimers()` in `afterEach`.
 
@@ -179,7 +179,7 @@ The reference applications and the `create-mamba-app` templates run three test c
 - `npm test`: Jest with the fast parser, types in `warn` mode.
 - `npm run test:peg`: the same suite with `MAMBA_PARSER=peg`, the fallback parser that doubles as the oracle; `--no-cache` so that the transform recompiles.
 - `npm run test:strict`: `MAMBA_TYPECHECK=error`, so that a type error in any spec or source file fails the run.
-- `node check.js`: every `.mamba` file compiles with `--strict` under both parsers and produces identical JavaScript.
+- `npm run check` in a generated project runs `node check.js`. This separate script checks that every `.mamba` file compiles with `--strict` under both parsers and produces identical JavaScript.
 
 A continuous-integration job runs all four from a clean clone. If a change passes `npm test` and fails `test:peg`, the two parsers disagree and the compiler has a bug worth a report (`node scripts/parity.js --only file.mamba --diff` in the compiler repo shows the difference); if it fails only `test:strict`, a type annotation and a value disagree.
 

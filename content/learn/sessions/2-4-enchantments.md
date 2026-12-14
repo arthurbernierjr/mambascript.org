@@ -17,7 +17,7 @@ say:
   - "a transform paints the element somewhere else and leaves its layout box where it was"
   - "keyframes are a list of stops that can run on their own; forwards means stay on the last stop"
   - "cover fills the frame and crops; contain keeps every pixel and leaves bars"
-  - "two underscores mean part of, two hyphens mean a version of, and every selector stays one class"
+  - "two underscores mean part of, two hyphens mean a version of, and each part has a class of its own"
 ---
 
 ## The hook
@@ -26,7 +26,7 @@ The skeleton is named, the armor is on, and the formation holds when the window 
 
 > *The enchanter did not add a new bone. She put a breath in the ones already there. The clasp rose a finger's width when a hand came near, and settled when the hand left. A lantern at the gate turned, not because anyone wound it, but because turning was what it had been told to do, stop after stop, and then again. The people who preferred the room still got the room still. The enchantment knew when to be quiet.*
 
-Today is that breath. **Transitions** move one value to another when something changes, usually a hover. **Transforms** move, turn, and scale the paint without shoving the layout. **Keyframe animations** are a list of stops that can run on their own: a spinner, a fade-in, a pulse. Then two pieces of craft that keep the motion from becoming a mess. **Images** have to fit the frames the grid made, on purpose, with `object-fit` and `aspect-ratio`. **BEM** is a way of naming classes so a card's title cannot collide with a nav's title, and so every selector stays a single class. In Session 2.2 you learned that specificity fights are optional. BEM is how you decline them.
+Today is that breath. **Transitions** move one value to another when something changes, usually a hover. **Transforms** move, turn, and scale the paint without shoving the layout. **Keyframe animations** are a list of stops that can run on their own: a spinner, a fade-in, a pulse. Then two pieces of craft that keep the motion from becoming a mess. **Images** have to fit the frames the grid made, on purpose, with `object-fit` and `aspect-ratio`. **BEM** is a way of naming classes so a card's title cannot collide with a nav's title, and so most rules need only a single class. In Session 2.2 you learned that specificity fights are optional. BEM is how you decline them.
 
 You will also learn when not to move. Some people get sick from motion. A query, `prefers-reduced-motion`, is how the page agrees to be still for them. It is not optional polish. It is part of the enchantment being polite.
 
@@ -66,7 +66,7 @@ Four knobs, usually written as one shorthand: property, duration, timing functio
 
 Not every property can travel. Color, background, opacity, transform, shadow, border color: yes, they are numbers or colors, and numbers can be halfway. `display` cannot be halfway between `none` and `block`. With the default transition behavior it switches immediately. Modern CSS can coordinate that switch with a fade using [`transition-behavior: allow-discrete`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/transition-behavior), but it still does not invent a halfway display value. For this workshop, transition opacity and transform and leave display alone.
 
-One more rule, the performance one. `transform` and `opacity` are cheap. The browser can hand them to the compositor and not redo layout. `width`, `height`, `margin`, `top`, and `padding` are expensive, because every frame asks the page to remeasure. A card that grows on hover should `scale`, not change its width. A card that rises should `translateY`, not a negative margin. The picture is the same. The cost is not.
+One more rule, the performance one. `transform` and `opacity` are cheap. The browser can hand them to the compositor and not redo layout. `width`, `height`, `margin`, `top`, and `padding` are expensive, because every frame asks the page to remeasure. A card that grows on hover should `scale`, not change its width. A card that rises should `translateY`, not a negative margin. Measure the result on a real page, since the browser may still need to repaint shadows and other effects.
 
 ### The paint and the box
 
@@ -81,7 +81,7 @@ A transform changes where an element is painted, how big it is painted, or how i
 .combo     { transform: translateY(-8px) rotate(-2deg); }
 ```
 
-Several functions go in a single `transform`. Writing a second `transform` declaration replaces the first. It does not add. The order inside the one declaration is the order they apply: translate, then rotate, is not the same picture as rotate, then translate, because rotation happens around the origin and then the translation moves the result, or the other way around. For a hover lift you need one function and the order does not matter. For a stamp that spins out from a corner, it does.
+Several functions go in a single `transform`. Writing a second `transform` declaration replaces the first. It does not add. Order matters. To follow one point in the picture, read the functions from right to left. In `translateY(-8px) rotate(-2deg)` the point rotates first, then moves up. Swap the functions and you rotate the translation too. For a hover lift you need one function and the order does not matter. For a stamp that spins out from a corner, it does.
 
 `transform-origin` is the pivot. The default is the center. `top left` spins around the corner. It is not a movement of its own.
 
@@ -117,7 +117,7 @@ A transition has two stops and needs a trigger. A keyframe animation has as many
 
 The shorthand is name, duration, timing function, delay, iteration count, direction, fill mode. You will not need all of them every time. You will need `forwards` whenever the animation's job is to arrive somewhere and stay. Without it, the element plays the last stop and then snaps back to the rule it had before the animation. A title that fades in and then vanishes was missing `animation-fill-mode: forwards`. The other value people meet is `both`, which also applies the first stop during the delay, so a delayed fade stays invisible while it waits instead of flashing the finished state and then disappearing. If the subtitle waits 0.3 seconds, set its opacity to 0 in the resting rule as well, and use `forwards` or `both`. Otherwise the delay shows the subtitle at full opacity, then the animation starts from invisible. That blink is the bug.
 
-`infinite` loops. A count of `3` plays three times and, without `forwards`, ends at the start. `alternate` plays forward, then backward. A spinner wants `linear` and `infinite`. A pulse wants `ease-in-out` and `infinite`. An entrance wants `ease` and `forwards` and exactly one play.
+`infinite` loops. A count of `3` plays three times and, without a fill mode, returns to the underlying style. `alternate` plays forward, then backward. A spinner wants `linear` and `infinite`. A pulse wants `ease-in-out` and `infinite`. An entrance wants `ease` and `forwards` and exactly one play.
 
 `animation-delay` staggers. Three dots that bounce, with delays of `-0.32s`, `-0.16s`, and `0s`, are the same animation started at different points in its cycle. A negative delay begins partway through, which is how they avoid stepping in unison. The negative number does not mean "wait negative time." It means "pretend this much of the animation already happened."
 
@@ -182,7 +182,7 @@ The file is `enchantments.html` and `enchantments.css`, the same workshop the re
     color: #07110c;
 }
 
-.btn--primary:hover { background: #007838; }
+.btn--primary:hover { background: #2fd48f; }
 
 .btn--danger {
     background: transparent;
@@ -215,18 +215,18 @@ card.style.borderLeft = "4px solid #00A868"
 reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
 card.style.transition = if reduced then "none" otherwise "transform 400ms linear, box-shadow 400ms linear"
 card.style.transform = "translateY(0px)"
-card.addEventListener "mouseover", ->
+card.addEventListener "mouseenter", ->
   card.style.transform = if reduced then "none" otherwise "translateY(-8px)"
   card.style.boxShadow = "0 12px 24px rgb(0 168 104 / 0.35)"
 
-card.addEventListener "mouseout", ->
+card.addEventListener "mouseleave", ->
   card.style.transform = "translateY(0px)"
   card.style.boxShadow = "none"
 
 unless reduced
-  requestAnimationFrame  ->
+  requestAnimationFrame ->
     card.style.transform = "translateY(-12px)"
-    requestAnimationFrame  ->
+    requestAnimationFrame ->
       present "transition started, animations running:", card.getAnimations().length
 
 unless reduced
@@ -283,7 +283,7 @@ present "ok: lift"
 }
 ```
 
-`bounce` has three stops, not two, and the middle one is where each dot is at full size; the three `:nth-child` delays start each dot at a different point in the same cycle, which is the negative delay from the idea doing its job. The query is the polite part. A reader who has asked the operating system for less motion gets a still ring. The information was never in the spinning. The stage does the same check: if reduced motion is on, it does not leave the ring turning.
+`bounce` has four stops. Each dot starts at zero size, reaches full size at 40%, shrinks back to zero at 80% and stays there to 100%; the three `:nth-child` delays start each dot at a different point in the same cycle, which is the negative delay from the idea doing its job. The query is the polite part. A reader who has asked the operating system for less motion gets a still ring. The information was never in the spinning. The stage does the same check: if reduced motion is on, it does not leave the ring turning.
 
 ```html stage=spin
 <div id="ring"></div>
@@ -300,15 +300,13 @@ reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
 if reduced
   present "reduced motion is on, so the ring stays still"
 otherwise
-  anim = ring.animate [{
-    transform: "rotate(0deg)"
-  }, {
-    transform: "rotate(360deg)"
-  }], {
+  startFrame = transform: "rotate(0deg)"
+  endFrame = transform: "rotate(360deg)"
+  timing =
     duration: 800
     iterations: Infinity
     easing: "linear"
-  }
+  anim = ring.animate [startFrame, endFrame], timing
   present "spinner state:", anim.playState
 present "ok: spin"
 ```
@@ -368,12 +366,13 @@ The underline on a nav link is the one place a pseudo-element earns its keep, an
     transition: transform 0.2s ease;
 }
 
-.navbar__link:hover::after {
+.navbar__link:hover::after,
+.navbar__link:focus-visible::after {
     transform: scaleX(1);
 }
 ```
 
-The `::after` is an empty bar, full width, two pixels tall, sitting just under the text, painted at `scaleX(0)`, so it is there and invisible. The hover sets `scaleX(1)`. The transition is on `transform`. The bar grows from the left because the origin is the left. No extra element in the HTML. No width being animated.
+The `::after` is an empty bar, full width, two pixels tall, sitting just under the text, painted at `scaleX(0)`, so it is there and invisible. Hover or keyboard focus sets `scaleX(1)`. The transition is on `transform`. The bar grows from the left because the origin is the left. No extra element in the HTML. No width being animated.
 
 ## Where it breaks
 
@@ -397,26 +396,29 @@ present "layout box stayed put:", before is after
 pop = document.getElementById "pop"
 pop.style.transition = "display 1s linear"
 pop.style.display = "none"
-present "display was asked to take 1s. It is already:", pop.style.display
+present "display was asked to take 1s. It is already:", getComputedStyle(pop).display
 present "ok: broken"
 ```
 
-**The neighbor did not move.** Forty pixels of `translateY` and the next element's top is the same number. The painted box went down. The layout box stayed. If your hover is shoving the card under it, you used margin or top. Switch to a transform. If you needed the flow to change, the transform was the wrong tool, and you should accept the reflow on purpose.
+**The neighbor did not move.** Forty pixels of `translateY` and the next element's top is the same number. The painted box went down. The layout box stayed. If hovering shifts the next card, check for changes to margins, padding, borders or height. Switch to a transform. If you needed the flow to change, the transform was the wrong tool, and you should accept the reflow on purpose.
 
-**`display` does not take a second.** The panel says it is already `none`. There is no halfway display. If you want something to leave smoothly, transition `opacity` to 0 and, when the transition ends, set `display`. That ending is one of the few moments a transition needs a line of script, `transitionend`, and it can wait until you have a reason. For a hover, opacity is enough and the element can stay in the layout, invisible.
+**`display` does not take a second.** The panel says it is already `none`. There is no halfway display. If you want something to leave smoothly, transition `opacity` to 0 and, when the transition ends, set `display`. You can coordinate that switch with `transition-behavior: allow-discrete` or handle the `transitionend` event. An element with `opacity: 0` can still take focus and receive clicks, so check keyboard navigation before hiding controls this way.
 
 **The fade that snaps back.** `animation-fill-mode` left at `none`. The last keyframe plays and the element returns to its resting rule, which for a fade-in is often `opacity: 0` if you set that so the delay would not flash. The title appears and vanishes. Add `forwards`.
 
-**Motion for someone who asked for less.** A spinner, a pulse, and a card that travels eight pixels are three different sizes of ask. The query turns the first two off. The lift can stay or go. Put the query at the bottom of the file so it wins:
+**Motion for someone who asked for less.** A spinner, a pulse, and a card that travels eight pixels are three different sizes of ask. Stop looping effects, remove the lift and leave text visible without waiting through a delay. Put the query at the bottom of the file so it wins:
 
 ```css
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+        animation: none !important;
+        transition: none !important;
+    }
+    .hero__title, .hero__subtitle { opacity: 1; }
+    .btn, .quest-card, .hero__cta {
+        transform: none !important;
     }
 }
 ```
@@ -429,7 +431,7 @@ This is the rare `!important` that is earning its place: it has to beat duration
 
 `html-css-foundations`. Live Server. Hover with the mouse, and then turn on reduced motion in the rendering panel of DevTools and hover again.
 
-**Exercise 1: one card (20 minutes).** `animated-card.html`. A `.quest-card` centered with flex, `max-width: 350px`. Transition `transform` and `box-shadow` over `0.3s ease`. Hover lifts it `translateY(-8px)` and adds a green-tinted shadow. The title transitions its color, and `.quest-card:hover .quest-card__title` is the rule that changes it, so the color moves when the card is hovered, not only when the title is. That selector is two classes, `(0, 2, 0)`, and it is the one allowed exception to one-class selectors: a state on the block reaching an element. The button has its own hover. Every class is BEM. Badge, description, footer, reward. Checkpoint: the card under it, if you add a second, does not jump.
+**Exercise 1: one card (20 minutes).** `animated-card.html`. A `.quest-card` centered with flex, `max-width: 350px`. Transition `transform` and `box-shadow` over `0.3s ease`. Hover lifts it `translateY(-8px)` and adds a green-tinted shadow. The title transitions its color, and `.quest-card:hover .quest-card__title` is the rule that changes it, so the color moves when the card is hovered, not only when the title is. That selector has two classes and one pseudo-class, `(0, 3, 0)`, and it is the one allowed exception to one-class selectors: a state on the block reaching an element. The button has its own hover. Every class is BEM. Badge, description, footer, reward. Checkpoint: the card under it, if you add a second, does not jump.
 
 **Exercise 2: the hero (20 minutes).** `animated-hero.html`. A section, `min-height: 100vh`, centered on both axes. `@keyframes fade-in-up` from opacity 0 and `translateY(16px)` to opacity 1 and no translation. The title plays it once, `0.8s`, `forwards`. The subtitle plays it with `animation-delay: 0.3s`. Its base `opacity: 0` keeps it hidden during the delay; `forwards` keeps the final visible state after the animation. [`both`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/animation-fill-mode) can instead apply the first keyframe during the delay and keep the last one afterward. The call to action pulses, `scale(1)` to `scale(1.05)` and back, `2s`, `ease-in-out`, `infinite`, and also changes background on hover. BEM: `.hero__title`, `.hero__subtitle`, `.hero__cta`. The link's `href` can be `#top` if the section has `id="top"`.
 
@@ -470,7 +472,7 @@ A short preview, because a codebase will hand it to you one day whether or not y
 
 ## Side quests
 
-Three pages in the library look further down roads you walked today. They are written for later units, so read the opening and the first picture, not the code.
+Open the project templates guide and choose a home for your workshop stylesheet in the static starter. Explain which hover and focus effects would still work if the browser script failed to load.
 
 ## Before next session
 
@@ -480,6 +482,6 @@ Then open a site you think is polished and hover one button slowly enough to see
 
 Next time: the character sheet. One landing page that uses the skeleton, the armor, the formation, and a little of today's motion, and then it goes on the internet with GitHub Pages. Have ready a picture of yourself or a mark you are willing to publish, and a sentence about what you are building. The enchantments stay small. The page is the point.
 
-> **Say:** "A transition is the trip between two values of one property. Name the property, the duration, and the curve. A transform paints the element somewhere else and leaves its layout box where it was. Keyframes are a list of stops that can run on their own, and forwards means stay on the last stop. Cover fills the frame and crops. Contain keeps every pixel and leaves bars. Two underscores mean part of. Two hyphens mean a version of. Every selector stays one class."
+> **Say:** "A transition is the trip between two values of one property. Name the property, the duration, and the curve. A transform paints the element somewhere else and leaves its layout box where it was. Keyframes are a list of stops that can run on their own, and forwards means stay on the last stop. Cover fills the frame and crops. Contain keeps every pixel and leaves bars. Two underscores mean part of. Two hyphens mean a version of. Each part has a class of its own."
 
 The bones did not change. They learned a breath, and they learned when to hold it.

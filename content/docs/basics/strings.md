@@ -8,7 +8,7 @@ go-deeper: ["YDKJS: ES6 & Beyond ch2 — https://github.com/getify/You-Dont-Know
 ---
 # Strings
 
-A string is a piece of text: a name, a message, the contents of a file. You write one between quotes. Double quotes let you drop a value into the text with `#{…}`, so `"hello #{name}"` becomes `hello Ava` when `name` is `"Ava"`; single quotes keep the text exactly as typed. Three quotes in a row start a heredoc, a block of text that can run over several lines and keeps its shape.
+A string is a piece of text: a name, a message, the contents of a file. You write one between quotes. Double quotes let you drop a value into the text with `#{…}`, so `"hello #{name}"` becomes `hello Ava` when `name` is `"Ava"`; single quotes keep `#{…}` literal but still recognize escape sequences. Three quotes in a row start a heredoc, a block of text that can run over several lines and keeps its shape.
 
 > **If you already know JavaScript:** `"a #{b}"` compiles to `'a ' + b`, not to a template literal; `"""…"""` heredocs strip the common indentation; a string glued to a name with no space (`tag"…"`) is a tagged template.
 
@@ -22,7 +22,7 @@ A string is a piece of text: a name, a message, the contents of a file. You writ
 | Escapes | `"\n"`, `"\t"`, `"\""`, `"\#{not interpolated}"` | the usual backslash escapes |
 | Joining | `first + " " + last` | `+` with a string on either side joins text |
 
-Everyday methods: `.length` (a property, no parentheses), `.toUpperCase()`, `.toLowerCase()`, `.trim()`, `.split ","`, `.includes "x"`, `.startsWith "x"`, `.replace "a", "b"`, `.repeat 3`, `.padStart 5, "0"`. A single character is `text[0]`; a stretch of text is `text[1..3]` (see [Arrays and slicing](/docs/basics/arrays-and-slicing/)).
+Everyday methods: `.length` (a property, no parentheses), `.toUpperCase()`, `.toLowerCase()`, `.trim()`, `.split ","`, `.includes "x"`, `.startsWith "x"`, `.replace "a", "b"`, `.repeat 3`, `.padStart 5, "0"`. The first UTF-16 code unit is `text[0]`. An emoji can span multiple code units. To read a slice, use `text[1..3]` (see [Arrays and slicing](/docs/basics/arrays-and-slicing/)).
 
 ## Examples
 
@@ -106,7 +106,7 @@ present long.split("\n").length
 ```
 Prints `first line`, `second line`, `2`. Use a heredoc when the layout of the text matters.
 
-**Strings cannot be changed in place.** Every method gives back a new string and leaves the original alone:
+**Strings cannot be changed in place.** Methods such as `toUpperCase()` return a string and leave the original alone:
 
 ```mamba
 word = "mamba"
@@ -116,7 +116,7 @@ word = word.toUpperCase()
 present word
 present word[0], word[-1], word[word.length - 1]
 ```
-Prints `mamba`, `MAMBA`, `M undefined A`. Assign the result back to keep it, and remember that `word[-1]` is `missing`: negative positions only work in slices (`word[-1..]`).
+Prints `mamba`, `MAMBA`, `M undefined A`. Assign the result back to keep it, and remember that `word[-1]` is `missing`: use `word.at(-1)` or `word[-1..]` for the final code unit.
 
 **`.length` is a property, not a method.** `name.length()` throws "not a function" when the program runs. Write `name.length`.
 

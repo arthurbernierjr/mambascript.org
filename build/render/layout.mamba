@@ -164,6 +164,7 @@ head = (ctx, model) ->
   <link rel="preload" href="/assets/fonts/clash-600.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/clash-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css?v=#{ctx.buildId}">
+  #{if model.page.id is 'R-INDEX' or model.page.id.startsWith('R-GUIDE-') then "<link rel='stylesheet' href='/visual.css?v=#{ctx.buildId}'>" otherwise ''}
   <script>document.documentElement.classList.add('js')</script>
   </head>
   """

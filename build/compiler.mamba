@@ -144,6 +144,12 @@ buildBrowserBundle = (outFile :: String, options = {}) ->
 # Blocks allowed not to compile, one per line: `<path relative to the site>:<fence line> <reason>`.
 # A block is listed only when it shows a wrong spelling on purpose (a style guide's "# no").
 ALLOW_FILE = path.join sources.BUILD, 'codeblock-allow.txt'
+# Only the published 2.0.1 comparison contains the original CoffeeScript fence.
+allowRows = ->
+  rows = (U.readIf(ALLOW_FILE) or '').split '\n'
+  comparison = path.join sources.COMPILER_DOCS, 'vs-coffeescript.md'
+  legacy = (U.readIf(comparison) or '').split('\n')[991] is '```coffee'
+  rows.filter (row) -> legacy or not row.startsWith('compiler/docs/vs-coffeescript.md:992 ')
 allowList = nothing
 allowKey = (file :: String, line) ->
   forEvery root in [sources.COMPILER, sources.COMPILER_CONTENT]
@@ -154,8 +160,7 @@ allowKey = (file :: String, line) ->
 allowedReason = (file :: String, line) ->
   allowList ?= do ->
     out = {}
-    text = U.readIf ALLOW_FILE
-    forEvery row in (text ? '').split '\n'
+    forEvery row in allowRows()
       m = row.match /^(\S+?):(\d+)\s+(.*)$/
       out["#{m[1]}:#{m[2]}"] = m[3] if m
     out
@@ -163,4 +168,4 @@ allowedReason = (file :: String, line) ->
 
 version = -> MambaScript.VERSION
 
-share {MambaScript, Diagnostics, PARSERS, WRAPPERS, compileOnce, compileBoth, compileBlock, describeError, explainFailure, buildBrowserBundle, version, allowedReason, allowKey, ALLOW_FILE}
+share {MambaScript, Diagnostics, PARSERS, WRAPPERS, compileOnce, compileBoth, compileBlock, describeError, explainFailure, buildBrowserBundle, version, allowedReason, allowKey, ALLOW_FILE, allowRows}

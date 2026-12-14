@@ -19,6 +19,7 @@ GATES = [
   {name: 'registry', file: path.join(__dirname, 'registry.mamba')}
   {name: 'course', file: path.join(__dirname, 'course.mamba')}
   {name: 'privacy', file: path.join(__dirname, 'privacy.mamba')}
+  {name: 'editorial', file: path.join(__dirname, 'editorial.mamba')}
   {name: 'links', file: path.join(__dirname, 'links.mamba')}
   {name: 'codeblocks', file: path.join(__dirname, 'codeblocks.mamba')}
   {name: 'runblocks', file: path.join(__dirname, 'runblocks.mamba')}

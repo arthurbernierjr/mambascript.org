@@ -21,7 +21,7 @@ say:
 
 In 4-15 you proved the inbox with three accounts and a list of statuses: 200 for Sera, 403 for Ivo, 403 for Bran, 404 for an id that matches nothing. You typed the curls, read the numbers, and wrote them into `HALL.md`. Unit 5 made you rerun those regression checks after the model changed the hall; Unit 6 moved the process onto a server. Those passes matter. They describe the revisions you checked, though, not every revision you will write. If a later change drops the recipient check, the old note will still say 403. Today the checks become a suite you can rerun with one command.
 
-Today the note becomes a file that checks itself. You split `server.mamba` in `~/projects/hall-api` into an `app.mamba` that builds the Express application and a `server.mamba` that connects and listens, so a test can import the app without binding port 4100. You point Jest at a database called `guildhall_test` that exists to be emptied. You install Supertest and send real HTTP requests, with real bearer tokens, through the real router. By the end, `npm test` in `hall-api` registers Bran, Sera, and Ivo, sends a letter, and asserts those four statuses in under two seconds, on a branch called `add-tests`.
+You split `server.mamba` in `~/projects/hall-api` into an `app.mamba` that builds the Express application and a `server.mamba` that connects and listens, so a test can import the app without binding port 4100. You point Jest at a database called `guildhall_test` that exists to be emptied. You install Supertest and send real HTTP requests, with real bearer tokens, through the real router. By the end, `npm test` in `hall-api` registers Bran, Sera, and Ivo, sends a letter, and checks those four statuses, on a branch called `add-tests`.
 
 > *The dummy in the sparring ground never hit back. The dungeon has doors, and some of them are supposed to stay shut.*
 
@@ -44,7 +44,9 @@ Your `server.mamba` today does four things in one file: builds the app and mount
 app.use (err, req, res, next) ->
   if res.headersSent
     return next err
-  status = if err.name is "CastError" then 400 otherwise err.status or 500
+  status = err.status or 500
+  status = 400 if err.name in ["CastError", "ValidationError"]
+  status = 409 if err.code is 11000
   res.status(status).json {error: if status is 500 then "server error" otherwise err.message}
 share app
 ```
@@ -63,7 +65,9 @@ main = ->
   unless process.env.MONGODB_URI
     panic "MONGODB_URI is required"
   waitForIt mongoose.connect process.env.MONGODB_URI
-  port = process.env.PORT or 4100
+  forEvery modelName in mongoose.modelNames()
+    waitForIt mongoose.model(modelName).init()
+  port = Number process.env.PORT or 4100
   app.listen port, ->
     present "guild hall on #{port}"
 main().catch (err) ->
@@ -71,21 +75,21 @@ main().catch (err) ->
   process.exit 1
 ```
 
-`node --require mambascript/register --env-file=.env server.mamba` starts the hall exactly as before. The deployed copy from Unit 6 is started the same way, so nothing about the deploy changes; only the file boundary moved. Start it once after the split and curl `/api/items` with a token to prove the twelve routes still answer, then stop it with Ctrl-C. Tests never need it running.
+Start the local hall with `node --require mambascript/register --env-file=.env server.mamba`. Keep the deployment command from Unit 6. Request `/api/items` with a token to check that route after the split, then stop it with Ctrl-C. Tests never need it running.
 
 ### A database that can only be the test database
 
-Tests delete rows. They delete every row, before every test, so that each test starts from nothing. That is correct behavior against `guildhall_test` and a catastrophe against `guildhall`. The protection is not care. It is a rule in code: the test setup reads a second variable, `TEST_MONGODB_URI`, never `MONGODB_URI`, and it refuses to connect unless the database name ends in `_test`. There is no fallback. If the variable is missing, the suite throws before any test runs, with a sentence that says what to set.
+Tests delete rows. They delete every row, before every test, so that each test starts from nothing. That is correct behavior against `guildhall_test` and a catastrophe against `guildhall`. The protection is not care. It is a rule in code: the test setup reads a second variable, `TEST_MONGODB_URI`, never `MONGODB_URI`, and it refuses to connect unless the database name ends in `_test`. There is no fallback. If the variable is missing, the suite throws before any test runs, with a sentence that says what to set. The suffix alone cannot prove a database is disposable. The setup also requires the exact local URI and checks the connected host and database before syncing indexes. Use a separate local instance or credentials restricted to a throwaway database, and verify the target before any cleanup.
 
 Use `127.0.0.1` rather than `localhost`, as you have since 4-6. On some machines `localhost` resolves to the IPv6 address first while `mongod` listens on the IPv4 one, and the resulting error, a connection refused after a long pause, has nothing to do with your tests.
 
 The setup file wipes every collection in `beforeEach`, not `afterEach`. The reason is practical. A hook that cleans after a test also cleans after a failing test, so by the time you open `mongosh` to look at what the route actually wrote, the rows are gone. Cleaning before each test leaves the last test's rows in place for inspection and still guarantees every test begins empty. The connection closes in `afterAll` so the Jest process can exit.
 
-Two more lines in the same file matter later. `waitForIt mongoose.syncIndexes()` after connecting makes sure the unique index on `email` and the compound index on holdings exist before the first test runs; Mongoose builds indexes in the background after connect, and a duplicate-email test on a fresh database can race the index and pass a duplicate through. And `maxWorkers: 1` in the Jest config runs test files one after another. Jest normally runs files in parallel workers, and two files wiping one shared database at the same time produce failures that come and go: a 404 for a user the other file just deleted, an E11000 from a row the other file just inserted. Within one file, tests run in the order you wrote them. Across files, with workers, there is no order, and that is why the files must not share a live database at the same moment.
+Two settings matter later. `waitForIt mongoose.syncIndexes()` after connecting makes sure the unique index on `email` and the compound index on holdings exist before the first test runs; Mongoose builds indexes in the background after connect, and a duplicate-email test on a fresh database can race the index and pass a duplicate through. And `maxWorkers: 1` in the Jest config runs test files one after another. Jest normally runs files in parallel workers, and two files wiping one shared database at the same time produce failures that come and go: a 404 for a user the other file just deleted, an E11000 from a row the other file just inserted. Within one file, tests run in the order you wrote them. Across files, with workers, there is no order, and that is why the files must not share a live database at the same moment.
 
 ### Every request is a promise
 
-Use `waitForIt` for every request inside each `->` test body. MambaScript emits the async function for you. A test that calls `request(app).get(...)` and forgets `waitForIt` returns before the response arrives, and Jest reports it green with zero assertions checked. This is the most dangerous bug in a test file because it does not look like a bug. The sabotage check from 7-1 is the defence: break the route, run, and make sure red appears.
+Use `waitForIt` for every request inside each `->` test body. MambaScript emits the async function for you. If you neither return nor await a Supertest request, Jest can finish the test without executing the request or checking the response. This is the most dangerous bug in a test file because it does not look like a bug. The sabotage check from 7-1 is the defence: break the route, run, and make sure red appears.
 
 ```mamba
 # fragment: the shape of every integration test in this unit
@@ -124,7 +128,7 @@ Everything happens in `~/projects/hall-api`, on a branch, with `mongod` running 
 ```bash
 cd ~/projects/hall-api
 git switch -c add-tests
-npm install --save-dev jest supertest
+npm install --save-dev jest@30 supertest@7
 ```
 
 That is Jest 30 and Supertest 7 as development dependencies of the hall itself. The dojo's install does not carry over; each project has its own `node_modules`. Add the scripts and the config.
@@ -132,13 +136,13 @@ That is Jest 30 and Supertest 7 as development dependencies of the hall itself. 
 ```json
 {
   "scripts": {
-    "start": "node --require mambascript/register --env-file=.env server.mamba",
+    "start": "node --require mambascript/register --env-file-if-exists=.env server.mamba",
     "test": "node --env-file=.env.test node_modules/jest/bin/jest.js"
   }
 }
 ```
 
-The test script uses Node's `--env-file` flag to load a separate test file before Jest starts. The application's `dotenv/config` import does not override values already supplied in the environment. `.env.test` is committed, because it contains nothing secret: a localhost database that ends in `_test`, a throwaway signing secret, and the page origin the CORS middleware expects. `.env` stays ignored. If your `.gitignore` says `.env*` rather than `.env`, add a line `!.env.test` under it, or the file never reaches GitHub and next session's CI run fails on the first line of `tests/setup.mamba`.
+The test script uses Node's `--env-file` flag to load a separate test file before Jest starts. Existing shell variables take precedence over Node’s environment file. Check them before running the suite. `.env.test` is committed, because it contains nothing secret: a localhost database that ends in `_test`, a throwaway signing secret, and the page origin the CORS middleware expects. `.env` stays ignored. If your `.gitignore` says `.env*` rather than `.env`, add a line `!.env.test` under it, or the file never reaches GitHub and next session's CI run fails on the first line of `tests/setup.mamba`.
 
 ```dotenv
 # .env.test (committed; nothing in here is a secret)
@@ -178,13 +182,17 @@ unless uri
 dbName = (make URL uri).pathname.slice 1
 unless dbName.endsWith "_test"
   panic make Error "TEST_MONGODB_URI must name a database ending in _test, got " + dbName
+unless uri is "mongodb://127.0.0.1:27017/guildhall_test"
+  panic make Error "Only the dedicated local guildhall_test URI is allowed"
 beforeAll ->
   waitForIt mongoose.connect uri, {serverSelectionTimeoutMS: 5000, runtimeAdapters: {os: os}}
+  unless mongoose.connection.name is "guildhall_test" and mongoose.connection.host is "127.0.0.1"
+    panic make Error "Unexpected test database connection"
   waitForIt mongoose.syncIndexes()
   present "tests connected to #{mongoose.connection.host}/#{mongoose.connection.name}"
 beforeEach ->
   collections = mongoose.connection.collections
-  forEvery name from _.keys collections
+  forEvery name in _.keys collections
     waitForIt collections[name].deleteMany {}
   # Discard the loop result; cleanup has no value to return.
   return
@@ -342,11 +350,11 @@ Fourteen is the example suite's count: six claims in `auth.test.mamba` and eight
 
 Read the four statuses inside `reading one letter by id`. They are the four lines from `HALL.md`, and now they run every time you type one command. The last test's `sender` assertion uses `toMatchObject` because the inbox populates the sender down to a name; if your inbox populates differently, the test is the place to notice, not the place to hide it.
 
-Now the sabotage round, which is the whole reason the suite exists. Open `app.mamba`, find `readMessage`, and comment out the recipient comparison, the `if` that answers 403. Run `npm test`. Two tests go red, the stranger and the sender, with `Expected: 403, Received: 200`. That is the mail leak, caught in under two seconds, by a file. Put the comparison back. Green. Commit.
+Now the sabotage round, which is the whole reason the suite exists. Open `app.mamba`, find `readMessage`, and comment out the recipient comparison, the `if` that answers 403. Run `npm test`. Two tests go red, the stranger and the sender, with `Expected: 403, Received: 200`. That is the mail leak, caught by the suite. Put the comparison back. Green. Commit.
 
 ### A small model you can run here
 
-The page cannot start MongoDB, so here is a small model you can run here: a function that plays the role of the whole request path for a letter, with the same four exits the suite checks, plus the one guard from `tests/setup.mamba`. It proves that the denied exits leave the store unchanged and that a validation failure is a different status from a permission failure. It does not prove anything about your hall; `npm test` in `hall-api` is that proof.
+The page cannot start MongoDB, so here is a small model you can run here: a function that plays the role of the whole request path for a letter, with the same four exits the suite checks, plus a simplified version of the suffix check from `tests/setup.mamba`. It proves that the denied exits leave the store unchanged and that a validation failure is a different status from a permission failure. It does not prove anything about your hall; `npm test` in `hall-api` is that proof.
 
 ```mamba run=checkpoint-7-2
 check = (condition :: Boolean, message :: String) ->
@@ -406,7 +414,7 @@ check allowedTestDb("mongodb://127.0.0.1:27017/guildhall") is no, "the real data
 present "ok: checkpoint-7-2"
 ```
 
-Change the guard to accept any name and run again. Nothing breaks in the model, which is exactly the problem: the guard is the only thing standing between `deleteMany({})` and your real `guildhall`. Put it back.
+In this browser model only, replace `name.endsWith "_test"` with `yes`. The final check fails because the model now accepts `guildhall`. Restore the condition. Keep the exact URI check in the real test setup.
 
 ## Where it breaks
 
@@ -416,7 +424,7 @@ Change the guard to accept any name and run again. Nothing breaks in the model, 
 
 The test run deletes rows, and the rows were the real ones, because the setup file read `MONGODB_URI` from the environment, or fell back to it when the test variable was missing, and that variable pointed at the hall's database. A test suite needs an explicit disposable database, named in a second variable, refused if the name does not end in `_test`. Print the host and the database name at startup so the first line of every run says where the wipes are going. The mistake is quiet. The suite "works." It works on the data you cannot replace.
 
-If you are reading this after it happened: the deployed hall's data on the Unit 6 server is a different database on a different machine and was not touched by a local run. The local `guildhall` can be rebuilt by registering the three accounts again and seeding the catalog. Then write the guard before you write another test.
+If a cleanup ran against the wrong target, stop the suite. Check the host and database actually used before assuming which records were affected. Recover important data from a verified backup. Rebuild disposable fixtures only after you have confirmed the correct database and tested the guard.
 
 ### Server never exits
 
@@ -430,20 +438,20 @@ The route test mocks the model, the auth check, and the validator, and then asse
 
 In `~/projects/hall-api`, on `add-tests`, with `mongod` running and the hall stopped.
 
-1. Split `server.mamba` into `app.mamba` and `server.mamba` as shown. Start the hall once with `npm start` and confirm the terminal prints `listening on 4100`. Curl `/api/items` with a token to see the twelve routes still answer. Stop it with Ctrl-C.
-2. `npm install --save-dev jest supertest`, then add the `test` script, `.env.test`, `jest.config.cjs`, and `tests/setup.mamba`. Run `npm test` with no test files yet; Jest prints `No tests found, exiting with code 1`, which is correct.
-3. Temporarily set `TEST_MONGODB_URI` in `.env.test` to the real `guildhall` name and run `npm test` with any one test file in place. The run must stop with `TEST_MONGODB_URI must name a database ending in _test, got guildhall`. Put `guildhall_test` back. That refusal is the evidence the guard works.
+1. Split `server.mamba` into `app.mamba` and `server.mamba` as shown. Start the hall once with `npm start` and confirm the terminal prints `guild hall on 4100`. Request `/api/items` with a token to verify that this route still answers. The suite below checks the other routes. Stop it with Ctrl-C.
+2. `npm install --save-dev jest@30 supertest@7`, then add the `test` script, `.env.test`, `jest.config.cjs`, and `tests/setup.mamba`. Run `npm test` with no test files yet; Jest prints `No tests found, exiting with code 1`, which is correct.
+3. Test the refusal on a disposable local MongoDB instance with an empty database called `guard_probe`. Temporarily set `TEST_MONGODB_URI` to its local URI. With one test file in place, run `npm test` and look for `TEST_MONGODB_URI must name a database ending in _test, got guard_probe`. Restore the isolated `guildhall_test` URI. Never give a cleanup suite a database containing work you need.
 4. Add `tests/helpers.mamba`, `tests/auth.test.mamba`, and `tests/messages.test.mamba`. `npm test` ends with `Tests: 14 passed, 14 total`, or a higher count with no `failed` if you wrote extra claims.
 5. Comment out the recipient check in `readMessage`, run, and confirm exactly two tests fail with `Expected: 403` and `Received: 200`. Restore it. Screenshot that red run as `leak-caught.png`.
-6. Write `tests/pack.test.mamba` from the count evidence in `HALL.md`. One `beforeEach` signs Bran up and seeds the catalog through `POST /api/items/seed` with his token. Then: `GET /api/items` returns three items and no item has a `qty` property; `POST /api/pack/give` twice for lamp oil, amounts 2 and 1, leaves one holding with `qty` 3 in `GET /api/pack`, with `item.kind` equal to `potion`; `POST /api/pack/spend` with amount 50 answers 409 and the holding still reads 3; `POST /api/pack/give` with amount 0 answers 400. The suite should end at `Tests: 18 passed, 18 total`: the fourteen from step 4 plus these four. Higher is fine if you kept extra claims; the check is that no `failed` appears on the line.
-7. Sabotage the spend: remove `qty: { $gte: amount }` from the filter in `spend`. Run. The 409 test goes red and the holding reads a negative number in the failure output. Restore it.
+6. Write `tests/pack.test.mamba` from the count evidence in `HALL.md`. One `beforeEach` signs Bran up and seeds the catalog through `POST /api/items/seed` with his token. Then: `GET /api/items` returns three items and no item has a `qty` property; `POST /api/pack/give` twice for lamp oil, amounts 2 and 1, leaves one holding with `qty` 3 in `GET /api/pack`, with `item.kind` equal to `potion`; give Bran three lamp oils in a fresh test, then verify that `POST /api/pack/spend` with amount 50 answers 409 and leaves three in the holding; `POST /api/pack/give` with amount 0 answers 400. The suite should end at `Tests: 18 passed, 18 total`: the fourteen from step 4 plus these four. Higher is fine if you kept extra claims; the check is that no `failed` appears on the line.
+7. Sabotage the spend: remove `qty: { $gte: amount }` from the filter in `spend`. Run. The 409 test goes red. Inspect the holding before the next cleanup to confirm its quantity fell below zero. Restore it.
 8. Commit on `add-tests` and push: `git push -u origin add-tests`.
 
 ## The quest
 
 ![](diagram:session-7-2/fig3-evidence)
 
-The deliverable is the `add-tests` branch of `hall-api` with a suite that proves the three evidence lines from 4-15 without a human reading a status: the inbox door, the kinds, and the count. Add one more file, `tests/errors.test.mamba`, for the failures the hall must answer on purpose: a malformed id on `GET /api/messages/not-an-id` is 400 through the `CastError` branch, a `POST /api/messages` with no body at all is 400, `GET /api/pack` with `Bearer totally.fake.token` is 401, and a token signed with a different secret is 401.
+The deliverable is the `add-tests` branch of `hall-api` with a suite that proves the three evidence lines from 4-15 without a human reading a status: the inbox door, the kinds, and the count. Add one more file, `tests/errors.test.mamba`, for the failures the hall must answer on purpose: using a valid token for the first two requests, a malformed id on `GET /api/messages/not-an-id` is 400 through the `CastError` branch, a `POST /api/messages` with no body at all is 400, `GET /api/pack` with `Bearer totally.fake.token` is 401, and a token signed with a different secret is 401.
 
 Evidence to keep:
 
@@ -462,4 +470,4 @@ Read [Error handling](/docs/hard-parts/error-handling-design/) and turn each int
 
 Next session a real browser logs in as Sera and reads Bran's letter on the hall's own page, and GitHub runs the same suite on a machine you never see. Install Playwright now so the browser download happens before the session. In `~/projects/hall-api`, run `npm install --save-dev @playwright/test`, then `npx playwright install chromium`, and make an empty `e2e/` directory. You will author its specs in MambaScript and compile them before Playwright runs; no JavaScript scaffold is needed. Run `npm test` once more to confirm the API suite still passes. Commit the package and lockfile changes on `add-tests`.
 
-Check `~/projects/hall-client` starts with `npm run dev` and prints `http://localhost:5173/`, then stop it. Nothing is left running after today: no hall, no client, no test process. The next session starts in `~/projects/hall-api` with `playwright.config.js` open.
+Check `~/projects/hall-client` starts with `npm run dev` and prints `http://localhost:5173/`, then stop it. Nothing is left running after today: no hall, no client, no test process. The next session starts in `~/projects/hall-api` with `playwright.config.cjs` open.

@@ -14,6 +14,10 @@ man = L.manifest()
 g.check course.written.length is course.sessions.length, "#{course.written.length}/#{course.sessions.length} lessons have sources"
 g.check course.sessions.length is 79, 'the course contract requires 79 sessions'
 
+kofuLessons = ['4.10', '4.11', '4.12', '4.13', '10.1', '10.2', '10.3', '12.2', '12.4']
+forEvery id in kofuLessons
+  g.check course.byId[id]?, "Missing Kofu lesson #{id}"
+
 forEvery session in course.written
   page = man.pages[session.url]
   g.check page?, "#{session.id}: missing rendered page"
@@ -27,6 +31,10 @@ forEvery session in course.written
     target = reg.byUrl[ref.replace /[#?].*$/, '']
     g.check target?.available, "#{session.id}: unresolved docs reference #{ref}"
   md = fs.readFileSync session.file, 'utf8'
+  if session.id in kofuLessons
+    g.check /grab .* from ['"]kofujs\/core['"]/.test(md), "#{session.id}: missing Kofu client"
+    g.check not /\b(?:React|ReactDOM|useState|useEffect|useRef|createRoot)\b|['"]react(?:-dom|-router-dom)?['"]/.test(md), "#{session.id}: stale client dependency"
+    g.check not /^```(?:javascript|typescript|js|jsx|ts|tsx)\b/im.test(md), "#{session.id}: use MambaScript for application code"
   html = fs.readFileSync(path.join(sources.PUBLIC, session.url, 'index.html'), 'utf8')
   figures = (md.match(/!\[[^\]]*\]\(diagram:[^)]+\)/g) ? []).length
   rendered = (html.match(/<figure class="course-figure /g) ? []).length

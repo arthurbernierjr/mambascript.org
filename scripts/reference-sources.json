@@ -1,0 +1,22 @@
+{
+  "syntax": "mambascript/src/fast-parser.mamba",
+  "api": "mambascript/src/light-module.mamba",
+  "map": "mambascript/src/underscore.mamba",
+  "types": "mambascript/src/type-walker.mamba",
+  "lexer": "mambascript/src/lexer.mamba",
+  "html": "mambascript/src/black.mamba",
+  "decision": "mambascript/src/decision.mamba",
+  "cli": "mambascript/src/mamba.mamba",
+  "diagnostic": "mambascript/src/diagnostics.mamba",
+  "internals": "mambascript/src/compiler.mamba",
+  "component": "kofujs/packages/core/src/Komponent.mamba",
+  "collection": "kofujs/packages/core/src/Collection.mamba",
+  "event": "kofujs/packages/core/src/Events.mamba",
+  "routing": "kofujs/packages/router/src/match.mamba",
+  "ssr": "kofujs/packages/core/src/render.mamba",
+  "hydration": "kofujs/packages/core/src/bootstrap.mamba",
+  "action": "kofujs/packages/server/src/actions.mamba",
+  "mongo": "kofujs/packages/core/tests/fixtures/todos/database/Todos.mamba",
+  "starter": "kofujs/packages/create-kofu-app/src/create.mamba",
+  "build": "kofujs/packages/server/src/build.mamba"
+}

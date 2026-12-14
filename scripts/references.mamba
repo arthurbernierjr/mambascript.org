@@ -1,0 +1,35 @@
+# Compare only explicitly selected public annotations with the working trees.
+# Normal builds read the reviewed JSON so an unreviewed comment cannot leak.
+grab fs from 'node:fs'
+grab path from 'node:path'
+grab assert from 'node:assert/strict'
+grab files from './reference-sources.json'
+grab reviewed from '../build/render/reference-text.json'
+
+# Function · extract
+# Read a single tagged block. Reject incomplete or ambiguous annotations.
+# Example    extract 'map', files.map
+extract = (id, file) ->
+  lines = fs.readFileSync(path.join(__dirname, '../..', file), 'utf8').split '\n'
+  tag = "# @reference #{id}"
+  hits = lines.filter (line) -> line.trim() is tag
+  assert.equal hits.length, 1, "Expected one #{tag} in #{file}"
+  start = lines.indexOf(hits[0]) + 1
+  prose = []
+  forEvery line in lines.slice start
+    break unless line.trim().startsWith '# '
+    text = line.trim().slice 2
+    if text.startsWith 'Example    '
+      assert.ok prose.length and text.slice(11).trim().length, "Incomplete #{id}"
+      return {body: prose.join(' '), example: text.slice(11).trim()}
+    prose.push text
+  panic make Error "No example in #{file} for #{id}"
+
+data = {}
+forEvery id in Object.keys files
+  data[id] = extract id, files[id]
+if '--preview' in process.argv
+  present JSON.stringify data, nothing, 2
+otherwise
+  assert.deepEqual data, reviewed, 'Source changed. Review the --preview output before updating the public snapshot.'
+  present "Verified #{Object.keys(data).length} reviewed source annotations."

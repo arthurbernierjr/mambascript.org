@@ -1,122 +1,80 @@
 ---
 title: The Second Circle
-subtitle: Effects, forms, and shared state
-hook: "State inside one component is not enough. Today the data lives above the children that need it, and effects are reserved for synchronizing with something outside React."
+subtitle: Kofu lifecycle, forms and shared state
+hook: "One quest changes in two places. Give the list and the tally a common owner, then make the timer stop when its owner leaves."
 read: 55
-artifact: "A quest list with the state lifted, a controlled form, and one effect that loads a fixture"
+artifact: "A quest list with the state lifted, a controlled form, and a fixture request"
 diagrams:
   - fig1-model
   - fig2-diagnosis
   - fig3-evidence
 docs:
-  - /docs/fancy/decision/
+  - /ecosystem/kofujs/
   - /docs/basics/waitforit/
 say:
   - "Lift state to the closest parent that needs it. Pass data down and callbacks down."
-  - "An effect synchronizes with an external system. Deriving a value during render is not an effect."
-  - "The dependency list is the list of values the effect reads. A new object every render is a new dependency."
+  - "Start the request on mount. Calculate the total from the records you already have."
+  - "Every resource needs an owner. Find the code that stops the watch and cancels the request."
 ---
 
 ## The hook
 
 The primer put the quest array in `App`, where the composer and the rows could share it. Now the screen grows: a tally in the header, a list in the middle, a form off to the side. The array stays in their closest shared parent. Today you give those regions their own components and trace how one change reaches all of them. If a child keeps a private copy, the others have to guess. Children receive the items and the callbacks. They do not keep a second copy.
 
-An effect is the other new tool, and it is the one you will be tempted to use for everything. An effect synchronizes with an external system. A fixture file on the dev server is an external system. A timer is an external system. A subscription is an external system. A total you could compute from the array you already have is not an external system. Deriving a value during render is not an effect. The dependency list is the list of values the effect reads. A new object every render is a new dependency, and a new dependency means the effect runs again.
+Today the browser does two things that continue after the view is on screen. It asks for a file, and it starts a clock. Both operations can outlive the component that started them. Your job includes deciding when they stop. A useful question to ask at every line is who would notice if this operation happened twice. Two calculations of the open count give the same number. Two timers advance the watch twice as fast.
 
-By the end of the session the screen has one array, two children painting it, a controlled form that adds to it, a filter that is a first assignment, and one effect that loads a fixture after paint. A second effect, a ticking watch, exists so you can see the cleanup run when the watch leaves the screen. If you can point at the parent and say "the list lives here," and point at an effect and say what outside thing it is attached to, you have the session.
+By the end of the session the screen has one array, two children painting it, a controlled form that adds to it, a filtered list derived from the array, and a fixture request that starts on mount. A ticking watch exists so you can see the cleanup run when the watch leaves the screen. If you can point at the parent and say "the list lives here," and point at a lifecycle method and say what it starts or stops, you have the session.
 
 > *A note kept in one room cannot be read from the next. Put the book in the hall those rooms share.*
 
 ## The idea
 
-[Sharing State Between Components](https://react.dev/learn/sharing-state-between-components) is the page to read with the primer still open. State inside `QuestRow` was the right place for a note that only that row displays. State inside `App` was the right place for the array, because the composer and the list both needed it. The rule is the same at every size. Find the components that need the data. Find the closest parent that contains all of them. Hold the state there. Pass the data down as props. Pass functions down so a child can ask for a change. The parent performs the change, the state updates, the parent renders, and every child receives the next props together. That is one source. Two children show the same quests because they read the same state.
+Draw the tree with the header and the list as siblings. Mark the place where a click originates. Now follow the path back to the first box that can supply both siblings with a new value. That box owns the array. The list knows which quest was pressed, so its job is to identify the record. The parent knows the other records, so its job is to create the next array. The header can then count the unfinished quests without subscribing to clicks.
 
-The mistake is a copy in each child. The list component does `useState` from the fixture, and the header component does `useState` from the same fixture, and the form calls a setter that only the list can see. You add "Scout the ridge" and the list shows it and the header still says two quests. Nothing is out of sync in React's terms. You built two memories. Lifting is how you refuse the second memory. Do not lift higher than the shared parent out of a sense of tidiness. A note that one row displays can stay in the row. A draft the form displays can stay in the form until submit. Lift the value whose next version must be visible in more than one place.
+Try a tiny example on paper. Start with Scout the ridge open and Copy the map complete. Write one in the header. Click the ridge. If your plan says to subtract one in the click handler, try it again with the map. That click should add one. You have started implementing the rules for completion twice. Instead, toggle the matching record and let the header count all the unfinished records each time.
 
-[Reacting to Input with State](https://react.dev/learn/reacting-to-input-with-state) is the form half. The input's `value` is state. Submit reads that state. It does not walk the DOM looking for `input.value` after the fact, and it does not need a ref to "get the current text." The current text is already `draft`, because every keystroke set it. `event.preventDefault()` in the submit handler is what stops the browser from navigating to a new page and throwing the MambaScript memory away. After a successful add, set the draft back to an empty string so the field clears. If the title trims to nothing, return without calling the parent. The empty quest is a data decision, made before the parent ever hears about it.
+Now type “map” in the filter. The list goes down to one row. The number in the header still answers the original question about the entire board. A product could reasonably want the number of matching records instead. That is a different question you can answer with the same data. Point to the expression that selects the rows passed to the tally. Changing that expression is enough to change the meaning of the number.
 
-The form does not own the quest array. It owns the draft. On submit it calls `onAdd(title)`, which the parent passed in. The parent appends to the array with a functional update. Both the list and the header render from that array on the next pass. You can watch the header count change in the same paint as the new row. That simultaneity is the evidence that there is one source. If the count updates a beat later, you have stored the count separately and you are about to meet the third diagnosis.
+### Three places to do work
 
-[Synchronizing with Effects](https://react.dev/learn/synchronizing-with-effects) and the [useEffect reference](https://react.dev/reference/react/useEffect) describe the escape hatch. Rendering calculates the tree from props and state. It should not start a timer, open a socket, or fetch. Those are synchronization with something outside the tree. You declare that work in an effect. React runs the effect after the commit, when the DOM for that render is on the screen. The effect can set state when the outside world answers. That set state causes another render. The shape is deliberate: paint what you know, then catch up to the outside system.
+First, some work is part of describing the view. You have an array and a search string. You can calculate the visible rows immediately. Running that calculation twice should leave the outside world exactly as you found it. There is no reason to wait for the browser to paint before you start.
 
-The fixture load is that shape. The quests start as an empty array, or as `nothing` if you want to tell "not loaded" from "loaded and empty." After paint, the effect fetches `/quests.json`. When the response arrives, you set state to the parsed array. The list renders the rows. You did not fetch during render. You did not put the fetch in the submit handler, because nobody submitted anything. The load is tied to the component being on the screen, which is what an effect is for.
+Second, some work belongs to an event. A user asks to add a quest by submitting a form. The event identifies the moment when you should trim the draft and hand the title to the parent. If you put the addition in the presentation method, any reason to repaint becomes a reason to add another quest. Try imagining what the ticking clock would do to your database.
 
-[You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect) is the page that keeps the hatch from eating the program. The page's rule, in its own words, is that effects let you step outside React to synchronize with an external system, and that if no external system is involved you should not have an effect. Transforming data for rendering is the case it opens with. A filtered list is the array filtered by the query string. Compute it while rendering and store it in a first assignment. An effect that does `setVisible(filter(quests, query))` schedules a second render, paints a frame where the list and the filter disagree, and can loop if the dependency is careless. A total is the same kind of value. `quests.reduce` during render is the total. A state variable named `total`, updated from an effect, is a cache you now have to invalidate by hand. You do not need the cache.
+Third, some work belongs to the lifetime of a particular part of the screen. Kofu calls `komponentDidMount` after the component joins the page. It calls `komponentWillUnmount` when that instance leaves. Pair those names in your notes. For every resource you start on the way in, decide how to release it on the way out.
 
-User events are the page's second case. Adding a quest is a response to submit. The handler knows which button was clicked and what the draft was. An effect that watches a `pendingAdd` flag and then adds the quest has thrown away that knowledge. By the time the effect runs, you are inferring what the user did from leftover state. Put the append in `onSubmit`. Put the fetch of the fixture in the effect. The split is the whole session.
+Mounting and updating are different events. A watch receiving another presentation stays the same watch as long as the renderer can still match it with the previous child. Starting the interval on mount gives the watch one timer. Clearing the interval on unmount gives that timer a definite end. Hiding the element with a CSS rule would leave the instance alive and the timer running. Removing it from the tree exercises the cleanup you actually wrote.
 
-The dependency list is the contract for when the effect re-synchronizes. The reference says the effect re-runs when one of those values changes, compared with `Object.is`. Numbers, strings, and booleans compare by value. Objects and arrays compare by identity. This literal is a new object every time the component function runs:
+The same habit applies to a request, with one complication. The component can still be visible when the person presses Reload a second time. In that case the old request has lost the right to update the board even though the board itself still exists. You need a lifetime for the individual request inside the lifetime of the component.
 
-```mamba
-options =
-  ridge: ridge
-```
+Give each request an AbortController. Keep the current controller on the instance so the next invocation can cancel it. Keep a local reference to the controller created by this particular call too. After `waitForIt`, check the local signal. Reading the instance field at that point might tell you that the newer request is healthy. That says nothing about the older result you are about to display.
 
-If `options` is in the dependency list, the effect sees a new dependency on every render. If the effect then sets state, the component renders again, builds another `options`, and the effect runs again. That is the infinite effect. The fix is to depend on `ridge`, the string, which is the value you actually read. Building the object inside the effect, from that string, is fine. The object never becomes a dependency, because the effect created it and the outside world does not care about its identity.
+A canceled read and a failed read have different meanings to the user. You canceled the first read because something more recent took its place. Showing a red warning would blame the newest request for a deliberate cancellation. If the newest request itself fails, show the warning and a way to retry. You can prove the distinction by delaying a response and requesting a second copy before the first one gets back.
 
-React runs the cleanup you return from an effect before re-running the effect, and again when the component unmounts. The [useEffect](https://react.dev/reference/react/useEffect) page describes that order. A timer without a cleanup keeps firing after the watch has left the screen. The log continues. The interval still calls a setter on an unmounted component, or on a component that has moved on to a different quest. Return `() -> clearInterval(id)` and the log stops when you hide the watch. The same return is how a fetch ignores a stale response. Set a flag in the cleanup. When the response arrives, if the flag is set, do not call the setter. The fixture effect in the demonstration does this even though the dependency list is empty, because a fast navigation away should still ignore a late response. The flag is cheap. The surprise of a row appearing on a screen that already moved on is not.
-
-A sketch you can redraw without the docs: the parent holds the array. The list and the header receive it. The form holds the draft and calls `onAdd`. The filter is a first assignment beside the `return`. One effect loads the fixture after paint and returns a cleanup that ignores a late response. One effect starts a timer and returns a cleanup that clears it. Anything else you are about to wrap in `useEffect` has to name the external system. If you cannot name one, it is render logic or an event handler.
 
 ![](diagram:session-4-11/fig1-model)
 
 ### Where the array has to live
 
-Picture three components. `App` renders `Tally`, `QuestForm`, and `QuestList`. `Tally` shows how many quests are open. `QuestList` shows the rows. `QuestForm` submits a title. All three are concerned with the same records. `App` is the closest parent. The array is `useState` in `App`.
+Picture three child components. `App` renders `Tally`, `QuestForm`, and `QuestList`. `Tally` shows how many quests are open. `QuestList` shows the rows. `QuestForm` submits a title. All three are concerned with the same records. `App` is the closest parent. The array is part of `App` state.
 
 `Tally` receives `quests` and computes the open count itself, or receives `openCount` already computed by the parent. Either way the number is not a second piece of state. `QuestList` receives `quests` and `onToggle`. `QuestForm` receives `onAdd` and nothing else about the array. The form cannot get out of date about the list because it does not store the list. After `onAdd`, `App` updates, and `Tally` and `QuestList` receive the next array in the same render. That is the evidence named One source.
 
 If a fourth component, buried in a settings panel that is not mounted, also needs the quests, you still do not invent a global store today. When that panel mounts, it can receive the array from `App` too, or `App` can pass it through the parent that contains the panel. A store becomes worth it when the prop drilling is the problem you actually have. You do not have it in a three-component screen. Prop drilling is a name for passing a prop through a component that does not use it. One extra hop is not a design emergency.
 
-There is a mirror bug when a child copies a prop into state "so I can edit it." The list receives `quests` and does `useState(quests)` so it can sort locally. The parent's append never arrives, because the child's state already initialized. If the local sort is real UI state, store the sort key, `'title'` or `'status'`, and sort the prop during render. The rows stay the parent's rows. The order is derived. You will be tempted to sync the copy with an effect that does `setLocal(quests)` whenever `quests` changes. That effect is the derived-state bug from last session, wearing a new hook. Delete the copy.
+Imagine a child that copies the array when it starts so that it can sort locally. The parent adds a record. The copied array is still the one the child saw on its first day. A useful piece of local state here would be the selected sort order. Compute the sorted view from the latest prop and that choice. When the next record arrives it will participate in the calculation automatically.
 
 ### The form reads its own draft
 
-The form's state is the draft, the school of the input, not the school of the list. A single text field is one `useState('')`. Submit trims it. Here is the whole conversation with the parent.
+The form has a shorter conversation. The parent gives it one function that accepts a title. The form knows the characters in the input, whether the trimmed value is empty and when to prevent the browser’s default navigation. The parent assigns an id and appends the record. Tomorrow the server will assign that id, so the form has no business guessing it today.
 
-```mamba
-grab tags from './tags'
+Draw a line at the call to `@props.onAdd title`. On this side the text is still a draft. On the other side a quest exists. Today that call finishes synchronously. Clearing the field immediately after it returns is honest. Tomorrow the call will cross a network and you will wait for a successful response before discarding any typing.
 
-QuestForm = (props) ->
-  [draft, setDraft] = useState ''
+Try entering only spaces. The handler prevents navigation before it looks at the title. No callback runs, no row appears and the field still contains the spaces. Try entering a real title with spaces at both ends. Inspect the new row. Its title has been trimmed once, at the point where you decided to accept it.
 
-  onSubmit = (event) ->
-    event.preventDefault()
-    title = draft.trim()
-    return unless title
-    props.onAdd title
-    setDraft ''
+Changing the filter should never destroy the form. Put half a title in the draft, type a few characters in the filter and come back. The same form instance still owns your unfinished title. Reloading the fixture in this example replaces the whole editing region with a loading message. That removes the form. If the product needs drafts to survive a reload, keep that form mounted or lift its draft to an owner that survives the transition.
 
-  inputProps =
-    value: draft
-    onChange: (event) -> setDraft event.target.value
-    'aria-label': 'New quest'
-  tags.$ 'form', {onSubmit: onSubmit}, ->
-    tags.$ 'input', inputProps
-    tags.$ 'button', {type: 'submit'}, 'Add'
-```
-
-The parent appends. The id is minted once, in the parent, at the moment of the add. The form does not invent ids, because two forms would invent them differently and the key rule from last session would slip.
-
-```mamba
-addQuest = (title :: String) ->
-  id = nextId
-  setNextId id + 1
-  setQuests (current) ->
-    current.concat [{
-      id: id
-      title: title
-      done: no
-    }]
-```
-
-`nextId` and the functional update are from the same click. The id used inside the updater is the local `id`, not a second read of state, so a double click still gets two different ids as long as each click runs `addQuest` once and each run sees the `nextId` from its own render. Two adds in a single event would need the functional form for the counter too. One submit is one event. The simple form is enough. The functional form on `setQuests` is still the right habit, because the next array depends on the current array.
-
-`type="submit"` on the button is what you want inside this form. `type="button"` is what you want on Done and Remove, which must not submit. Last session met that default. It still bites if a row's Remove sits inside the form by accident. Keep the form's element tree small. The list is a sibling, not a descendant, of the form.
-
-A search box is another controlled input, and it is not a second form in the moral sense. `query` lives in `App` if both the field and the list need it, which they do. The field sets `query`. The list receives `visible`, or receives `quests` and `query` and filters. Filtering in the list is fine. Filtering in `App` and passing `visible` is fine. Storing `visible` is not fine.
-
-### The effect that loads, and the effect that ticks
+### Load a fixture and start a clock
 
 Put the fixture in `public/quests.json`. webpack serves files in `public` at the root of the dev server. `/quests.json` is that file. It is not an Express route. The port in the browser's address bar is the webpack port. This matters next session, when a second port appears and you have to say which fetch is aimed where.
 
@@ -128,77 +86,27 @@ Put the fixture in `public/quests.json`. webpack serves files in `public` at the
 ]
 ```
 
-The load effect has an empty dependency list because it reads no props and no state. It synchronizes "this screen is mounted" with "the fixture has been requested."
+### Four answers to one question
 
-```mamba
-loadOnMount = ->
-  ignore = no
-  load = ->
-    attempt
-      response = waitForIt fetch '/quests.json'
-      panic "fixture #{response.status}" unless response.ok
-      data = waitForIt response.json()
-      setQuests data unless ignore
-    onFail error
-      setLoadError error.message unless ignore
-  load()
-  # The final function is React's cleanup; the async worker owns its errors.
-  cleanup = -> ignore = yes
-  cleanup
-useEffect loadOnMount, []
-```
+Look at the page before the file arrives. There are zero rows in memory, but you cannot yet tell somebody that the guild has no work. The word loading records what you know. When a successful response contains an empty array, you have evidence for empty. When a successful response contains three records, you have evidence for ready. When the server refuses the request, you have evidence for error.
 
-The outer effect is synchronous. Its last expression is the cleanup function, which React retains. The inner `load` worker contains `waitForIt`, so it is asynchronous and catches its own failures. Returning `load()` from the effect would hand React a promise where it expects cleanup. The `ignore` flag stops an old request from changing state after cleanup; it does not cancel network traffic.
+One status string makes those four answers mutually exclusive. Four independent switches would let you accidentally display a spinner, a failure sentence and a congratulatory empty message at the same time. Pick the branch from the status and keep the data needed by that branch alongside it. The controls for retrying the request live outside those branches so they are still available when a load stalls.
 
-Empty list means "run after the first commit, and clean up on unmount." It does not mean "I am ignoring the linter." If you later read `ridge` inside this effect, add `ridge` to the dependency list. React documentation illustrates this rule with `react-hooks/exhaustive-deps`; the minimal MambaScript webpack setup here does not configure that JavaScript-source linter, so review the values read by the effect yourself. A fresh object in the list is how an infinite loop starts. If the effect reads `options`, ask why `options` is a new object on each render, and depend on the stable value inside it when that is all the effect needs.
+There is also a difference between an empty board and an empty search result. The first invites somebody to create a quest. The second invites them to change the search. Type a word you know is absent and compare the message with the one you get when the fixture contains only an empty array. The distinction is two lines of code and a large difference in what the reader does next.
 
-The watch is a separate component so its cleanup is obvious. Showing and hiding it is a state boolean in the parent. When the boolean goes false, React unmounts `Watch`, and the cleanup runs.
+### Put the clock in its own box
 
-```mamba
-grab tags from './tags'
+The watch owns a number that people read and a timer handle they never see. Put the number in state so a tick changes the screen. Put the handle on the instance so cleanup can find it. Storing a handle in state would ask for a new presentation every time you replaced something that cannot be seen.
 
-Watch = ->
-  [ticks, setTicks] = useState 0
-  startWatch = ->
-    present 'watch started'
-    tick = ->
-      present 'tick'
-      setTicks (current) -> current + 1
-    timer = setInterval tick, 1000
-    # React calls this cleanup function when the effect is replaced or removed.
-    cleanup = ->
-      clearInterval timer
-      present 'watch stopped'
-    cleanup
-  useEffect startWatch, []
-  tags.$ 'p', "Watch #{ticks}"
-```
+The callback handed to the interval is a bound method. The browser will run it later, outside the call that started the timer. Binding the method keeps its receiver attached to the watch. Read the current count on each tick. Capturing the number zero on mount would make every tick ask for one.
 
-Leave the screen, or toggle the watch off. `watch stopped` prints. `tick` does not print again. That is the evidence named Cleanup. If you replace the final `cleanup` expression with a bare `return` and toggle the watch off and on, the old interval is still alive. The bare return deliberately prevents React from receiving the cleanup function. You will see two `tick` lines per second, then three. The component on screen looks fine. The abandoned intervals are the bug. They are also why a cleanup exists for a subscription you have not written yet. The function you return is the detach. The side quest names that shape. Today you can see it in a timer, which is easier to observe than a socket.
+An interval is a useful demonstration of ownership and a poor stopwatch. A background tab can run callbacks later than you expect. If you build a countdown for an actual deadline, save the deadline and compare it with the current time on each tick. For this exercise all you need to prove is that one callback runs at a time and that the callback stops when the watch leaves.
 
-`present` inside the interval is for the exercise, so the stop is visible. A log inside the effect body also runs twice in development under StrictMode: React mounts, cleans up, and mounts again, on purpose, to surface a missing cleanup. If `watch started` prints twice and `watch stopped` prints between them, your cleanup is real and StrictMode just rehearsed it. If `watch started` prints twice and `watch stopped` never prints, there is no cleanup, and StrictMode did you the favor of proving it. Production does not rehearse. The bug would have waited for a route change.
+### Make a prediction before you run it
 
-### The values that are just render
+Write down the first heading, the first three button labels and the count after toggling Copy the map. Hide the watch and wait through two seconds of silence. Show it and predict its first number. The count of open quests should survive that operation because the board stayed mounted. The seconds start over because a fresh watch took the old one’s place.
 
-```mamba
-visible = _.filter quests, (quest) ->
-  haystack = quest.title.toLowerCase()
-  haystack.indexOf(query.trim().toLowerCase()) isnt -1
-
-openCount = _.filter(quests, (quest) ->
-  not quest.done
-).length
-```
-
-Both lines sit in the component body, above `return`. They run every render. They cannot be stale relative to `quests` and `query`, because they are computed from those values and then thrown away. The next render computes them again. There is no setter to forget.
-
-The loading flag is different, because "the fixture has not arrived" is not implied by an empty array. An empty fixture is a real file with `[]`. Use a status if you need the distinction.
-
-```mamba
-[status, setStatus] = useState "loading"
-```
-
-The effect sets `'ready'` or `'error'`. The screen branches on `status`. Empty is `status is 'ready' && quests.length is 0`. You do not need `isEmpty` in state. You do not need an effect to set it. The branch is render logic. Loading, empty, error, and ready are the states of the screen. They can be one string. They should not be four booleans, because four booleans allow `loading` and `error` at the same time. One status cannot be two of those at once. That is a small design, and it is the one to keep until the screen grows a reason to be more specific.
+Open the network panel and leave it open while you type a filter, add a quest and toggle another. Count requests for the fixture. The correct number after the initial load is zero additional requests. Now press Reload fixture once. Exactly one more read should appear. The local additions disappear because the file has never changed. This is a convenient place to explain what persistence would have to add to the design.
 
 ## The demonstration
 
@@ -207,141 +115,120 @@ Start from `~/projects/primer`. You already have webpack, a list, a controlled f
 `public/quests.json` holds the three records from the idea section. `src/App.mamba` becomes the parent.
 
 ```mamba
-grab tags from './tags'
-grab {useEffect, useState} from 'react'
+# file: src/App.mamba
+grab {Komponent} from 'kofujs/core'
+grab {main, h1, p, form, input, button, ul, li, komponent} from 'kofujs/view'
 
-Tally = (props) ->
-  openQuests = _.filter props.quests, (quest) -> not quest.done
-  tags.$ 'p', "Open on the board: #{openQuests.length}"
+blueprint Tally inheritsFrom Komponent
+  present: ->
+    active = (row) -> not row.done
+    count = _.filter(@props.quests, active).length
+    h1 "Open: #{count}"
 
-QuestForm = (props) ->
-  [draft, setDraft] = useState ''
+blueprint QuestList inheritsFrom Komponent
+  row: (quest) =>
+    toggle = => @props.onToggle quest.id
+    li {key: quest.id}, ->
+      button {onclick: toggle, 'aria-pressed': String(quest.done)}, quest.title
 
-  onSubmit = (event) ->
+  present: ->
+    ul => @row quest forEvery quest in @props.quests
+
+blueprint QuestForm inheritsFrom Komponent
+  state: -> {draft: ''}
+  edit: (event) => @setState draft: event.target.value
+  add: (event) =>
     event.preventDefault()
-    title = draft.trim()
-    return unless title
-    props.onAdd title
-    setDraft ''
+    title = @state.draft.trim()
+    if title
+      @props.onAdd title
+      @setState draft: ''
+  present: ->
+    form {onsubmit: @add}, =>
+      input {'aria-label': 'Quest', value: @state.draft, oninput: @edit}
+      button {type: 'submit'}, 'Add'
 
-  inputProps =
-    value: draft
-    onChange: (event) -> setDraft event.target.value
-    'aria-label': 'New quest'
-  tags.$ 'form', {onSubmit: onSubmit}, ->
-    tags.$ 'input', inputProps
-    tags.$ 'button', {type: 'submit'}, 'Add'
+blueprint Watch inheritsFrom Komponent
+  state: -> {ticks: 0}
+  tick: =>
+    present 'tick'
+    @setState ticks: @state.ticks + 1
+  komponentDidMount: ->
+    present 'started'
+    @timer = setInterval @tick, 1000
+  komponentWillUnmount: ->
+    clearInterval @timer
+    present 'stopped'
+  present: -> p "Seconds: #{@state.ticks}"
 
-QuestList = (props) ->
-  return tags.$ 'p', 'No quests match.' if props.quests.length is 0
-  tags.$ 'ul', ->
-    # Each callback invocation gives its event handler a separate quest binding.
-    _.each props.quests, (quest) ->
-      checkboxProps =
-        type: 'checkbox'
-        checked: quest.done
-        onChange: -> props.onToggle quest.id
-      tags.$ 'li', {key: quest.id}, ->
-        tags.$ 'label', ->
-          tags.$ 'input', checkboxProps
-          tags.text quest.title
+blueprint App inheritsFrom Komponent
+  state: -> {quests: [], status: 'loading', filter: '', watching: yes}
 
-Watch = ->
-  [ticks, setTicks] = useState 0
-  startWatch = ->
-    present 'watch started'
-    tick = ->
-      present 'tick'
-      setTicks (current) -> current + 1
-    timer = setInterval tick, 1000
-    # React calls this cleanup function when the effect is replaced or removed.
-    cleanup = ->
-      clearInterval timer
-      present 'watch stopped'
-    cleanup
-  useEffect startWatch, []
-  tags.$ 'p', "Watch #{ticks}"
+  komponentDidMount: -> @load()
+  komponentWillUnmount: -> @request?.abort()
 
-App = ->
-  [quests, setQuests] = useState []
-  [status, setStatus] = useState 'loading'
-  [loadError, setLoadError] = useState ''
-  [query, setQuery] = useState ''
-  [nextId, setNextId] = useState 1
-  [showWatch, setShowWatch] = useState yes
+  load: =>
+    @request?.abort()
+    request = make AbortController()
+    @request = request
+    @setState status: 'loading'
+    attempt
+      response = waitForIt fetch '/quests.json', {signal: request.signal}
+      unless response.ok
+        panic make Error 'Could not load quests'
+      quests = waitForIt response.json()
+      unless Array.isArray quests
+        panic make Error 'Expected a list'
+      unless request.signal.aborted
+        @setState {quests, status: if quests.length then 'ready' otherwise 'empty'}
+    onFail error
+      unless request.signal.aborted
+        @setState status: 'error'
 
-  loadOnMount = ->
-    ignore = no
-    load = ->
-      attempt
-        response = waitForIt fetch '/quests.json'
-        panic "fixture #{response.status}" unless response.ok
-        data = waitForIt response.json()
-        return if ignore
-        setQuests data
-        maxId = 0
-        forEvery quest in data
-          numeric = Number(String(quest.id).replace /\D/g, '') or 0
-          maxId = numeric if numeric > maxId
-        setNextId maxId + 1
-        setStatus 'ready'
-      onFail error
-        unless ignore
-          setLoadError error.message
-          setStatus 'error'
-    load()
-    # The effect returns cleanup, never load()'s promise.
-    cleanup = -> ignore = yes
-    cleanup
-  useEffect loadOnMount, []
+  toggle: (id) =>
+    flip = (row) ->
+      if row.id is id then Object.assign({}, row, {done: not row.done}) otherwise row
+    @setState quests: _.map @state.quests, flip
 
-  addQuest = (title :: String) ->
-    quest =
-      id: "local-#{nextId}"
-      title: title
-      done: no
-    setNextId nextId + 1
-    setQuests (current) -> current.concat [quest]
+  add: (title :: String) =>
+    row = {title, done: no, id: crypto.randomUUID()}
+    @setState {quests: @state.quests.concat([row]), status: 'ready'}
 
-  toggleQuest = (id) ->
-    setQuests (current) ->
-      _.map current, (quest) ->
-        return quest if quest.id isnt id
-        id: quest.id
-        title: quest.title
-        done: not quest.done
+  search: (event) => @setState filter: event.target.value
+  watch: => @setState watching: not @state.watching
 
-  normalizedQuery = query.trim().toLowerCase()
-  visible = _.filter quests, (quest) ->
-    quest.title.toLowerCase().indexOf(normalizedQuery) isnt -1
-  return tags.$ 'p', 'Loading the board' if status is 'loading'
-  return tags.$ 'p', "Could not load the fixture: #{loadError}" if status is 'error'
-
-  filterProps =
-    value: query
-    onChange: (event) -> setQuery event.target.value
-    'aria-label': 'Filter'
-  watchProps =
-    type: 'button'
-    onClick: -> setShowWatch (current) -> not current
-  tags.$ 'main', ->
-    tags.$ Tally, {quests: quests}
-    tags.$ QuestForm, {onAdd: addQuest}
-    tags.$ 'input', filterProps
-    tags.$ QuestList, {quests: visible, onToggle: toggleQuest}
-    tags.$ 'button', watchProps, if showWatch then 'Hide watch' otherwise 'Show watch'
-    tags.$ Watch if showWatch
+  present: ->
+    quests = @state.quests
+    status = @state.status
+    filter = @state.filter
+    watching = @state.watching
+    matches = (row) -> row.title.toLowerCase().includes filter.trim().toLowerCase()
+    visible = _.filter quests, matches
+    main =>
+      button {onclick: @load}, 'Reload fixture'
+      button {onclick: @watch}, if watching then 'Hide watch' otherwise 'Show watch'
+      if watching
+        komponent Watch
+      if status is 'loading'
+        p {role: 'status'}, 'Loading quests'
+      otherwise if status is 'error'
+        p {role: 'alert'}, 'Could not load quests. Reload the fixture.'
+      otherwise
+        komponent Tally, {quests}
+        komponent QuestForm, {onAdd: @add}
+        input {'aria-label': 'Filter', value: filter, oninput: @search}
+        if status is 'empty'
+          p 'No quests yet'
+        otherwise if visible.length is 0
+          p 'No matches'
+        komponent QuestList, {quests: visible, onToggle: @toggle}
 
 share App
 ```
 
-`Tally` receives `quests`, the full list, so the open count does not shrink when you filter. `QuestList` receives `visible`. Those are two props on purpose. If the tally and the list ever disagree about a toggle, they are not reading the same array. A toggle goes through `onToggle` to the parent, so the full list and the filtered list update together. Type into the filter. The tally stays. The list shrinks. Clear the filter. The toggles you made are still there, because you never filtered by copying into state.
+Keep the mount file from the primer. Run the development server, then open the network panel and slow the connection. Press Reload fixture twice. The first read can be canceled. Only the newest request may change the board, whether it succeeds or fails. Replace the JSON file with an empty array and reload. Add a quest to move from empty to ready. Finally restore the original file, deliberately misspell its path and check that the error message gives you a route back.
 
-Hide the watch. Confirm `watch stopped` in the console and the absence of further `tick` lines. Show it again. A new interval starts at zero. That is a new effect, after a new mount.
-
-Then break the filter on purpose. Replace `visible` with a `useState` and an effect that sets it from `quests` and `query`. Watch the extra render, and watch what happens if the effect's dependency is `visible` by mistake. Put the first assignment back. The broken version is the third diagnosis, and you want to have seen it once.
-
-The checkpoint models the lift, the dependency identity, the cleanup, and the derived total. It does not start a real interval, so the page you are reading stays idle. The watch in webpack is where the log actually stops.
+The standalone checkpoint below models the data flow and lifetime rules. Run the browser exercise too. A model of a stopped timer cannot tell you whether the component actually called clearInterval.
 
 ```mamba run=checkpoint-4-11
 check = (condition :: Boolean, message :: String) ->
@@ -385,7 +272,7 @@ copiesDiverge = ->
 diverged = copiesDiverge()
 check diverged.listLength is 3 and diverged.headerCount is 1, "a private copy in the header misses the add"
 
-effectRuns = (makeDep) ->
+countChanges = (makeDep) ->
   runs = 0
   last = nothing
   i = 0
@@ -396,13 +283,13 @@ effectRuns = (makeDep) ->
       last = dep
     i += 1
   runs
-check effectRuns( ->
+check countChanges( ->
   ridge: "north"
-) is 3, "a fresh object dependency retriggers the effect"
+) is 3, "a fresh object changes identity on every comparison"
 stableRidge = "north"
-check effectRuns( ->
+check countChanges( ->
   stableRidge
-) is 1, "a stable string dependency runs once"
+) is 1, "the same string only changes once"
 
 mountWatch = ->
   log = []
@@ -432,50 +319,35 @@ present "ok: checkpoint-4-11"
 
 ![](diagram:session-4-11/fig2-diagnosis)
 
-### Infinite effect
+### A request on every paint
 
-The effect set state that was also a dependency, or the dependency was a fresh object each render. The symptom is a frozen tab, a console flooded with fetches, or a React warning that the maximum update depth was exceeded. The network panel shows `/quests.json` requested without a user doing anything. You did not write a loop. The dependency comparison wrote one for you.
-
-Look at the array at the end of `useEffect`. For each name in it, find where the value is created. If it is created in the component body as an object, array, or inline function, it is a new identity every render. Move the creation inside the effect, or depend on the primitive you built it from. `ridge` is a string. `{ ridge: ridge }` is not a stable name for the same fact.
-
-The other loop is `useEffect(() -> setQuests(quests.concat([])), [quests])`, or any "normalize the array" effect that allocates a new array every time. The new array fails `Object.is` against the old one, so the effect runs again. If you meant to load once, the dependency list should not include the state the effect overwrites. If you meant to recompute a filtered copy, delete the effect and the state, and compute the copy during render.
-
-A fetch in the effect that is correct still needs the ignore flag once the dependencies are real. Change `ridge`, the effect cleans up, the old request's flag flips, the new request starts. Without the flag, a slow response for `north` can arrive after the response for `south` and overwrite the ridge you are looking at. That bug feels like a loop and is not one. The tab is fine. The data is from the previous query. The cleanup is the fix for that race, and the dependency list is what makes the effect notice the new ridge at all.
+If the request count climbs without a click, find every call to load. Calling it from the presentation method creates a cycle. A response changes state, the state change requests another presentation, and that presentation starts another load. Move the initial call to mount. Leave the intentional second call on the reload button.
 
 ### Forgotten cleanup
 
-A subscription or a timer from the previous quest is still running after the component left the screen. You hid the watch and the console still prints `tick`. Or you changed the quest id that the effect depends on, and the old interval is alive beside the new one. React only cleans up what you return. If the effect returns nothing, the previous run has no detach.
+Hide the watch and listen to the console. If the tick continues, the interval still holds a reference to the old instance. Check that you saved the handle returned by setInterval and passed that same handle to clearInterval. Check the spelling of the lifecycle method. A perfectly good method that nobody calls will never stop a timer.
 
-Put the `clearInterval`, the `removeEventListener`, or the ignore flag in the function you return. Then do the thing that should detach: hide the component, or change the dependency. Read the console. The stop has to happen before you trust the start. A demo that only shows the timer running has not tested the cleanup. The evidence is the log stopping.
+### An unnecessary copy
 
-StrictMode's double mount in development will call that cleanup immediately once, on the rehearsal. Do not "fix" a double-started timer by deleting StrictMode. The rehearsal is how you noticed. If a subscription is not safe to run twice, the cleanup is what makes the second run safe. Sockets, listeners, and intervals all fall in that bucket. A fetch that only sets state is safe to ignore on the stale run, which is what the flag does. You do not need to abort the request for this fixture. Ignoring the result is enough. Aborting is a sharper tool when the request is expensive. You can add `AbortController` later. The flag teaches the same order: cleanup marks this run as dead, the completion handler checks the mark.
+If the heading and list disagree, write down the prop passed into each child. Verify that the header receives the whole array and the list receives the filtered one. Remove the filter and repeat the click. If the two still disagree, look for a copy made when one of the children initialized.
 
-### Effect for math
-
-A total was stored in state and updated in an effect. It should have been computed while rendering. The screen shows the old total for a frame, then the new total. A test that looks at the component right after `setQuests` sees the stale total. You will also, eventually, update the quests from a second place and forget to update the total, and then the frame is not a flicker. It is a lie that persists.
-
-Delete `useState` for the total. Delete the effect. Write the `reduce` or the `filter` next to the other first assignment values in the component. The heading reads that number. The filtered list is that array. The evidence named No extra state is this first assignment. If you can find a `setVisible` or a `setTotal` in the file, the evidence is not met yet.
-
-The same section covers copying props into state to "react" to them. A child that stores `props.quests` and refreshes the store from an effect is synchronizing React with React. There is no external system. Render `props.quests`, or derive from it. The adjusting-state-during-render pattern on the "you might not need an effect" page is the rare case where a child keeps local state and must reset it when an id prop changes. Read that section before you write it. A filter box does not qualify. The filtered rows are not local state.
 
 ## Your turn
 
 Reshape the primer into the shared board.
 
-1. Add `public/quests.json` with at least three quests, each with a stable `id`, a `title`, and a `done` boolean. Load it from an effect whose dependency list is empty. Start from a loading status, not from a pretend list.
+1. Add `public/quests.json` with at least three quests, each with a stable `id`, a `title`, and a `done` boolean. Load it when the board mounts. Start from a loading status, not from a pretend list.
 2. Hold the loaded array in the parent. Render a tally and a list as two children. Both have to change when you toggle a row. The toggle handler lives in the parent.
 3. Keep the composer's draft in the composer. Submit adds through a callback. The new row's id is assigned in the parent. The field clears only after that callback returns.
-4. Add a controlled filter. The visible list is a first assignment computed during render. The tally uses the full list, so filtering does not change the open count.
+4. Add a controlled filter. Compute the visible list from the current quests and filter inside `present`. The tally uses the full list, so filtering does not change the open count.
 5. Mount a watch with a one-second interval and a cleanup that logs when it clears. Hide the watch with a button. The tick log stops. Show it again. A single interval is running, not two.
-6. Temporarily put a fresh object in a dependency list and set state from that effect. Confirm the loop. Remove the object. Write one sentence in your notes about which value was actually changing.
+6. Delay the first load and request another. Verify that canceling the older request never replaces a successful response with an error.
 
 If the fixture 404s, look at the request URL in the browser's network panel. `/quests.json` must match a file in `public`, and the dev server must be the origin in the address bar. A request to port 3000 is next session's bug, arriving early.
 
 ### Full-stack build, chapters 7 and 8: separate services and state
 
-Trace `src/api.mamba` into `src/App.mamba` in `fullstack-lab`. The service fetches the greeting and rejects unsuccessful responses; the component owns loading, success and failure display. The counter is local state and does not require an API request.
-
-Force a local API failure and confirm the screen reports it. Restore the request and reload. Inspect the effect's cleanup so an abandoned request does not update an unmounted component. Keep the existing service failure test passing.
+Extract the fixture read into a client service that accepts a signal. Give it the greeting endpoint from the earlier lab, adjusting the response shape for the greeting. Keep the failure test from that lab. Restore the quest service and make the same check with an unsuccessful response. Show where the owner cancels each request.
 
 If you implemented your own resource API, add a separate client service for it and test a failed save before clearing the user's draft. Record the service contract and state ownership in chapters 7 and 8 of `FULLSTACK-BUILD.md`. Distinguish features you added from the greeting and counter supplied by the starter.
 
@@ -486,16 +358,16 @@ If you implemented your own resource API, add a separate client service for it a
 Write `LIFT.md` next to `src`. Keep it short enough to reread before the next session.
 
 - One source. Name the state variable, the file it lives in, and the two children that receive it. Describe the toggle you clicked and what both children did.
-- Cleanup. Paste the three log lines in order: started, stopped, and the fact that tick did not continue. Note what you clicked to make the stop happen.
-- No extra state. Paste the filter first assignment and the open-count expression. State, in a sentence, that there is no setter for either result.
-- Name one piece of logic you almost put in an effect and the external system it did not have.
+- Cleanup. Record `started`, at least one `tick` and `stopped` in order. Wait two seconds and confirm that no more ticks appear. Note what you clicked to make the stop happen.
+- No extra state. Paste the expressions that filter the list and count open quests. State, in a sentence, that there is no setter for either result.
+- Name one piece of logic you almost put in a lifecycle method and how you calculated it directly instead.
 
-Commit the component file, the fixture, and `LIFT.md`. This board still has no account and no database. The fixture is a stand-in for the response you will fetch from your own API next session. The shape you want to keep is the one you can already see: load in an effect, change in a handler, derive on the way to the return.
+Commit the component file, the fixture, and `LIFT.md`. This board still has no account and no database. The fixture is a stand-in for the response you will fetch from your own API next session. The shape you want to keep is the one you can already see: load on mount, change in a handler, derive on the way to the return.
 
 ## Side quests
 
-Loading, empty, error, and ready are the State pattern once the branches pile up, and the function you return from an effect is the observer detaching, so read both sheets before the subscriptions outnumber the handlers.
+Draw the four possible statuses as circles and label the arrows with the events that move you between them. Draw a second version that keeps the previous results visible during a refresh. Decide which controls you would disable while that refresh runs.
 
 ## Before next session
 
-Next session the fixture is replaced by a small new API built the same way as the courier, a todo list instead of a quest board, and the screen learns to log in. The effect that loads todos will send a token. The handler that adds a todo will wait for a 2xx before it says the row is saved. Read [Synchronizing with Effects](https://react.dev/learn/synchronizing-with-effects) once more, with the fetch in your file under your finger, and skim the `useEffect` reference section on cleanup so the ignore flag is a choice you remember rather than a snippet you pasted. You are arriving with one array, living in the parent, and with a clear line between a render calculation and an effect. The next session puts a real server on the other side of that line. The line stays.
+Next session the source becomes an API that knows who is signed in. The request that loads todos will carry a token. The handler that adds a row will wait for confirmation before clearing the draft. Bring the diagram of owners and mark what should disappear when somebody signs out.

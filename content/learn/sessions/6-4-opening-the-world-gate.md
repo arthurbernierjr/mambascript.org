@@ -22,7 +22,7 @@ say:
 
 Three sessions of groundwork and the public page still says "under construction." The test app behind `/api/` has never heard of Bran or Sera. Today that changes in one sitting. The hall needs a database, and the droplet has none, because Unit 4 ran MongoDB on your laptop. The hall needs its five environment variables, and the server has no `.env`. The client needs to stop asking `localhost:4100`, because on a phone `localhost` is the phone. Each of those is a short change, and they only work together, so this session does them in order and checks each one before the next.
 
-By the end of the session `https://YOUR-DOMAIN` shows the hall's login, a letter from Bran reaches Sera's inbox from a phone on mobile data, `pm2 list` shows `hall-api` online on 4100, `curl https://YOUR-DOMAIN/api/items` without a token answers 401 from Express through Nginx over TLS, and `./deploy.sh` pulls, builds, restarts, and smoke-tests the whole thing in one command. You will also have rolled the page back once, watched the letters survive it, and written down why. The last H3 of the demonstration shows the same two repos on Railway, where the owner's example hall lives, for the day you want the machine hidden.
+By the end of the session `https://YOUR-DOMAIN` shows the hall's login, a letter from Bran reaches Sera's inbox from a phone on mobile data, `pm2 list` shows `hall-api` online on 4100, `curl https://YOUR-DOMAIN/api/items` without a token answers 401 from Express through Nginx over TLS, and `./deploy.sh` pulls, builds, restarts, and smoke-tests the whole thing in one command. You will also have rolled the page back once, watched the letters survive it, and written down why. The optional Railway section explains how the deployment changes with a managed host.
 
 > *The gate opens. Travelers you have never met walk through it and find the hall exactly as you built it, because you carried every stone across yourself.*
 
@@ -95,7 +95,7 @@ ls dist
 
 The output includes `index.html` and the JavaScript bundle configured in your webpack file. Inspect the actual filenames instead of comparing an old hash from a screenshot. A failed build means there is no release to copy.
 
-Commit and push: `git add -A && git commit -m "Use the correct API origin for local and hosted pages" && git push`. In `~/projects/hall-api`, remove `grab 'dotenv/config'` from `server.mamba` and add a start script to `package.json` so a platform that runs `npm start` can find the entry; the VPS path does not need it today, the Railway path does:
+Stage only the edited client module, review `git diff --staged`, then run `git commit -m "Use the correct API origin for local and hosted pages" && git push`. In `~/projects/hall-api`, remove `grab 'dotenv/config'` from `server.mamba` and add a start script to `package.json` so a platform that runs `npm start` can find the entry; the VPS path does not need it today, the Railway path does:
 
 ```json
 {
@@ -108,7 +108,7 @@ Commit and push: `git add -A && git commit -m "Use the correct API origin for lo
 
 `--env-file-if-exists` is Node's own flag for a file that may be absent; it reads `.env` on your laptop and on the droplet and ignores the missing file on a platform that injects variables directly. Commit and push.
 
-Atlas, in a browser. Create an account at the Atlas page in the docs list, then: create a cluster, choose the free M0 tier and the region nearest your droplet, and give it a minute. Under Database Access, add a user `hall`, let Atlas generate the password, copy it somewhere temporary, role read and write to any database. Under Network Access, add `203.0.113.10/32`, your droplet, with a comment. Under Connect, Drivers, copy the string. Assemble the final value with the password and the database name:
+Atlas, in a browser. Create an account at the Atlas page in the docs list, then: create a cluster, choose the free M0 tier and the region nearest your droplet, and give it a minute. Under Database Access, add a user `hall`, let Atlas generate the password, copy it somewhere temporary, grant read and write access only to `guildhall`. Under Network Access, add `203.0.113.10/32`, your droplet, with a comment. Under Connect, Drivers, copy the string. Assemble the final value with the password and the database name:
 
 ```text
 mongodb+srv://hall:THE_GENERATED_PASSWORD@cluster.example.com/guildhall?retryWrites=true&w=majority
@@ -122,13 +122,14 @@ Terminal A, on the server:
 # server, Terminal A
 cd ~/hall-api
 git pull --ff-only
-node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+openssl rand -hex 48
+umask 077
 nano .env
 ```
 
 ```dotenv
 MONGODB_URI=mongodb+srv://hall:THE_GENERATED_PASSWORD@cluster.example.com/guildhall?retryWrites=true&w=majority
-JWT_SECRET=paste-the-96-hex-characters-node-just-printed
+JWT_SECRET=paste-the-96-hex-characters-openssl-just-printed
 PAGE_ORIGIN=https://YOUR-DOMAIN
 PORT=4100
 NODE_ENV=production
@@ -146,7 +147,7 @@ node --require mambascript/register --env-file=.env server.mamba
 listening on 4100
 ```
 
-`listening on 4100` is the first proof: this server awaits `mongoose.connect` before calling `app.listen`. An initial Atlas connection failure prevents the listen line and reports an error instead. Check the network access list, connection string and credentials before retrying. Terminal B, prove the database by writing to it:
+`listening on 4100` is the first proof: this server awaits `mongoose.connect` before calling `app.listen`. An initial Atlas connection failure prevents the listen line and reports an error instead. Check the network access list, connection string and credentials before retrying. In Terminal B, use a private practice account to verify the database. Substitute your own test address and a unique generated password wherever these sample values appear. Never activate the printed credentials on a public server or store real credentials in shell history. Use a private request file with curl’s `--data-binary @FILE` in place of inline JSON on the public host.
 
 ```bash
 # server, Terminal B
@@ -159,7 +160,7 @@ curl -i -H 'Content-Type: application/json' \
 HTTP/1.1 201 Created
 Content-Type: application/json; charset=utf-8
 
-{"name":"Bran","email":"bran@example.com"}
+{"_id":"EXAMPLE_ID","name":"Bran","email":"bran@example.com"}
 ```
 
 A 201 means the document is in Atlas. Open the cluster's Collections tab if you like and see `guildhall.users` with one row. Ctrl-C the server in Terminal A. Now the process manager, in that same terminal:
@@ -213,7 +214,9 @@ Read the restart column: `0`. If it is climbing, the env file was not read; the 
 
 Commit the ecosystem file to the repo from the laptop later, or now from the server with `git add ecosystem.config.js && git commit -m "pm2 process definition" && git push` if you configured git's identity here. `.env` stays uncommitted; `git status` must never list it.
 
-The client, in Terminal A:
+Before installing the client, check `package-lock.json` for the Kofu preview archive. If you used the relative install in Session 4.10, copy the same verified archive to the parent of the server’s `hall-client` directory over SSH. A clean install cannot resolve a file that only exists on your laptop. Review the source and destination directories carefully before using `rsync --delete`.
+
+In Terminal A, grant the deployment account membership in `www-data` with `sudo usermod -aG www-data deploy` on this dedicated practice server. Reconnect so the new group is active. Then build the client.
 
 ```bash
 # server, Terminal A
@@ -224,6 +227,7 @@ npm run build
 sudo install -d -o deploy -g www-data -m 0750 /var/www/hall-client.prev
 rsync -a --delete /var/www/hall-client/ /var/www/hall-client.prev/
 rsync -a --delete dist/ /var/www/hall-client/
+chgrp -R www-data /var/www/hall-client
 chmod -R u=rwX,g=rX,o= /var/www/hall-client
 ls /var/www/hall-client
 ```
@@ -298,10 +302,10 @@ The script that does the next release. On the laptop, in `~/projects/hall-api`:
 #!/usr/bin/env bash
 set -euo pipefail
 
-API=/home/deploy/hall-api
-CLIENT=/home/deploy/hall-client
+API="$HOME/hall-api"
+CLIENT="$HOME/hall-client"
 WEB=/var/www/hall-client
-SITE=https://YOUR-DOMAIN
+SITE="${HALL_SITE:?Set HALL_SITE to the HTTPS origin on the server}"
 
 echo "== api"
 cd "$API"
@@ -316,16 +320,21 @@ npm ci
 npm run build
 rsync -a --delete "$WEB/" "$WEB.prev/"
 rsync -a --delete dist/ "$WEB/"
+chgrp -R www-data "$WEB"
 chmod -R u=rwX,g=rX,o= "$WEB"
 
 echo "== smoke"
-curl -fsS -o /dev/null -w "page %{http_code}\n" "$SITE/"
-curl -sS -o /dev/null -w "api %{http_code}\n" "$SITE/api/items"
+code=$(curl -fsS -o /dev/null -w "%{http_code}" "$SITE/")
+echo "page $code"
+test "$code" = 200
+code=$(curl -sS -o /dev/null -w "%{http_code}" "$SITE/api/items")
+echo "api $code"
+test "$code" = 401
 echo "api revision $(git -C "$API" rev-parse --short HEAD)"
 echo "client revision $(git -C "$CLIENT" rev-parse --short HEAD)"
 ```
 
-Save it as `deploy.sh`, `chmod +x deploy.sh`, commit, push. The file is written on the laptop and runs on the server. In Terminal A, `cd ~/hall-api && git pull --ff-only && ./deploy.sh`. The last four lines are `page 200`, `api 401`, and two short hashes. Those hashes are the release. Write them in `docs/release.md` with the date. `npm ci` installs exactly the lockfile, which is the reproducibility the idea section promised; `--omit=dev` keeps test tooling off the server once Unit 7 adds it.
+On the server, set `export HALL_SITE=https://YOUR-DOMAIN` with your real HTTPS origin before running the script. On your laptop, save it as `deploy.sh`, `chmod +x deploy.sh`, commit, push. The file is written on the laptop and runs on the server. In Terminal A, `cd ~/hall-api && git pull --ff-only && ./deploy.sh`. The last four lines are `page 200`, `api 401`, and two short hashes. Those hashes are the release. Record them with the date in your private release notes. `npm ci` installs exactly the lockfile, which is the reproducibility the idea section promised; `--omit=dev` keeps test tooling off the server once Unit 7 adds it.
 
 The rollback drill, so it is rehearsed and not imagined. Change the hall's heading on the laptop, commit, push, run `./deploy.sh`, and see the new heading at the name. Now put the previous build back, in Terminal A:
 
@@ -355,7 +364,7 @@ grep bindIp /etc/mongod.conf
 
 ### The same app on Railway
 
-The reference hall at [guild-hall-production.up.railway.app](https://guild-hall-production.up.railway.app/) is not on a droplet. It runs on Railway, where the machine, Nginx, pm2, and certbot are the platform's problem and yours is the code and its variables. If the VPS was the lesson and not the destination, this is the path you keep. Install the CLI with `npm install -g @railway/cli`, then, on the laptop:
+You can also deploy your own hall on Railway. The platform manages the host and TLS. You still control the service configuration, secrets, database access and application code. Use your own project and replace the example addresses with the domains assigned to your services.
 
 ```bash
 # laptop
@@ -365,13 +374,13 @@ railway init
 railway add --database mongo
 railway up
 railway variable set 'MONGODB_URI=${{MongoDB.MONGO_URL}}/guildhall'
-railway variable set JWT_SECRET=paste-a-fresh-96-hex-secret
+# Generate a fresh secret locally and save it as JWT_SECRET in the service settings.
 railway domain
 ```
 
 `railway init` creates a project and links the folder. `railway add --database mongo` provisions a MongoDB service that publishes a `MONGO_URL` variable; the `${{MongoDB.MONGO_URL}}` form is a reference, so the API gets the real string without you ever pasting a password. `railway up` builds from the folder, runs `npm start`, which is why the `start` script exists, and injects `PORT`. `railway domain` generates a public `*.up.railway.app` name with TLS already in front of it. Set `PAGE_ORIGIN` after the client exists.
 
-The client is a second service in the same project: `cd ~/projects/hall-client`, `railway link` to the project, `railway add --service hall-client`, set the hosted branch of `apiBase` in your client source to the public API URL Railway assigned, then rebuild and run `railway up`. Railway's builder runs `npm run build`; if the deploy log says it could not find a start command, `npm install serve` and set the start command to `npx serve -s dist -l $PORT`. Then `railway domain` for the client, and back in `hall-api`, `railway variable set PAGE_ORIGIN=https://THE-CLIENT-DOMAIN.up.railway.app`. On Railway the page and the API are different origins, so this time the `cors` middleware from 4-12 is doing real work, and a wrong `PAGE_ORIGIN` is a blocked preflight in the browser console. The VPS layout avoids that cross-origin hop with Nginx. On Railway, `railway logs` is where the startup evidence appears. The variable names are the same five. The release is still a revision, a lockfile, and a set of names; only the machine moved out of view.
+The client is a second service in the same project: `cd ~/projects/hall-client`, `railway link` to the project, `railway add --service hall-client`, set the hosted branch of `apiBase` in your client source to the public API URL Railway assigned, then rebuild and run `railway up`. Railway's builder runs `npm run build`; if the deploy log says it could not find a start command, `npm install serve` and set the start command to `npx serve -s dist -l $PORT`. Then `railway domain` for the client, and back in `hall-api`, `railway variable set PAGE_ORIGIN=https://client.example.org`. On Railway the page and the API are different origins, so this time the `cors` middleware from 4-12 is doing real work, and a wrong `PAGE_ORIGIN` is a blocked preflight in the browser console. The VPS layout avoids that cross-origin hop with Nginx. On Railway, `railway logs` is where the startup evidence appears. The variable names are the same five. The release is still a revision, a lockfile, and a set of names; only the machine moved out of view.
 
 A small model you can run here. It does not build, connect, or deploy. It models how the API base resolves in each mode, what counts as release evidence, and the difference between rolling code back and rolling data back. It proves you can say those rules. The phone on mobile data and the `deploy.sh` output prove your hall.
 
@@ -454,7 +463,7 @@ Ship your hall. Each step has one line to see before the next.
 5. Write `ecosystem.config.js` with `node_args: '--require mambascript/register --env-file=.env'`. `pm2 delete test-app`, `pm2 start ecosystem.config.js`, `pm2 save`. `pm2 list` shows `hall-api` online with `0` restarts.
 6. In `~/hall-client`: `git pull --ff-only`, `npm install`, `npm run build`. Create `/var/www/hall-client.prev`, rsync the live directory into it, rsync `dist/` into the live directory, fix modes. `ls /var/www/hall-client` shows the same entry page and generated assets as `ls dist`.
 7. Edit the site file: `proxy_pass http://127.0.0.1:4100;` and `try_files $uri $uri/ /index.html;`. `sudo nginx -t` then reload.
-8. From the laptop: `curl -sI https://YOUR-DOMAIN | head -n 1` prints `HTTP/2 200`; `curl -i https://YOUR-DOMAIN/api/items` prints `401` with a JSON body; `curl -i https://YOUR-DOMAIN/api/nope` prints `404` and no HTML.
+8. From the laptop: `curl -sI https://YOUR-DOMAIN | head -n 1` returns 200 over HTTPS, with the HTTP version negotiated by the client and server; `curl -i https://YOUR-DOMAIN/api/items` prints `401` with a JSON body; `curl -i https://YOUR-DOMAIN/api/nope` prints `404` and no HTML.
 9. In a browser: register Sera, seed the items with the token curl, send a letter from Bran to Sera, read it as Sera, reload, spend from the pack. On a phone with Wi-Fi off, open the name and read the same letter.
 10. Commit `deploy.sh` to `hall-api`, push, pull on the server, `./deploy.sh`. The last four lines are `page 200`, `api 401`, and two hashes. Change the heading, deploy, roll the page back with the `.prev` rsync, confirm the letters survived, deploy again.
 
@@ -464,7 +473,7 @@ If step 4 reports a `MongooseServerSelectionError` before it can print the liste
 
 ![](diagram:session-6-4/fig3-evidence)
 
-Write `docs/release.md` in `~/projects/hall-api`, commit it beside `deploy.sh`, push. It is the handoff for the live hall: another developer with SSH access and this page could operate it tonight. No secrets, no connection strings.
+Write a private release and recovery guide for the live hall. Publish only a `docs/release.md` template with example values and a configurable deployment script. Replace actual hostnames, paths, port mappings and service identifiers. Keep connection strings, keys and screenshots out of the repository.
 
 - The public URL and the two short hashes `deploy.sh` printed, with the date.
 - The five variable names in `.env` (the four from 4.15 plus `NODE_ENV`), with one phrase each on where their values come from, and the `ls -l` line showing the mode.
@@ -492,11 +501,11 @@ server B    closed with exit
 browser     https://YOUR-DOMAIN · the hall's login · Atlas cluster holding guildhall
 ```
 
-If you are stopping the course for a while, review the bill on purpose instead of forgetting it. Check the current [Droplet billing rules](https://docs.digitalocean.com/products/droplets/details/pricing/) and [snapshot rates](https://docs.digitalocean.com/products/snapshots/details/pricing/), rather than treating a price in a tutorial as a quote. Powering off a Droplet does not end its charges. Before destroying it, verify a backup and your restore procedure; retained snapshots and other resources can still have their own charges. Atlas automatically pauses inactive Free clusters after thirty days and sends advance notice, but do not treat a paused cluster as an indefinite backup: old versions may eventually be impossible to resume. Export your data before a long break and check the [pause and restore rules](https://www.mongodb.com/docs/atlas/pause-terminate-cluster/). The domain renews at the registrar's current renewal price; keep that date and price in `docs/domain.md` and decide deliberately whether to retain it.
+If you are stopping the course for a while, review the bill on purpose instead of forgetting it. Check the current [Droplet billing rules](https://docs.digitalocean.com/products/droplets/details/pricing/) and [snapshot rates](https://docs.digitalocean.com/products/snapshots/details/pricing/), rather than treating a price in a tutorial as a quote. Powering off a Droplet does not end its charges. Before destroying it, verify a backup and your restore procedure; retained snapshots and other resources can still have their own charges. Atlas automatically pauses inactive Free clusters after thirty days and sends advance notice, but do not treat a paused cluster as an indefinite backup: old versions may eventually be impossible to resume. Export your data before a long break and check the [pause and restore rules](https://www.mongodb.com/docs/atlas/pause-terminate-cluster/). The domain renews at the registrar's current renewal price; keep the actual date and price in your private notes and decide deliberately whether to retain it.
 
 - Pause: on the droplet's page, Power, turn it off. Snapshots, name it `hall-<date>`, Take Snapshot, wait for it to finish. Destroy, Destroy this Droplet. The IP goes back to the pool.
 - Resume: Images, Snapshots, More, Create Droplet, same 1 GB size. The new droplet has a new IP, so update the A record at the registrar and the Atlas network access entry, and run `ssh-keygen -R OLD_IP` on the laptop. Then `ssh deploy@NEW_IP`, `pm2 list` shows `hall-api` online, and `sudo certbot renew --dry-run` still says `Congratulations`.
-- Atlas: nothing to pay. If the cluster shows Paused, click Resume and wait a minute. Take a `mongodump` before a long pause anyway, the way 12-3 does.
+- Atlas: Confirm your cluster’s current tier and charges before relying on a pause. Test a backup and restore before a long break.
 - Domain: check the renewal date and that auto-renew is on in the registrar panel, with a card that will still be valid on that date.
 
 Unit 7 is about proving the hall works instead of believing it: unit tests with Jest, request tests against the real routes with Supertest, a browser test with Playwright, and a GitHub Actions workflow that runs them on every push. Those tests will target `/api/register`, `/api/login`, `/api/messages`, `/api/inbox`, `/api/items`, and `/api/pack`, the twelve routes you just shipped, against a `guildhall_test` database on your laptop, never against Atlas. Read the Jest getting-started page from 7-1's docs list before you arrive. The next session starts on the laptop, in `~/projects/hall-api`, with the live hall untouched.

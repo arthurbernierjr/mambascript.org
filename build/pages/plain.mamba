@@ -5,6 +5,8 @@
 grab path from 'path'
 grab {sources} from '../sources.config'
 grab site from '../site.config'
+grab {illustrate} from '../render/visual'
+grab {annotate} from '../render/annotations'
 grab U from '../util'
 grab {renderMarkdown} from '../parsers/markdown'
 grab {renderDoc, creatorCard, sourceCard} from '../render/doc'
@@ -144,6 +146,8 @@ ydkjsAttribution = (html, fm) ->
 renderMarkdownPage = (ctx, page, options = {}) ->
   file = options.file ? page.sourceFile
   markdown = options.markdown ? U.read(file)
+  guide = page.id.startsWith 'R-GUIDE-'
+  markdown = annotate markdown if guide
   r = waitForIt renderMarkdown markdown, {
     file
     dropH1: yes
@@ -157,7 +161,7 @@ renderMarkdownPage = (ctx, page, options = {}) ->
   }
   fm = r.frontmatter ? {}
   page.title = fm.title if fm.title and options.titleFromFrontmatter isnt no and page.title isnt fm.title and not options.keepTitle
-  html = r.html
+  html = if guide then illustrate r.html otherwise r.html
   packetTools = ''
   if page.id.startsWith('PR-') and page.id isnt 'PR-WHY'
     packet = r.codeBlocks[0]?.code
@@ -198,7 +202,7 @@ renderMarkdownPage = (ctx, page, options = {}) ->
     description
     wide: options.wide
     bodyClass: options.bodyClass ? (if page.id is 'STORY' then 'story-page' otherwise '')
-    extraScripts: options.extraScripts
+    extraScripts: (if guide then "<script src='/visual.js?v=#{ctx.buildId}' defer></script>" otherwise options.extraScripts)
     pager: options.pager
     railActions: options.railActions
   }

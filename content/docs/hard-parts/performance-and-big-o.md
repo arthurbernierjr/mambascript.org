@@ -24,13 +24,13 @@ The language has no performance syntax; these are the forms the measuring code o
 | `forEvery k, v of obj` | `for … in` over the keys, one property read per turn |
 | `forEvery x from iterable` | the iterator protocol: a `next()` call per turn, slower than `in` on an array |
 | `x in list` | a scan of the whole list (`in$`), or a chain of `===` when the list is written out |
-| `set.has x`, `map.get k` | a hash lookup: the same cost at any size |
+| `set.has x`, `map.get k` | a lookup that typically takes constant time on average |
 | `list[1..]`, `list[a...b]` | `.slice`: a new array, proportional to the length copied |
-| `(f x for x in list when c)` | one loop that pushes into a fresh array |
+| `(f x forEvery x in list when c)` | one loop that pushes into a fresh array |
 | `list.shift()` | moves every remaining element: proportional to the length |
 | `a ? b`, `a?.b`, `x?` | one `null !=` test each |
 | `"#{a} and #{b}"` | string concatenation |
-| `a ** b` | `Math.pow` |
+| `a ** b` | native `**` in the 2.0.2 candidate, `Math.pow` in 2.0.0 and 2.0.1 |
 
 ## Examples
 
@@ -79,17 +79,18 @@ pairFast = (nums, target) ->
   forEvery n in nums
     steps += 1
     return [seen.get(target - n), n] if seen.has target - n
-    seen.set n, yes
+    seen.set n, n
   nothing
 
 forEvery n in [10, 100, 1000]
   nums = [1..n]
   target = n + (n - 1)
   steps = 0
-  pairSlow nums, target
+  expected = pairSlow nums, target
   slow = steps
   steps = 0
-  pairFast nums, target
+  actual = pairFast nums, target
+  panic 'pair mismatch' unless JSON.stringify(actual) is JSON.stringify(expected)
   present "n = #{n}: nested loops #{slow} steps, one pass with a Map #{steps} steps"
 ```
 Prints `n = 10: nested loops 45 steps, one pass with a Map 10 steps`, `n = 100: nested loops 4950 steps, one pass with a Map 100 steps` and `n = 1000: nested loops 499500 steps, one pass with a Map 1000 steps`. The nested version does n(n − 1)/2 steps, which is O(n²); the Map version does n, which is O(n). A step counter is the honest way to compare two algorithms in a test, because it does not depend on the machine, the warm-up or what else is running.
@@ -135,7 +136,7 @@ orders[..].sort byTotal
 present "built-in sort, 2000 orders: #{compares} comparisons"
 present Math.round 2000 * Math.log2 2000
 ```
-Prints `bubble sort, 2000 orders: 1999000 comparisons`, `built-in sort, 2000 orders: 19014 comparisons` and `21932`. The built-in sort is a merge sort (TimSort), and its count lands just under n log₂ n, which is the floor for any sort that works by comparing; the bubble sort does n(n − 1)/2, a hundred times more at this size and a thousand times more at the next.
+The bubble sort makes `1999000` comparisons. One run of the built-in sort made `19014`, close to the `21932` printed for n log₂ n. The exact count depends on the engine and input order. The worst-case lower bound for a comparison sort grows as n log n.
 
 ```mamba
 # a realistic one: the guild's daily report, written twice; the second keeps every step linear
@@ -165,9 +166,9 @@ slow = time -> reportSlow members
 fast = time -> reportFast members
 present reportFast(members)[0]
 present JSON.stringify(reportSlow members) is JSON.stringify(reportFast members)
-present "quadratic #{Math.round slow} ms, linear #{Math.round fast} ms"
+present "repeated scans #{Math.round slow} ms, one pass #{Math.round fast} ms"
 ```
-Prints `{ guild: 'guild1', members: 40, gold: 1846 }`, `true` and then something like `quadratic 38 ms, linear 1 ms`. The slow version has two hidden scans: `m.guild in guilds` walks the guild list for every member, and the comprehension walks every member for every guild. The fast version visits each member once and asks a Map, and the `true` line is the part that matters most: it is the slow version, kept as the oracle, proving the fast one gives the same answer.
+Prints `{ guild: 'guild1', members: 40, gold: 1846 }`, `true` and then something like `repeated scans 38 ms, one pass 1 ms`. The slow version has two hidden scans: `m.guild in guilds` walks the guild list for every member, and the comprehension walks every member for every guild. For n members and g guilds the cost is O(ng), quadratic when g grows in proportion to n. This sample caps g at 500. The fast version visits each member once and asks a Map, and the `true` line is the part that matters most: it is the slow version, kept as the oracle, proving the fast one gives the same answer.
 
 ## The shapes of growth
 
@@ -193,9 +194,9 @@ You can usually read the shape without running anything.
 
 - A loop over the input is O(n). A loop inside a loop over the same input is O(n²). A loop whose variable halves or doubles (`mid`, `i *= 2`, `n >> 1`) is O(log n).
 - A call to a method is not free: `list.indexOf`, `list.includes`, `x in list`, `list.shift()`, `list.splice`, `list.slice`, `str.split`, `JSON.stringify` and `Object.keys` are each O(n) in the thing they are called on. A method call inside a loop multiplies.
-- `sort` is O(n log n), and sorting inside a loop is the single most common way to turn a linear program into a quadratic one.
+- Sorting n items typically costs O(n log n). Doing that n times can cost O(n² log n).
 - Recursion: count the calls and multiply by the work in each. Fibonacci written naively makes about 1.6ⁿ calls; with a memo it makes n.
-- Dynamic programming is "number of states times work per transition" (`dynamic-programming`): a table of n × m cells each filled in O(1) is O(nm).
+- Dynamic programming is "number of states times total work per state" (`dynamic-programming`): a table of n × m cells each filled in O(1) is O(nm).
 
 Then check your reading with a step counter, as the second example does, before you check it with a clock.
 
@@ -221,15 +222,15 @@ MambaScript's words are free: `is` compiles to `===`, `and` to `&&`, `nothing` t
 - `forEvery x from iterable` uses the iterator protocol and is the right loop for a `Map`, a `Set` or a generator; on a plain array `forEvery x in` is the faster form.
 - Object rest and spread (`{a..., b: 1}`, `{safe...} = o`) are `Object.assign` and a small helper: a shallow copy of every key, each time.
 
-The compiler's own speed is measured in the repository's `docs/perf.md` (`npm run profile`, `npm run bench`, one desktop, Node 24): the hand-written parser reads source at about 15 MB/s, roughly 155 times the speed of the PEG fallback, and parsing is now about 3% of a full compile. The rest is the back end: the optimiser (28%), the scope and lowering pass that turns the syntax tree into ES5 (38%), the type walk (14%) and code generation with source maps (17%). The whole corpus of 55 files compiles at about 584 KB/s, up from 183 KB/s before three structural fixes, each of which was the same shape as this page's lessons: a per-node scan of a whole subtree repeated at every level of a tree walk (quadratic in depth), replaced by a cached result, or a deep copy of a structure that was never mutated, replaced by sharing it. Against TypeScript on the same 110-program corpus the two parsers run at the same speed (19.5 MB/s against 17.8 MB/s), TypeScript's type-stripping transpile is about five times faster than a MambaScript compile with the checker off, and about 2.4 times faster with checking on; the honest summary in `docs/vs-typescript.md` is that TypeScript is the faster compiler and MambaScript is fast enough that a real application (the fifteen files of the Cookout API) builds in a fraction of a second. Compile time is not where either language is chosen; see [Migrating from TypeScript](/docs/hard-parts/migrating-from-typescript/) and the benchmark page at /benchmarks/vs-typescript/.
+The compiler repository’s `docs/perf.md` separates parser time from type checking, optimisation and JavaScript generation. Run `npm run profile` to see which stage dominates for your input. For a comparison with TypeScript, see [the measured results](/docs/hard-parts/migrating-from-typescript/#speed). The small typed service and the larger corpus test different workloads.
 
 ## Where it breaks
 
-**`shift` as a queue.** `queue.shift()` moves every element left, so a breadth-first search that drains a queue with it is O(n²). Keep a head index and read `queue[head]`, as the topological sort in [Data structures and algorithms](/docs/hard-parts/data-structures-and-algorithms/) does.
+**`shift` as a queue.** `queue.shift()` can move the remaining elements left. Repeated shifts on a wide queue can cost O(n²). Keep a head index and read `queue[head]`, as the topological sort in [Data structures and algorithms](/docs/hard-parts/data-structures-and-algorithms/) does.
 
 **`in` on a large list.** `id in ids` is a scan, and inside a loop over `wanted` it is the n² of the first example. Build a `Set` once; `set.has` is O(1).
 
-**Slices in recursion.** `rest = list[1..]` on every call copies the tail, so a recursive sum over a list of n items copies n(n + 1)/2 elements. Pass a start index instead.
+**Slices in recursion.** `rest = list[1..]` on every call copies the tail, so a recursive sum over a list of n items copies n(n − 1)/2 elements. Pass a start index instead.
 
 ```mamba
 sumFrom = (list, start) ->
@@ -240,9 +241,9 @@ sumSliced = (list) ->
   list[0] + sumSliced list[1..]
 list = [1..3000]
 present sumFrom(list, 0) is sumSliced(list)
-present "slices copy #{(3000 * 3001) / 2} elements for a 3000-item list; indices copy none"
+present "slices copy #{(3000 * 2999) / 2} elements for a 3000-item list; indices copy none"
 ```
-Prints `true` and `slices copy 4501500 elements for a 3000-item list; indices copy none`.
+Prints `true` and `slices copy 4498500 elements for a 3000-item list; indices copy none`.
 
 **Recursion depth.** The call stack is memory, and it is finite: a few thousand frames are fine, a million are not. Convert deep recursion to a loop with an explicit stack, as `recursion` and `trees-bst` do for their iterative traversals.
 

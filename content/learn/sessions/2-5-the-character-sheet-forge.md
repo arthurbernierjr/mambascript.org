@@ -3,7 +3,7 @@ title: The Character Sheet Forge
 subtitle: Build and Deploy Your Landing Page
 hook: "Five sessions of skeleton, armor, formation and motion become one page with your name on it, and today it goes on the internet at a URL you can send to anyone. Then you prove the page a visitor gets is the page you built: on a phone, from the keyboard, with every path resolving under the prefix GitHub gives you."
 read: 55
-artifact: "A generated MambaScript static project and three fictional-content design studies, alongside ~/projects/landing-page: a personal landing page in semantic HTML and one stylesheet, BEM throughout, Flexbox for the bar and Grid for the cards, mobile-first, a skip link, visible focus, reduced motion respected; a public repository called landing-page with a README; live on GitHub Pages at https://USER.github.io/landing-page/ and checked on a phone"
+artifact: "A generated MambaScript static project and three fictional-content design studies, alongside ~/projects/landing-page: a personal landing page in semantic HTML and one stylesheet, BEM throughout, Flexbox for the bar and Grid for the cards, mobile-first, a skip link, visible focus, reduced motion respected; a public repository called landing-page with a README; live on GitHub Pages at https://portfolio.example.org/landing-page/ and checked on a phone"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -21,7 +21,7 @@ say:
 
 Everything in this unit was practice on pages nobody else will open. The adventure log, the potion shop, the holy grail, the enchantments workshop: real files, real commits, and an audience of one. Today the audience changes. You build one page that says who you are, what you can do, and how to reach you, and then you put it on the internet at an address that works from any phone in the world. It is a small page. It is also the first thing you have made that a stranger can find.
 
-By the end of the session there is a new folder, `~/projects/landing-page`, with `index.html`, `style.css`, a `README.md`, and an image. There is a public repository with the same name. There is a URL, `https://YOU.github.io/landing-page/`, that you have opened in a private window, tabbed through with the keyboard, and checked at a phone width. And there is one sentence in the README that says what the page does not do yet, because a page you can describe honestly is worth more than one you have to apologise for.
+By the end of the session there is a new folder, `~/projects/landing-page`, with `index.html`, `style.css`, a `README.md`, and an image. There is a public repository with the same name. There is a URL, `https://portfolio.example.org/landing-page/`, that you have opened in a private window, tabbed through with the keyboard, and checked at a phone width. And there is one sentence in the README that says what the page does not do yet, because a page you can describe honestly is worth more than one you have to apologise for.
 
 > *The forge is lit. Every adventurer who walks into the guild hall carries a sheet: a name, a class, a short list of what they can do, and a way to send for them. Yours gets written today, and then it gets pinned to the board outside, where anyone can read it.*
 
@@ -43,7 +43,7 @@ Then design for the awkward version of the content. Make one project title twice
 
 ### What GitHub Pages actually is
 
-GitHub Pages takes the files in one branch of one repository and serves them over HTTPS, unchanged, at a fixed address. For a project repository the address is `https://USER.github.io/REPO/`, where `USER` is your GitHub username and `REPO` is the repository name. You push, GitHub copies the branch to its web servers, and a minute later the files are live. There is no build step for plain HTML and CSS. There is no server of yours. If it is in the branch, it is on the internet; if it is not in the branch, it is not.
+For this project, GitHub Pages publishes a static site from a folder in your repository. You write plain HTML and CSS, so you won’t need to run a build tool yourself. GitHub still prepares and deploys the site after each push. Check the deployment status before testing the page. Use the address shown in Settings → Pages throughout. `https://portfolio.example.org/REPO/` is a fictional example.
 
 Three facts follow from that, and all three of today's failures come from forgetting one of them.
 
@@ -51,23 +51,23 @@ Pages publishes one branch and one folder. You pick them in the repository setti
 
 Pages looks for `index.html` at that root. The address ends in a slash, and the file that answers a slash is `index.html`, spelled exactly like that. `Index.html` is a different file on the web server, even though your laptop may treat the two names as the same.
 
-Pages serves a project under a prefix. Your page is not at the root of a domain. It is at `/landing-page/` on `USER.github.io`. A link written `href="/style.css"` means "the stylesheet at the root of the host", which is `https://USER.github.io/style.css`, which does not exist. A link written `href="style.css"` means "the stylesheet next to this HTML file", which is under the prefix, which is right. Every path in this project is relative for that reason.
+Pages serves a project under a prefix. Your page is not at the root of a domain. It is at `/landing-page/` on `USER.github.io`. A link written `href="/style.css"` means "the stylesheet at the root of the host", which is `https://portfolio.example.org/style.css`, which does not exist. A link written `href="style.css"` means "the stylesheet next to this HTML file", which is under the prefix, which is right. Use relative paths for assets stored in this project.
 
 ### Accessibility is a list you already started
 
 You have been doing pieces of this since the first session: the `alt` text in 2.1, the labels that focus their fields, the reduced-motion query in 2.4. The [accessibility overview](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Accessibility) is the list those pieces belong to. For a landing page the list is short.
 
-Semantic sectioning. `header`, `nav`, `main`, `section`, `footer` are landmarks a screen reader can jump between. One `h1`, then `h2` for each section, then `h3` inside cards. The heading outline is a table of contents whether or not you draw one.
+Semantic sectioning. The page-level `header` and `footer`, `nav` and `main` provide landmarks. A `section` becomes a region landmark when it has an accessible name, for example through `aria-labelledby`. One `h1`, then `h2` for each section, then `h3` inside cards. The heading outline is a table of contents whether or not you draw one.
 
 Alt text on every image. The portrait describes the person. A decorative flourish gets `alt=""`. An image with no `alt` attribute at all is unfinished.
 
-Contrast. Normal text needs a ratio of at least 4.6 to 1 against its background, and the [WebAIM contrast checker](https://webaim.org/resources/contrastchecker/) will tell you the number for any two colours. This matters today because the obvious choice is wrong. White text on the green this page uses, `#00A868`, is 3.09 to 1, which fails. The near-black ink on the same green is 6.21 to 1, which passes. The muted grey `#8A8A94` on the page background `#0f0f1a` is 5.57 to 1, which passes, and it would fail if you made it a little greyer. Check the pairs you are tempted to eyeball.
+Contrast. Normal text needs a ratio of at least 4.5 to 1 against its background, and the [WebAIM contrast checker](https://webaim.org/resources/contrastchecker/) will tell you the number for any two colours. This matters today because the obvious choice is wrong. White text on the green this page uses, `#00A868`, is 3.09 to 1, which fails. The near-black ink on the same green is 6.21 to 1, which passes. The muted grey `#8A8A94` on the page background `#0f0f1a` is 5.57 to 1, which passes, and it would fail if you made it a little greyer. Check the pairs you are tempted to eyeball.
 
-Keyboard. Every link and button must be reachable with Tab and must show where focus is. Browsers draw a focus ring by default; a stylesheet that sets `outline: none` to make a mockup look clean has removed the only sign a keyboard user has. Replace it, never remove it. `:focus-visible` draws the ring only for keyboard focus, which is the behaviour people usually wanted when they reached for `none`.
+Keyboard. Every link and button must be reachable with Tab and must show where focus is. Browsers draw a focus ring by default; a stylesheet that sets `outline: none` to make a mockup look clean has removed the only sign a keyboard user has. Replace it, never remove it. `:focus-visible` lets the browser decide when a focus ring will help, usually during keyboard navigation, which is the behaviour people usually wanted when they reached for `none`.
 
 A skip link. The first focusable thing on the page is a link to `#main`, hidden until it receives focus. A keyboard user presses Tab once, sees "Skip to content", presses Enter, and lands past the navigation. It is three lines of CSS and the first thing a reviewer checks.
 
-Reduced motion. The query from 2.4, complete this time: durations near zero, iteration count forced to one so an infinite pulse does not loop at a thousand frames a second, and smooth scrolling switched off, because a page that glides to its anchors is motion too.
+Reduced motion. Stop animations and transitions, show the subtitle immediately and switch off smooth scrolling. A page that glides to its anchors is motion too.
 
 ### Performance is mostly the image
 
@@ -99,7 +99,7 @@ After building your own page, compare it with the [public example gallery](/exam
 
 ### The skeleton
 
-`index.html`. Every class is BEM. Every path is relative. The year in the footer is the year you publish.
+`index.html`. Each component has a BEM class. Local assets use relative paths. The year in the footer is the year you publish.
 
 ```html
 <!DOCTYPE html>
@@ -128,7 +128,7 @@ After building your own page, compare it with the [public example gallery](/exam
         </nav>
     </header>
 
-    <main id="main">
+    <main id="main" tabindex="-1">
         <section class="hero">
             <h1 class="hero__title">Hi, I am <span class="hero__name">Your Name</span></h1>
             <p class="hero__subtitle">I build small web apps and write down how they work.</p>
@@ -169,13 +169,13 @@ After building your own page, compare it with the [public example gallery](/exam
             <div class="projects__grid">
                 <article class="project-card">
                     <h3 class="project-card__title">The adventure log</h3>
-                    <p class="project-card__description">The first page of the path: semantic sections, a portrait with real alt text, and a list that became a table.</p>
-                    <a href="https://github.com/YOU/html-css-foundations" class="project-card__link">Read the code</a>
+                    <p class="project-card__description">The first page of the path: semantic sections, a portrait with real alt text, and a contact form with labels wired to each control.</p>
+                    <a href="https://example.org/projects/adventure-log" class="project-card__link">Read the adventure log code</a>
                 </article>
                 <article class="project-card">
                     <h3 class="project-card__title">The potion shop</h3>
                     <p class="project-card__description">Three product cards in a grid, renamed to BEM, with a hover that lifts and a price pinned to the bottom of each card.</p>
-                    <a href="https://github.com/YOU/html-css-foundations" class="project-card__link">Read the code</a>
+                    <a href="https://example.org/projects/potion-shop" class="project-card__link">Read the potion shop code</a>
                 </article>
             </div>
         </section>
@@ -194,7 +194,7 @@ After building your own page, compare it with the [public example gallery](/exam
 </html>
 ```
 
-Read it as a visitor. The first Tab lands on the skip link. The nav links point at `#skills`, `#about`, `#projects`, `#contact`, and each one has a section with that `id` below. The hero names you and says what you do in one sentence, and its one button goes to the projects. The skills are a `ul`, because they are a list, and the grid is drawn on the list. The portrait has `width` and `height` from `file images/portrait.png`; change them if your file is a different size. The project links go to a real repository. The contact section says what the link will do before the visitor clicks it.
+Read it as a visitor. The first Tab lands on the skip link. The nav links point at `#skills`, `#about`, `#projects`, `#contact`, and each one has a section with that `id` below. The hero names you and says what you do in one sentence, and its one button goes to the projects. The skills are a `ul`, because they are a list, and the grid is drawn on the list. The portrait has `width` and `height` from `file images/portrait.png`; change them if your file is a different size. The two `example.org` project links are placeholders. Replace them with links to your own adventure log and potion shop before publishing. The contact section says what the link will do before the visitor clicks it.
 
 ### The armor, the formation, the enchantments
 
@@ -229,6 +229,7 @@ html {
 
 body {
     font-family: var(--font-main);
+    overflow-wrap: anywhere;
     background-color: var(--color-bg);
     color: var(--color-text);
     line-height: 1.6;
@@ -237,17 +238,18 @@ body {
 /* Skip link: off screen until it has focus */
 .skip-link {
     position: absolute;
-    top: -40px;
+    top: 0;
+    transform: translateY(-110%);
     left: 0;
     background: var(--color-accent);
     color: var(--color-ink);
     padding: 0.5rem 1rem;
     z-index: 1000;
-    transition: top 0.2s ease;
+    transition: transform 0.2s ease;
 }
 
 .skip-link:focus {
-    top: 0;
+    transform: none;
 }
 
 /* Focus: replaced, never removed */
@@ -258,9 +260,7 @@ body {
 
 /* Header: a column on the phone, a row from 768 up */
 .header {
-    position: sticky;
-    top: 0;
-    z-index: 100;
+    position: relative;
     background-color: rgba(15, 15, 26, 0.95);
     backdrop-filter: blur(8px);
 }
@@ -384,7 +384,7 @@ body {
 /* Skills: a grid that fits as many cards as the width allows */
 .skills__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
     gap: 1.5rem;
     list-style: none;
 }
@@ -432,7 +432,7 @@ body {
 /* Projects */
 .projects__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
     gap: 1.5rem;
 }
 
@@ -512,16 +512,19 @@ body {
     *,
     *::before,
     *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+        animation: none !important;
+        transition: none !important;
+    }
+    .hero__subtitle { opacity: 1; }
+    .hero__cta, .contact__cta, .skill-card, .project-card {
+        transform: none !important;
     }
 }
 ```
 
-Start Live Server on the folder and read the page at a phone width first, with the device toolbar from 2.3. The nav is a column of centred links. The about section is a portrait above two paragraphs. The skills are one column. Drag the width past 768 and the bar becomes brand-left, links-right, the about section becomes a row, and the grids fill in as soon as two 250 pixel columns fit. Nothing scrolls sideways at 320. Turn on reduced motion in the Rendering panel of DevTools and reload: the hero appears without rising, the cards do not lift, and a click on a nav link jumps instead of gliding.
+Start Live Server on the folder and read the page at a phone width first, with the device toolbar from 2.3. The brand sits above a centred row of links that can wrap. The about section is a portrait above two paragraphs. The skills are one column. Drag the width past 768 and the bar becomes brand-left, links-right, the about section becomes a row, and the grids fill in as soon as two 250 pixel columns fit. Nothing scrolls sideways at 320. Turn on reduced motion in the Rendering panel of DevTools and reload: the hero appears without rising, the cards stay in place on hover, and a click on a nav link jumps instead of gliding.
 
-Then Tab from the address bar. The first press reveals the skip link at the top left. Enter lands focus past the navigation. Keep pressing and the ring moves through the nav, the hero button, the two project links and the email link, in the order they appear in the HTML. If the ring is ever missing, a rule somewhere set `outline: none`, and this file does not have one.
+Then Tab from the address bar. The first press reveals the skip link at the top left. Enter lands focus past the navigation. After the skip, Tab should take you to the hero link, the project links and the email link. Reload and Tab past the skip link without activating it to test the brand and four navigation links too. If the ring is ever missing, a rule somewhere set `outline: none`, and this file does not have one.
 
 ### The release
 
@@ -535,7 +538,7 @@ git commit -m "Landing page: first release"
 git push -u origin main
 ```
 
-`git status` lists four things to be saved: `index.html`, `style.css`, `images/portrait.png`, and nothing else, because there is no README yet. The push answers `* [new branch] main -> main`, and from then on a bare `git push` is enough.
+`git status` lists three files to be saved: `index.html`, `style.css`, `images/portrait.png`, and nothing else, because there is no README yet. The push answers `* [new branch] main -> main`, and from then on a bare `git push` is enough.
 
 Now the setting. The stable way is the repository's settings page, which `gh browse --settings` opens in your browser. Choose **Pages** in the left column. Under **Build and deployment**, set **Source** to **Deploy from a branch**, choose the `main` branch and the `/ (root)` folder, and press **Save**. The page now shows the address, and within a minute or two it shows a line saying the site is live. The exact wording of that page changes; the [creating a site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site) guide is the current version of the screenshots.
 
@@ -546,37 +549,35 @@ gh api -X POST repos/{owner}/{repo}/pages -f 'source[branch]=main' -f 'source[pa
 gh api repos/{owner}/{repo}/pages --jq '.html_url + " " + .status'
 ```
 
-`gh` fills `{owner}` and `{repo}` from the folder you are standing in. The first call answers with a block of JSON that includes `"html_url": "https://YOU.github.io/landing-page/"`. The second prints that address and a status word; run it again until the word is `built`. If you already enabled Pages in the browser, the first call answers `409 Conflict`, because the site exists, and that is not an error you need to fix.
+`gh` fills `{owner}` and `{repo}` from the folder you are standing in. If you already enabled Pages in the browser, skip the first call. Otherwise the first call answers with a block of JSON whose `html_url` field gives your Pages address. The second prints that address and a status word; run it again until the word is `built`. If you get an error, check the response and the repository’s Pages settings before trying again.
 
-Open the address in a private window, so a cached copy of nothing can fool you. The page is there, in the same font, with the portrait. Open DevTools, choose the Network panel, and reload. Every row is a 200 or a 304. If `style.css` or `portrait.png` is a 404, the path is wrong, and the second diagnosis below tells you how. Open the same address on your phone. The column nav, the stacked about section, the one-column grid: the base rules, served to the device they were written for.
+Open the address in a private window, so a cached copy of nothing can fool you. The page is there, in the same font, with the portrait. Open DevTools, choose the Network panel, and reload. Look for a successful response or a cached copy for each required asset. If `style.css` or `portrait.png` is a 404, the path is wrong, and the second diagnosis below tells you how. Open the same address on your phone. The column nav, the stacked about section, the one-column grid: the base rules, served to the device they were written for.
 
 ### A small model you can run here
 
-Three rules from today can be written down as code: a relative path stays under the project prefix and a root-absolute one leaves it, `index.html` is one specific spelling, and every nav target needs a section with that `id`. The checkpoint below models them. It proves that you can state the rules. It does not prove your repository is published, that your file names are right, or that your page works on a phone. Those three are checked on your machine and at your URL, and nothing on this page can do them for you.
+Three rules from today can be written down as code: a sibling filename resolves under the project prefix and a leading slash starts at the host root, `index.html` is one specific spelling, and every nav target needs a section with that `id`. The checkpoint below models them. It proves that you can state the rules. It does not prove your repository is published, that your file names are right, or that your page works on a phone. Those three are checked on your machine and at your URL, and nothing on this page can do them for you.
 
 ```mamba run=checkpoint-2-5
 check = (condition :: Boolean, message :: String) ->
   unless condition
     panic make Error message
   present "PASS:", message
-base = "https://you.github.io/landing-page/"
+base = "https://portfolio.example.org/landing-page/"
 
 resolve = (href :: String) ->
   (make URL href, base).href
 check resolve("style.css") is base + "style.css", "a relative path stays under the project prefix"
 check resolve("images/portrait.png") is base + "images/portrait.png", "a relative folder path stays under the project prefix"
-check resolve("/style.css") is "https://you.github.io/style.css", "a path that starts with a slash leaves the project"
+check resolve("/style.css") is "https://portfolio.example.org/style.css", "a path that starts with a slash leaves the project"
 published = ["index.html", "style.css", "README.md", "images/portrait.png"]
 check published.includes("index.html"), "index.html is at the root with that exact spelling"
-check (not published.includes "Index.html"), "Index.html is a different file to the server"
+check "Index.html" not in published, "Index.html is a different file to the server"
 links = ["#skills", "#about", "#projects", "#contact"]
 sections = make Set ["main", "skills", "about", "projects", "contact"]
-missingResult = _.filter links, (link) ->
-  not sections.has link.slice 1
-
-check missingResult.length is 0, "Every navigation target exists"
-broken = _.filter ["#skills", "#blog"], (link) ->
-  not sections.has link.slice 1
+hasTarget = (link :: String) -> sections.has link.slice 1
+unresolved = _.reject links, hasTarget
+check unresolved.length is 0, "Every navigation target exists"
+broken = _.reject ["#skills", "#blog"], hasTarget
 
 check broken.length is 1 and broken[0] is "#blog", "A broken target is detected"
 present "ok: checkpoint-2-5"
@@ -598,7 +599,7 @@ The HTML arrives and the stylesheet, the portrait, or the font does not. In the 
 
 ### Unusable navigation
 
-The page looks finished at a wide window and fails the moment a person tries to use it. Tab through it. If the focus ring never appears, a rule set `outline: none` and replaced it with nothing. If the ring jumps into a control that is off screen, the order of the HTML does not match the order of the layout. Then narrow the window to a phone width. A nav that overflows sideways, a button hidden under the sticky bar, text running off a card: that is the layout you shipped, not a browser quirk. Fix the focus order and the narrow width before you call the release done, and check both at the live address, because the live address is the one people get.
+The page looks finished at a wide window and fails the moment a person tries to use it. Tab through it. If the focus ring never appears, a rule set `outline: none` and replaced it with nothing. If the ring jumps into a control that is off screen, the order of the HTML does not match the order of the layout. Then narrow the window to a phone width. A nav that overflows sideways, a button hidden under another element, text running off a card: that is the layout you shipped, not a browser quirk. Fix the focus order and the narrow width before you call the release done, and check both at the live address, because the live address is the one people get.
 
 ## Your turn
 
@@ -607,10 +608,10 @@ The page looks finished at a wide window and fails the moment a person tries to 
 1. Make the folder and the repository as a sibling of `html-css-foundations`, with `mkdir -p ~/projects/landing-page`, `cd ~/projects/landing-page`, `git init`, and `gh repo create landing-page --public --source=. --remote=origin`. The last command prints `✓ Created repository YOU/landing-page on GitHub`. Run `git status` and confirm it says `No commits yet`, not a line about a parent repository.
 2. Put the image in place: `mkdir images` and either `cp ~/projects/html-css-foundations/portrait.png images/portrait.png` or your own picture after Squoosh. `file images/portrait.png` prints its size; those are the `width` and `height` for the `img`.
 3. Write `index.html` with your name, your one sentence, three skills, two or three sentences about you, two projects that link to real pages, and one contact action whose text says what it does. Every nav `href` matches a section `id`. Open it in Live Server and press Tab once: the skip link appears.
-4. Write `style.css`, mobile-first. At 320 pixels in the device toolbar nothing scrolls sideways. At 768 the nav and the about section become rows. Check your button text against its background in the WebAIM checker and write the ratio in a comment next to the rule; it must be 4.6 or more.
+4. Write `style.css`, mobile-first. At 320 pixels in the device toolbar nothing scrolls sideways. At 768 the nav and the about section become rows. Check your button text against its background in the WebAIM checker and write the ratio in a comment next to the rule; it must be 4.5 or more.
 5. Turn on reduced motion in the Rendering panel and reload. The hero does not rise and a nav click does not glide. Turn it off and confirm both come back.
 6. Commit and push: `git add .`, `git status`, `git commit -m "Landing page: first release"`, `git push -u origin main`. The push answers `* [new branch] main -> main`.
-7. Enable Pages, in the browser from `gh browse --settings` or with the `gh api` line from the demonstration. Then run `gh api repos/{owner}/{repo}/pages --jq '.html_url + " " + .status'` until it prints `https://YOU.github.io/landing-page/ built`.
+7. Enable Pages, in the browser from `gh browse --settings` or with the `gh api` line from the demonstration. Then run `gh api repos/{owner}/{repo}/pages --jq '.html_url + " " + .status'` until it prints your Pages address followed by `built`.
 8. Open that address in a private window. The Network panel shows no 404. Open it on your phone. Tab through it from the keyboard. Those three checks are the release; a page you have only seen in Live Server is not released.
 
 ![](diagram:session-2-5/fig3-evidence)
@@ -622,14 +623,15 @@ If step 7 prints the address and `building` for more than a few minutes, open th
 Keep your handwritten landing page as the evidence for semantic HTML and CSS. Now create a separate `character-sheet-mamba` folder with the static generator. A generator gives you a working assembly to inspect; it does not replace the decisions you just practiced. Keep both folders so you can explain the difference between source markup and markup produced by a template.
 
 ```bash
-npx create-mamba-app@latest --template static --yes character-sheet-mamba
+cd ~/projects && npx create-mamba-app@latest --template static --yes character-sheet-mamba
 cd character-sheet-mamba
+npm run check
 npm run build
 npm test -- --runInBand
 npm start
 ```
 
-Open the local URL printed by the server. Read `pages/Index.mamba` beside the HTML your browser receives. `pages/Layout.mamba` owns the shared document shell. `client/app.mamba` owns browser interactions; the compiler produces the browser JavaScript during the build. `public/styles.css` owns the visual tokens and layout. Source files and generated files have different jobs. Change the visible heading in the template, rebuild, and reload. Change a color in the stylesheet and reload again. Record which change required compilation and which file the browser fetched.
+Open the local URL printed by the server. Read `pages/Index.mamba` beside the HTML your browser receives. `pages/Layout.mamba` owns the shared document shell. `client/app.mamba` owns browser interactions; the compiler produces the browser JavaScript during the build. `public/styles.css` owns the visual tokens and layout. Source files and generated files have different jobs. Change the visible heading in the template, rebuild, and reload. Change a color in the stylesheet and reload again. Record which change required compilation and which file the browser fetched. Stop the server with Ctrl+C when you’re done.
 
 The generated project includes its own scripts and checks; inspect `package.json` before guessing a command. `npm run check` compiles its MambaScript under both parsers in strict mode. The tests cover its DOM behavior. A green compile proves the language is valid; a passing interaction test proves the handler has the expected effect; neither proves a paragraph is readable on a phone. Repeat the narrow-screen, keyboard, contrast, and reduced-motion checks from your handwritten page.
 
@@ -637,26 +639,26 @@ Use fictional content while learning. Keep personal contact information, exact t
 
 ### Three design studies, three different jobs
 
-Open [King Chrissy](/examples/kingchrissy/), [Eleven28](/examples/eleven28/), and [Devonie’s Trip](/examples/devonie/) from the public gallery. These are examples of presentation, not sources of personal data to copy. Observe their public previews at a wide width and a narrow width. Describe what changes using the vocabulary from the last four lessons: semantic region, grid track, gap, type scale, contrast, focus, and motion.
+Sketch three small pages for a fictional creator, a clothing collection and a day trip. Compare each layout at a wide width and a narrow width. Describe what changes in the grid, text size, contrast, focus order and motion.
 
-King Chrissy is the creator study. Identify the first action the page asks a visitor to take and the visual path from the introduction to that action. Record a palette with roles—background, text, emphasis, border—rather than a loose list of colors. Rebuild one fictional creator card with your own content and those roles. If the card needs the exact original words to look balanced, the layout has not survived the exercise. Double the title, remove the image, and keep the action usable.
+**Creator.** Choose the first action you want a visitor to take. Sketch the visual path from the introduction to that action. Record a palette with roles—background, text, emphasis, border—rather than a loose list of colors. Rebuild one fictional creator card with your own content and those roles. If the card needs the exact original words to look balanced, the layout has not survived the exercise. Double the title, remove the image, and keep the action usable.
 
-Eleven28 is the fashion study. The images do more of the communication, so compare the space allocated to an image, a product name, and a small detail. Make a three-item fictional collection using your own permitted images or simple color placeholders. Give each item a meaningful accessible name. Test what happens when one name wraps onto three lines; the row should still communicate three equal products instead of one oversized accident. Write down where a crop helps the composition and where it would hide information a visitor needs.
+**Collection.** The images do more of the communication, so compare the space allocated to an image, a product name, and a small detail. Make a three-item fictional collection using your own permitted images or simple color placeholders. Give each item a meaningful accessible name. Test what happens when one name wraps onto three lines; the row should still communicate three equal products instead of one oversized accident. Write down where a crop helps the composition and where it would hide information a visitor needs.
 
-Devonie’s Trip is the itinerary study. Treat it as a hierarchy exercise with invented destinations and dates, not as a real booking record. Turn a fictional three-stop day into cards with time, place, and one action. On a phone, the reading order should remain chronological. On a wide screen, the grid can change without changing that order in the document. Hide decorative images and verify that the schedule still makes sense. Your artifact is a fictional layout study with a clear reading order, never somebody else's itinerary.
+**Itinerary.** Invent destinations and dates. Turn a fictional three-stop day into cards with time, place, and one action. On a phone, the reading order should remain chronological. On a wide screen, the grid can change without changing that order in the document. Hide decorative images and verify that the schedule still makes sense. Your artifact is a fictional layout study with a clear reading order, never somebody else's itinerary.
 
 Choose one visual lesson from each study and apply it to the character sheet: one palette decision, one image or spacing decision, and one information-order decision. Add a `DESIGN-STUDIES.md` file containing before/after screenshots made from your own fictional content and three short explanations. Record keyboard focus and reduced-motion behavior too. Those explanations turn imitation into a decision you can defend. Keep the original HTML/CSS version and the MambaScript template version as two working implementations of the same design.
 
 ## The quest
 
-One deliverable: the landing page, live, with a README that tells the truth about it. The README is the file a stranger reads on the repository page before they open the site, and it is where the review lives.
+Publish the handwritten landing page with a README that records your checks. Keep the working MambaScript version and `DESIGN-STUDIES.md` alongside it as evidence of the design work. The README is the file a stranger reads on the repository page before they open the site, and it is where the review lives.
 
 Copy this into `README.md` and fill it in.
 
 ```markdown
 # Your Name · landing page
 
-Live: https://YOU.github.io/landing-page/
+Live: https://portfolio.example.org/landing-page/
 
 ![The landing page at a phone width and at a desktop width](images/screenshot.png)
 
@@ -666,11 +668,11 @@ HTML, CSS, GitHub Pages. No framework, no script.
 
 ## Checked
 
-- Keyboard: Tab reaches the skip link, four nav links, the hero button, two project links and the email link, in that order, with a visible ring.
+- Keyboard: Tab reaches the skip link, the brand, four nav links, the hero button, two project links and the email link, in that order, with a visible ring.
 - Contrast: button text on the button is 6.21 to 1; muted text on the background is 5.57 to 1.
 - Phone: no sideways scroll at 320 pixels; the nav and the about section stack.
 - Reduced motion: the hero does not rise and anchors jump instead of gliding.
-- Lighthouse accessibility: 100, run against the live URL on <date>.
+- Lighthouse accessibility score and test date go here after you run the check on the live URL.
 
 ## Not yet
 
@@ -692,11 +694,11 @@ Evidence, all in the repository:
 - The live URL in the README, opened once in a private window with a clean Network panel.
 - The Checked list with real numbers, the Not yet paragraph, and the one sentence you learned.
 
-After it is live, compare your page with the three design studies below. Write down one choice you kept, one you changed, and what each choice does for a visitor.
+After it is live, compare your page with the three design studies in Your turn. Write down one choice you kept, one you changed, and what each choice does for a visitor.
 
 ## Side quests
 
-Four sheets in the library stand near this page: two patterns that describe a page as a tree of parts and a base thing with one behaviour added, and two atelier pages on the widths where this page simplifies and on assembling a shipped page from two stylesheets.
+Compare MambaView’s template example with the static project in the project templates guide. Which markup belongs in the shared layout, and which data changes from one project card to the next?
 
 ## Before next session
 

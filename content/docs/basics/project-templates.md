@@ -18,7 +18,7 @@ go-deeper: ["MDN: Express/Node introduction — https://developer.mozilla.org/en
 | `fullstack` | One React + Decision screen, a local counter and a greeting fetched from an Express endpoint. Includes webpack and plain CSS. |
 | `api` | A resource API with authentication, request validation, tests and optional MongoDB support. Choose this for the additional backend scaffolding. |
 
-The static and full-stack starters contain no personal-site pages, cafe menu, cart, seeded database or account system. The finished [example applications](/examples/) show larger projects; the generator gives you a foundation for your own.
+For the [Kofu lessons](/learn/4-10-the-illusionist-s-primer/), follow the [Kofu preview setup](/ecosystem/kofujs/). The `fullstack` option above belongs to a different generator. It demonstrates how Decision connects a browser client to an API.
 
 ## Examples
 
@@ -32,7 +32,7 @@ npx create-mamba-app@latest --template api --yes --resources notes,tags my-api
 
 The generator installs dependencies unless you pass `--skip-install`. The command aliases are `create-mamba-app` and `mamba-new`. The compiler's separate `mamba init` command creates a small command-line project with a first test.
 
-For a static or full-stack project:
+Enter the folder you created. Use `cd my-site` for the static starter or the following commands for the full-stack starter.
 
 ```bash
 cd my-app

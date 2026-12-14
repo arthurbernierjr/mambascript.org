@@ -1,4 +1,4 @@
-# Build: SITEMAP-AND-USER-STORIES.md (the registry) -> public/. Every registry page whose source
+# Build: build/pages.md (the registry) -> public/. Every registry page whose source
 # exists is rendered; nothing else is. Pages whose source is not written yet are reported as a
 # list (a warning); `--strict` turns that list, and every other warning, into a failure.
 #

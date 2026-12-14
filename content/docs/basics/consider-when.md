@@ -8,7 +8,7 @@ go-deeper: ["YDKJS: Types & Grammar ch5 — https://github.com/getify/You-Dont-K
 ---
 # consider and when
 
-When a program has to pick one of several roads by looking at one value, a ladder of `if` / `else if` repeats that value on every line. `consider` names the value once, then lists the cases: `when 1 then …`, `when 2, 3 then …`, `otherwise …`. Exactly one branch runs, the first whose `when` matches, and the program continues after the whole `consider`; there is no way to fall from one branch into the next by accident. Like `if`, a `consider` can be a value.
+When a program has to pick one of several roads by looking at one value, a ladder of `if` / `otherwise if` repeats that value on every line. `consider` names the value once, then lists the cases: `when 1 then …`, `when 2, 3 then …`, `otherwise …`. The first matching branch runs. If none matches, `otherwise` runs when present. Execution never falls through into a second branch. Like `if`, a `consider` can be a value.
 
 > **If you already know JavaScript:** `consider` is `switch`, `when` is `case` (several values become stacked cases), `otherwise` is `default`, and every branch gets its `break` for free; `switch` and `else` still work as synonyms.
 

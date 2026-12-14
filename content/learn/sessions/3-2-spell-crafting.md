@@ -23,13 +23,13 @@ Picture a wizard who has to recite the whole incantation from the first syllable
 
 That is you, right now. Last session you learned to hold values and choose between roads, and the NPC you wrote works. But look at the file. The reputation ladder is written out in full at the one place the receptionist uses it, and nothing else can use it. If you wanted a second NPC you would copy the ladder, and a bug in it would then live in two places. The wizard who recites everything from scratch does not get much done, and neither does the programmer who does.
 
-A **function** is a named spell. You write the incantation once, you give it a name, and from then on you cast it with a single word and a pair of parentheses. That alone would be worth the session. But we are going further, because functions bring two companions that most beginners meet without being introduced.
+A **function** is a named spell. You write the incantation once, you give it a name, and from then on you cast it by writing its name followed by its arguments. If it takes no arguments, add `()`. That alone would be worth the session. But we are going further, because functions bring two companions that most beginners meet without being introduced.
 
 The first is **scope**, the set of rules about where a variable lives and dies. The second is the **closure**, a function that remembers the place it was born and carries that place around with it after the place itself is gone. Closures sound exotic. They are not. You will write six of them today without trying.
 
 > *Last session you learned to speak. Today you learn to write the spell down, so you never have to say the whole thing twice.*
 
-And then the combo attacks. MambaScript arrays come with a family of methods that take a function as their argument and apply it to every element: `map`, `filter`, `reduce`. Chained together, they turn a list of orcs into a list of the dangerous ones, then into a list of their names, then into a single number, in four readable lines and without a single loop counter. By the end of this session that chain will be the most natural thing in the world, and you will have a mana pool that refuses to be overdrawn, built from a closure.
+And then the combo attacks. MambaScript arrays come with a family of methods that take a function as their argument and apply it to every element: `map`, `filter`, `reduce`. Chained together, they turn a list of orcs into a list of the dangerous ones, then into a list of their power levels, then into a single total, in four readable lines and without a single loop counter. By the end of this session that chain will be the most natural thing in the world, and you will have a mana pool that refuses to be overdrawn, built from a closure.
 
 ## The idea
 
@@ -57,15 +57,15 @@ This is not an advanced feature you will use someday. It happens every time an i
 **Array methods are combo attacks: filter fewer, map the same, reduce to one.** An array is an ordered list, counted from zero. Some of its methods **mutate** it in place (`push`, `pop`, `shift`, `unshift`, `splice`, `sort`); others leave it alone: `slice` and `concat` hand back a new array, `includes` and `indexOf` an answer. Then there is the family that takes a function and applies it per element.
 
 
-`forEach` runs a function on each element and returns nothing; it is for side effects like printing. `map` runs a function on each element and returns a new array of the results, same length, new shape. `filter` runs a test on each element and returns a new array of only the ones that passed, fewer or equal, same shape. `reduce` runs a function that folds each element into an **accumulator** and returns the single final value: a sum, a count, an object of counts, a maximum. Because each of `filter`, `map` and `reduce` returns a new value, you can hand that value straight to the next one, and that hand-off is the chain in the figure. The original array is never touched.
+`forEach` runs a function on each element and returns `missing`. Use it for side effects like printing. `map` runs a function on each element and returns a new array of the results, same length, new shape. `filter` runs a test on each element and returns a new array of only the ones that passed, fewer or equal, same shape. `reduce` runs a function that folds each element into an **accumulator** and returns the single final value: a sum, a count, an object of counts, a maximum. Pass the filtered list to `map` and feed the resulting numbers to `reduce`. This is the chain you will trace in `strongTotal`. The callbacks in this example leave the original array alone. Check for writes inside callbacks before relying on that behaviour in other code.
 
 > **Say:** "A function is a named spell: write it once, cast it anywhere. Lookups walk outward, never inward. A closure is a function carrying a backpack. Filter fewer, map the same, reduce to one, and never touch the original."
 
-There is one more toolset that appears in every modern file you will read, the three dots that unpack an object or pack up leftover arguments, and it is deliberately not on this page. Four ideas is the right load for one session. The dots, the rules for copying an array without changing the original, and the counting pattern built on `reduce` get a page of their own in [Session 3.3](/learn/3-3-the-proving-grounds/), where you also prove, on three small problems with no scaffolding, that today's four ideas are in your hands. One of them does appear once below, in the last Run block, and it is introduced the moment it shows up.
+There is one more toolset that appears in every modern file you will read, the three dots that unpack an object or pack up leftover arguments, and we’ll introduce it briefly near the end. Four ideas is the right load for one session. The dots, the rules for copying an array without changing the original, and the counting pattern built on `reduce` get a page of their own in [Session 3.3](/learn/3-3-the-proving-grounds/), where you also prove, on three small problems with no scaffolding, that today's four ideas are in your hands. One of them does appear once below, in the last Run block, and it is introduced the moment it shows up.
 
 ## The demonstration
 
-Five files, in the order you would write them at the desk. Press **Run** on each and read the output against the code. Two of these blocks wrap a line in `attempt` followed by `onFail e`. That is a way of letting the file keep going after an error, so the block can print the error's name, `e.constructor.name`, instead of stopping on the spot. Session 4.2 teaches it properly; today you only need to read past it.
+Five files, in the order you would write them at the desk. Press **Run** on each and read the output against the code. Two of these blocks wrap a line in `attempt` followed by `onFail e`. That is a way of letting the file keep going after an error, so the block can print the error's name, `e.constructor.name`, instead of stopping on the spot. Session 3.12 shows how to handle asynchronous failures; today you only need to read past it.
 
 ### 1. One spell, one clear result
 
@@ -134,8 +134,8 @@ slay()
 slay()
 present "kills seen from outside:", kills
 potion = "minor"
-potion = "greater"
-present "inside:", potion
+showPotion = (potion :: String) -> present "inside:", potion
+showPotion "greater"
 present "outside:", potion
 varProblem = ->
   if yes
@@ -145,7 +145,7 @@ present varProblem()
 present "ok: scope"
 ```
 
-The demo uses `typeof` to inspect a local name from outside its function without stopping the file. Inside `enterDungeon`, `boss` is still present after the branch. Outside, `dungeonLevel` is not available. The `slay` function resolves `kills` to its outer binding and changes that binding twice. Two assignments to `potion` in the same scope replace one value; they do not create shadowing. To create an independent local `potion`, pass it as a function parameter. That distinction will matter when you start extracting helpers from larger files.
+The demo uses `typeof` to inspect a local name from outside its function without stopping the file. Inside `enterDungeon`, `boss` is still present after the branch. Outside, `dungeonLevel` is not available. The `slay` function resolves `kills` to its outer binding and changes that binding twice. The parameter named `potion` hides the outer name during the call. Inside the function it reads `"greater"`. Outside it still reads `"minor"`. That distinction will matter when you start extracting helpers from larger files.
 
 ### 3. Backpacks
 
@@ -202,7 +202,7 @@ panic "capture failed" unless capturedCallbacks.map((f) -> f()).join(",") is "0,
 present "ok: closures"
 ```
 
-Part 4 stores callbacks that share one loop binding. When those callbacks finally execute, the loop has already advanced that binding to three. A second loop uses `do (j) ->` to create a fresh parameter binding for each pass. The callbacks returned from those calls retain zero, one and two separately. `do` is an immediate function call with a concise spelling, not a new kind of memory. Part 5 uses the same closure principle behind an object: three methods share one `currentMana`, but `pool.currentMana` is `missing` because the variable was never an object property. The runtime prints that absent value as `undefined`.
+The first loop stores callbacks that share one loop binding. When those callbacks finally execute, the loop has already advanced that binding to three. A second loop uses `do (j) ->` to create a fresh parameter binding for each pass. The callbacks returned from those calls retain zero, one and two separately. `do` is an immediate function call with a concise spelling, not a new kind of memory. The mana pool uses the same closure principle behind an object: three methods share one `currentMana`, but `pool.currentMana` is `missing` because the variable was never an object property. The runtime prints that absent value as `undefined`.
 
 ### 4. Arrays, mutating and not, and the combo chain
 
@@ -210,7 +210,7 @@ This block deliberately teaches native array methods: which ones mutate, which o
 
 ```mamba run=arrays
 party = ["Warrior", "Mage", "Healer", "Thief"]
-present party[0], party[party.length - 1], party.at(- 1), party.length
+present party[0], party[party.length - 1], party.at(-1), party.length
 party.push "Ranger"
 party.pop()
 party.unshift "Tank"
@@ -236,7 +236,7 @@ present "strongest:", strongest.name, "| heroes still has", heroes.length
 present "ok: arrays"
 ```
 
-Two patterns to take away. The chain in `strongTotal` is the corresponding demonstration line for line: five objects in, three after `filter`, three numbers after `map`, one number after `reduce`. Read it top to bottom like a sentence. And the last `reduce`, `strongest`, is the comparison shape: the accumulator is not a running total but the best candidate so far, and each pass keeps either the candidate or the newcomer. Notice that it is the one `reduce` on the page without a starting value. It works here because `heroes` has five elements, so the first one becomes the starting candidate. On an empty array it would throw, which is costume five below. There is a third `reduce` shape, the one that counts how many of each kind there are, and it waits for Session 3.3 so that you can build it slowly with a prediction in front of you.
+Two patterns to take away. Trace the chain in `strongTotal` from start to finish. You’ll see five objects in, three after `filter`, three numbers after `map`, one number after `reduce`. Read it top to bottom like a sentence. And the last `reduce`, `strongest`, is the comparison shape: the accumulator is not a running total but the best candidate so far, and each pass keeps either the candidate or the newcomer. Notice that it is the one `reduce` in this demonstration without a starting value. It works here because `heroes` has five elements, so the first one becomes the starting candidate. On an empty array it would throw, which is costume five below. There is a third `reduce` shape, the one that counts how many of each kind there are, and it waits for Session 3.3 so that you can build it slowly with a prediction in front of you.
 
 ### The library form for ordinary queries
 
@@ -326,9 +326,9 @@ The first functions deliberately end in a bare return so you can observe a disca
 
 Costumes four and five are relatives. `forEach` returns `missing` by design, so assigning its result is always a mistake; if you want the results, you wanted `map`. `reduce` without a starting value uses the first element as the start, which works until the array is empty and then throws. Always pass the start.
 
-The last block is the opposite mistake, and it belongs here because it is the same family: not knowing what a method hands back. `sort` sorts the array *in place* and returns the same array, so `sortedWrong is levels` is `yes` and your "original" is gone. Copy first, then sort the copy. The copy on that line is made with `[base...]`, and those three dots are **spread**: they unpack every element of `base` into a brand-new array literal, so `sortedRight` is a different array that happens to start with the same values. That is the only job spread does on this page. `base.slice()` would make the same copy with a method you already know. Session 3.3 gives the dots their full treatment, including the one case where this kind of copy is not enough. The Sorting side quest covers the comparator function and the mutation trap in full.
+The last block is the opposite mistake, and it belongs here because it is the same family: not knowing what a method hands back. `sort` sorts the array *in place* and returns the same array, so `sortedWrong is levels` is `yes` and your "original" is gone. Copy first, then sort the copy. The copy on that line is made with `[base...]`, and those three dots are **spread**: they unpack every element of `base` into a brand-new array literal, so `sortedRight` is a different array that happens to start with the same values. That is the only job spread does on this page. `base.slice()` would make the same copy with a method you already know. Session 3.3 gives the dots their full treatment, including the one case where this kind of copy is not enough. Compare the original and copied arrays before and after sorting.
 
-That gives you the two-line rule for the week:
+Keep this rule beside your editor.
 
 - **Every path reaches the intended value.** Use implicit return for a clear final expression and explicit return for an early exit; do not accidentally return a log call.
 
@@ -340,7 +340,7 @@ Two short builds before the quest, and the first one is a reading exercise.
 
 **1. Scope detective (10 minutes).** Predict five situations before running them in a MambaScript file. (a) A name first assigned in an `if`, read after that branch. (b) A name first assigned inside a function, read by its caller. (c) An inner function incrementing an outer value twice. (d) An arrow called before its assignment. (e) A loop storing callbacks that read its counter after the loop ends. Then repair (e) with `do`. Four of five predictions correct is the bar; write a sentence explaining every correction. The point is to identify scope and timing separately, not to memorize output.
 
-**2. The Hero Roster Manager (25 minutes).** In `hero-roster.mamba`, build an array of at least eight hero objects with `name`, `level`, `role`, `attack` and `isActive`. Write `getActiveHeroes` (filter), `getHeroNames` (map), `getTotalAttack` (reduce), `findStrongest` (reduce with a comparison), and a factory `createHero(name, level, heroRole, attack)` that defaults `isActive` to `yes`. Use the factory to add two heroes, call every function, and log the results with labels. Demo 5 is the shape; fill it in and make it real. Success looks like: every function returns the right value, `findStrongest` names the hero with the highest attack, and `roster` is the same length after all your queries as before them, because none of them mutated it.
+**2. The Hero Roster Manager (25 minutes).** In `hero-roster.mamba`, build an array of at least eight hero objects with `name`, `level`, `role`, `attack` and `isActive`. Write `getActiveHeroes` with `_.filter`, `getHeroNames` with `_.pluck`, `getTotalAttack` with `_.reduce`, `findStrongest` with an empty-list guard and `_.max`, and a factory `createHero name, level, heroRole, attack` that defaults `isActive` to `yes`. Use the factory to add two heroes, call every function, and log the results with labels. Demo 5 is the shape; fill it in and make it real. Success looks like: every function returns the right value, `findStrongest` names the hero with the highest attack, and `roster` is the same length after all your queries as before them, because none of them mutated it.
 
 > **Tip:** After every array method, log the original array once. If it changed, you used a mutating method where you wanted a copying one.
 
@@ -351,7 +351,7 @@ Two short builds before the quest, and the first one is a reading exercise.
 **The Spell Book, part one.** Create `spellbook.mamba` in `~/projects/mamba-fundamentals` and bring order to the Archives. The book is finished over two sessions. Today it gets its spells, its mana pool, and its first two queries; Session 3.3 adds the other four and pushes the finished file.
 
 1. An array of at least ten spell objects with `name`, `element` (fire, ice, lightning, earth, dark, light), `manaCost`, `damage` and `level` (the level required to cast it). Give every spell all five properties, spelled exactly the same way each time; the queries next session depend on it.
-2. The first two query functions, each one line if you can manage it: `getSpellsByElement(spells, element)` returns the spells of that element, and `getAffordableSpells(spells, currentMana)` returns the spells whose `manaCost` is at or below `currentMana`. Both use `filter`. Both hand back a new array and leave `spells` alone; log `spells.length` after calling them to prove it.
+2. The first two query functions, each one line if you can manage it: `getSpellsByElement(spells, element)` returns the spells of that element, and `getAffordableSpells(spells, currentMana)` returns the spells whose `manaCost` is at or below `currentMana`. Both use `filter`. Both should return a new array and preserve the original. Compare the sequence of spell names before and after each query. A length check alone can miss a change in order.
 3. A closure, `createManaPool(maxMana)`, that returns an object with `cast(manaCost)` (spends mana and returns what is left, or `"not enough mana!"`), `rest()` (restores to max) and `getStatus()` (current and max as a string). `currentMana` must be a variable in the closure, never a property on the object.
 4. Test the pool: cast three spells, check status, rest, check status again. Then prove the privacy: log `pool.currentMana` and show the runtime prints `undefined`, the output spelling of MambaScript’s `missing`.
 
@@ -359,7 +359,7 @@ Hints that save an hour: write the spells first and log them, so every function 
 
 Run it with `mamba --strict spellbook.mamba` from inside `~/projects/mamba-fundamentals`. The last lines should be the pool's casts, its status, its status again after `rest()`, and `undefined` for `pool.currentMana` (written `missing` in MambaScript source). Commit it (`git add spellbook.mamba` and `git commit -m "spellbook: spells, mana pool, two queries"`) but do not worry about the push yet; the file is pushed when it is finished next session.
 
-Stretch goals, in order of difficulty: `castSpell(spellbook, spellName, manaPool)` that uses `getSpellsByElement` or a `filter` of its own to find the spell by name, checks the pool, and either casts it and returns the damage or explains why not; and a `levelUp` closure that tracks a character's level and reports which spells unlocked as it rises. Leave `map` and `reduce` queries for next session; they are the proving grounds.
+Stretch goals, in order of difficulty: `castSpell(spellbook, spellName, manaPool)` that uses `_.find` to locate a spell by name, checks the pool, and either casts it and returns the damage or explains why not; and a `levelUp` closure that tracks a character's level and reports which spells unlocked as it rises. Leave `map` and `reduce` queries for next session; they are the proving grounds.
 
 ## Side quests
 
@@ -379,7 +379,7 @@ Second, write three functions in a `.mamba` file: a single-expression function, 
 
 Third, read MDN's [Closures](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures) page, the whole thing. It is one of the best explanations on the web, and you now have the backpack picture to hang it on. When it reaches the loop example, you will recognise it.
 
-Session 3.3 is called [The Proving Grounds](/learn/3-3-the-proving-grounds/), and it is a different kind of session: fewer new ideas, more of your own hands. It teaches the three dots this page skipped, the honest rules for copying, and the counting `reduce`, each with a prediction you write before you press Run. Then it hands you three small problems on your own spellbook with no scaffolding, and a slower route back here if they do not go well. The four remaining queries, `map`, `reduce`, the comparison `reduce` and the counter, finish the book there. Objects, the `blueprint` keyword and the word `@` wait for Session 3.4, and `createManaPool` is already the shape they will explain.
+Session 3.3 is called [The Proving Grounds](/learn/3-3-the-proving-grounds/), and it is a different kind of session: fewer new ideas, more of your own hands. It teaches the three dots this page skipped, the honest rules for copying, and the counting `reduce`, each with a prediction you write before you press Run. Then it hands you three small problems on your own spellbook with no scaffolding, and a slower route back here if they do not go well. The four remaining queries finish the book with `_.pluck`, `_.reduce`, `_.max` and `_.countBy`. Objects, the `blueprint` keyword and the word `@` wait for Session 3.4, and `createManaPool` is already the shape they will explain.
 
 > **Say:** "A function is a named spell: write it once, cast it anywhere. Arguments after a name call it; empty parentheses call it with no arguments. A bare name is the function value. Lookups walk outward through the rings, never inward. A closure is a function carrying a backpack, and each call to the factory packs a new one. Filter fewer, map the same, reduce to one, and never touch the original. The final expression is the result; a bare return gives missing."
 

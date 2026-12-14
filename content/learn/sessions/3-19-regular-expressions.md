@@ -31,9 +31,9 @@ The following reading laboratory brings the relevant language rules and complete
 
 ### Reading laboratory: regular expressions
 
-A regular expression ("regex") is a small language for describing a shape of text: three digits, a dash, four digits; a word followed by a colon; anything between angle brackets. You write the pattern once and ask three questions with it: does this text match, where are the matches, and what should replace them. Most of the power sits in a dozen pieces that combine freely, and most of the pain sits in five traps that are the same in every language. MambaScript adds one thing of its own, the *heregex*, a pattern spread across lines with comments, so that a serious pattern can be read as well as run.
+A regular expression ("regex") is a small language for describing a shape of text: three digits, a dash, four digits; a word followed by a colon; anything between angle brackets. You write the pattern once and ask three questions with it: does this text match, where are the matches, and what should replace them? Most of the power sits in a dozen pieces that combine freely, and the tricky part is knowing how those pieces behave together. MambaScript adds one thing of its own, the *heregex*, a pattern spread across lines with comments, so that a serious pattern can be read as well as run.
 
-> **If you already know JavaScript:** `/pattern/flags` literals, every flag (`g i m s u y d v`), named groups, lookaround, `match`/`matchAll`/`replace`/`split`/`test`/`exec` and the `lastIndex` state are JavaScript's. The heregex `///…///` strips whitespace and `#` comments and allows `#{}` interpolation; it compiles to a `RegExp` call. Division and a regex literal are told apart by context, as in JavaScript.
+> **If you already know JavaScript:** `/pattern/flags` literals, every flag (`g i m s u y d v`), named groups, lookaround, `match`/`matchAll`/`replace`/`split`/`test`/`exec` and the `lastIndex` state are JavaScript's. The heregex `///…///` strips whitespace and `#` comments and allows `#{}` interpolation; an interpolated pattern compiles to a `RegExp` call. Division and a regex literal are told apart by context, as in JavaScript.
 
 ### Syntax
 
@@ -113,7 +113,7 @@ Prints `true`, `^Scripts?$` and `[ '555', '123', '4567' ]`. The whitespace and t
 # a realistic one: validating and tokenising order lines from a text file
 lineShape = ///
   ^ (?<qty>\d+) \s* x \s*     # "3 x"
-  (?<item>[a-z][a-z ]*?) \s*  # the item, lazily, so trailing spaces stay out
+  (?<item>[a-z]+(?:[ ]+[a-z]+)*) \s*  # words with spaces between them
   @ \s* \$ (?<price>\d+(?:\.\d{2})?) $
 ///i
 
@@ -140,11 +140,11 @@ A regex is read left to right, one piece at a time, and the engine tries to make
 3. **Anchors** match a position, not a character: `^` the start, `$` the end, `\b` the edge of a word. A pattern without anchors matches anywhere in the text, which is the most common cause of a validator accepting bad input.
 4. **Groups** `(…)` bundle pieces so a quantifier applies to all of them, and *capture* what they matched into numbered slots (`$1`, `hit[1]`) or named ones (`(?<year>…)`, `hit.groups.year`). `(?:…)` groups without capturing. `\1` inside the pattern means "the same text group 1 matched", which is how a doubled letter (`(\w)\1`) or matching quotes (`^(['"]).*\1$`) are written. Lookaround `(?=…)`, `(?!…)`, `(?<=…)`, `(?<!…)` tests what comes next or before without including it in the match.
 
-The flags change the rules for the whole pattern: `g` finds every match instead of the first; `i` ignores case; `m` makes `^` and `$` work at each line break; `s` lets `.` match a newline; `u` works in code points so that `/^.$/u` matches a single emoji and `\p{L}` means "any letter"; `y` ("sticky") matches only at `lastIndex`, the tool for tokenisers.
+The flags change the rules for the whole pattern: `g` finds every match instead of the first; `i` ignores case; `m` makes `^` and `$` work at each line break; `s` lets `.` match a newline; `u` works in code points so that `/^.$/u` matches a single code point, including some emoji, and `\p{L}` means "any letter"; `y` ("sticky") matches only at `lastIndex`, the tool for tokenisers.
 
 ### The methods
 
-`re.test text` answers yes or no. `text.match re` returns the first match as an array with groups and `index`, or every whole match with `g`, or `nothing` when there is none (guard with `? []`). `text.matchAll re` (needs `g`) returns an iterator of full match objects; `Array.from` collects them. `text.replace re, replacement` replaces the first match (every match with `g`); the replacement is a template using `$1`, `$<name>`, `$&` (the whole match) and `$$`, or a function receiving the match and its groups. `text.split re` splits at matches, and keeps the separators when the pattern has a capture group. `re.exec text` is the low-level form: the first match from `lastIndex`, advancing it when `g` or `y` is set.
+`re.test text` answers yes or no. `text.match re` returns the first match as an array with groups and `index`, or every whole match with `g`, or `nothing` when there is none (guard with `? []`). `text.matchAll re` (needs `g`) returns an iterator of full match objects; `Array.from` collects them. `text.replace re, replacement` replaces the first match (every match with `g`); the replacement is a template using `$1`, `$<name>`, `$&` (the whole match) and `$$`, or a function receiving the match and its groups. `text.split re` splits at matches, and keeps the separators when the pattern has a capture group. `re.exec text` is the low-level form: it starts at zero unless `g` or `y` is set. Those flags use `lastIndex` and update it after each call.
 
 A pattern built at run time uses `make RegExp text, flags`; backslashes in the string must be doubled (`'\\d+'`), and text that came from a user must be escaped first, or its `.` and `(` become pattern pieces:
 
@@ -158,7 +158,7 @@ Prints `false`, `true`, `true`.
 
 ### Where it breaks
 
-**A `g` or `y` pattern remembers where it stopped.** `lastIndex` advances after each `test` or `exec`, so the same regex object says yes, then no, for the same text. Make a fresh literal per use, reset `lastIndex = 0`, or use `match`/`matchAll`, which manage it for you.
+**A `g` or `y` pattern remembers where it stopped.** A successful `test` or `exec` sets `lastIndex` to the end of the match. A failed search resets it to zero. Repeating a test on the same text can therefore change the answer. For validation, leave off `g` and `y` or reset `lastIndex` before each independent check.
 
 ```mamba
 g = /a/g
@@ -169,7 +169,7 @@ present g.test 'a'
 ```
 Prints `true`, `false`, `true`.
 
-**No anchors means "somewhere inside".** `/\d{3}-\d{4}/.test 'call 555-1234 now'` is `yes`. A validator needs `^…$`; with `m`, `^` and `$` match at every line, so use `\A`-style thinking: without `m`, they mean the whole string.
+**No anchors means "somewhere inside".** `/\d{3}-\d{4}/.test 'call 555-1234 now'` is `yes`. A validator needs `^…$`; with `m`, `^` and `$` match at every line, so leave off `m` to check the whole string.
 
 **Greedy `.*` crosses boundaries.** It matches across the second `<b>` in the example above and across newlines only with `s`. Prefer a negated class (`[^<]*`) or the lazy form (`.*?`) when the stopping point is a specific character.
 
@@ -181,7 +181,7 @@ Prints `true`, `false`, `true`.
 
 **`.groups` has no prototype.** The object returned for named groups is created with a null prototype, so `toEqual` and some serialisers treat it differently from a plain object; spread it (`{hit.groups...}`) when you need an ordinary one.
 
-**A regex in a heregex comment is not a comment in a plain regex.** `#` only starts a comment inside `///…///`; in `/…/` it matches a hash sign. Inside a heregex, write `\#` to match a literal hash, and `\s` or `[ ]` to match a space, because bare whitespace is ignored.
+**A regex in a heregex comment is not a comment in a plain regex.** `#` only starts a comment inside `///…///`; in `/…/` it matches a hash sign. Inside a heregex, write `\#` to match a literal hash, and `[ ]` to match a literal space or `\s` for any whitespace, because bare whitespace is ignored.
 
 **Email, URL and name validators lie.** `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` is a reasonable shape check and no more; a complete address grammar is not a regex job. Validate the shape, then confirm by sending the mail.
 
@@ -225,7 +225,7 @@ plural = ///
 ///i
 present [plural.test('Cats'), plural.test 'dog']
 ```
-It prints `true` and then `[ true, false ]`. The agent skill writes the comment shown above every heregex.
+It prints `true` and then `[ true, false ]`. The comment explains why this pattern needs a heregex.
 
 ### Examples
 
@@ -259,7 +259,7 @@ price = ///
 present '$12.50'.match(price)[1..2]
 date = ///
   ^ (\d{4})  # year
-  - (\d{2})  # month
+  - (\d{2}) $  # month
 ///
 present '2026-12'.match(date)[1..2]
 ```
@@ -276,7 +276,7 @@ adding to the list, not editing the pattern.
 ### Where it breaks
 
 **A space is not a space.** Whitespace is dropped, so `/// hello world ///` matches "helloworld". A space
-that belongs in the pattern is written `\ ` or `\s`.
+that belongs in the pattern is written `\ ` or `[ ]`. Use `\s` if a tab or line break should match as well.
 
 ```mamba
 spaced = /// ^ hello \  world $ ///
@@ -315,7 +315,7 @@ It prints `[ false, true, true ]`.
 
 ### Reading laboratory: strings
 
-A string is a piece of text: a name, a message, the contents of a file. You write one between quotes. Double quotes let you drop a value into the text with `#{…}`, so `"hello #{name}"` becomes `hello Ava` when `name` is `"Ava"`; single quotes keep the text exactly as typed. Three quotes in a row start a heredoc, a block of text that can run over several lines and keeps its shape.
+A string is a piece of text: a name, a message, the contents of a file. You write one between quotes. Double quotes let you drop a value into the text with `#{…}`, so `"hello #{name}"` becomes `hello Ava` when `name` is `"Ava"`; single quotes skip interpolation but still process backslash escapes. Three quotes in a row start a heredoc, a block of text that can run over several lines and keeps its shape.
 
 > **If you already know JavaScript:** `"a #{b}"` compiles to `'a ' + b`, not to a template literal; `"""…"""` heredocs strip the common indentation; a string glued to a name with no space (`tag"…"`) is a tagged template.
 
@@ -329,7 +329,7 @@ A string is a piece of text: a name, a message, the contents of a file. You writ
 | Escapes | `"\n"`, `"\t"`, `"\""`, `"\#{not interpolated}"` | the usual backslash escapes |
 | Joining | `first + " " + last` | `+` with a string on either side joins text |
 
-Everyday methods: `.length` (a property, no parentheses), `.toUpperCase()`, `.toLowerCase()`, `.trim()`, `.split ","`, `.includes "x"`, `.startsWith "x"`, `.replace "a", "b"`, `.repeat 3`, `.padStart 5, "0"`. A single character is `text[0]`; a stretch of text is `text[1..3]` (see [Arrays and slicing](/docs/basics/arrays-and-slicing/)).
+Everyday properties and methods include `.length` (a property, no parentheses), `.toUpperCase()`, `.toLowerCase()`, `.trim()`, `.split ","`, `.includes "x"`, `.startsWith "x"`, `.replace "a", "b"`, `.repeat 3`, `.padStart 5, "0"`. `text[0]` gives the first UTF-16 code unit. Some emoji use two or more units, so indexing can split one. Use `text[1..3]` for a slice (see [Arrays and slicing](/docs/basics/arrays-and-slicing/)).
 
 ### Examples
 
@@ -413,7 +413,7 @@ present long.split("\n").length
 ```
 Prints `first line`, `second line`, `2`. Use a heredoc when the layout of the text matters.
 
-**Strings cannot be changed in place.** Every method gives back a new string and leaves the original alone:
+**Strings cannot be changed in place.** Methods such as `toUpperCase` return a new string and leave the original alone.
 
 ```mamba
 word = "mamba"
@@ -423,13 +423,13 @@ word = word.toUpperCase()
 present word
 present word[0], word[-1], word[word.length - 1]
 ```
-Prints `mamba`, `MAMBA`, `M undefined A`. Assign the result back to keep it, and remember that `word[-1]` is `missing`: negative positions only work in slices (`word[-1..]`).
+Prints `mamba`, `MAMBA`, `M undefined A`. Assign the result back to keep it, and remember that `word[-1]` is `missing`: use a slice (`word[-1..]`) or `word.at -1` for the last character.
 
 **`.length` is a property, not a method.** `name.length()` throws "not a function" when the program runs. Write `name.length`.
 
 ### Checkpoint: command-parser
 
-This checkpoint makes a small part of the lesson executable. Read every assertion before pressing Run. The final ok line is reached only after those assertions pass; it is not a substitute for the independent quest below.
+The parser accepts one verb and one alphabetic target. The dotted name is a separate test of literal interpolation. Before pressing Run, predict which examples each pattern accepts and why.
 
 ```mamba run=command-parser
 commandPattern = ///

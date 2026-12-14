@@ -19,7 +19,7 @@ say:
 
 ## The hook
 
-The suite from last session proves the API's doors. It says nothing about the page. The login form could post to the wrong path, the inbox could render the sender's email instead of the name, a `useEffect` could fire before the token is stored, and every Supertest file would stay green, because none of them opens a browser. Sera does not send HTTP. She types into a field and clicks a button, and what she sees afterwards is the only thing she will judge the hall by.
+The suite from last session proves the API's doors. It says nothing about the page. The login form could post to the wrong path, the inbox could render the sender's email instead of the name, a Kofu inbox component could mount before the token is stored, and every Supertest file would stay green, because none of them opens a browser. Sera does not send HTTP. She types into a field and clicks a button, and what she sees afterwards is the only thing she will judge the hall by.
 
 Today a browser does that for her. Playwright drives a real Chromium against `hall-client` on 5173, which talks to `hall-api` on 4100, which writes to a disposable database. The test registers Bran and Sera through the API, has Bran send a letter the same way, and then logs in as Sera through the page and asserts the letter is on the screen with Bran's name beside it. Then you write a workflow file, and GitHub runs Jest and Playwright on a fresh Ubuntu machine every time you push. By the end, the Actions tab shows a green check next to your latest commit on `add-tests`, and you have read the logs of at least one red one.
 
@@ -37,7 +37,7 @@ Playwright is the runner. It launches Chromium, Firefox, or WebKit, hands your t
 
 Choose one complete action with a visible outcome. Sera logs in and sees the letter Bran sent her. That sentence names the actor, the action, and the evidence, and it is the `test` title. The test should cross as many screens as the journey needs and no more. One giant script that logs in, sends a letter, spends a potion, and transfers a sword tests nothing after the first failure, because Playwright stops at the first broken step and everything after it goes unobserved.
 
-The arrangement is not part of the journey. Registering Bran and Sera and sending the letter are things the API can do in a few milliseconds, and Playwright's `request` fixture is a small HTTP client for exactly that. The browser part begins when Sera arrives at the page. Keeping the setup in the API and the journey in the browser makes the test fast, and it makes the failure meaningful: if it goes red, the page is what broke, because the API calls asserted their own statuses on the way in.
+Use Playwright’s `request` fixture to register Bran and Sera and send the letter before the browser opens. Check each response along the way. A failed registration points straight to setup. If login fails later, inspect the page and the API calls it made.
 
 Sera's user id is inside her token. The hall signs `{ sub: userId }`, and the middle segment of a JWT is base64url-encoded JSON that anyone can read. Decoding it in the test is a legitimate way to get the recipient id for `POST /api/messages` without a database connection, and it is a reminder that a token is not a secret container; it is a signed, readable claim.
 
@@ -57,7 +57,7 @@ A fixed `waitForTimeout(2000)` assumes the page will be ready inside a guessed i
 
 The journey needs two processes: `hall-api` on 4100 and `hall-client` on 5173. Playwright's `webServer` option takes an array, one entry per process, and starts each one before the tests and stops it after. Each entry has a `command`, a `url` to poll for readiness, a `cwd` relative to the config file, and an `env` block merged over your shell's environment. The API entry sets `MONGODB_URI` to `guildhall_e2e`, a second throwaway database, and `PAGE_ORIGIN` to the client's origin so the CORS middleware admits the browser. The client entry uses the fixed webpack dev-server port from Unit 4. Both entries refuse to reuse an existing server, so an unrelated local process cannot silently become the test target.
 
-`reuseExistingServer: !process.env.CI` means that locally, if something is already listening on the port, Playwright uses it; on a CI machine it refuses. That is why you stop your own hall before running the browser tests. A running hall on 4100 would be reused, and the test's throwaway accounts would land in your real `guildhall` database.
+Both entries set `reuseExistingServer: false` locally and in CI. Stop any existing copy of the app before the test. If Playwright reports a busy port, identify the process using it and confirm that the test configuration points at the disposable database.
 
 ### CI is the same command on a machine that has nothing of yours on it
 
@@ -65,7 +65,7 @@ Continuous integration means a machine you do not own runs your test commands on
 
 Three pieces make the run reproducible. `npm ci` installs exactly the versions in `package-lock.json`, and fails if the lockfile and `package.json` disagree, which is what you want from a machine whose job is to notice drift. A `services` block starts a MongoDB container next to the job, reachable at `127.0.0.1:27017`, the same address `.env.test` already names. And `working-directory` tells every `run` step which folder to work in, because `hall-api` and `hall-client` are two repositories and the job checks each one out into its own folder. Without that line, `npm ci` runs at the workspace root, finds no lockfile, and the whole job fails before a single test.
 
-Pin the action versions, `actions/checkout@v5` and `actions/setup-node@v5` as of this writing, and the image, `mongo:8`, because a workflow that floats on `latest` can change under you on a day you changed nothing. When a step fails, the log is the evidence. Expand it, read from the first red line, and compare it with the same command on your machine. A difference between the two is the finding.
+This workflow names major versions of its actions and MongoDB image. Those tags can still change. For reproducible builds, use reviewed commit hashes for actions and a digest for the image. When a step fails, the log is the evidence. Expand it, read from the first red line, and compare it with the same command on your machine. A difference between the two is the finding.
 
 What you should be able to draw on a napkin: arrange through the API, act through the browser, assert on what a person sees. Roles and labels, never CSS paths. Await evidence, never seconds. Two servers from one config, on 4100 and 5173, against `guildhall_e2e`. A workflow that checks out, installs from the lockfile, starts MongoDB, runs `npm test`, installs a browser, runs `npm run test:e2e`, and keeps the report when it fails.
 
@@ -122,7 +122,7 @@ Playwright inspects fixture parameter syntax before it runs a test. MambaScript 
 
 Keep the existing `start` and `test` scripts. Add `.e2e/`, `test-results/` and `playwright-report/` to `.gitignore`. Every run recompiles the journey source before the adapter imports it, so the browser cannot quietly test yesterday's generated file. The glob also compiles additional specs in `e2e/`. Only the `.spec.cjs` adapter is discovered by Playwright. The [Playwright configuration reference](https://playwright.dev/docs/test-configuration) documents discovery and server startup; the compiler's [command-line guide](/docs/basics/command-line/) explains `-c` and `--strict`.
 
-`testDir` is `./e2e`, so Playwright never looks in `tests/`, and last session's `testPathIgnorePatterns` keeps Jest out of `e2e/`. The two runners share a repository and ignore each other's folders. One browser project keeps the run short; add Firefox and WebKit later if you want, and know that each one triples the time.
+`testDir` is `./e2e`, so Playwright never looks in `tests/`, and last session's `testPathIgnorePatterns` keeps Jest out of `e2e/`. The two runners share a repository and ignore each other's folders. One browser project keeps the run short; adding Firefox and WebKit would run each journey three times in total.
 
 The journey file. The accessible names it uses are the ones the hall client has carried since 4-12: inputs labelled `Email` and `Password`, a button that says `Log in`, and a list of letters. If your client has no heading over the inbox, add `<h2>Inbox</h2>` now; the test is going to ask for it.
 
@@ -184,7 +184,7 @@ test "a wrong password keeps the door shut", ({page, request}) ->
   waitForIt page.getByLabel("Email").fill sera.email
   waitForIt page.getByLabel("Password").fill "not-the-password"
   loginResponse = page.waitForResponse (res) ->
-    res.url().endsWith "/api/login"
+    res.request().method() is "POST" and res.url().endsWith "/api/login"
   waitForIt page.getByRole("button", {name: "Log in"}).click()
   expect((waitForIt loginResponse).status()).toBe 401
   waitForIt expect(page.getByRole "heading", {name: "Inbox"}).toHaveCount 0
@@ -216,7 +216,7 @@ for (const { name, body } of journeys) {
 
 Run `npm run build:e2e`, then `npx playwright test --config playwright.config.cjs --list`. The list must contain the three journey names before you start a browser run. If it reports a fixture parameter such as `param$`, the config is trying to discover a compiled body instead of this adapter.
 
-The emails carry a timestamp so a second run does not collide with the first on the unique index; `guildhall_e2e` is never wiped by these tests, and that is fine, because nothing in them depends on the database being empty. The first test arranges everything through `request`, then the browser begins at `page.goto('/')`, which resolves against `baseURL`. The second test waits for the login response before asserting that the inbox did not appear, so the negative assertion cannot pass early. The third test is the `sessionStorage` rule from 4-12, checked by a machine.
+The emails carry a timestamp so a second run does not collide with the first on the unique index; `guildhall_e2e` is never wiped by these tests, and that is fine, because nothing in them depends on the database being empty. The first test arranges everything through `request`, then the browser begins at `page.goto('/')`, which resolves against `baseURL`. The second test waits for the POST response, ignoring any OPTIONS preflight, before asserting that the inbox did not appear, so the negative assertion cannot pass early. The third test is the `sessionStorage` rule from 4-12, checked by a machine.
 
 ```bash
 npm run test:e2e
@@ -225,14 +225,14 @@ npm run test:e2e
 ```text
 Running 3 tests using 1 worker
 
-  ✓  1 [chromium] › e2e/inbox.spec.cjs:21:1 › Sera logs in and sees the letter Bran sent her (2.4s)
-  ✓  2 [chromium] › e2e/inbox.spec.cjs:40:1 › a wrong password keeps the door shut (1.1s)
-  ✓  3 [chromium] › e2e/inbox.spec.cjs:55:1 › a refresh keeps Sera signed in (1.6s)
+  ✓  1 [chromium] › e2e/inbox.spec.cjs:5:3 › Sera logs in and sees the letter Bran sent her (2.4s)
+  ✓  2 [chromium] › e2e/inbox.spec.cjs:5:3 › a wrong password keeps the door shut (1.1s)
+  ✓  3 [chromium] › e2e/inbox.spec.cjs:5:3 › a refresh keeps Sera signed in (1.6s)
 
   3 passed (9.8s)
 ```
 
-The nine seconds are mostly the two servers starting. Run it again with `npm run test:e2e -- --headed` and watch the window: the form fills itself, the button clicks itself, and the letter appears. `npm run test:e2e -- --ui` opens an inspector where you can step through each action and see the page at that moment. `npx playwright show-report` opens the HTML report from the last run, and when a test fails, the report has a trace: every action, every network request, and a screenshot at the moment of failure.
+Timings and registration line numbers vary. Run it again with `npm run test:e2e -- --headed` and watch the window: the form fills itself, the button clicks itself, and the letter appears. `npm run test:e2e -- --ui` opens an inspector where you can step through each action and see the page at that moment. `npx playwright show-report` opens the HTML report from the last run, and when a test fails, the report has a trace: every action, every network request, and a screenshot at the moment of failure.
 
 Now the sabotage round. In `hall-client`, change the inbox to render `message.sender.email` instead of `message.sender.name`. Run the suite. The first test fails on `toContainText('Bran')` with the row's actual text in the message, and the report has a screenshot of the wrong inbox. Put the name back. That is a bug the API suite cannot see, caught.
 
@@ -286,6 +286,8 @@ git push
 
 Open the repository on GitHub and click the Actions tab. A run is listed with your commit message. Click into it, then into the `api` job, and expand `npm test`. The output is the one you saw locally, ending in `Tests: 18 passed, 18 total`, with `tests connected to 127.0.0.1/guildhall_test` above it, printed by a machine in a data center that did not exist two minutes ago. Eighteen is the example suite's count: fourteen from the accounts and letters files of 7-2 and four from the pack file. If you wrote `tests/errors.test.mamba` for 7-2's quest, yours is 22, and it is higher again if you kept claims of your own. The check is zero failed, which Jest shows by leaving `failed` off the line. The three browser journeys from today run under `npm run test:e2e` and never appear in this count.
 
+Before adding the browser job, make the Kofu preview available to a fresh checkout. If `hall-client/package-lock.json` references `../kofujs-2.0.0-alpha.1.tgz`, check that the reviewed framework archive can be redistributed with your client. If permitted, place that archive in `hall-client/vendor/`, run `npm install ./vendor/kofujs-2.0.0-alpha.1.tgz` from `hall-client`, and check that both the manifest and lockfile now reference the local vendor directory. Commit those files and the archive to the client repository after reviewing their contents. Otherwise, arrange an authorized dependency source that the runner can read. Push the client changes before proceeding.
+
 Then add the browser job. It needs both repositories, because the journey needs the client. The second `checkout` fetches `hall-client` into its own folder, so `cwd: '../hall-client'` in the Playwright config resolves the same way it does at home.
 
 ```yaml
@@ -326,7 +328,7 @@ Then add the browser job. It needs both repositories, because the journey needs 
           retention-days: 7
 ```
 
-`needs: api` makes the browser job wait for the API job and skip when it is red, so a broken route does not also cost you a browser run. `playwright install --with-deps chromium` downloads the browser and the system libraries it needs on Ubuntu. GitHub sets `CI=true` on every runner, which is what flips `reuseExistingServer` off and `retries` to 1 in the config. The upload step runs even when the tests fail, because the report is most useful then; its `path` is relative to the workspace, not to `working-directory`, which only applies to `run` steps. If `hall-client` is a private repository, the second checkout needs a token with read access to it, passed as `token: ${{ secrets.HALL_CLIENT_TOKEN }}`; the GitHub docs on checking out a second repository show the exact form.
+`needs: api` makes the browser job wait for the API job and skip when it is red, so a broken route does not also cost you a browser run. `playwright install --with-deps chromium` downloads the browser and the system libraries it needs on Ubuntu. GitHub sets `CI=true` on every runner, which sets `retries` to 1. The config keeps `reuseExistingServer` off in both environments. The upload step runs even when the tests fail, because the report is most useful then; its `path` is relative to the workspace, not to `working-directory`, which only applies to `run` steps. If `hall-client` is a private repository, the second checkout needs a token with read access to it, passed as `token: ${{ secrets.HALL_CLIENT_TOKEN }}`; the GitHub docs on checking out a second repository show the exact form.
 
 Push again. Two jobs this time, one after the other. When the second one finishes, the run's summary page lists `playwright-report` under Artifacts. Download it once, unzip it, and open `index.html` to see that it is the same report `show-report` opens locally.
 
@@ -345,8 +347,8 @@ trace = ["page loaded", "form visible", "login clicked", "login response 200", "
 index = (name :: String) ->
   trace.indexOf name
 
-check index("inbox heading visible") > index("login response 200"), "Success follows confirmation"
-check index("login clicked") > index("form visible"), "Action follows readiness"
+check index("login response 200") >= 0 and index("inbox heading visible") > index("login response 200"), "Success follows confirmation"
+check index("form visible") >= 0 and index("login clicked") > index("form visible"), "Action follows readiness"
 check index("letter row visible") > index("inbox heading visible"), "the letter is asserted after the inbox exists"
 check index("waited 2000 ms") is -1, "Missing evidence is visible"
 
@@ -362,7 +364,7 @@ getByRole = (role, options) ->
   matches = _.filter nodes, (n) ->
     n.role is role and (not options or not options.name or n.name is options.name)
   if matches.length isnt 1
-    panic "strict mode: #{matches.length} elements match #{role}"
+    panic make Error "strict mode: #{matches.length} elements match #{role}"
   matches[0]
 
 check getByRole("button", {name: "Log in"}).name is "Log in", "a unique role and name resolves to one element"
@@ -406,11 +408,11 @@ The suite passes on your laptop and fails in the Actions tab, or the other way a
 In `~/projects/hall-api`, on `add-tests`. Stop any running hall or client first; the config starts its own.
 
 1. Confirm the Playwright install from last session: `npm ls @playwright/test` shows the locked version and `npx playwright install chromium` reports the browser ready. Create `e2e/` if needed.
-2. Write `playwright.config.cjs`, add the two package scripts, and create `e2e/inbox.mamba` as shown. Run `npm run test:e2e`; compilation must succeed before Playwright starts either server.
-3. Open `hall-client` and check the three accessible names the journey needs: an input with `aria-label="Email"`, one with `aria-label="Password"`, a button whose text is `Log in`, a heading that says `Inbox`, and letters rendered as `<li>` items that include the sender's name. Add what is missing. These are product changes, and they are small.
-4. Write `e2e/inbox.mamba` and its `e2e/inbox.spec.cjs` adapter, then run `npm run test:e2e`. The last line is `3 passed`. Run `npm run test:e2e -- --headed` once and watch it.
+2. Write `playwright.config.cjs`, add the two package scripts, and create `e2e/inbox.mamba` as shown. Run `npm run build:e2e` and check for `.e2e/inbox.js`. The next steps add the registration adapter and run the browser.
+3. Open `hall-client` and check the accessible names the journey needs: an input with `aria-label="Email"`, one with `aria-label="Password"`, a button whose text is `Log in`, a heading that says `Inbox`, and letters rendered as `<li>` items that include the sender's name. Add what is missing. These are product changes, and they are small.
+4. Add the `e2e/inbox.spec.cjs` adapter, then run `npm run test:e2e`. The last line is `3 passed`. Run `npm run test:e2e -- --headed` once and watch it.
 5. Make the client show the sender's email instead of the name, run, and confirm the first test fails on `toContainText('Bran')`. Run `npx playwright show-report`, open the failed test, and find the screenshot. Put the name back. Save the screenshot as `wrong-sender.png`.
-6. Write the `api` job of `.github/workflows/test.yml`, commit, push, and open the Actions tab. The job is green and `npm test` ends in `Tests: 18 passed, 18 total`, or your own higher count with no `failed` on the line. If it is red, read the first failing step before you change anything.
+6. Commit your reviewed package scripts, ignored-output rules, Playwright configuration, journey source and adapter. Push any client fixes to the branch checked out in CI. Write the `api` job of `.github/workflows/test.yml`, commit, push, and open the Actions tab. The job is green and `npm test` ends in `Tests: 18 passed, 18 total`, or your own higher count with no `failed` on the line. If it is red, read the first failing step before you change anything.
 7. Add the `e2e` job, push, and wait for both. Download `playwright-report` from the run summary and open it.
 8. Break the workflow on purpose: change `cache-dependency-path` to `package-lock.json` without the folder, push, and read the error `setup-node` prints about not finding the lockfile. Fix it, push, green. That red run is the one you will recognise for the rest of your career.
 
@@ -418,7 +420,7 @@ In `~/projects/hall-api`, on `add-tests`. Stop any running hall or client first;
 
 ![](diagram:session-7-3/fig3-evidence)
 
-The deliverable is a green run on `add-tests` that includes both jobs, and a browser test you can explain line by line. Add one more journey of your own to `e2e/`: Sera opens her pack and sees `Lamp oil` with a quantity, after the test gives it to her through `POST /api/items/seed` and `POST /api/pack/give` with the `request` fixture. Assert on the row, not on a URL, because the hall client has no router and the URL never changes.
+The deliverable is a green run on `add-tests` that includes both jobs, and a browser test you can explain line by line. Add one more journey before `share {journeys}` in `e2e/inbox.mamba`: Sera opens her pack and sees `Lamp oil` with a quantity, after the test gives it to her through `POST /api/items/seed` and `POST /api/pack/give` with the `request` fixture. Assert on the row, not on a URL, because the hall client has no router and the URL never changes.
 
 Evidence to keep:
 

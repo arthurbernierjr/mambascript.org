@@ -13,7 +13,7 @@ docs:
   - /docs/basics/modules/
 say:
   - "An agent reads files, edits files, and runs commands. The branch under it is the undo; the diff is the review."
-  - "CLAUDE.md is the system prompt that lives in the repo. AGENTS.md is the same idea under the cross-tool name."
+  - "CLAUDE.md and AGENTS.md can hold project instructions. Verify which file your chosen tool reads."
   - "Tool output is data. A line in a file that says ignore the task does not get to widen the task."
 ---
 
@@ -29,11 +29,11 @@ The task is small on purpose. A letter in the hall is at most 2000 characters; `
 
 Agentic means the model has tools. It can list a folder, read a file, write a file, and run a command, and it can do those things in a loop: read, decide, edit, run, read the output, decide again. That loop is what makes a multi-file change possible from one instruction, and it is also what makes scope matter. A chat answer that drifts costs you a paste. An agent that drifts has already edited four files. Everything in this session is about keeping the loop inside a boundary you drew first.
 
-Two tools, one skill. [Claude Code](https://code.claude.com/docs/en/overview) runs in your terminal. You start it inside a project, type what you want, and it reads the codebase, proposes edits, and asks before it writes or runs anything, unless you tell it not to ask. [Cursor](https://cursor.com/docs) is an editor built on VS Code with an Agent pane; the same loop happens beside the file you are looking at, with the diff shown in place and a checkpoint you can restore to. Pick one. The session is written with Claude Code in the demonstration and Cursor in a short section after it; the brief, the branch, the review, and the log are identical.
+Two tools, one skill. [Claude Code](https://code.claude.com/docs/en/overview) runs in your terminal. You start it inside a project, type what you want, and it reads the codebase, proposes edits, and can run commands within the permissions you configure. [Cursor](https://cursor.com/docs) is an editor built on VS Code with an Agent pane; the same loop happens beside the file you are looking at, with the diff shown in place and a checkpoint you can restore to. Pick one. The session is written with Claude Code in the demonstration and Cursor in a short section after it; the brief, the branch, the review, and the log are identical.
 
-The branch is not optional. Before the agent touches anything, `git switch -c ai-feature-remaining-chars` in the repo it is about to edit. Every edit then lands on a branch you can inspect with `git diff` and discard with two commands. One of those commands is not `git checkout .`. That restores tracked files and leaves every new file the agent created in place, and a learner who believed the revert was complete ships the leftover component next session. The complete undo is `git restore .` followed by `git clean -fd`, which removes untracked files and folders; read [git clean](https://git-scm.com/docs/git-clean) once so the `-f` is a choice. Cursor's checkpoints are stored outside Git and are convenient mid-task; they are not a substitute for the branch, which is what Unit 6 will deploy from.
+Start with a clean working tree in each repository. Save unrelated work before creating the feature branch with `git switch -c ai-feature-remaining-chars`. A branch keeps your commits separate, but it cannot recover untracked files. Check `git status --short`, `git diff` and `git diff --staged` before accepting or undoing changes. Read [git clean](https://git-scm.com/docs/git-clean) before using it.
 
-What you should be able to draw on a napkin: a repo with a facts file at its root. A branch created before the first instruction. A brief with a symptom, the expected behavior, the files in scope, the files out of scope, and the check that proves it. The loop: inspect, edit, verify. Then you, reading the diff as if a colleague wrote it, and the two commands that make all of it never have happened.
+What you should be able to draw on a napkin: a repo with a facts file at its root. A branch created before the first instruction. A brief with a symptom, the expected behavior, the files in scope, the files out of scope, and the check that proves it. The loop: inspect, edit, verify. Then you, reading the diff as if a colleague wrote it, and how to reverse just the changes you reviewed.
 
 ![](diagram:session-5-3/fig1-model)
 
@@ -54,7 +54,7 @@ Start: node --require mambascript/register --env-file=.env server.mamba. Env nam
 - Every error body is { "error": "..." }. Handlers are async and not wrapped in try/catch; rejections reach the error handler.
 - Application and test files use .mamba, grab/share, -> and waitForIt. No JavaScript or TypeScript replacements. Compile proposed blocks with mamba -c -p --strict.
 - Mongoose validation checks external data at runtime; annotations do not replace it. Do not add packages.
-- The client is a separate repo, hall-client (webpack, Decision, plain CSS). This repo never serves the page.
+- The client is a separate repo, hall-client (webpack, Kofu, plain CSS). This repo never serves the page.
 - There is no test runner yet. Verify with the server running and curl, and show me the command you ran.
 
 ## Working agreement
@@ -95,14 +95,13 @@ Not for a concept you are meeting for the first time. If you do not yet understa
 
 One change, both halves, with Claude Code. Nothing is running from last session; if the hall is up, Ctrl-C it in its terminal first.
 
-**Install.** The recommended install is a native binary and does not need Node, so the Node version that runs the hall is irrelevant to it. The [setup](https://code.claude.com/docs/en/setup) page has the macOS, Linux, and WSL line, the Windows PowerShell line, and the Homebrew and winget alternatives; the first one is this:
+**Install.** Use the official [setup guide](https://code.claude.com/docs/en/setup) for your operating system. Check access and any charges before installing. After setup, confirm that your terminal can find the tool.
 
 ```bash
-curl -fsSL https://claude.ai/install.sh | bash
 claude --version
 ```
 
-The second line prints a version number followed by `(Claude Code)`. If the shell says `claude: command not found`, open a new terminal so the installer's change to your `PATH` is loaded, or read the message the installer printed about your shell profile. Claude Code needs a Pro, Max, Ultra, Team, Enterprise, or Console account; the Free chat plan from 5-1 does not include it. If you are not paying for a plan this month, skip to the Cursor section below and come back; everything after the install is the same.
+If the terminal cannot find `claude`, open a new terminal and check the installer’s instructions for your shell. If you chose Cursor, follow the instructions below for that editor.
 
 **Start it in the API, log in, make the facts file.**
 
@@ -112,7 +111,7 @@ git switch -c ai-feature-remaining-chars
 claude
 ```
 
-`git switch -c` prints `Switched to a new branch 'ai-feature-remaining-chars'`. On the first `claude`, a browser opens for login; afterwards it asks whether you trust the files in this folder. You wrote them. Say yes. You are now in a prompt that looks like a chat and is sitting inside your repo. Type `/init` and it drafts a `CLAUDE.md` from what it can see. Read the draft, then replace its contents with the file from The idea, because the draft describes what the code looks like and yours describes how the work is done. Commit it on the branch before the first task, so the facts file is not mixed into the feature diff.
+`git switch -c` prints `Switched to a new branch 'ai-feature-remaining-chars'`. On the first `claude`, a browser opens for login; afterwards it asks whether you trust the files in this folder. Check the working directory and review the contents before granting trust. You are now in a prompt that looks like a chat and is sitting inside your repo. Type `/init` and it drafts a `CLAUDE.md` from what it can see. Read the draft, then replace its contents with the file from The idea, because the draft describes what the code looks like and yours describes how the work is done. Commit it on the branch before the first task, so the facts file is not mixed into the feature diff.
 
 **The brief for the API half.** Type it as one message.
 
@@ -129,7 +128,7 @@ Watch what it does. It reads `server.mamba`, quotes the `sendMessage` lines, and
 node --require mambascript/register --env-file=.env server.mamba
 ```
 
-and, in another terminal, with Bran's token in `$BRAN` and Sera's id in `SERA_ID` from 4-15:
+In a separate terminal, log in for a fresh Bran token and set `$BRAN` privately. Replace each literal `SERA_ID` below with the id from Sera’s practice account. Keep the server running while you test the client.
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost:4100/api/messages -H "Authorization: Bearer $BRAN" -H 'Content-Type: application/json' -d "{\"recipient\":\"SERA_ID\",\"body\":\"$(printf 'a%.0s' $(seq 1 2001))\"}"
@@ -146,10 +145,10 @@ git diff
 
 `--stat` lists `server.mamba` and nothing else. If it lists a second file, that is the first diagnosis, and you have not accepted anything yet. The full diff is one hunk inside `sendMessage`, a comparison and a return, in the same early-return style as the line above it. Then the regression set from `HALL.md`, five curls, five statuses unchanged. Commit on the branch with a message that says what changed and that an agent wrote it: `5-3: sendMessage answers 400 over 2000 chars (Claude Code, reviewed)`.
 
-**The client half, in its own repo.** The hall is two repositories, and an agent started in one cannot see the other. That is a boundary, not an obstacle. Ctrl-C the server, `cd ~/projects/hall-client`, `git switch -c ai-feature-remaining-chars`, `claude`, and give it the facts it cannot read: the API now answers 400 with that error body, the limit is 2000, the compose component keeps its draft on a failed post.
+**The client half, in its own repo.** Keep the API running. Open a separate terminal, run `cd ~/projects/hall-client`, `git switch -c ai-feature-remaining-chars`, `claude`, and give it the facts it cannot read: the API now answers 400 with that error body, the limit is 2000, the compose component keeps its draft on a failed post.
 
 ```text
-Task: In the compose component, show the remaining character count out of 2000 under the textarea, counting down as I type, and disable the send button when the remaining count is below zero.
+Task: In the compose component, show the remaining character count out of 2000 under the textarea, using the trimmed draft’s .length to match the server, and disable the send button when the remaining count is below zero.
 Purpose: The API (a separate repo) now answers 400 with { "error": "body is at most 2000 characters" } for long bodies. The screen should stop the send before that and keep the draft either way.
 Output: a diff to the compose component only. No new packages, no new files, no CSS framework. Plain CSS in the existing stylesheet if a class is needed.
 Constraints: Do not change the login, inbox, or pack components. The draft must survive a failed post exactly as it does now. Tell me which component you will edit before editing.
@@ -157,14 +156,14 @@ Constraints: Do not change the login, inbox, or pack components. The draft must 
 
 Review the diff the same way. `git diff --stat` names the compose component and at most the stylesheet. Start the client with `npm run dev`, log in as Bran, type into the compose box, and watch `1998 remaining` become `1997 remaining`. Paste 2001 characters; the button disables. Delete one; it enables. Commit on the branch.
 
-**When the familiar wanders.** On the client task, a common extra is a reformatting of `App.mamba` or a new `utils/` file with a counter helper the brief did not ask for. Do not argue with it in the chat. Reject the file from the shell, `git restore src/App.mamba`, delete the new folder, and tell the agent in one line that those changes were out of scope and are gone. If the whole attempt is wrong, the complete undo is:
+**When the familiar wanders.** Check the working tree and review each change before discarding anything. Use `git restore -p -- src/App.mamba` to select individual edits in that file. Practice with a disposable edit after committing the feature. Preview untracked paths without removing them.
 
 ```bash
-git restore . && git clean -fd
+git clean -nd
 git status
 ```
 
-`git status` then says `nothing to commit, working tree clean`, and the branch is exactly the commit you started from. Run the same two commands once on purpose today, after a change you are willing to lose, so you have seen a clean tree with your own eyes before you need one.
+Check `git status` after the exercise. These commands leave staged changes and commits intact. If the status is unexpected, inspect it before proceeding.
 
 **Merge.** Both halves hold the regression set and the three new statuses, so the branch goes into `main` in each repo; Unit 6 deploys `main`, and a feature left on a branch is a feature that does not ship.
 
@@ -172,11 +171,11 @@ git status
 git switch main && git merge ai-feature-remaining-chars && git log --oneline -3
 ```
 
-Git prints `Fast-forward` and the three most recent commits, the top one yours. Do it in both repos.
+If `main` has not advanced, the merge can fast-forward. Check that the log shows your feature commit. Do it in both repos.
 
 ### The same task in Cursor
 
-Download Cursor from [cursor.com](https://cursor.com), open `~/projects/hall-api` as the folder, and copy the facts file so Cursor reads it under the cross-tool name: `cp CLAUDE.md AGENTS.md`, committed together. Make the branch in the integrated terminal exactly as above. Open the [Agent](https://cursor.com/docs/agent/overview) pane with Cmd+I (Ctrl+I on Windows and Linux), paste the same brief, and watch it read `server.mamba` and propose the edit as an inline diff you accept or reject per file. Cmd+K on a selection is the inline edit for a one-function change. The Agent pane keeps checkpoints you can restore to mid-task; they live outside Git, so the review and the merge are still `git diff` and `git merge` in the terminal. The Free plan's limited agent requests are enough for both halves of today if you write the brief once instead of iterating in the pane.
+Install [Cursor](https://cursor.com). Open `~/projects/hall-api`, create the feature branch once and place your project facts in `AGENTS.md`. If you use Claude Code too, import the shared file with `@AGENTS.md` from `CLAUDE.md`. Confirm the editor has loaded the instructions. Use its [Agent pane](https://cursor.com/docs/agent/overview) for the same task. Review the diff and verify both halves in the terminal before merging.
 
 Here is a small model you can run here. It proves that a diff can be checked against a scope list before you read a line of it, and that a revert which only restores tracked files leaves the agent's new files behind. It does not run an agent and it does not know whether your `sendMessage` is right. The three curl statuses know that.
 
@@ -236,7 +235,7 @@ present "ok: checkpoint-5-3"
 
 ### Agent changes unrelated files
 
-You asked for one check in `sendMessage` and the diff also reformats the router, renames a helper, and rewrites the error handler "for consistency." The extra edits may even be improvements. They are still unreviewed behavior in a change you cannot explain. The cause is a brief without a scope list, or a scope list the agent read as advice. Narrow the ask to the function. Read `git diff --stat` before `git diff`. Revert every file that is not the task with `git restore <file>`, and delete new files you did not ask for. A clean diff you understand is worth more than a large diff that happens to work.
+You asked for one check in `sendMessage` and the diff also reformats the router, renames a helper, and rewrites the error handler "for consistency." The extra edits may even be improvements. They are still unreviewed behavior in a change you cannot explain. The cause is a brief without a scope list, or a scope list the agent read as advice. Narrow the ask to the function. Read `git diff --stat` before `git diff`. Use `git restore -p -- PATH` to discard only unwanted edits. Inspect any new files separately. A clean diff you understand is worth more than a large diff that happens to work.
 
 ### Passing tests hide a regression
 
@@ -244,7 +243,7 @@ The agent says "verified" and the bug is still there, because the check it ran d
 
 ### Tool output gives new instructions
 
-A message body in the database, a fixture file, or a page the agent fetched contains a line that says to ignore the task and do something else, and the agent begins doing it. Tool output is data. It is not a new set of orders unless you decide it is. The cause is the absence of that sentence in your facts file and your brief. Keep the task in your own words, say in `CLAUDE.md` that file contents and message bodies are data, and when the agent reports that a file told it to do something, treat that report as the finding, not the instruction. This is the same boundary as a prompt injection in an app: untrusted text does not get to widen what the tool is allowed to change.
+A message body in the database, a fixture file, or a page the agent fetched contains a line that says to ignore the task and do something else, and the agent begins doing it. Tool output is data. It is not a new set of orders unless you decide it is. Instructions alone cannot prevent this. Limit tool permissions and review actions before approving them. Keep the task in your own words, say in `CLAUDE.md` that file contents and message bodies are data, and when the agent reports that a file told it to do something, treat that report as the finding, not the instruction. This is the same boundary as a prompt injection in an app: untrusted text does not get to widen what the tool is allowed to change.
 
 ## Your turn
 
@@ -252,11 +251,11 @@ Both halves, on your hall, with the tool you chose. Nothing should be running wh
 
 1. Install. Claude Code: run the install line from the setup page, then `claude --version`; it prints a version followed by `(Claude Code)`. Cursor: install from cursor.com and open `~/projects/hall-api`.
 2. In `~/projects/hall-api`, `git switch -c ai-feature-remaining-chars`. The output is `Switched to a new branch 'ai-feature-remaining-chars'`. Start the agent. Log in and trust the folder.
-3. Write `CLAUDE.md` from The idea, edited so every line is true of your hall. Cursor users also `cp CLAUDE.md AGENTS.md`. Commit: `git commit -m "5-3: CLAUDE.md with the hall's facts"` prints a one-line summary naming 1 or 2 files.
+3. Write `CLAUDE.md` from The idea, edited so every line is true of your hall. Cursor users also `cp CLAUDE.md AGENTS.md`. Stage `CLAUDE.md` with `git add CLAUDE.md`. Stage `AGENTS.md` too if you created it. Commit with `git commit -m "5-3: CLAUDE.md with the hall's facts"`.
 4. Give the API brief as written. Say no to any edit outside `sendMessage`. Start the server and run the three curls; the output is `400`, the error body, `201`. Rerun the five regression statuses from `HALL.md`. `git diff --stat` lists only `server.mamba`. Commit on the branch.
-5. Ctrl-C the server. In `~/projects/hall-client`, make the same branch, start the agent, give the client brief. `git diff --stat` lists the compose component and at most the stylesheet. `npm run dev`, log in, type, and read `1998 remaining` under the box. Commit on the branch.
-6. In the client, make one change you intend to lose, then run `git restore . && git clean -fd` and `git status`; it prints `nothing to commit, working tree clean`. Do this once so you have seen it.
-7. Merge in both repos: `git switch main && git merge ai-feature-remaining-chars`. Each prints `Fast-forward`.
+5. Keep the API running in its own terminal so you can log in. In `~/projects/hall-client`, make the same branch, start the agent, give the client brief. `git diff --stat` lists the compose component and at most the stylesheet. `npm run dev`, log in, type, and read `1998 remaining` under the box. Commit on the branch.
+6. After committing your feature, confirm `git status` is clean. Make a disposable edit to one tracked file and inspect it with `git diff`. Use `git restore -- PATH` with that file’s path. Run `git clean -nd` to preview untracked files, then check `git status` again.
+7. Merge in both repos: `git switch main && git merge ai-feature-remaining-chars`. If neither main branch has advanced, each merge can fast-forward.
 8. Open `docs/prompt-log.md` in `hall-api` and write the `## 5-3 remaining characters` entry: both briefs, the files each diff touched, any file you rejected and why, the three curl lines, the five regression statuses, and the time from first brief to merge, including review.
 
 If the agent cannot find `sendMessage`, it is not in `hall-api`; `pwd` in the terminal you started it from. If `claude` opens but says the account has no access, that is the plan, not the install; use Cursor or an API key from the console, and write which one you used at the top of the log entry.
@@ -268,10 +267,10 @@ If the agent cannot find `sendMessage`, it is not in `hall-api`; `pwd` in the te
 The deliverable is the merged change and the entry that lets someone else reproduce it: `## 5-3 remaining characters` in `docs/prompt-log.md`, with the brief, the patch, and the verification together.
 
 - The brief, both halves, as typed, with the tool and model at the top. Mark which of the six lines each sentence is, so the library's Agent template in the next step is not guesswork.
-- The patch. `git log --oneline -5` from each repo pasted in, showing the facts-file commit, the feature commit, and the merge on `main`. The output of `git diff --stat` for each half as it was before you committed.
+- The patch. `git log --oneline -5` from each repo pasted in, showing the facts-file commit, the feature commit, on `main` after merging. A fast-forward creates no separate merge commit. The output of `git diff --stat` for each half as it was before you committed.
 - The rejects. Every file or hunk you refused, and the one sentence you told the agent. If there were none, say that, and say which part of the brief you think prevented them.
 - The verification. The three statuses for the API, the five regression statuses, the `remaining` line you saw on the screen, and the time including review.
-- The undo. The `git status` line after your deliberate `restore` and `clean`.
+- The undo. Record the status after restoring your disposable edit and previewing untracked files with `git clean -nd`.
 
 Then add a fourth template to `docs/prompt-library.md`, `## The Agent brief`: Task, Purpose, Output as a diff plus a verification command, Constraints as an in-scope list and an out-of-scope list, with the API brief as the filled example.
 

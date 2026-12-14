@@ -27,7 +27,7 @@ By the end you can drive the board with curl and read the contract off the statu
 
 ## The idea
 
-The resource map does not change. `GET /api/quests` is the collection. `POST /api/quests` creates. `GET /api/quests/:id` reads one. `PUT /api/quests/:id` replaces the fields you allow. `DELETE /api/quests/:id` removes one. The `/api` prefix is how this router sits beside the paper routes, and how a log line tells you which door was used. The file is still `quests-router.mamba`, and you already moved its mount to `/api/quests` in the ledger session; today it grows the rest of the verbs. The paper router, `quests-pages.mamba`, keeps `/quests`. Inside the API router you still register `'/'` and `'/:id'`. The mount is `app.use('/api/quests', quests)`.
+The resource map does not change. `GET /api/quests` is the collection. `POST /api/quests` creates. `GET /api/quests/:id` reads one. In this exercise `PUT /api/quests/:id` requires a title and updates any other allowed fields supplied. This is a narrower contract than the full replacement in the resource map. `DELETE /api/quests/:id` removes one. The `/api` prefix is how this router sits beside the paper routes, and how a log line tells you which door was used. The file is still `quests-router.mamba`, and you already moved its mount to `/api/quests` in the ledger session; today it grows the rest of the verbs. The paper router, `quests-pages.mamba`, keeps `/quests`. Inside the API router you still register `'/'` and `'/:id'`. The mount is `app.use('/api/quests', quests)`.
 
 What changes is the representation and the way a write finishes. The paper ledger answered a successful `POST` with 302 and a `Location`, and the browser issued a second request to get HTML. This API does not redirect. The client that sent the `POST` is the client that needs the result, and it may not be a browser that follows redirects and paints pages. `201` plus the created document is the whole answer. One status. One body. The client decides what to show. If you `res.redirect` here, a JSON client receives 302 and then, if it follows, a document from a different URL, or an HTML page it cannot parse. You took the courier's parcel and replaced it with a forwarding note.
 
@@ -45,7 +45,7 @@ Drop the header and the parser skips the body. The route sees `missing` and, if 
 
 The model stays the Mongoose model. The controller reads JSON fields instead of form fields, calls the same `create`, `find`, `findById`, `findByIdAndUpdate`, and `findByIdAndDelete`, and picks the status. The response function is `res.status().json()`. It does not build HTML, and it does not redirect. If a handler contains both `res.json` and `res.redirect`, one of them is dead code or a headers-sent bug. Delete the redirect.
 
-Validation happens before the write. An empty title, a title that is not a string, a status outside the enum: 400, and `Quest.create` is not called. You can prove the "writes nothing" half with a count in the shell before and after the curl. A 400 that still inserts is a handler that saved first and checked later, or a handler that checked the HTTP status in a log and ignored the database. The status is not the proof of the write. The collection is.
+Validation happens before the write. An empty or non-string title gets 400 before `Quest.create` runs. A status string outside the enum reaches `Quest.create`, where the model rejects it before insertion. You can prove the "writes nothing" half with a count in the shell before and after the curl. A 400 that still inserts is a handler that saved first and checked later, or a handler that checked the HTTP status in a log and ignored the database. The status is not the proof of the write. The collection is.
 
 Missing and malformed ids stay distinct. `findById` returning `nothing` is 404. A `CastError` is 400. Both bodies are JSON. A 500 on either one means the error handler is still the default, or your branch did not recognize the error. The default handler, as the error-handling guide describes it, writes HTML: the stack when `NODE_ENV` is not `production`, and an HTML status message when it is. An API client cannot parse that page as a quest. Your four-argument handler answers `{ "message": "..." }` and the right status, including for errors the parser produced. Mount it last, with four parameters, the same way as before.
 
@@ -71,7 +71,7 @@ quests.get "/", (req, res) ->
 
 quests.post "/", (req, res) ->
   body = req.body
-  if not body or typeof body isnt "object"
+  unless body and typeof body is "object" and not Array.isArray(body)
     res.status(400).json {
       message: "json body required"
     }
@@ -84,7 +84,9 @@ quests.post "/", (req, res) ->
     return
   input =
     title: title
-  if typeof body.status is "string"
+  if body.status isnt missing
+    unless typeof body.status is "string"
+      return res.status(400).json {message: "status must be a string"}
     input.status = body.status
   if typeof body.hero is "string" and body.hero.trim()
     input.hero = body.hero.trim()
@@ -109,7 +111,9 @@ quests.put "/:id", (req, res) ->
     return
   update =
     title: body.title.trim()
-  if typeof body.status is "string"
+  if body.status isnt missing
+    unless typeof body.status is "string"
+      return res.status(400).json {message: "status must be a string"}
     update.status = body.status
   if typeof body.hero is "string" and body.hero.trim()
     update.hero = body.hero.trim()
@@ -145,16 +149,18 @@ Read the endings. Every path that finishes the response uses `.json` once and re
 ```mamba
 grab quests from "./quests-router"
 grab pages from "./quests-pages"
-app.use express.json()
+app.use "/api", express.json()
 app.use "/api/quests", quests
-app.use "/quests", pages
+app.use "/api/quests", (req, res) ->
+  res.status(404).json {message: "unknown quest route"}
+app.use "/quests", express.urlencoded({extended: no}), methodOverride("_method"), pages
 ```
 
-That order is the whole undefined-body bug when it is a mount bug. Reverse the two lines and a correct curl still arrives with `Content-Type: application/json`, and `req.body` is still undefined, because the route answered before the parser ran. Express does not rewind the stack after a route fails to see a body. Mount the parser on the app, above every API router. If you also serve the paper ledger, keep `express.urlencoded` for the form routes. The two parsers look at different content types and can both be mounted. A JSON request will not be eaten by the urlencoded parser. A form post will not be eaten by `express.json()`. Each one skips bodies it does not claim, and calls `next`.
+In `server.mamba`, replace the earlier global parser and override mounts with the scoped mounts above. Keep the imports, logger, static files, fallback handlers and startup code. JSON parsing now runs before the API routes. Form parsing and method overrides run only on the paper routes. Reversing the API parser and router means a valid JSON request reaches the handler with no parsed body.
 
 A route mounted on a separate `express()` application that you forgot to give the parser is the same bug in disguise. The app that listens is the one that needs the middleware. A router file that calls `express.json()` at the bottom of the file, after the router has been mounted, does nothing for the requests you already registered.
 
-When the body is undefined, answer 400 from the create handler if you can do it without throwing. The check `if (!body || typeof body isnt 'object')` covers the skipped parser. An array body is an object in MambaScript, and it is still the wrong shape for a quest. You can reject arrays with `Array.isArray(body)`. A quest create is one object with a title. Anything else is 400 and no write.
+Use `unless body and typeof body is "object" and not Array.isArray(body)` to reject an absent body, primitive or array. A quest create expects one object with a title.
 
 ### Errors as parcels, not pages
 
@@ -178,7 +184,7 @@ app.use (err, req, res, next) ->
       message: err.message
     }
     return
-  if err.type is "entity.parse.failed" or err areYouA SyntaxError
+  if err.type is "entity.parse.failed"
     res.status(400).json {
       message: "invalid json"
     }
@@ -189,7 +195,7 @@ app.use (err, req, res, next) ->
   }
 ```
 
-Four arguments. Last in the file. The `SyntaxError` branch is there because a broken JSON body arrives as an error from the parser, and the default behavior is to print a stack into an HTML response. Sending `{ "message": "invalid json" }` keeps the client on the contract. If the status is already 400 on `err.status`, use that. Do not send `err.stack` in the JSON. The stack is for your terminal. The client gets a sentence.
+Four arguments. Last in the file. The `entity.parse.failed` branch is there because a broken JSON body arrives as an error from the parser, and the default behavior is to print a stack into an HTML response. Sending `{ "message": "invalid json" }` keeps the client on the contract. If the status is already 400 on `err.status`, use that. Do not send `err.stack` in the JSON. The stack is for your terminal. The client gets a sentence.
 
 `headersSent` still matters. If you `res.json` and then throw, you cannot send the error body. Delegate with `next(err)`. The way to avoid that path is the same return-after-answer rule from the listening door.
 
@@ -217,7 +223,7 @@ The paper routes, `pages` at `/quests`, remain in the process for the clicks you
 
 ## The demonstration
 
-Mount `express.json()` above the API router. Stop the server with Ctrl-C and start it again with `npx mamba server.mamba`. Then run the contract in order, and write down the status line of each.
+Mount `express.json()` above the API router. Stop the server with Ctrl-C and start it again with `npx mamba server.mamba`. Run the contract in order. Choose another unused name if Cyra already has a quest. Write down each status line.
 
 ```bash
 curl -i http://localhost:3000/api/quests
@@ -225,7 +231,7 @@ curl -i -H 'Content-Type: application/json' \
   -d '{"title":""}' \
   http://localhost:3000/api/quests
 curl -i -H 'Content-Type: application/json' \
-  -d '{"title":"Ring the bell","hero":"Ada"}' \
+  -d '{"title":"Ring the bell","hero":"Cyra"}' \
   http://localhost:3000/api/quests
 curl -i http://localhost:3000/api/quests/NOT_AN_ID
 curl -i http://localhost:3000/api/quests/000000000000000000000000
@@ -411,7 +417,7 @@ Malformed JSON is the nearby case, not this one. The header is right, the parser
 
 A thrown error hit the default handler and returned a stack-trace page. The API client cannot parse it. You can see it with `curl -i`: the content type is HTML, the body contains `<` or a stack, and `JSON.parse` fails. A GUI client will often render that page as a preview that looks like a document, which is a trap. Look at the raw body.
 
-Put the four-argument handler last. Send `res.status(...).json({ message })`. Do not `res.send(err.stack)`. Do not call `next(err)` after you have already decided to answer, unless headers were sent and you are delegating. If one branch of the handler sends JSON and another calls the default by falling through, the fall-through is this bug. Every branch either sends JSON or calls `next(err)` on purpose.
+Put the four-argument handler last. Send `res.status(...).json({ message })`. Do not `res.send(err.stack)`. Do not call `next(err)` after you have already decided to answer, unless headers were sent and you are delegating. Calling `next(err)` can pass the error to the default handler. Simply falling off the end without sending a response leaves the client waiting. Every branch either sends JSON or calls `next(err)` on purpose.
 
 A `ValidationError` you forgot to branch on becomes a 500. That may still be JSON if your final branch sends JSON. Check the status. Validation is 400. A 500 with a Mongoose message means the name check did not run.
 

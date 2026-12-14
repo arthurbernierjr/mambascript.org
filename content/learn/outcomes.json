@@ -1,0 +1,702 @@
+{
+  "1-1": {
+    "summary": "Opening a terminal for the first time? Rehearse commands in a browser sandbox, then build a camp directory and a journal on your own computer. A tiny MambaScript program lets you check the compiler and runtime separately.",
+    "outcomes": [
+      "identify a command, its options and its arguments",
+      "create and inspect a directory tree",
+      "append a line without erasing the journal",
+      "compile and run a MambaScript file"
+    ]
+  },
+  "1-2": {
+    "summary": "If you can create a file but sometimes lose track of where you put it, the Explorer’s Journal gives you a way to practice. Follow paths through nested folders, search your notes and save the results in a report.",
+    "outcomes": [
+      "navigate using absolute and relative paths",
+      "find hidden files and read their permissions",
+      "combine commands with pipes and redirect their output",
+      "make a script executable and run it"
+    ]
+  },
+  "1-3": {
+    "summary": "For learners with a folder of work worth keeping, Git turns the Explorer’s Journal into a project with a history. Two branches change the same character sheet, giving you a conflict to resolve and a record of both decisions.",
+    "outcomes": [
+      "compare working and staged changes",
+      "commit a chosen set of files",
+      "resolve a merge conflict without losing unrelated changes",
+      "explain a fast-forward and a merge commit from the graph"
+    ]
+  },
+  "1-4": {
+    "summary": "Once you can commit locally, take a change from your laptop through review on GitHub. You’ll publish the Quest Log and collect reusable shell and editor settings in a dotfiles repository that someone else can set up from the README.",
+    "outcomes": [
+      "verify SSH access without sharing a private key",
+      "connect a local repository to a remote",
+      "review and merge a pull request",
+      "check which configuration files are safe to publish"
+    ]
+  },
+  "1-5": {
+    "summary": "For anyone who has copied a shell script without understanding every line, six short experiments unpack a developer setup script. Use what you learn to install your dotfiles from a fresh clone and show the current Git branch in the prompt.",
+    "outcomes": [
+      "predict which branch a shell condition selects",
+      "detect an installed command",
+      "read extension IDs from a file in a loop",
+      "verify that the prompt changes outside a repository"
+    ]
+  },
+  "2-1": {
+    "summary": "What happens between requesting a page and seeing it on screen? Beginners follow a browser request into an HTML document, then mark up an adventure log, a guild board and a working form without relying on visual styling.",
+    "outcomes": [
+      "identify a request, status code and response body",
+      "choose semantic elements for navigation, articles and lists",
+      "connect labels to form controls",
+      "inspect the submitted fields and the browser’s document tree"
+    ]
+  },
+  "2-2": {
+    "summary": "If you can write HTML and wonder why a color or width refuses to change, investigate the cascade in DevTools. You’ll restyle an about page and build a potion shop whose cards share rules for spacing, type and color.",
+    "outcomes": [
+      "link an external stylesheet",
+      "predict which matching rule wins",
+      "measure content, padding and borders",
+      "reuse colors and spacing with CSS custom properties"
+    ]
+  },
+  "2-3": {
+    "summary": "For learners who can style a card, the next challenge is arranging six of them on screens of different sizes. Build a navigation bar and a responsive quest portfolio, then apply the same layout techniques to the potion shop.",
+    "outcomes": [
+      "choose Flexbox or Grid for a layout",
+      "write a mobile-first media query",
+      "make cards wrap without horizontal scrolling",
+      "test layouts at 320, 768 and 1024 pixels"
+    ]
+  },
+  "2-4": {
+    "summary": "Once a page works at several widths, add motion with a purpose. In a workshop for CSS learners, buttons respond to a press, a card lifts on hover and a spinner shows how keyframes repeat.",
+    "outcomes": [
+      "name component parts with BEM",
+      "animate a transform without moving neighboring content",
+      "fit an image to a frame without stretching it",
+      "verify reduced-motion behavior"
+    ]
+  },
+  "2-5": {
+    "summary": "Ready to publish your first page? Bring your HTML and CSS together in a responsive landing page, then recreate it with the MambaScript static starter. Three fictional design studies help you explain choices about images, colors and reading order.",
+    "outcomes": [
+      "deploy a static page with GitHub Pages",
+      "trace a template change through a build",
+      "diagnose broken asset paths",
+      "document keyboard, contrast and mobile checks"
+    ]
+  },
+  "3-1": {
+    "summary": "Your first MambaScript programs turn a player’s stats into decisions. Build a calculator and a quest eligibility check, then give a guild receptionist different lines depending on the player’s reputation, resources and role.",
+    "outcomes": [
+      "store values in named variables",
+      "convert text to numbers before doing arithmetic",
+      "choose a response with if or consider",
+      "test dialogue at the boundaries between reputation levels"
+    ]
+  },
+  "3-2": {
+    "summary": "For learners ready to reuse a calculation, the first half of the Spell Book turns one-off decisions into named functions. A mana pool keeps a private balance while two queries find spells by element and cost.",
+    "outcomes": [
+      "predict which value a function returns",
+      "trace where a variable is visible",
+      "build a closure with private state",
+      "filter a collection without changing the original"
+    ]
+  },
+  "3-3": {
+    "summary": "With the first half of the Spell Book in place, finish the queries and prove the answers on paper. A changed eligibility rule and an empty set of spells test whether your code handles more than the examples.",
+    "outcomes": [
+      "unpack fields and copy a list without reordering the original",
+      "trace a frequency counter and compare it with _.countBy",
+      "define a safe result for an empty average",
+      "filter by both level and available mana"
+    ]
+  },
+  "3-4": {
+    "summary": "Once you can describe a single character with an object, use a blueprint to give many monsters shared behavior and separate health totals. The Monster Manual adds specialized attacks and a boss whose behavior changes as its health drops.",
+    "outcomes": [
+      "construct instances with make",
+      "override a method and reuse parent behavior with super",
+      "choose between inheritance and composition",
+      "trace the receiver of a callback"
+    ]
+  },
+  "3-5": {
+    "summary": "For learners with HTML and MambaScript experience, the Quest Log connects a form to a changing list of cards. A single listener handles actions on newly created rows, while the task data drives the count and the display.",
+    "outcomes": [
+      "select and check DOM elements",
+      "handle form submission without reloading",
+      "delegate clicks to the correct quest",
+      "update the list and counter from shared state"
+    ]
+  },
+  "3-6": {
+    "summary": "Ready to combine game logic, event handlers and responsive design? Study a timed round and a turn-based board, then build your own browser game in three sprints and publish a playable version through GitHub Pages.",
+    "outcomes": [
+      "separate game state from the screen",
+      "stop timers when a round ends",
+      "handle wins, losses and restarts",
+      "test a deployed game on a phone"
+    ]
+  },
+  "3-7": {
+    "summary": "Which question does a condition actually ask? For learners who can write an if statement, a guild admission policy makes the difference between equality, membership and presence visible. Test a player who breaks two rules to see which refusal comes first.",
+    "outcomes": [
+      "distinguish exact equality from matching contents",
+      "use isnt and recognize its alias aint",
+      "check for an absent level without rejecting zero",
+      "verify every combination in a truth table"
+    ]
+  },
+  "3-8": {
+    "summary": "If your function prints the right answer but its caller receives nothing useful, trace the last expression it evaluates. A reward board lets you compare the values produced by conditionals, error handlers and loops.",
+    "outcomes": [
+      "return a badge for each difficulty and an unknown case",
+      "collect display lines for completed quests",
+      "distinguish malformed JSON from an empty list",
+      "explain why printing and returning differ"
+    ]
+  },
+  "3-9": {
+    "summary": "For learners working with lists, a round planner reveals what happens at the ends of ranges and slices. Turn an enemy roster into a preview of eligible opponents and batches of three, leaving live game data intact.",
+    "outcomes": [
+      "predict which endpoints a range includes",
+      "filter a comprehension with when",
+      "preserve a short final batch",
+      "check whether a copied list still shares its nested records"
+    ]
+  },
+  "3-10": {
+    "summary": "Revisit the Monster Manual once you understand individual blueprints. Give two kinds of actors a shared contract, test both with the same battle function and explore why an actor can own an inventory without inheriting its methods.",
+    "outcomes": [
+      "initialize parent and child state",
+      "override a method and call its parent implementation",
+      "create a static factory",
+      "check that two instances keep independent health values"
+    ]
+  },
+  "3-11": {
+    "summary": "For developers starting to import outside data, a typed scoreboard shows where compiler checks stop. Enter a deliberate type mismatch to read its diagnostic, then write runtime checks for records that arrive as JSON.",
+    "outcomes": [
+      "describe a score with a struct",
+      "annotate a calculation and correct a strict compiler error",
+      "distinguish malformed JSON from invalid fields and out-of-range scores",
+      "report the index of a rejected entry"
+    ]
+  },
+  "3-12": {
+    "summary": "When a screen depends on several asynchronous results, which jobs can start together? Learners who know ordinary functions build an arena summary from simulated profile and score requests, then award a badge only once the score arrives.",
+    "outcomes": [
+      "join independent promises with waitForAll",
+      "sequence dependent work with waitForIt",
+      "show loading, success and failure states",
+      "retry a failed read without treating it as a zero score"
+    ]
+  },
+  "3-13": {
+    "summary": "If a set of callbacks all use the last round number, follow the names each function captures. Build independent arena announcers, then call their menu actions later to see which values remain shared and which stay private.",
+    "outcomes": [
+      "trace a binding through enclosing functions",
+      "keep separate counts for two announcers",
+      "capture one round number per callback",
+      "distinguish a live reference from a copied option"
+    ]
+  },
+  "3-14": {
+    "summary": "A message formatter works on an arena object, then loses the arena’s name when passed to a timer. For learners who use callbacks, this experiment makes the meaning of @ visible across method calls, explicit receivers and bound functions.",
+    "outcomes": [
+      "predict the receiver from a call site",
+      "reproduce a detached method failure",
+      "compare bind with a bound arrow",
+      "verify that two arenas keep distinct receivers"
+    ]
+  },
+  "3-15": {
+    "summary": "When a score comes from a form, even a row of digits starts as text. Learners who understand conditionals will build a parser that accepts zero, explains rejected scores and preserves the previous game state when validation fails.",
+    "outcomes": [
+      "predict how operators convert text and numbers",
+      "distinguish blank input from zero",
+      "reject partial numbers and values outside a chosen range",
+      "verify that accepted scores are stored as numbers"
+    ]
+  },
+  "3-16": {
+    "summary": "A training schedule gives learners familiar with loops and promises a reason to produce one round at a time. Trace which rounds a generator creates, stop partway through, then compare a spent iterator with a fresh run.",
+    "outcomes": [
+      "inspect the value and done fields from next",
+      "compose generators with yield from",
+      "verify cleanup on early exit",
+      "consume promised rounds in order"
+    ]
+  },
+  "3-17": {
+    "summary": "As your game grows beyond one file, separate its rules, state and interface. This lesson shows MambaScript developers how one entry point connects the pieces and how the module loading method changes between Node and the browser.",
+    "outcomes": [
+      "export a scoring function with share and import it with grab",
+      "draw an acyclic dependency graph",
+      "create two independent game states",
+      "run separate CommonJS and ES module examples"
+    ]
+  },
+  "3-18": {
+    "summary": "For learners debugging compiled MambaScript, four small programs connect source expressions to the JavaScript that runs. Follow a branch, a loop, a bound callback and a calculation that must run exactly once, then inspect a helper from your own game.",
+    "outcomes": [
+      "print compiled output without editing it",
+      "identify temporary values and loop accumulators",
+      "trace a captured receiver",
+      "reduce a suspected compiler problem to a reproducible example"
+    ]
+  },
+  "3-19": {
+    "summary": "Add a text command field to your game once you can handle form events. A command parser separates an action from its target, with a commented multiline pattern that another developer can read and test.",
+    "outcomes": [
+      "match a complete command with anchors and capture groups",
+      "escape literal text before interpolation",
+      "test repeated matches for unwanted state",
+      "reject malformed input before updating the game"
+    ]
+  },
+  "4-1": {
+    "summary": "Your first server keeps answering requests after you close the browser. If you’ve built pages and games in MambaScript, this lesson shows how Node runs the same language in a terminal and how Express connects a URL to a function.",
+    "outcomes": [
+      "distinguish browser APIs from Node APIs",
+      "build a server with home and health routes",
+      "use curl to tell a missing route from a stopped server"
+    ]
+  },
+  "4-2": {
+    "summary": "Write a MambaScript client for the server you just built. This lesson helps first-time API consumers understand why a missing page and a stopped server send the same request down different paths.",
+    "outcomes": [
+      "predict when a promise settles",
+      "use waitForIt to read a response and its body",
+      "handle a 404 separately from a rejected network request"
+    ]
+  },
+  "4-3": {
+    "summary": "Follow a quest request from the first log entry to the final response. If your Express app has grown beyond a single route, this lesson shows how to arrange middleware so each function gets the information it needs.",
+    "outcomes": [
+      "mount a router under a shared path",
+      "parse JSON before validating a request",
+      "trace a rejected promise to the error handler",
+      "diagnose a hanging request or a double response"
+    ]
+  },
+  "4-4": {
+    "summary": "Design the contract for a quest board before writing more routes. This is for Express beginners who need to decide what belongs in a URL, what the HTTP method communicates and which part of the app owns each decision.",
+    "outcomes": [
+      "map collection and item operations to HTTP methods",
+      "separate model rules from controller logic",
+      "verify status codes and JSON responses with curl"
+    ]
+  },
+  "4-5": {
+    "summary": "Restart your server and compare an empty in-memory list with the quests still stored in MongoDB. This lesson introduces persistent storage to API builders taking their first steps with a document database.",
+    "outcomes": [
+      "design a quest document with an identity field",
+      "prove a record survives a restart",
+      "enforce uniqueness and interpret a duplicate key error",
+      "compare query plans before and after indexing"
+    ]
+  },
+  "4-6": {
+    "summary": "Turn the quest model you sketched into a working Mongoose model. If you know how MongoDB stores documents, you’ll now decide which mistakes to catch in the application and which rules the database must enforce.",
+    "outcomes": [
+      "define required fields, defaults and allowed values",
+      "create, query, update and delete quests",
+      "validate partial updates without losing other fields",
+      "distinguish invalid IDs, missing records and duplicates"
+    ]
+  },
+  "4-7": {
+    "summary": "Give the quest collection a browser interface using Express and MambaView. This lesson is for developers who can query a database and want to let people create, edit and delete records through ordinary HTML forms.",
+    "outcomes": [
+      "implement the seven INDUCES routes",
+      "render user input safely in HTML",
+      "use method override for edits and deletions",
+      "redirect after successful submissions to prevent duplicate writes on refresh"
+    ]
+  },
+  "4-8": {
+    "summary": "Use the same quest records to serve JSON to a program. If you’ve built server-rendered forms, this lesson shows how an API client recognizes success, bad input and missing data without following a page redirect.",
+    "outcomes": [
+      "build JSON endpoints for listing, creating, updating and deleting quests",
+      "return consistent error bodies",
+      "test status codes and content types on both success and failure"
+    ]
+  },
+  "4-9": {
+    "summary": "Build registration and login, then use curl to call a protected account route. This lesson introduces authentication to developers whose APIs have so far treated every visitor to a protected page the same.",
+    "outcomes": [
+      "store a bcrypt hash and compare a login attempt",
+      "issue and verify an expiring token",
+      "demonstrate rejection of missing or expired credentials",
+      "keep signing secrets out of source control"
+    ]
+  },
+  "4-10": {
+    "summary": "Build an interactive quest board in Kofu using MambaScript. If you’ve handled browser events directly, you’ll see how components keep drafts and checkboxes attached to the right quests as the list changes.",
+    "outcomes": [
+      "pass data and callbacks from a parent to a row",
+      "control an input with component state",
+      "derive an open count during rendering",
+      "test stable keys by deleting a row between two edited quests"
+    ]
+  },
+  "4-11": {
+    "summary": "Make a quest list and its tally agree, even while somebody filters the list or reloads the data. This lesson is for Kofu developers ready to coordinate sibling components and manage work that outlives a single render.",
+    "outcomes": [
+      "give shared records a common owner",
+      "keep form drafts local",
+      "cancel an outdated request",
+      "stop a timer when its component unmounts"
+    ]
+  },
+  "4-12": {
+    "summary": "Connect a Kofu todo board to an authenticated MambaScript API. If you can build a client and a server separately, this lesson brings them together and asks you to prove that each account sees only its own work.",
+    "outcomes": [
+      "send a bearer token with protected requests",
+      "filter database operations by the signed-in owner",
+      "confirm a saved todo survives a reload",
+      "show a useful failure when the API goes offline"
+    ]
+  },
+  "4-13": {
+    "summary": "Build a spellbook from a blank project using the ideas behind the todo app. This is a transfer exercise for learners who want to design a second authenticated Kofu application without copying the first one.",
+    "outcomes": [
+      "write the API contract before coding",
+      "validate a spell’s name, school and level",
+      "limit tokens to the intended application",
+      "test access with two accounts"
+    ]
+  },
+  "4-14": {
+    "summary": "An adventurer can join several parties and play a different role in each. If you’ve modeled records with a single owner, this lesson shows how a membership collection represents a many-to-many relationship in MongoDB.",
+    "outcomes": [
+      "store a role on a membership",
+      "prevent duplicate pairs with a compound unique index",
+      "query the relationship in both directions",
+      "compare populated results with the IDs stored on disk"
+    ]
+  },
+  "4-15": {
+    "summary": "Bring accounts, private messages and inventory together in a guild hall. This project challenges developers who have built authenticated apps to choose the right data model for each feature and prove that the rules hold across users.",
+    "outcomes": [
+      "test message access with three accounts",
+      "separate catalog details from each owner’s quantity",
+      "prevent duplicate holdings",
+      "check that spending and transfers cannot take a balance below zero"
+    ]
+  },
+  "5-1": {
+    "summary": "Compare two requests for help with a guild hall route and decide which answer you can trust. This lesson gives developers new to AI assistance a six-part framework for specifying what they need and how they’ll judge it.",
+    "outcomes": [
+      "write a prompt that states role, task, tone, purpose, output and constraints",
+      "share a schema without exposing credentials",
+      "score both responses against the same acceptance criteria"
+    ]
+  },
+  "5-2": {
+    "summary": "Add an unread count to the guild hall inbox through a sequence of prompts. Developers who can already write a focused request learn to guide an assistant across the API and Kofu client without losing track of existing behavior.",
+    "outcomes": [
+      "select relevant examples from existing handlers",
+      "compare prompt versions by changing one instruction",
+      "verify the badge count after authorized and denied reads",
+      "rerun regression checks after each revision"
+    ]
+  },
+  "5-3": {
+    "summary": "Pair a remaining-character counter with a server rule that limits message length. This lesson is for developers moving from chat suggestions to coding agents that can edit their repositories in Claude Code or Cursor.",
+    "outcomes": [
+      "write a task brief with explicit file and permission boundaries",
+      "review the agent’s changes on a branch",
+      "test both sides of the message limit",
+      "undo an unwanted edit while preserving other work"
+    ]
+  },
+  "5-4": {
+    "summary": "Rebuild a familiar guild hall feature with an assistant and measure the whole job, including review and repair. This experiment helps developers decide where AI saves time and where they still need practice.",
+    "outcomes": [
+      "choose a comparable baseline and freeze the feature contract",
+      "measure implementation and verification time separately",
+      "rerun the original regression cases",
+      "explain the final code with the assistant closed"
+    ]
+  },
+  "6-1": {
+    "summary": "Prepare an Ubuntu cloud server for the guild hall. This lesson guides developers who have only run the app locally through setting up a deployment account while keeping a way back in if a change goes wrong.",
+    "outcomes": [
+      "verify key-based access in a second terminal",
+      "check effective SSH settings before ending the original session",
+      "configure the firewall and confirm the Node version",
+      "document recovery steps privately"
+    ]
+  },
+  "6-2": {
+    "summary": "Give a small Express app a public address through Nginx and keep the process running with PM2. This lesson is for developers with a configured cloud server who want to understand which service answers each request.",
+    "outcomes": [
+      "serve a static page and proxy API traffic",
+      "trace how a trailing slash changes a forwarded path",
+      "distinguish a route mismatch from an unavailable upstream",
+      "verify that the app returns after reboot"
+    ]
+  },
+  "6-3": {
+    "summary": "Connect a domain to a working Nginx server and enable HTTPS for the main name and its www alias. If you’ve been reaching your app by IP address, this lesson helps you follow a request from DNS lookup to certificate validation.",
+    "outcomes": [
+      "configure A and CNAME records",
+      "compare answers from two DNS resolvers",
+      "check the redirect and certificate names",
+      "test automatic renewal with a dry run"
+    ]
+  },
+  "6-4": {
+    "summary": "Replace the temporary site with the guild hall, from the Kofu client to the Express API and MongoDB. This lesson helps developers who have configured a domain and HTTPS put a complete release online and prepare to recover it.",
+    "outcomes": [
+      "serve the browser build and API from one origin",
+      "configure the server’s database connection privately",
+      "verify login and messaging through the public site",
+      "distinguish a code rollback from data recovery"
+    ]
+  },
+  "7-1": {
+    "summary": "Start with a failing test for a currency formatter, then make it pass and improve the implementation. This lesson is for MambaScript developers who have been checking results by hand and want repeatable tests for small functions.",
+    "outcomes": [
+      "choose Jest matchers for values, structures and errors",
+      "prove a test fails for the intended reason",
+      "build array helpers test-first",
+      "use coverage to locate an untested case"
+    ]
+  },
+  "7-2": {
+    "summary": "Turn the guild hall’s manual account, inbox and inventory checks into a Supertest suite. Developers comfortable with unit tests learn how to exercise real Express routes against an isolated MongoDB database.",
+    "outcomes": [
+      "separate application setup from starting the server",
+      "verify the database guard before clearing fixtures",
+      "test message access with multiple users",
+      "catch a balance update that allows overspending"
+    ]
+  },
+  "7-3": {
+    "summary": "Watch a real browser sign in as Sera and find Bran’s letter, then automate that journey on GitHub. This lesson helps developers with tested APIs catch failures that appear only when the Kofu screen and server work together.",
+    "outcomes": [
+      "prepare test data through the API",
+      "locate controls by their accessible names",
+      "wait for visible results instead of fixed delays",
+      "run Jest and Playwright in CI and inspect a failed run"
+    ]
+  },
+  "7-4": {
+    "summary": "Decide whether the guild hall is ready to release by matching user risks to evidence. This lesson is for developers with unit, integration and browser tests who need to explain what their passing checks actually prove.",
+    "outcomes": [
+      "rank failures by impact",
+      "add database tests for missing model rules",
+      "reproduce a regression and run the suite from a clean clone",
+      "document manual checks and remaining risks before merging"
+    ]
+  },
+  "8-1": {
+    "summary": "You’ve built the guild hall. Now pick a problem that matters to someone you can interview, then practice listening without pitching a solution. This lesson is for developers choosing their first capstone.",
+    "outcomes": [
+      "write seven questions about past behavior",
+      "separate observations from interpretations on an empathy map",
+      "schedule interviews while keeping participant identities private"
+    ]
+  },
+  "8-2": {
+    "summary": "How do you decide which features to build first? If you have a capstone idea and a practice interview, this lesson turns them into a backlog you can defend and a GitHub Projects board you can use.",
+    "outcomes": [
+      "write user stories and label their sources",
+      "define normal, boundary and failure cases",
+      "use MoSCoW and RICE to prioritize work and explain dependencies"
+    ]
+  },
+  "8-3": {
+    "summary": "This lesson helps solo developers turn a ranked backlog into four realistic capstone sprints. You’ll compare unfamiliar tasks with work you’ve already finished on the guild hall and choose what fits into the time you have.",
+    "outcomes": [
+      "estimate stories with relative points",
+      "select a first sprint with room for setbacks",
+      "define evidence of completion",
+      "choose one improvement to test after a retrospective"
+    ]
+  },
+  "8-4": {
+    "summary": "What changed after you talked to real users? If you’ve collected interview notes, this lesson shows how to turn recurring problems into a product specification and explain which assumptions still need testing.",
+    "outcomes": [
+      "trace a pattern to anonymized observations",
+      "compare software and nonsoftware solutions",
+      "revise the backlog within sprint capacity",
+      "define a user task whose result could change the plan"
+    ]
+  },
+  "9-1": {
+    "summary": "A quest can pass a strict build and still arrive with an invalid status. This lesson helps MambaScript developers decide which guarantees belong in annotations and which require a runtime check at the point where data enters an application.",
+    "outcomes": [
+      "describe quest and character records with structs",
+      "validate unfamiliar input and inventory limits",
+      "compare failures caught by the compiler with failures caught by tests"
+    ]
+  },
+  "9-2": {
+    "summary": "If your queue returns the right jobs but slows down as it fills, what should you measure? This lesson gives developers who know arrays and blueprints practice building a stack, a queue and a linked list in MambaScript.",
+    "outcomes": [
+      "compare shifting with advancing a queue index",
+      "test operation sequences that change the head or tail",
+      "justify time and space costs with code and measurements"
+    ]
+  },
+  "9-3": {
+    "summary": "Developers preparing for algorithm interviews work through the smallest stretch of nonnegative numbers that reaches a target sum. A deliberately flawed trace shows why a fast answer needs a convincing explanation.",
+    "outcomes": [
+      "identify when a sliding window applies",
+      "trace both window boundaries and state the loop invariant",
+      "compare a linear solution with a brute-force reference using seeded cases and benchmarks"
+    ]
+  },
+  "9-4": {
+    "summary": "If you can follow a worked solution but freeze on a new problem, start with the smallest example. You’ll practice on a stock trade and duplicate detection, then schedule four more problems to solve independently.",
+    "outcomes": [
+      "predict an answer before running code",
+      "derive an efficient algorithm from a simple reference solution",
+      "test agreement on repeatable inputs",
+      "explain boundary failures and growth rates"
+    ]
+  },
+  "9-5": {
+    "summary": "Capstone developers with a product specification turn expected usage into a system design they can defend. A worked booking example follows a write through the application and examines what happens when the database restarts.",
+    "outcomes": [
+      "estimate peak requests from explicit assumptions",
+      "draw a request path and identify the authoritative store",
+      "plan timeout and recovery behavior",
+      "record a design decision with a measurable reason to revisit it"
+    ]
+  },
+  "9-6": {
+    "summary": "This lesson is for developers adding stricter contracts to an existing Express API. You’ll strengthen the guild hall one handler at a time and use the original request tests to check that valid clients still see the same behavior.",
+    "outcomes": [
+      "validate message and holding fields at runtime",
+      "test authentication separately from resource ownership",
+      "limit public error details",
+      "record the tradeoffs in an architecture decision"
+    ]
+  },
+  "10-1": {
+    "summary": "You’ve tested the guild hall’s login flow. Now reuse it in a capstone with a Kofu client and an Express API, and document what protects the data at each step.",
+    "outcomes": [
+      "limit incoming fields to those the route expects",
+      "verify ownership separately from input validation",
+      "test rate limits and missing configuration",
+      "connect each control to evidence in a threat model"
+    ]
+  },
+  "10-2": {
+    "summary": "A customer returns from Stripe Checkout, but has the order actually been paid? Developers with a working login build a test purchase flow that grants premium access only after the server confirms payment.",
+    "outcomes": [
+      "verify a webhook using the original request bytes",
+      "process duplicate deliveries without repeating a purchase",
+      "test premium access for signed-out, unpaid and paid users"
+    ]
+  },
+  "10-3": {
+    "summary": "If your capstone already distinguishes paid users, this lesson adds a focused AI feature they can try. Build a summarizer that streams text into Kofu and measure how it handles unreliable input, provider failures and a limited budget.",
+    "outcomes": [
+      "keep provider credentials on the server",
+      "reserve and reconcile a daily token allowance",
+      "validate output before displaying it",
+      "record six evaluation cases"
+    ]
+  },
+  "10-4": {
+    "summary": "This lesson prepares developers with working payments and AI features for a first capstone deployment. You’ll test who can perform each action, rehearse an AI outage and check the deployed application using Stripe’s test mode.",
+    "outcomes": [
+      "compare expected and observed results across account types",
+      "disable the assistant while keeping core features available",
+      "verify the deployed client and webhook",
+      "document release blockers with reproducible evidence"
+    ]
+  },
+  "11-1": {
+    "summary": "Your capstone is live. What would it cost to keep it running or reach the next milestone? For developers deciding whether to seek funding, this lesson compares five routes and follows a fictional pre-sale from pledges to fulfillment.",
+    "outcomes": [
+      "separate fixed and per-customer costs",
+      "explain what each contributor would receive",
+      "model the cost of delivery or continued operation",
+      "justify a funding choice"
+    ]
+  },
+  "11-2": {
+    "summary": "What happens to your share of a project when someone else joins? This workshop helps capstone builders explore ownership through a fictional investment or a collaborator grant and read a sample term sheet.",
+    "outcomes": [
+      "calculate ownership from share counts",
+      "model dilution after issuing new shares",
+      "distinguish a SAFE conversion example from a guarantee",
+      "flag terms that need negotiation or further review"
+    ]
+  },
+  "11-3": {
+    "summary": "Capstone builders practice explaining a product to someone deciding whether to support it. Choose a twelve-slide investor pitch or a four-slide stakeholder brief, then connect that story to a one-page account of how the product could pay for itself.",
+    "outcomes": [
+      "explain which audience fits the product",
+      "build a market estimate from counts and prices",
+      "distinguish observed traction from projections",
+      "revise a recorded elevator pitch"
+    ]
+  },
+  "11-4": {
+    "summary": "Bring your draft pitch or stakeholder brief and check whether its numbers hold up. This workshop helps developers build a monthly cash model in MambaScript, test the assumptions and practice answering questions about the product.",
+    "outcomes": [
+      "calculate how long the available cash lasts",
+      "compare a baseline with two changed assumptions",
+      "reconcile slide claims with model output",
+      "score and improve a recorded rehearsal"
+    ]
+  },
+  "12-1": {
+    "summary": "Start the first sprint with the capstone you already deployed. This lesson guides builders through comparing the original plan with the live application, then finishing one user task all the way from a form to a record that survives a reload.",
+    "outcomes": [
+      "classify each essential feature by observed behavior",
+      "cut work that exceeds capacity",
+      "verify a write by reading it back",
+      "seed an isolated demo database repeatably"
+    ]
+  },
+  "12-2": {
+    "summary": "A user double-clicks Save just as the server goes offline. If your main capstone screen already works under ideal conditions, this sprint helps you keep the draft intact and give the user a clear way to recover.",
+    "outcomes": [
+      "model valid form transitions in Kofu",
+      "prevent duplicate submissions and retry failed saves",
+      "simulate provider failures with fixtures",
+      "check the complete flow at four screen widths"
+    ]
+  },
+  "12-3": {
+    "summary": "Can you show which version passed the tests and what you would do if deployment failed? This sprint helps developers preparing a release candidate gather evidence for a specific commit and rehearse recovery.",
+    "outcomes": [
+      "run Jest and Playwright against the same revision",
+      "check record ownership with two test accounts",
+      "restore a backup into a disposable database",
+      "verify a rollback and redeploy the tested version"
+    ]
+  },
+  "12-4": {
+    "summary": "Capstone developers with a tested release follow the main journey on a phone and in a private browser window. The final build sprint turns the most disruptive findings into fixes and a timed rehearsal for demo day.",
+    "outcomes": [
+      "prioritize and document the three costliest defects",
+      "check empty, loading, error and success states",
+      "verify setup from a fresh clone",
+      "rehearse a failure and recovery with a labeled fallback"
+    ]
+  },
+  "12-5": {
+    "summary": "You’ve shipped the capstone and rehearsed your demo. In the final session, show what the application can do, explain its limits and leave enough information for someone else to run it.",
+    "outcomes": [
+      "record the tested release and answer five implementation questions",
+      "score the project using evidence",
+      "assemble a maintenance handoff",
+      "turn outside feedback into one measurable experiment with a deadline"
+    ]
+  }
+}

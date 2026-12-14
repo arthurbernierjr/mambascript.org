@@ -8,18 +8,18 @@ go-deeper: ["YDKJS: Scope & Closures (2nd ed.) — https://github.com/getify/You
 ---
 # Migrating from JavaScript
 
-MambaScript compiles to JavaScript, runs wherever JavaScript runs, and calls the same libraries, so moving a program across is a translation and not a rewrite. Most of the translation is spelling: a keyword for a symbol, indentation for braces, a word for a punctuation mark. A smaller part is real: a handful of places where the two languages behave differently, every one of which is pinned by a test in the compiler's course and You Don't Know JS corpora with a comment that begins `# differs from JavaScript:`. This page is both parts, organised by topic, each with the JavaScript you would have written and the MambaScript that replaces it, and it is the one page on this site that talks about JavaScript in the main text, because that is its job.
+MambaScript compiles to JavaScript and calls the libraries you already use. Some translations only change the spelling, like `present` for `console.log`. Others change how your code runs. Compare the examples below, paying particular attention to variable scope, equality, default arguments and method calls.
 
-> **If you already know JavaScript:** this whole page is for you. The short version: `is` is `===` and there is no `==`; variables are hoisted `var`s with no `let`, `const` or block scope; `=>` is a bound function with its own `arguments`, not an arrow; the output is sloppy-mode ES5, so an unbound `this` is the global object; `panic 'text'` throws an `Error`; there are no getters, private fields, class fields, decorators, `new.target` or `super.method()`; `#{}` interpolates only in double quotes and asks `valueOf` first; spreads put the dots after.
+> **If you already know JavaScript:** this whole page is for you. The short version: `is` is `===` and there is no loose equality; variables are hoisted `var`s with no `let`, `const` or block scope; `=>` is a bound function with its own `arguments`, not an arrow; non-strict CommonJS gives plain calls a global `this`, while ES modules run in strict mode; `panic 'text'` throws an `Error`; there are no getters, private fields, class fields, decorators, `new.target` or `super.method()`; `#{}` interpolates only in double quotes and asks `valueOf` first; spreads put the dots after.
 
 ## Syntax
 
-The construct-by-construct table, from the compiler's corpus-authoring guide (`tdd/AUTHORING.md`). Everything in the right column compiles to the left column or to something equivalent.
+The construct-by-construct table, from the compiler's corpus-authoring guide (`tdd/AUTHORING.md`). Each row gives the closest MambaScript idiom. Check the notes for differences in behaviour.
 
 | JavaScript | MambaScript |
 |---|---|
 | `const x = 1; let y = 2;` | `x = 1`, `y = 2`: the first assignment declares; function scoped, hoisted |
-| `===` / `!==` | `is` / `isnt` (there is no `==`; `is` is always strict) |
+| `===` / `!==` | `is` / `isnt` (`==` also compares strictly) |
 | `&&` `\|\|` `!` | `and` `or` `not` (the symbols also work) |
 | `null` / `undefined` | `nothing` / `missing` (`null`/`undefined` also work) |
 | `true` / `false` | `yes` / `no` (also `on`/`off`, `true`/`false`) |
@@ -29,7 +29,7 @@ The construct-by-construct table, from the compiler's corpus-authoring guide (`t
 | `'k' in o` | `'k' of o` or `o has 'k'`; `x in list` is array membership |
 | `class A extends B { constructor(a) { super(a); this.a = a } m() {} static s() {} }` | `blueprint A inheritsFrom B` / `  constructor: (@a) ->` / `    super a` / `  m: ->` / `  @s: ->` |
 | `this.x` | `@x` |
-| `throw new Error('m')` | `panic make Error 'm'`, or `panic 'm'` (a string becomes an Error) |
+| `throw new Error('m')` | `panic make Error 'm'`, or `panic 'm'` (a string literal becomes an Error) |
 | `try {} catch (e) {} finally {}` | `attempt` / `onFail e` / `regardless` |
 | `switch (x) { case 1: case 2: …; default: }` | `consider x` / `  when 1, 2 then …` / `  otherwise …` (no fallthrough, no `break`) |
 | `if` / `else if` / `else` | `if` / `else if` / `otherwise` (or `else`); `unless`; postfix `x if c` |
@@ -38,9 +38,9 @@ The construct-by-construct table, from the compiler's corpus-authoring guide (`t
 | `for (const k in obj)` | `forEvery k, v of obj` (`forEvery own k of obj` for own keys) |
 | `for (const x of map)`, iterators, generators | `forEvery x from iterable`; `forEvery [k, v] from map` |
 | `for (;;)` | `loop` |
-| `while (c)` / `do {} while (c)` | `while c` / `until not c`; `loop` with `bail if …` |
+| `while (c)` / `do {} while (c)` | `while c` for a pre-test, `loop` with `bail unless c` at the end for a post-test |
 | `break` / `continue` / labels | `bail` / `keepGoing` / `outer: forEvery …` then `bail outer` |
-| `async function f() { await p }` | `f = -> waitForIt p` (the function becomes async by itself) |
+| `async function f() { return await p }` | `f = -> waitForIt p` (the function becomes async by itself) |
 | `await Promise.all(xs)` | `waitForAll xs` |
 | `a?.b`, `a ?? b` | `a?.b`, `a ? b` or `a orElse b`; `x?` tests not nothing or missing |
 | `(...args) =>`, `f(...xs)` | `(args...) ->`, `f xs...` (the dots go after) |
@@ -50,13 +50,13 @@ The construct-by-construct table, from the compiler's corpus-authoring guide (`t
 | `function* g() { yield 1; yield* other() }` | `g = ->` / `  yield 1` / `  yield from other()` |
 | `arr.slice(1, 3)` | `arr[1...3]` (or `.slice`); `arr[1..]`, `arr[-2..]`, `str[1..2]` |
 | `x => x * 2` | `(x) -> x * 2`; `=>` keeps `this` (it compiles to a function, so `arguments` is its own) |
-| `Math.pow(a, b)`, `a ** b` | `a ** b` compiles to `Math.pow` (BigInt `**` unsupported) |
+| `Math.pow(a, b)`, `a ** b` | `a ** b` uses native exponentiation in the 2.0.2 candidate. Versions 2.0.0 and 2.0.1 use `Math.pow` |
 | `#private` fields, `get x()`, `static x = 1` in a class | not supported: `_private` properties, a method, and `@x = 1` in the blueprint body |
 | `f({a: 1})` | `f {a: 1}` with braces, or `f a: 1` for a trailing implicit object |
 | `import x from 'm'`, `export default x`, `export {a}` | `grab x from 'm'`, `share x`, `share {a}` |
 | `console.log(x)`, `console.warn(x)` | `present x`, `complain x` |
 
-The translation of a whole file follows: drop the braces and semicolons, indent the bodies, replace the symbols with the words, and then read the eight topics below for the places where the meaning moves.
+The translation of a whole file follows: drop the braces and semicolons, indent the bodies, replace the symbols with the words, and then read the sections below for the places where the meaning moves.
 
 ## Variables and scope
 
@@ -128,7 +128,7 @@ label = if '' then 'truthy' otherwise 'falsy'
 present label
 present nothing is missing, nothing? , missing?
 ```
-Prints `false`, `true`, `true true`, `true true`, `falsy` and `false false false`. Truthiness is unchanged (`''`, `0`, `NaN`, `nothing`, `missing` and `no` are the falsy values), `nothing` and `missing` are different values under `is`, and `x?` is true for anything that is neither. See [Types and coercion](/docs/hard-parts/types-and-coercion/).
+Prints `false`, `true`, `true true`, `true true`, `falsy` and `false false false`. Truthiness is unchanged (`''`, `0`, `0n`, `NaN`, `nothing`, `missing` and `no` are the falsy values), `nothing` and `missing` are different values under `is`, and `x?` is true for anything that is neither. See [Types and coercion](/docs/hard-parts/types-and-coercion/).
 
 ## Control flow
 
@@ -202,7 +202,7 @@ loop
   bail if n >= 3
 present n
 ```
-Prints `1. Sera`, `2. Bran`, `3. Kestrel`, `hp 10`, `mp 4`, `gold 7`, `cell 0,0 = 1` and `3`. A counting loop is a range (`forEvery i in [0...n]`), which builds no array; write `by 1` when `n` is a variable that may be zero, because a range without a step follows its bounds at run time and `[1...0]` counts down.
+Prints `1. Sera`, `2. Bran`, `3. Kestrel`, `hp 10`, `mp 4`, `gold 7`, `cell 0,0 = 1` and `3`. A counting loop is a range (`forEvery i in [0...n]`), which builds no array; write `by 1` when the upper bound could be smaller than the starting value, because a range without a step follows its bounds at run time and `[1...0]` counts down.
 
 ## Functions
 
@@ -272,15 +272,18 @@ blueprint Savings inheritsFrom Account
   addInterest: -> @deposit @balance() * @rate
 
 acct = make Savings 'Ada'
-acct.deposit(100).addInterest()
+acct.deposit 100
+acct.addInterest()
 present acct.balance(), acct._balance, acct areYouA Account, Account.audit()
 present Object.keys acct
 ```
+With MambaScript 2.0.1, use the two calls above. In the 2.0.2 preview, you can also write `acct.deposit(100).addInterest()`. The last line of `deposit` returns `@`, the same object that received the call. Because `acct` is a `Savings` instance, the checker keeps `addInterest` available. A method that creates a new `Account` or declares an `Account` result exposes only the methods available on `Account`.
+
 Prints `102 102 true 1 accounts opened` and `[ 'rate', 'owner', '_balance' ]`: the balance is a method, the underscore property is visible, and a `@param` in a subclass constructor is assigned before `super` runs (the output is ES5, so there is no "must call super first" rule). See [Blueprints](/docs/basics/blueprints/), [this](/docs/hard-parts/this/) and [Prototype patching](/docs/fancy/prototype-patching/).
 
 ## Errors
 
-`attempt` / `onFail` / `regardless` are `try` / `catch` / `finally`, and `regardless` only runs: its last expression does not become the value of the `attempt`. `panic` is `throw` with one difference the corpus pins twice: `panic 'text'` wraps the string in an `Error`, so a bare string is never thrown (`panic 42` or `panic err` throws the value as is). A blueprint that inherits from `Error` gets a compiled `super` of `Error.call(this, message)`, which sets nothing on the new object in ES5, so `message` (and `cause`, and the stack with `Error.captureStackTrace`) are set by hand.
+`attempt` / `onFail` / `regardless` are `try` / `catch` / `finally`, and `regardless` only runs: its last expression does not become the value of the `attempt`. `panic` is `throw` with one difference the corpus pins twice: `panic 'text'` wraps a string literal in an `Error`. With a variable, `panic err` throws the value as given, even when it holds text. A blueprint that inherits from `Error` gets a compiled `super` of `Error.call(this, message)`, which sets nothing on the new object in ES5, so `message` (and `cause`, and the stack with `Error.captureStackTrace`) are set by hand.
 
 ```js
 class ValidationError extends Error { constructor(field, message) { super(message); this.field = field; this.name = 'ValidationError'; } }
@@ -288,7 +291,7 @@ try { throw 'order has no items'; } catch (e) { typeof e; }   // 'string'
 ```
 
 ```mamba
-# errors: attempt / onFail / regardless; panic with a string throws an Error
+# errors: attempt / onFail / regardless; panic with a string literal throws an Error
 blueprint ValidationError inheritsFrom Error
   constructor: (@field, message) ->
     super message
@@ -312,7 +315,7 @@ Prints `ValidationError total must be positive true`, `checked`, `Error order ha
 
 ## Async, generators and spreads
 
-There is no `async` keyword: a function that contains `waitForIt` is async, and `waitForAll` is `await Promise.all`. There is no `function*`: a function that contains `yield` is a generator, `yield from` is `yield*`, and a generator that ends in a loop collects the loop's values through `yield*`, which is why the one below ends with `return`. A spread (`[gen()...]`, `f iterable...`, `Math.max set...`) compiles to `Array.from`, so it walks any iterable, including a `Map`'s views and a generator; a spread of a sparse array keeps the holes as `missing`.
+There is no `async` keyword: a function that contains `waitForIt` is async, and `waitForAll` is `await Promise.all`. There is no `function*`: a function that contains `yield` is a generator, `yield from` is `yield*`, and a generator that ends in a loop can collect a separate final result array, which is why the one below ends with `return`. A spread (`[gen()...]`, `f iterable...`, `Math.max set...`) compiles to `Array.from`, so it walks any iterable, including a `Map`'s views and a generator; a spread of a sparse array keeps the holes as `missing`.
 
 ```js
 async function total() { const prices = await Promise.all(items.map(fetchPrice)); const one = await fetchPrice('cake'); return prices.reduce((a, b) => a + b, 0) + one; }
@@ -361,7 +364,7 @@ Prints `hello Sera hello #{name}`, `42 forty-two 2` and `hello SERA of RAVENS`. 
 
 ## The output is not strict mode
 
-The compiled JavaScript carries no `'use strict'`. Three behaviours follow, each pinned in `tdd/course/javascript-classes-this` and `javascript-objects-destructuring`: an unbound `this` (a plain call, a `->` callback inside a method) is the global object rather than `undefined`; a detached method that writes `@n` bumps `globalThis.n` to `NaN` instead of throwing a `TypeError`; and a write to a frozen or getter-only property is a silent no-op instead of a `TypeError`. The lessons that need strict mode or accessors in the corpus run as embedded JavaScript.
+These examples assume ordinary CommonJS output without a `'use strict'` directive. ES modules run in strict mode automatically. The compiler’s `--strict` flag concerns type checking. Three behaviours follow, each pinned in `tdd/course/javascript-classes-this` and `javascript-objects-destructuring`: an unbound `this` (a plain call, a `->` callback inside a method) is the global object rather than `undefined`; a detached method that writes `@n` bumps `globalThis.n` to `NaN` instead of throwing a `TypeError`; and a write to a frozen or getter-only property is a silent no-op instead of a `TypeError`. The lessons that need strict mode or accessors in the corpus run as embedded JavaScript.
 
 ```js
 'use strict';
@@ -389,21 +392,21 @@ Prints `true`, `dark`, `0 true` and `1`. The fix for the detached method is the 
 
 ## Where it breaks
 
-**JavaScript that compiles and means something else.** `x = await p` is a call to a function named `await`; `cond ? a : b` is the existential default `cond ? {a: b}`; `'k' in o` asks whether the *value* `'k'` is an element of `o`; `` `hello ${x}` `` is evaluated as JavaScript; `get x: -> 1` in a blueprint is a call to `get`; `#secret = 1` is a comment; `x => x * 2` is a bound function. The full list, with what the compiler says for each, is on [Unsupported features](/docs/reference/unsupported/).
+**JavaScript that compiles and means something else.** `x = await p` is a call to a function named `await`; `cond ? a : b` is the existential default `cond ? {a: b}`; `'k' in o` asks whether the *value* `'k'` is an element of `o`; `` `hello ${x}` `` is evaluated as JavaScript; `get x: -> 1` in a blueprint is a call to `get`; `#secret = 1` is a comment; `x => x * 2` calls `x` with a bound function argument. The full list, with what the compiler says for each, is on [Unsupported features](/docs/reference/unsupported/).
 
 **The `===` habit.** `a === b` is rejected with "=== is JavaScript; MambaScript spells it is". `==` is accepted and compiles strict, but the [style guide](/docs/reference/style-guide/) asks for `is`.
 
 **Spreads in front.** `f(...xs)` and `{...a}` are rejected with a hint (MS1128): the dots go after.
 
-**`**` on BigInt.** It compiles to `Math.pow`, which rejects BigInt; mixing a BigInt with an `Int` is also a type error (MS2007). Multiply, or use an embedded-JavaScript literal.
+**BigInt powers.** The 2.0.2 candidate accepts `2n ** 3n`. Mixing a BigInt and an Int still produces MS2007. Use repeated multiplication in 2.0.0 and 2.0.1.
 
 **A trailing comma does not continue a call.** `f 1,` then an indented `2` is "this line is indented but nothing opened a block". Use parentheses across lines, or one line.
 
-**A leading-dot chain after a bare callback.** `.map (x) -> x * 2` followed by `.filter …` attaches the `.filter` to `x * 2`. Wrap the callback: `.map((x) -> x * 2)`.
+**Chained callbacks.** In the 2.0.2 candidate, a leading dot on the next indented line continues the chain. To support 2.0.0 and 2.0.1 too, write `.map((x) -> x * 2)` before `.filter((x) -> x > 2)`.
 
 **`or=` on a fresh name.** `x or= v` and `x and= v` need `x` assigned earlier in the file; `x ?= v` declares it.
 
-**Comments.** `// text` is an empty regular expression followed by text and `/* … */` is a regular expression; comments are `#` and `###` blocks.
+**Comments.** Use `#` for one line or `###` around a block. JavaScript’s `//` and `/* … */` do not begin MambaScript comments.
 
 ## In the course
 

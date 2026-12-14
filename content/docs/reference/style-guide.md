@@ -8,16 +8,13 @@ description: How to write MambaScript that reads well; the rules every example r
 # Style guide
 
 Readability is the point of the language, so the readable form wins every time two forms compile to
-the same JavaScript. These rules are applied in every reference repository (`mamba-cookout`,
-`mamba-goat-cafe`, `mamba-sites`), in the `create-mamba-app` templates, and by the MambaScript agent
-skill. `mamba lint` is on the roadmap; until then the guide is enforced by review.
+the same JavaScript. Use this guide when reviewing a new project, a starter template or code produced by an assistant.
 
 ## Words over symbols
 
 Write `is`, `isnt`, `and`, `or`, `not`, `has`, `areYouA`, `yes`, `no`, `nothing`, `missing`, `make`.
-The two-character symbols (`==`, `!=`, `&&`, `||`, `!`, and `true`, `null`, `new`) compile to the
-same strict JavaScript (`===` and `!==` themselves are errors with a hint); the words are what let
-someone who learned the basics read the program out loud.
+Use `isnt` for strict inequality. You may also see `aint`, an equivalent alias. Both read as “is not”.
+The familiar spellings `==` and `!=` also compare strictly. The parser rejects `===` and `!==` with a hint.
 
 ```mamba
 # yes
@@ -31,7 +28,17 @@ if user? && user.role == 'admin'
 
 ## One idea per line
 
-A `forEvery` with a body beats a comprehension unless the comprehension reads as one sentence.
+Use a filtered `forEvery` with a named function when the action reads naturally in one line. A short conditional works well for a choice between two values. Use the `_` standard library for common operations on collections.
+
+```mamba
+foods :: String[] = ['lettuce', 'steak', 'burger']
+printFood = (food :: String) -> present food
+printFood food forEvery food in foods when food isnt 'lettuce'
+
+stockLabel = (count :: Int) :: String -> if count > 0 then 'available' otherwise 'sold out'
+present stockLabel foods.length
+present _.first foods
+```
 
 ```mamba
 # reads as a sentence: keep it
@@ -88,7 +95,8 @@ if ready and not paused
   tick()
 
 address = user?.address
-city = address?.city
+place = address?.city
+city = place?.name
 
 # no
 tick() if ready unless paused
@@ -127,7 +135,7 @@ lines = (stream) ->
 ## Fancy forms get a comment
 
 The Fancy Stuff tier exists because the forms are powerful and harder to read. When one is the right
-tool (stacked postfix forms, soak chains, nested or stepped comprehensions, slices as splices,
+tool (stacked postfix forms, soak chains, nested or stepped comprehensions, slices with negative bounds,
 chained comparisons with mixed operators, `do`, `yield` as an expression, tagged templates, computed
 keys, labeled loops, embedded JavaScript, heregex interpolation, macros, executable blueprint bodies,
 `::` patching, `consider` without a subject), put a comment above it with the docs link, so the next
@@ -144,6 +152,6 @@ rows: forEvery row, r in grid
 
 - One `blueprint` or one concern per file; `share` at the bottom, `grab` at the top.
 - `check.js` in every project: every `.mamba` compiles strictly under both parsers with identical
-  JavaScript. `npm test` runs jest through `mambascript/jest`.
+  JavaScript. `npm test` runs Jest through `mambascript/jest`.
 - Types on the public surface (models, controllers, utilities), `Any` inside.
 - Two-space indentation; no tabs mixed with spaces; a blank line between top-level definitions.

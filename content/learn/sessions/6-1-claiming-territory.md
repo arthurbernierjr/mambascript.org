@@ -13,7 +13,7 @@ docs:
   - /docs/basics/modules/
 say:
   - "Prove the new door opens before you lock the old one."
-  - "sshd -T shows the config that is actually running, not the file you edited."
+  - "sshd -T shows the effective configuration on disk. Test a new connection after reloading the service."
   - "Allow OpenSSH, then enable the firewall, never the other way round."
 ---
 
@@ -49,7 +49,7 @@ The create form has an authentication section with two choices, SSH key or passw
 
 ### The order that keeps you out of the recovery console
 
-Here is the sequence, said once in prose before you see the commands. You log in as root with the key. You update packages. You create `deploy`, give it `sudo`, and copy root's `~/.ssh` into `/home/deploy` with the ownership fixed, so the same key opens the new account. In a second terminal you log in as `deploy` and run `sudo whoami`; it prints `root`. Only now, with the root session still open, do you edit `sshd` so root login and password login are refused, test the file, restart the service, and reconfirm in a third attempt that `deploy` still gets in. Then you allow `OpenSSH` in UFW and enable it. Then Node, git, and the clones.
+Here is the sequence, said once in prose before you see the commands. You log in as root with the key. You update packages. You create `deploy`, give it `sudo`, and install only the approved public key in the new account’s `authorized_keys`, so the same key opens the new account. In a second terminal you log in as `deploy` and run `sudo whoami`; it prints `root`. Only now, with the root session still open, do you edit `sshd` so root login and password login are refused, test the file, restart the service, and reconfirm in a third attempt that `deploy` still gets in. Then you allow `OpenSSH` in UFW and enable it. Then Node, git, and the clones.
 
 Each step has a visible postcondition: a prompt, the word `root`, two lines from `sshd -T`, a `Status: active` table, a version string. If the postcondition does not appear, stop and read, because the next step assumes it. A command that returned without complaint has not proven anything. The second terminal is the proof.
 
@@ -57,7 +57,7 @@ Each step has a visible postcondition: a prompt, the word `root`, two lines from
 
 The main file is `/etc/ssh/sshd_config`. Its first real line on Ubuntu 24.04 is `Include /etc/ssh/sshd_config.d/*.conf`, and for most keywords the first value `sshd` sees wins. The drop-in directory is read first. DigitalOcean's image lets cloud-init write `/etc/ssh/sshd_config.d/50-cloud-init.conf` during the first boot, and depending on the image that file can carry `PasswordAuthentication yes`. If it does, the `PasswordAuthentication no` you carefully write into the main file is never used, and `grep` on the main file will cheerfully tell you passwords are off while they are on.
 
-So the edit has two parts. Set the three lines in the main file, and look at the drop-in and remove it if it contradicts you. Then ask the daemon, not the file: `sudo sshd -T` prints the effective configuration after every include and default has been applied, in lowercase. The two lines you want to see are `permitrootlogin no` and `passwordauthentication no`. That command is your evidence for the rest of the path, and the checkpoint below models why.
+Keep provider files intact. Follow [Ubuntu’s OpenSSH guidance](https://ubuntu.com/server/docs/how-to/security/openssh-server/) and add an earlier local configuration snippet. Check the effective values with `sshd -T`. In addition to turning off password and root login, disable [keyboard-interactive login](https://man.openbsd.org/sshd_config#KbdInteractiveAuthentication) for this key-only practice account.
 
 The service on Ubuntu is `ssh`, not `sshd`. `sudo sshd -t` tests the configuration and prints nothing when it is valid; `sudo systemctl restart ssh` applies it. The restart does not drop the session you are in, because an established connection keeps the process that is already serving it. New connections use the new rules.
 
@@ -69,7 +69,7 @@ Port 4100, where the hall will listen, is not in the list. That is deliberate. T
 
 ### Node, from NodeSource, not from Ubuntu's archive
 
-`apt install nodejs` with no extra repository gives you the Node that was current when Ubuntu 24.04 was frozen, an 18 line that is out of support, and the hall's dependencies were installed and tested under 24. NodeSource publishes an apt repository per major version. The setup script adds their repository and signing key, and then `apt install -y nodejs` installs the 24 line from there. Node 24 is the Active LTS at the time of writing; the release schedule page in the docs list tells you when that changes. Read the script before you run it if you like, it is a shell file you downloaded to disk, and then run it with `sudo -E bash`. The version you must see afterwards starts with `v24`. Write that number next to the one on your laptop. "Latest" is not a version.
+`apt install nodejs` with no extra repository gives you the Node that was current when Ubuntu 24.04 was frozen, an 18 line that is out of support, and the hall's dependencies were installed and tested under 24. NodeSource publishes an apt repository per major version. The setup script adds their repository and signing key, and then `apt install -y nodejs` installs the 24 line from there. This course targets Node 24. Review the downloaded script before granting elevated privileges. The version you must see afterwards starts with `v24`. Write that number next to the one on your laptop. "Latest" is not a version.
 
 ## The demonstration
 
@@ -109,7 +109,7 @@ Warning: Permanently added '203.0.113.10' (ED25519) to the list of known hosts.
 root@yourname-server:~#
 ```
 
-That question appears exactly once per address. Your laptop has never spoken to this machine and is asking you to vouch for its host key. On a brand-new droplet, `yes` is right. The next time you see that question for the same address, something changed, and the Wrong host diagnosis below is for you.
+Before answering yes, use the provider’s trusted console to run `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. Compare its [host key fingerprint](https://man.openbsd.org/ssh-keygen#l) with the one shown on the laptop. If they differ, stop and check the address. Never use the illustrative fingerprint above as proof.
 
 On the server, as root:
 
@@ -118,10 +118,13 @@ On the server, as root:
 apt update && apt upgrade -y
 adduser deploy
 usermod -aG sudo deploy
-rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy
+install -d -o deploy -g deploy -m 700 /home/deploy/.ssh
+sudo -u deploy touch /home/deploy/.ssh/authorized_keys
+chmod 600 /home/deploy/.ssh/authorized_keys
+nano /home/deploy/.ssh/authorized_keys
 ```
 
-`adduser` asks for a password and some optional fields; set a real password, because `sudo` will ask for it, and press Enter through the rest. `usermod -aG sudo deploy` puts the account in the group that may use `sudo`. The `rsync` line copies root's `.ssh` directory, which holds the `authorized_keys` cloud-init wrote from the key you pasted, into the new home with the new owner. That is how the same laptop key opens both accounts.
+`adduser` asks for a password and some optional fields; set a real password, because `sudo` will ask for it, and press Enter through the rest. `usermod -aG sudo deploy` puts the account in the group that may use `sudo`. On this newly created account, paste only your laptop’s public key into the empty file. If the file already exists, preserve it and add the approved key on its own line instead of initializing a new file. That is how the same laptop key opens both accounts.
 
 Now the second terminal. Open a new terminal window on the laptop and leave the root session alone:
 
@@ -140,32 +143,34 @@ The prompt reads `deploy@yourname-server:~$`, and `sudo whoami` prints `root`. T
 
 ```bash
 # server A, the root session
-cat /etc/ssh/sshd_config.d/50-cloud-init.conf
-nano /etc/ssh/sshd_config
+ls -l /etc/ssh/sshd_config.d/
+nano /etc/ssh/sshd_config.d/00-hall.conf
 ```
 
-If the drop-in exists and contains `PasswordAuthentication yes`, remember it. In the main file, find the three keywords, uncomment them, and set them:
+On the fresh practice machine, add these settings to your new file.
 
 ```text
 PermitRootLogin no
 PasswordAuthentication no
 PubkeyAuthentication yes
+KbdInteractiveAuthentication no
 ```
 
-Save with Ctrl-O, Enter, Ctrl-X. Then remove the drop-in if it contradicted you, test, restart, and ask the daemon what it believes:
+Save with Ctrl-O, Enter, Ctrl-X. Validate the syntax and inspect all four effective settings before applying them.
 
 ```bash
 # server A, the root session
-rm -f /etc/ssh/sshd_config.d/50-cloud-init.conf
-sshd -t
-systemctl restart ssh
-sshd -T | grep -E '^(permitrootlogin|passwordauthentication)'
+sshd -t && sshd -T | grep -E '^(permitrootlogin|passwordauthentication|pubkeyauthentication|kbdinteractiveauthentication) '
 ```
 
 ```text
 permitrootlogin no
 passwordauthentication no
+pubkeyauthentication yes
+kbdinteractiveauthentication no
 ```
+
+Once all four match, run `systemctl reload ssh` as root and leave this session open until the new login succeeds.
 
 `sshd -t` prints nothing when the file is valid. If it prints a line with a filename and a line number, fix that line before you restart; a daemon that fails to restart over a typo is the other way to lock yourself out. In the second terminal, type `exit`, then `ssh deploy@203.0.113.10` again. A prompt, with no password question, is the proof that the new rules admit you. Try `ssh root@203.0.113.10` from a third terminal and read `Permission denied (publickey)`. That refusal is correct, and you are allowed to be pleased by it.
 
@@ -198,7 +203,7 @@ To                         Action      From
 443/tcp (v6)               ALLOW IN    Anywhere (v6)
 ```
 
-Default deny incoming, three openings. Your session is still alive because the first rule was `OpenSSH`. Now Node and git:
+Default deny incoming, three openings. Verify a fresh SSH connection after enabling UFW before closing your current session. Now Node and git:
 
 ```bash
 # server B, the deploy session
@@ -218,7 +223,7 @@ git version 2.43.0
 
 Your patch numbers will differ; the `v24` is what matters, and it must match the major version on your laptop. If `node --version` prints `v18`, the NodeSource step did not run and apt installed Ubuntu's own package; the Unsupported runtime diagnosis below is the fix.
 
-Now the repos. This is the step older notes skipped: 4-15 ended with a commit, not a push, and the AI feature from Unit 5 was merged on a branch on your laptop. Both repos have to be on GitHub before the server can have them. On the laptop:
+The next commands make both repositories public. Before you run them on the laptop, review all tracked files and Git history. Replace private server information with examples, redact any personal data in logs or screenshots and check that no secrets have ever been committed. If your review is incomplete, leave publication until you finish it.
 
 ```bash
 # laptop
@@ -231,29 +236,26 @@ git status
 gh repo create hall-client --public --source=. --push
 ```
 
-`git status` should say the working tree is clean on `main`; commit anything that is not. `git check-ignore .env` prints `.env`, which proves the secrets file will not travel. `gh repo create` with `--source=. --push` is the command from 2-5, and it prints the new repository's URL. Public is fine here; the hall has no secrets in code, which is exactly what the `.gitignore` line is for. If you prefer private repositories, the server needs its own way to authenticate, either `gh auth login` on the droplet or a deploy key from the GitHub docs, and the clone lines below use the SSH form instead.
+`git check-ignore .env` tests the current ignore rule. It cannot clear a secret already committed. For private repositories, arrange read access for your deployment account and adapt the clone commands.
 
 Back on the server, as `deploy`:
 
 ```bash
 # server B, the deploy session
 cd ~
-git clone https://github.com/YOUR_GITHUB_USER/hall-api.git
-git clone https://github.com/YOUR_GITHUB_USER/hall-client.git
+read -r -p "Your GitHub username: " account
+git clone "https://github.com/$account/hall-api.git"
+git clone "https://github.com/$account/hall-client.git"
 cd ~/hall-api
 npm install
 node --require mambascript/register server.mamba
 ```
 
 ```text
-/home/deploy/hall-api/server.mamba:7
-  if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is required');
-                               ^
-
-Error: JWT_SECRET is required
+JWT_SECRET is required
 ```
 
-That is the right failure. The guard you wrote in 4-12 refuses to listen without a secret, and this machine has no `.env`. Try `node --require mambascript/register --env-file=.env server.mamba` and Node tells you the file does not exist. Do not create it today. The database it would point at does not exist on this machine either, and 6-4 builds both the file and the database in one sitting. Note the error text in your docs and move on.
+That is the right failure. The guard you wrote in Session 4.15 refuses to listen without a secret, and this machine has no `.env`. Try `node --require mambascript/register --env-file=.env server.mamba` and Node tells you the file does not exist. Do not create it today. The database it would point at does not exist on this machine either, and 6-4 builds both the file and the database in one sitting. Note the error text in your docs and move on.
 
 A small model you can run here. It does not open a socket or edit a file. It models two rules from this session: how `sshd` picks a value when a drop-in and the main file disagree, and the order gate that decides when you may close the old door. It proves that you can state those rules. It does not prove your droplet is hardened; `sshd -T` and the second terminal prove that.
 
@@ -317,9 +319,9 @@ present "ok: checkpoint-6-1"
 
 ### Locked out
 
-`ssh deploy@YOUR_DROPLET_IP` answers `Permission denied (publickey)` and the root session you had open is gone too. The cause is order: password login was switched off, or the daemon was restarted with a broken file, before a second terminal had proven that the key opens the `deploy` account. A variant is the `rsync` step that was skipped, so `/home/deploy/.ssh/authorized_keys` does not exist and `deploy` has no key at all.
+`ssh deploy@YOUR_DROPLET_IP` answers `Permission denied (publickey)` and the root session you had open is gone too. The cause is order: password login was switched off, or the daemon was restarted with a broken file, before a second terminal had proven that the key opens the `deploy` account. A variant is a missed public-key setup step, so `/home/deploy/.ssh/authorized_keys` does not exist and `deploy` has no key at all.
 
-The fix is the recovery console on the droplet's Access page, which gives you a terminal that does not go through `sshd`. Log in there as root if root has a password, or reset the root password from the same page, then repair: run the `rsync` line, `sshd -t`, `systemctl restart ssh`, and try the key from your laptop again before closing the console. Then reread the order in the idea section, because the console is a fire exit, not a door.
+The fix is the recovery console on the droplet's Access page, which gives you a terminal that does not go through `sshd`. Log in there as root if root has a password, or reset the root password from the same page, then repair: check the public key and the owner and permissions of the existing file, `sshd -t`, `systemctl restart ssh`, and try the key from your laptop again before closing the console. Then reread the order in the idea section, because the console is a fire exit, not a door.
 
 ### Wrong host
 
@@ -338,15 +340,15 @@ Run the NodeSource setup script again and read its output for the line that says
 Do the demonstration on your own droplet. Each step has one line you should see.
 
 1. On the laptop, `cat ~/.ssh/id_ed25519.pub`. You see one line beginning `ssh-ed25519`. Create the droplet with that key pasted in, Ubuntu 24.04, 1 GB, hostname `yourname-server`. Write the IP in your notes and find the recovery console button.
-2. `ssh root@YOUR_DROPLET_IP`. Answer `yes` to the first-time host question. You see `root@yourname-server:~#`.
-3. As root: `apt update && apt upgrade -y`, `adduser deploy`, `usermod -aG sudo deploy`, `rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy`. No errors from `rsync`.
+2. `ssh root@YOUR_DROPLET_IP`. Confirm the host fingerprint through the provider console before answering `yes`. You see `root@yourname-server:~#`.
+3. As root, update packages and create `deploy` with sudo access. Install your public key under that account as shown above.
 4. In a second terminal: `ssh deploy@YOUR_DROPLET_IP` and `sudo whoami`. You see `root`. Leave both terminals open.
-5. In the root terminal: edit `/etc/ssh/sshd_config` for `PermitRootLogin no`, `PasswordAuthentication no`, `PubkeyAuthentication yes`; `rm -f /etc/ssh/sshd_config.d/50-cloud-init.conf`; `sshd -t`; `systemctl restart ssh`. Then `sshd -T | grep -E '^(permitrootlogin|passwordauthentication)'` prints two lines ending in `no`.
+5. In the root terminal, add `00-hall.conf`. Check syntax with `sshd -t` and verify the four settings with `sshd -T` before running `systemctl reload ssh`.
 6. In the second terminal, `exit` and reconnect as `deploy`. You get a prompt with no password question. From a third terminal, `ssh root@YOUR_DROPLET_IP` prints `Permission denied (publickey)`. Now close the root terminal.
 7. As `deploy`: `sudo ufw allow OpenSSH`, `sudo ufw allow 80/tcp`, `sudo ufw allow 443/tcp`, `sudo ufw enable` and answer `y`, `sudo ufw status verbose`. You see `Status: active` and three ALLOW IN rules.
 8. `curl -fsSL https://deb.nodesource.com/setup_24.x -o nodesource_setup.sh`, `sudo -E bash nodesource_setup.sh`, `sudo apt install -y nodejs git`, `node --version`. You see `v24.` and some patch number.
 9. On the laptop, in `~/projects/hall-api`: `git status` clean, `git check-ignore .env` prints `.env`, `gh repo create hall-api --public --source=. --push`. Same for `hall-client`. Both print a GitHub URL.
-10. On the server as `deploy`: clone both repos into `/home/deploy`, `cd ~/hall-api && npm install && node --require mambascript/register server.mamba`. You see `Error: JWT_SECRET is required`. That is the expected final line of the session.
+10. As `deploy`, clone both repositories and run `cd ~/hall-api && npm ci && node --require mambascript/register server.mamba`. Look for `JWT_SECRET is required`.
 
 If step 4 does not print `root`, do not go to step 5. Nothing after step 4 is safe until step 4 is true.
 
@@ -354,7 +356,7 @@ If step 4 does not print `root`, do not go to step 5. Nothing after step 4 is sa
 
 ![](diagram:session-6-1/fig3-evidence)
 
-Write `docs/server.md` in `~/projects/hall-api` on your laptop, commit it, and push. It is the access plan another developer, or you in three months, would need to reach and recover this machine. No secrets, no private keys, no passwords. One page.
+Keep your actual access and recovery plan in a private location outside the repository. For the public exercise, commit a one-page `docs/server.md` template. Substitute `203.0.113.10`, example names and fictional values for the details below. Never include credentials.
 
 - Provider, region, plan, and the monthly price you read on the create page, with the date you read it.
 - The public IP, the hostname, and the user you log in as. The exact `ssh` command.
@@ -365,7 +367,7 @@ Write `docs/server.md` in `~/projects/hall-api` on your laptop, commit it, and p
 - The two clone URLs and the error `node --require mambascript/register server.mamba` printed in `hall-api`.
 - One sentence on the order rule: which terminal was open while which door was closed.
 
-Evidence: the committed `docs/server.md`, a screenshot named `6-1-sshd-T.png` of the two `sshd -T` lines, and a screenshot named `6-1-ufw.png` of the firewall table.
+Commit the sanitized `docs/server.md` template. Keep the screenshots of your effective SSH settings and firewall rules with your private notes.
 
 ## Side quests
 

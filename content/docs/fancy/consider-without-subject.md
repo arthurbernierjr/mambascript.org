@@ -39,7 +39,7 @@ consider
 
 ## Readable alternative
 
-The plain form is an `if` / `else if` / `otherwise` ladder. The subject-less `consider` is the readable one
+The plain form is an `if` / `otherwise if` / `otherwise` ladder. The subject-less `consider` is the readable one
 only when every branch is a single rule and the branches line up as a table.
 
 ```mamba

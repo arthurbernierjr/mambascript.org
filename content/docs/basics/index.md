@@ -12,9 +12,9 @@ way to wait, a way to fail safely, a way to split a program into files. The word
 out loud (`forEvery order in orders`, `unless user exists`, `attempt` … `onFail`), so after these pages
 you can read any MambaScript program even where you could not yet write it.
 
-Each page is 600 to 1200 words plus examples, and every example is a complete program with its output.
+Each page explains a feature and shows examples you can try.
 Read them in order the first time; the later pages lean on the earlier ones. The
-[course](/learn/) teaches the same material in Unit 3, so each page says which session it belongs to.
+[course](/learn/) introduces the language in Unit 3 and uses it in later projects. Follow each page’s session links to practice.
 
 ## The pages
 
@@ -54,9 +54,7 @@ Read them in order the first time; the later pages lean on the earlier ones. The
 
 ## How to read this tier
 
-Run every example. Each one is a complete program: copy it into a file ending in `.mamba` and run it with
-`mamba file.mamba`, or press Run on the page. Change one thing and run it again; the compiled JavaScript
-beside it changes too, which is the fastest way to learn what a word does. When a page sends you to a
+Copy a standalone example into `file.mamba` and run `mamba file.mamba`. Follow the setup instructions for multi-file projects. Change one thing and use `mamba -c -p file.mamba` to see how the compiled JavaScript changes. When a page sends you to a
 Hard Parts page, finish the Basics page first; the Hard Parts explain *why*, the Basics explain *how*.
 
 ```mamba

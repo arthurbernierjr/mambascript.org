@@ -8,7 +8,7 @@ go-deeper: ["YDKJS: Types & Grammar ch5 — https://github.com/getify/You-Dont-K
 ---
 # attempt, onFail, regardless and panic
 
-Some steps can fail: reading a file that is not there, parsing text that is not valid, dividing by a number that turns out to be zero. `attempt` marks such a step; when it fails, the program jumps to the `onFail` block instead of stopping, with the error in a name you choose; `regardless` holds the lines that must run either way, such as closing what was opened. `panic` is how your own code reports a failure: `panic "no port given"` stops the current work with that message, and the nearest `onFail` up the call chain catches it.
+Some steps can fail: reading a file that is not there, parsing text that is not valid, rejecting a zero divisor with an explicit guard. `attempt` marks such a step; when it fails, the program jumps to the `onFail` block instead of stopping, with the error in a name you choose; `regardless` holds the lines that must run either way, such as closing what was opened. `panic` is how your own code reports a failure: `panic "no port given"` stops the current work with that message, and the nearest `onFail` up the call chain catches it.
 
 > **If you already know JavaScript:** `attempt`/`onFail`/`regardless` are `try`/`catch`/`finally` (the JavaScript words still work); `panic "text"` is `throw new Error("text")`, `panic value` throws the value as is; an `attempt` used as a value becomes an immediately-invoked function; the `onFail` variable is function scoped.
 
@@ -26,7 +26,7 @@ Some steps can fail: reading a file that is not there, parsing text that is not 
 | `panic make SomeError args` | fail with an error of a specific kind |
 | `result = attempt … onFail …` | the value of whichever branch ran |
 
-Every error has `.name` (its kind), `.message` (the text) and `.stack` (where it came from). Build your own kinds with `blueprint NotFound inheritsFrom Error` ([inheritsFrom and super](/docs/basics/inheritsfrom-and-super/)).
+An `Error` has a `.name` and a `.message`. In Node, its `.stack` usually shows where it came from. Code can also throw other values that lack these properties. Build your own kinds with `blueprint NotFound inheritsFrom Error` ([inheritsFrom and super](/docs/basics/inheritsfrom-and-super/)).
 
 ## Examples
 
@@ -63,7 +63,7 @@ parse = (text) ->
 present parse '{"a": 1}'
 present parse "nope"
 value = attempt
-  Number.parseInt "12"
+  JSON.parse "12"
 onFail
   0
 present value
@@ -148,7 +148,7 @@ Prints `nobody heard that`. Write an `onFail`, even if all it does is `complain 
 
 **`regardless` does not return a value; a `return` inside it does, and wins.** The result of the attempt is the body's or `onFail`'s last expression; whatever `regardless` computes is dropped. A `return` inside `regardless` overrides the result of the whole function, which is almost never wanted.
 
-**Catching too much hides bugs.** `onFail` catches every failure in its body, including typos (a `ReferenceError` from a misspelt name) and `TypeError`s from `nothing.name`. Keep the body small, check `err.name` or `err areYouA Kind`, and re-raise with `panic err` what you did not expect:
+**Catching too much hides bugs.** `onFail` catches exceptions raised in the associated `attempt` body, including typos (a `ReferenceError` from a misspelt name) and `TypeError`s from `nothing.name`. Keep the body small, check `err.name` or `err areYouA Kind`, and re-raise with `panic err` what you did not expect:
 
 ```mamba
 attempt
@@ -158,7 +158,7 @@ onFail err
 ```
 Prints `ReferenceError undefinedFunction is not defined`.
 
-**Failures inside a slow (asynchronous) step need `waitForIt` to be caught.** An `attempt` around `fetchData()` without `waitForIt` catches nothing, because the failure happens later; see [waitForIt](/docs/basics/waitforit/).
+**Failures inside a slow (asynchronous) step need `waitForIt` to be caught.** Calling `fetchData()` inside `attempt` can catch a synchronous throw. To catch a rejection, use `waitForIt fetchData()`; see [waitForIt](/docs/basics/waitforit/).
 
 **The `onFail` variable belongs to the surrounding function.** `err` is still visible after the `attempt`, holding the last error, and two `attempt`s in one function that both name `err` share it. Pick distinct names when two errors must be told apart.
 

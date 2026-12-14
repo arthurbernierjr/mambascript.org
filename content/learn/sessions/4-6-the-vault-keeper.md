@@ -1,7 +1,7 @@
 ---
 title: The Vault Keeper
 subtitle: Mongoose and ODMs
-hook: "MongoDB will store whatever you hand it. Mongoose is the keeper at the door: a schema, a model, validators, and queries that return promises."
+hook: "MongoDB will store whatever you hand it. Mongoose is the keeper at the door: a schema, a model, validators, and queries you can wait for."
 read: 55
 artifact: "A Mongoose model for quests with required fields, an enum, a unique index, and create, find, update, and delete"
 diagrams:
@@ -14,7 +14,7 @@ docs:
 say:
   - "A schema describes the shape. A model is the object you call to talk to one collection."
   - "Validators run on save. A unique index is a database rule, not a Mongoose courtesy."
-  - "Queries are thenable. await Quest.find() gives you documents, or it throws."
+  - "Queries are thenable. waitForIt Quest.find() gives you documents, or it throws."
 ---
 
 ## The hook
@@ -29,7 +29,7 @@ By the end of the session the quest model can create, find, update, and delete, 
 
 Mongoose is an object-document mapper. It sits in your Node process and talks to MongoDB. It is not a second database. The documents are still documents, in the collection you named last session. What Mongoose adds is a place to write the shape down so that every `save` goes through it, and a set of functions so you are not assembling driver calls by hand in every route.
 
-A schema is the description. You build one with `new mongoose.Schema({ ... })`. Each path has a type. Strings, numbers, booleans, dates, and ObjectIds are the types you will use. On a path you can set `required: yes`, `enum` for a list of allowed strings, `default` for the value to use when the path is missing, and `trim` so a string loses its surrounding whitespace before validation. The validation guide is explicit about when this runs: validation is registered as middleware on `save`. `Quest.create` and `doc.save()` run it. A document that fails never reaches the collection. The error's `name` is `ValidationError`, and `error.errors` is an object keyed by path, each value carrying a message. That is a client mistake. Your error handler should answer 400, not 500.
+A schema is the description. You build one with `make mongoose.Schema fields`. Each path has a type. Strings, numbers, booleans, dates, and ObjectIds are the types you will use. On a path you can set `required: yes`, `enum` for a list of allowed strings, `default` for the value to use when the path is missing, and `trim` so a string loses its surrounding whitespace before validation. The validation guide is explicit about when this runs: validation is registered as middleware on `save`. `Quest.create` and `doc.save()` run it. A document that fails never reaches the collection. The error's `name` is `ValidationError`, and `error.errors` is an object keyed by path, each value carrying a message. That is a client mistake. Your error handler should answer 400, not 500.
 
 `unique: yes` looks like it belongs next to `required`. The validation page tells you to refuse that reading. The `unique` option is not a validator. It is a helper that builds a unique index in MongoDB. A document can pass `validate()` and still fail when the write hits a duplicate key. The rejection is a duplicate key error. `error.code` is `11000`. `error.errors` is not filled in the way a `ValidationError` fills it. You answer 409, because the document conflicted with one that already exists. If the index is not built yet, the database cannot enforce the rule. Mongoose builds indexes from the schema when it connects, which is the behavior you want in this unit. The validation guide also shows why a test that drops the database and writes immediately can win the race against index creation: call `waitForIt Quest.init()` when you need to wait until the indexes are ready. In the running server, a duplicate hero fails with `11000` once that index exists. You already saw the same code from the driver runner. The keeper did not invent a new kind of failure. It asked MongoDB for the index.
 
@@ -163,7 +163,7 @@ quests.get "/:id", (req, res) ->
   res.status(200).json quest
 ```
 
-`find` always hands you an array after `waitForIt`. `findById` hands you one document or `nothing`. Do not check `if (!questsFound)` on the list route: it never fires, because an empty array is truthy in MambaScript. The missing-item test is `quest is null`, on the item route.
+`find` always hands you an array after `waitForIt`. `findById` hands you one document or `nothing`. An empty array is truthy, so use `questsFound.length is 0` to check an empty list. On the item route, `unless quest` handles the missing document.
 
 Delete is the same shape as the item read.
 
@@ -214,6 +214,8 @@ Build the update from the fields you allow. Do not pass `req.body` through.
 
 ```mamba
 quests.patch "/:id", (req, res) ->
+  unless req.body
+    return res.status(400).json {message: "request body required"}
   update = {}
   if typeof req.body.title is "string"
     update.title = req.body.title.trim()
@@ -221,6 +223,8 @@ quests.patch "/:id", (req, res) ->
     update.status = req.body.status
   if typeof req.body.hero is "string"
     update.hero = req.body.hero.trim()
+  unless Object.keys(update).length
+    return res.status(400).json {message: "provide a title, status or hero"}
   quest = waitForIt Quest.findByIdAndUpdate req.params.id, update, {
     new: yes
     runValidators: yes
@@ -443,20 +447,20 @@ A separate bug wears the same name. You stored ids as strings you invented, and 
 
 `E11000`, which you read as `error.code is 11000`, is a conflict. The second hero with the same name failed because `hero` is unique. It is a 409, not an explosion, and not a `ValidationError`. If you only handle `ValidationError`, this one falls through to 500 and the log looks like MongoDB is broken. MongoDB did the thing you asked: it refused the write.
 
-If the second insert succeeds, the index is missing. `unique: yes` in the schema file does not rewrite documents already stored, and it does nothing until the index build runs. Restart the process so the model connects and builds indexes, or create the index through the driver runner from last session. If the build fails, duplicates are already in the collection. Remove them, then let the index exist, then retry the write.
+If the second insert succeeds, the index is missing. `unique: yes` in the schema file does not rewrite documents already stored, and it does nothing until the index build runs. Restart the process so the model connects and builds indexes, or create the index through the driver runner from last session. Read the build error first. If it reports duplicate keys, identify the conflicting practice records, resolve the duplicate and verify the index before retrying.
 
 Do not catch `11000` and then `create` again with the same hero. The second try fails the same way. Answer 409 and stop.
 
 ### Update strips fields
 
-Passing `req.body` as the replacement, or skipping `runValidators`, drops fields or skips the rules. You can see the drop in the shell: after a replace, `title` is gone and `status` is whatever the body contained. You can see the skip when `status` is `nope` and the document saved anyway, because update validators never ran.
+A partial replacement can drop fields. A separate problem arises when an update omits `runValidators` and saves an invalid value. You can see the drop in the shell: after a replace, `title` is gone and `status` is whatever the body contained. You can see the skip when `status` is `nope` and the document saved anyway, because update validators never ran.
 
 Stop passing the raw body. Copy the allowed paths into a new object. Call `findByIdAndUpdate` with `{ new: yes, runValidators: yes }`. If a form sends only the title, the status must still be on the document afterward. Curl the `GET` and look. If you truly meant to replace, require every field and reject the request before the write when one is missing. An update that returns the pre-image because you forgot `new: yes` is a cousin: the database may be right while the response is the old document. Read the document back with `findById` when you are unsure which of the two you returned.
 
 ## Your turn
 
 1. `npm install mongoose`. Put the schema and model in `quest-model.mamba`; it replaces `quests-model.mamba`, and it exports the Mongoose model and nothing else. Delete the array and its functions. Write `.env` with `MONGODB_URI`, add `.env` to `.gitignore`, and connect from `process.env.MONGODB_URI` before `listen`, started with `npx mamba server.mamba`.
-2. In `quests-router.mamba`, require `./quest-model` as `Quest` and call `Quest.create`, `Quest.find`, `Quest.findById`, `Quest.findByIdAndUpdate`, and `Quest.findByIdAndDelete` from the handlers. Every call is awaited.
+2. In `quests-router.mamba`, use `grab Quest from './quest-model'` and call `Quest.create`, `Quest.find`, `Quest.findById`, `Quest.findByIdAndUpdate`, and `Quest.findByIdAndDelete` from the handlers. Every call is awaited.
 3. Teach the error handler the three names: `CastError` to 400, code `11000` to 409, `ValidationError` to 400.
 4. Create a quest with no `status` in the body. Read it back. The stored status is `open`.
 5. Create a second quest with the same hero. Confirm 409, then confirm the collection has one such document.
@@ -470,7 +474,7 @@ If validation never runs, you are calling an update without `runValidators`, or 
 
 The minimal `fullstack-lab` has no models or database. After completing this lesson, add a model for fictional notes or quests, using the validation and storage boundaries you just learned. Choose the stored fields, calculated values and references before writing the model. Record that design in `FULLSTACK-BUILD.md`.
 
-Test a valid record, invalid input and a missing identifier. If you begin with an in-memory store, restart the process and record that records disappear. If you choose MongoDB, use a dedicated practice database and repeat the restart test. A passing memory-store test does not prove database indexes or transactions.
+Test a valid record, invalid input and a missing identifier. If you begin with an in-memory store, restart the process and confirm the test record disappears. If you choose MongoDB, use a dedicated practice database and repeat the restart test. A passing memory-store test does not prove database indexes or transactions.
 
 Keep database access on the server. The existing greeting should still work without exposing configuration to the browser.
 

@@ -12,14 +12,14 @@ docs:
   - /docs/basics/modules/
   - /docs/hard-parts/error-handling-design/
 say:
-  - "A fund has to return its whole size several times over, so each winner has to return the fund. That is the filter, not the deck."
+  - "In our example five winners share a $300M target. Ask what each stake must return before polishing the deck."
   - "Market size is a count you can defend times a price someone pays, with the source next to it."
   - "Users, dollars collected, pilots with dates, and signed letters are four different facts. Never add them up."
 ---
 
 ## The hook
 
-The villagers bring small coins and the nobles bring their own gold. The court brings other people's money, a lot of it, and a rule about what it is allowed to buy. A venture fund has promised its backers a multiple of the whole fund, and almost every company it backs will return nothing, so the few that work have to return everything. That arithmetic is the filter. A profitable company earning $2M a year is a wonderful business and a bad venture investment, and nothing on a slide changes that. Today you run the numbers, decide whether your capstone is that kind of company, and build the deck either way, because the twelve slides are how you explain any business to anyone with money.
+The villagers bring small coins and the nobles bring their own gold. The court brings other people's money, a lot of it, and a rule about what it is allowed to buy. A venture fund may target a multiple of the money its backers supplied. When most investments return little, a few winners have to carry the rest. That arithmetic is the filter. A profitable company earning $2M a year is a wonderful business and a bad venture investment, and nothing on a slide changes that. Today you run the numbers, decide whether your capstone is that kind of company, and build the deck either way, because the twelve slides are how you explain any business to anyone with money.
 
 By the end of the session you have a Google Slides deck with twelve titled slides, the first four filled from your deployed capstone, a market-size calculation built from the bottom up with a source beside each input, and a one-page financial narrative that says how the product makes money and when it would pay for itself. All of it lives in `docs/` in the capstone repo. Next session you build the cash model that tests every number in it.
 
@@ -53,7 +53,7 @@ Answer this before you write a slide. Could this product, in a market you can de
 
 ### Evidence gives the story its weight
 
-A pitch connects a problem, a user, a solution, a market, a business model, and a team that can execute. Every claim needs support appropriate to its stage. Interviews from `docs/research.md` support a problem; they do not prove revenue. A letter of intent is not a contract. A pilot is not recurring revenue. A user who signed up and never came back is not a user. Label each of these for what it is; an investor who finds one inflated number stops believing the rest.
+A pitch connects a problem, a user, a solution, a market, a business model, and a team that can execute. Every claim needs support appropriate to its stage. Interviews from `docs/research.md` support a problem; they do not prove revenue. Track letters of intent separately from completed sales, pilots separately from recurring revenue and signups separately from active users. Label each of these for what it is; an investor who finds one inflated number stops believing the rest.
 
 Market size is a count times a price, built from the bottom. Start with a segment you can count, from a source with a date. Multiply by what one of them pays per year for your product. That is the serviceable market. The slice you can reach in two to three years with the channels you actually have is the obtainable market. A headline industry total is not your market, and "one percent of a $7B market" is the sentence that ends more pitches than any other. Show the arithmetic and the source beside each input, and show the sensitivity when an input is a guess.
 
@@ -97,16 +97,16 @@ SOM:     3,000 paying accounts in three years = $432,000 per year
 
 Say the SOM out loud. Four hundred thousand dollars a year is a good business and not a venture outcome, and the market slide is where that becomes visible. The strong version of this slide says so and shows the adjacent segment, teams, that would change the count. The weak version says "the project management market is $7.1B."
 
-**Slide 6, business model.** Free tier, one project. Pro at $12 a month, unlimited projects and the AI planner. Team at $29 per seat, planned. Current, hypothetical: 500 free users, 47 Pro subscribers, $564 MRR. Target: 3,000 Pro subscribers, $36K MRR, by month 18. Under it, the unit economics: CAC $40 through content and small ads, ARPU $12 a month, ten-month average retention, so LTV $120 (12 × 10) and a 3:1 ratio (120 ÷ 40). All hypothetical, all labeled.
+**Slide 6, business model.** Free tier, one project. Pro at $12 a month, unlimited projects and the AI planner. Team at $29 per seat, planned. Current, hypothetical: 453 free users, 47 Pro subscribers, $564 MRR. Target: 3,000 Pro subscribers, $36K MRR, by month 18. Under it, the unit economics: CAC $40 through content and small ads, ARPU $12 a month, ten-month average retention, so LTV $120 (12 × 10) and a 3:1 ratio (120 ÷ 40). All hypothetical, all labeled.
 
 **Slide 7, traction.** Numbers, not adjectives. Total users, active users, paying users, MRR, growth rate, each as its own line. 47 paying from 31 a month earlier is a 52 percent month-over-month jump on a very small base, and the slide says both halves of that sentence. If you are pre-revenue, show the waitlist, the pilots with dates, the letters of intent, separately.
 
 **Slide 8, team.** Photo, name, role, one credential each. Solo is fine; the unfair advantage of a founder from this path is one sentence: you built the entire product and you understand the business.
 
-**Slide 9, competition.** Never "there are no competitors." A table with three real alternatives and the dimensions that matter to the persona.
+**Slide 9, competition.** Never "there are no competitors." Compare three real alternatives on the dimensions that matter to the persona. The table uses fictional products and prices. Replace each column with a dated comparison you can support.
 
 ```text
-                TaskForge   Todoist    Linear     Notion
+                TaskForge   Planner A  Planner B  Planner C
 AI task plan    yes         no         no         basic
 Built for solo  yes         generic    teams      generic
 Code-aware      yes         no         yes        no
@@ -131,7 +131,7 @@ Check the multiplication on every line. 500 × 12 × 12 is $72,000; 600 would be
 
 ### The one-page financial narrative
 
-A companion document that tells the money story in prose, one page when printed. Copy this into `docs/financial-narrative.md` and fill it in; the filled TaskForge version follows. Both roads fill it. On the Village road the raise line reads $0, and CAC and LTV stay: CAC is what the first ten users cost you, from `docs/operating-budget.md`, and LTV is the price times the months those users stay.
+A companion document that tells the money story in prose, one page when printed. Copy this into `docs/financial-narrative.md` and fill it in; the filled TaskForge version follows. Both roads fill it. On the Village road the raise line reads $0, and CAC and LTV stay: CAC is the total acquisition cost for the first ten paying users divided by ten, from `docs/operating-budget.md`, and LTV is the price times the months those users stay.
 
 ```markdown
 # Financial narrative: <capstone-name>
@@ -262,7 +262,7 @@ present "SAM: " + sam + "  SOM: " + som
 present "ok: checkpoint-11-3"
 ```
 
-Change `stake` to 0.10 and predict the exit before you run. Then change `winners` to 2. Both moves are things a fund does when it talks about "ownership targets" and "power law," and now you know what the words cost.
+Without changing the baseline assertions, calculate `present perWinner / 0.10` for a smaller stake. Then try `present mustReturn / 2 / 0.10` for two winners. Both moves are things a fund does when it talks about "ownership targets" and "power law," and now you know what the words cost.
 
 ## Where it breaks
 
@@ -288,7 +288,7 @@ On the Village road, steps 1 to 3 are replaced by the four slides and `docs/stak
 
 1. Create a new presentation named `<capstone-name> pitch` and add twelve slides with only their titles: Title, Problem, Solution, Product, Market, Business model, Traction, Team, Competition, Projections, The ask, Contact. Twelve titled slides, nothing else yet. Copy the share link with view access.
 
-2. Fill slides 1 to 4 from the capstone now. Slide 1: name and the ten-word line. Slide 2: one person from the interview logs in `docs/research.md`, anonymised as P1, P2, and so on, and the specific thing they could not do. Slide 3: the one-sentence value proposition from `docs/product-spec.md`. Slide 4: two screenshots of the deployed capstone at its public URL, with the moment you want noticed circled.
+2. Fill slides 1 to 4 from the capstone now. Slide 1: name and the ten-word line. Slide 2: one person from the interview logs in `docs/research.md`, identified by a participant ID such as P1, with permission to share the quote, and the specific thing they could not do. Slide 3: the one-sentence value proposition from `docs/product-spec.md`. Slide 4: two screenshots of the deployed capstone at its public URL, with the moment you want noticed circled.
 
 3. Copy this into `docs/pitch-deck.md` and fill in the parts you have. This file is the outline and notes; the slides are the visual.
 
@@ -320,7 +320,7 @@ On the Village road, steps 1 to 3 are replaced by the four slides and `docs/stak
    Count:   <segment> = <number> (<source>, <date>)
    Pay:     <share who already pay for something like this> = <number>
    Price:   $<X> per year
-   SAM:     <count x price>
+   SAM:     <count x paying share x annual price>
    SOM:     <reachable accounts in 3 years x price>
 
    ## Elevator pitch (60 seconds)
@@ -362,7 +362,7 @@ On the Village road, steps 1 to 3 are replaced by the four slides and `docs/stak
    git push
    ```
 
-   `wc -l docs/pitch-deck.md docs/financial-narrative.md` prints two numbers and a total; the total is over 100 if both files are filled rather than pasted.
+   Read your outline and `docs/financial-narrative.md` side by side. Check every figure against its source and date. A reader should be able to tell observed traction from a forecast without asking you.
 
 ## The quest
 
@@ -378,7 +378,7 @@ Two roads, and `docs/financial-narrative.md` on both, because the one-page narra
 - The financial narrative fits on one printed page, and `500 x $12 x 12` style arithmetic checks on every projection line.
 - The elevator pitch was recorded twice; the sentence you changed between takes is marked in the file.
 - The pipeline table has at least three rows of firms or people who invest at your stage, with the introduction source you would use and no private contact details.
-- The data-room index lists where each item lives in the repo.
+- The data-room index links to public examples. Keep private contracts, financial records and contact details outside the repository.
 
 **The Village road.** One deliverable in two files: `docs/stakeholder-brief.md` with a link to a four-slide deck, and the same `docs/financial-narrative.md`. The four slides replace the twelve, and they are not the first four of the twelve. They are the four things a person who will use the product, host it, test it, or vouch for it needs to see: the problem, the evidence, what works today, and what you need from them. Steps 1 to 3 of Your turn become these four slides and this file; steps 4 to 7 are the same for everyone, with `docs/stakeholder-brief.md` in place of `docs/pitch-deck.md` in the commit. Copy this in:
 
@@ -399,7 +399,7 @@ Route: the Village (see docs/funding-route.md)
 Count:   <segment> = <number> (<source>, <date>)
 Pay:     <share who already pay for something like this> = <number>
 Price:   $<X> per year, or $0 with the reason
-SAM:     <count x price>
+SAM:     <count x paying share x annual price>
 SOM:     <the people and channels I can actually reach in a year, listed, x price>
 
 ## Elevator pitch (60 seconds)

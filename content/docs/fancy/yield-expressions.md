@@ -134,10 +134,10 @@ deck.
 
 **A loop at the end of a generator collects, and the collection becomes the final value.** Everything
 is an expression, so a generator whose last statement is a loop still gathers one entry per iteration.
-When the loop body yields, the gathered values are handed out one by one (the compiler delegates to the
-collector with `yield from`); when the body does not yield, the gathered list is the generator's *return*
-value, visible to a caller that reads the `done: true` item. End the generator with `return` when neither
-is wanted.
+Each entry is the last expression’s value for that iteration. If the expression is `yield x`, the
+generator sends `x` to the caller and collects the value the caller sends back with `next(value)`.
+A plain `next()` sends back `missing`. The completed list appears in the final `done: true` result.
+End the generator with an explicit `return` to skip building the list.
 
 ```mamba
 report = (xs) ->
@@ -174,8 +174,7 @@ present it.next()
 ```
 It prints `[ 'a' ]` and then `{ value: 'stopped', done: true }`.
 
-**A plain `->` method loses `@` when detached.** `plain = d.dealPlain` then `plain()` throws, because
-`@cards` is read from nothing. Use `=>` for a generator method that will be passed around, or call it
+**A plain `->` method loses `@` when detached.** `plain = d.dealPlain` then `plain()` creates an iterator. Advancing that iterator throws when the body tries to read `@cards[0]` without its deck. Use `=>` for a generator method that will be passed around, or call it
 on the deck.
 
 ```mamba

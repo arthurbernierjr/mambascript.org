@@ -41,17 +41,17 @@ Some promises cannot be checked by any of the three. That the deployed hall on `
 
 ### Model tests are database tests
 
-The hall's schema rules are worth four tests of their own, and they are not unit tests. They `save` to `guildhall_test` through the same `tests/setup.mamba` as the route tests, because a validation rule is a promise about what MongoDB will accept, and the only way to observe a unique index is to insert twice. Call them model tests. The pyramid's base is the dojo's pure functions; these sit in the middle with the routes.
+The hall's schema rules are worth four tests of their own, and they are not unit tests. They `save` to `guildhall_test` through the same `tests/setup.mamba` as the route tests, so you exercise both Mongoose’s validation on save and MongoDB’s enforcement of the unique index. The index test attempts a second insert for the same pair. Call them model tests. The pyramid's base is the dojo's pure functions; these sit in the middle with the routes.
 
 The four rules worth testing are the ones a route relies on without re-checking. `kind` must be `potion`, `weapon`, or `armor`, so a seed with `scroll` must throw a `ValidationError` with `errors.kind` set. A letter body above 2000 characters must be refused by the schema, because the route only trims and checks for empty. A holding with a negative quantity must fail `save`, which is the `min: 0` promise, even though the conditional update in `spend` is what protects the live path. And a second holding for the same owner and item must fail with code `11000`, which is the compound unique index. That last one only works because `tests/setup.mamba` calls `syncIndexes` after connecting; without it, a fresh database can accept the duplicate before the index exists, and the test flickers between red and green on first runs.
 
-The user's unique email is already covered from the outside by the 409 in `auth.test.mamba`, and the hash never leaving the server is covered by the register test's regular expression. Those stay where they are. There is no `comparePassword` method on the hall's user model and no pre-save hook, because hashing happens in the register route; a model test for hashing would be testing code that does not exist.
+The 409 in `auth.test.mamba` checks duplicate email handling at the HTTP boundary. The register test checks for a leaked hash in that response only. Check the inbox and outbox responses separately, especially the populated user fields. The register route hashes passwords, so a test of that behavior belongs with the route.
 
 ### Remove redundant confidence
 
 Several tests can all exercise the same happy path while an important branch goes untouched. Review the assertions, not the test names. If four tests confirm that `POST /api/messages` returns 201, and none confirms that an empty body writes nothing, the fourth 201 is adding a number, not evidence. If every pack test uses Bran, add Sera, because the ownership filter on holdings is only observed when a second owner exists. The goal is distinct evidence about distinct risks, and the plan is where you see the duplicates, because the plan has one row per promise.
 
-Coverage is the tool for finding the branch you forgot, used after the plan rather than instead of it. `npm test -- --coverage` prints a table for `app.mamba` with the uncovered line numbers in the last column. Open those lines. Most of them are branches you can name: the `11000` retry in `give`, the `headersSent` guard in the error handler, the transfer's 404 when the recipient is unknown. Decide for each one whether a person is hurt if it is wrong. The retry branch is a defect if it is wrong; the `headersSent` guard is a blemish. Write the test for the first and leave a sentence in the plan for the second. A threshold in `jest.config.cjs` is a reasonable guard against the number sliding backwards once you are happy with it. Raising a threshold to force tests into existence produces tests that execute lines and assert nothing.
+Coverage is the tool for finding the branch you forgot, used after the plan rather than instead of it. `npm test -- --coverage` prints a table for `app.mamba` with the uncovered line numbers in the last column. Open those lines. Most of them are branches you can name: the `11000` retry in `give`, the `headersSent` guard in the error handler, the transfer's 404 when the recipient is unknown. Decide for each one whether a person is hurt if it is wrong. The retry branch is a defect if it is wrong; assess the `headersSent` guard by considering what happens when a response has already started. Document both risks and test the paths you can exercise. A threshold in `jest.config.cjs` is a reasonable guard against the number sliding backwards once you are happy with it. Raising a threshold to force tests into existence produces tests that execute lines and assert nothing.
 
 ### Rehearse a regression
 
@@ -59,7 +59,7 @@ A suite you have never seen go red against a real bug is a suite you are trustin
 
 ### Run from a clean clone
 
-A test command that works only with your uncommitted files, your local `node_modules`, or rows left in `guildhall_test` from last week is not reproducible, and CI is one clean clone among many. Clone the repository into a fresh sibling folder, install with `npm ci`, run `npm test`, run `npm run test:e2e`, and delete the folder. If anything fails there and passes in `~/projects/hall-api`, the difference is a file you forgot to commit, and the clean run just found it before the reviewer did.
+A test command that works only with your uncommitted files, your local `node_modules`, or rows left in `guildhall_test` from last week is not reproducible, and CI is one clean clone among many. Clone the repository into a fresh sibling folder, install with `npm ci`, run `npm test`, run `npm run test:e2e`, and delete the folder. If anything fails there and passes in `~/projects/hall-api`, check for missing files, different environment variables and dependencies that only exist on your machine.
 
 ### Write a release-quality report
 
@@ -97,7 +97,7 @@ A filled version for the hall looks like this. Yours will have the same first si
 | Only the recipient can read a letter by id | Ivo reads Sera's mail | blocker | api | messages.test.mamba · is 403 for a stranger |
 | The inbox lists only the token user's letters | Everyone sees everything | blocker | api | messages.test.mamba · lists the letter in the recipient inbox and not in the sender inbox |
 | A pack never goes negative | Bran gives away potions he does not have | blocker | api | pack.test.mamba · spend of 50 answers 409 and the holding still reads 3 |
-| A password hash never leaves the server | Every account is crackable offline | blocker | api | auth.test.mamba · registers an account and never returns the hash |
+| Registration never returns a password hash | An exposed hash allows offline guessing | blocker | api | auth.test.mamba · registers an account and never returns the hash |
 | An item kind outside the enum is refused | The catalog fills with junk nothing can render | defect | model | models.test.mamba · refuses a kind outside potion, weapon, armor |
 | Sera sees the sender's name on a letter | She cannot tell who wrote to her | defect | browser | inbox.mamba + inbox.spec.cjs · Sera logs in and sees the letter Bran sent her |
 | A letter longer than 2000 characters is refused | One letter fills the inbox screen | defect | model | models.test.mamba · refuses a letter longer than 2000 characters |
@@ -105,7 +105,7 @@ A filled version for the hall looks like this. Yours will have the same first si
 
 ## Not covered by any suite, and why
 
-- The transfer's second write failing after the first succeeded (the lost-item window from 4-15): needs a transaction before it can be observed; listed as a known gap.
+- The transfer's second write failing after the first succeeded (the lost-item window from 4-15): simulate a failed credit to expose it. Making the debit and credit atomic requires a separate fix.
 - The TLS certificate renewing: checked by hand each month; certbot's timer, not the suite.
 
 ## Rehearsed regressions
@@ -159,7 +159,7 @@ describe "schema rules the routes rely on", ->
     expect(err.code).toBe 11000
 ```
 
-`rejection` turns a promise that should fail into a value you can assert on, and returns `null` when it did not fail, so the first assertion in each test is the one that catches a rule that silently stopped existing. The three fake ids are real `ObjectId`s, because the schema requires the field and the rule under test is elsewhere. Run `npm test`. The count goes up by four, and the last file in the list is the new one.
+`rejection` turns a promise that should fail into a value you can assert on, and returns `nothing` when the operation succeeds, so the first assertion in each test is the one that catches a rule that silently stopped existing. The generated ids are real `ObjectId`s, because the schema requires the field and the rule under test is elsewhere. Run `npm test`. The count goes up by four, and the new file appears in the list. The file order can vary.
 
 ```text
 PASS tests/auth.test.mamba
@@ -174,7 +174,7 @@ Tests:       26 passed, 26 total
 
 Twenty-six is the example suite's count, and the ledger is this: fourteen from the accounts and letters files of 7-2, four from the pack file in 7-2's steps, four from `tests/errors.test.mamba` in 7-2's quest, and four from today's models file. If you kept claims of your own, yours is higher. The check is zero failed, which Jest shows by leaving `failed` off the line. The three Playwright journeys from 7-3 run under their own command and are not in this count, and the dojo from 7-1 is a separate repository that never was.
 
-If the last test fails with `Received: undefined` for the code, the unique index did not exist when the second insert ran; confirm `waitForIt mongoose.syncIndexes()` is in `tests/setup.mamba` and that the holding schema still declares the compound index.
+If the second insert succeeds, `rejection` returns `nothing` and the first assertion fails. Verify that `tests/setup.mamba` awaits `mongoose.syncIndexes()` and the holding schema declares the compound unique index. If the insert fails with a different error, inspect its name and code.
 
 ### Reading coverage
 
@@ -191,30 +191,33 @@ All files |   91.4  |   84.2   |   95.0  |   91.4  |
 ----------|---------|----------|---------|---------|-------------------
 ```
 
-Your numbers differ. The column that matters is the last one. Open `app.mamba` at those lines. In this run, 188 to 193 are the `11000` retry inside `give`, 241 is the transfer's `choose another account` branch, and 262 is the `headersSent` guard. The retry branch is a defect if it is wrong: a race between two gives would lose one. Add a row to the plan and a test to `pack.test.mamba` that calls `give` for the same item from two concurrent requests with `Promise.all` and asserts one holding with the summed quantity. The transfer-to-self branch is a defect too, and it is one request. The `headersSent` guard is a blemish; write the sentence in the plan and move on. `coverage/` is in `.gitignore`; the table goes into the report as text and the screenshot goes into the pull request.
+Your numbers differ. The column that matters is the last one. Open `app.mamba` at those lines. In this run, 188 to 193 are the `11000` retry inside `give`, 241 is the transfer's `choose another account` branch, and 262 is the `headersSent` guard. The retry branch is a defect if it is wrong: a race between two gives would lose one. Add a row to the plan and a test to `pack.test.mamba` that calls `give` for the same item from two concurrent requests with `Promise.all` and asserts one holding with the summed quantity. The transfer-to-self branch is a defect too, and it is one request. Concurrent requests may succeed without taking the retry branch. Recheck coverage before claiming to exercise it. Record any untested error handling, including the `headersSent` guard. `coverage/` is in `.gitignore`; the table goes into the report as text and the screenshot goes into the pull request.
 
 ### The rehearsal, the clean clone, the pull request
 
 Open `app.mamba`, find `inbox`, and replace the filter with `{}`. Run `npm test`. One test red: Bran's inbox has one letter, expected zero. Restore the filter, run, green, and add the line under Rehearsed regressions in the plan. Commit the plan and the model tests.
 
-Now the clean clone, as a sibling folder, never inside the repository.
+Push both repositories before cloning so the fresh copies contain the changes you just tested. Substitute your GitHub username for `YOU`. The client install assumes you made the Kofu dependency available to a clean checkout in Session 7.3.
 
 ```bash
-cd ~/projects
-git clone git@github.com:YOU/hall-api.git hall-api-clean
-cd hall-api-clean
-git switch add-tests
-npm ci
-npm test
-npx playwright install chromium
-npm run test:e2e
-cd ~/projects
-rm -rf hall-api-clean
+review=$(mktemp -d) && (
+  set -e
+  cd "$review"
+  git clone git@github.com:YOU/hall-client.git hall-client
+  git clone --branch add-tests git@github.com:YOU/hall-api.git hall-api-clean
+  (cd hall-client && npm ci)
+  cd hall-api-clean
+  npm ci
+  npm test
+  npx playwright install chromium
+  npm run test:e2e
+)
+printf 'Disposable checkout directory: %s\n' "$review"
 ```
 
-`npm ci` installs from the lockfile and nothing else. If `npm test` fails here and passes in `hall-api`, read the first line of the failure: a missing `.env.test` means `.gitignore` swallowed it; a `Cannot find module` means a file was never added; a `buffering timed out` means `jest.config.cjs` was never committed. Fix it in `hall-api`, commit, push, and clone again. When both commands pass in the clean folder, delete it. Your machine should have one copy of the hall.
+If the clean run fails, check the first error. A missing `.env.test` may point to an ignore rule. A module resolution error can mean a missing source file or archive. For a database timeout, check MongoDB, Jest’s configuration and the setup hook. Fix and push from your original checkout, then repeat in another fresh directory. Save the results before removing only the disposable copies you verified.
 
-The pull request is where the suite becomes a gate instead of a habit. Push the branch and open the PR from the terminal, with the report as its body.
+Complete the report template below with the tested branch revision and mark the deployment check pending. Commit the report. Configure required status checks if you want GitHub to enforce a passing run before merge. Push the branch and open the PR from the terminal, with the report as its body.
 
 ```bash
 cd ~/projects/hall-api
@@ -223,7 +226,7 @@ gh pr create --base main --head add-tests --title "Add the test suite" --body-fi
 gh pr checks --watch
 ```
 
-`gh pr checks --watch` sits in the terminal until the `api` and `e2e` jobs finish and prints their status; the same two checks appear on the PR page under the conversation. When both are green, merge from the page or with `gh pr merge --merge`, then `git switch main` and `git pull`. The workflow runs once more on `main`, because the push event fires for it too. If the hall is deployed on Railway from the GitHub repository, that merge also triggers a redeploy; on the VPS from Unit 6, you pull on the server and restart the process as in 6-4. Either way, the hand check in the plan's last row happens after that, not before.
+`gh pr checks --watch` sits in the terminal until the `api` and `e2e` jobs finish and prints their status; the same two checks appear on the PR page under the conversation. When both are green, merge from the page or with `gh pr merge --merge`, then `git switch main` and `git pull`. The workflow runs once more on `main`, because the push event fires for it too. If Railway is configured to deploy automatically from `main`, that merge triggers a redeploy; on the VPS from Unit 6, you pull on the server and restart the process as in 6-4. Either way, the hand check in the plan's last row happens after that, not before.
 
 ### A small model you can run here
 
@@ -244,16 +247,16 @@ plan = [
 
 # The release decision reads only the blockers.
 blockers = _.filter plan, (row) ->
-  row.rank is "blocker" and row.passed is no
+  row.rank is "blocker" and row.passed isnt yes
 
-check blockers.length is 1 and blockers[0].promise is "a pack never goes negative", "Release decision follows critical risks"
+check blockers.length is 2 and blockers[0].promise is "a pack never goes negative", "Release decision follows critical risks"
 
 # Everything that did not pass is named, even when it does not block.
 incomplete = _.filter plan, (row) ->
   row.passed isnt yes
 
 check incomplete.length is 3 and _.some(incomplete, (row) ->
-  row.rank is "defect"
+  row.promise is "the inbox shows the sender name"
 ), "Explain the rejected or incomplete case"
 
 # A hand check is reported separately from the suites, never counted as green.
@@ -274,7 +277,7 @@ check cheapest["schema rule"] is "model" and cheapest["screen text"] is "browser
 present "ok: checkpoint-7-4"
 ```
 
-Flip the pack row to `passed: yes` and run again. The first check fails, because the model expects a blocker to be open; that is the shape of a plan that says the hall may ship. Flip it back and change the browser row's rank to `blemish`: the second check still passes, because a failing row is named regardless of rank. Both results are the report's two rules.
+Flip the pack row to `passed: yes` and run again. The first check now fails because only one blocker remains. The manual deployment check is still pending. Restore the pack row and change the browser row’s rank to `blemish`. The second check still passes because the failed browser result remains in the report regardless of rank.
 
 ## Where it breaks
 
@@ -286,7 +289,7 @@ Coverage hits the number you set, and the transfer path, the recipient check, an
 
 ### Everything mocked
 
-Every boundary is replaced, the report is green, and a real request against a real database fails on the first query. Mocks are for the edges you do not want to call in a unit test. They are not a substitute for one test that crosses the boundary you ship. The hall's suites keep the router, the validator, and the database real on purpose, and the only thing between the tests and your real data is the `_test` guard. If a future test starts mocking `mongoose.model` to make a case easier, ask what the case is observing. If the answer is a status that depends on the database, the mock removed the evidence.
+Every boundary is replaced, the report is green, and a real request against a real database fails on the first query. Mocks are for the edges you do not want to call in a unit test. They are not a substitute for one test that crosses the boundary you ship. The hall's suites keep the router, the validator, and the database real on purpose, and run against separate disposable databases. Check the target before starting either suite. If a future test starts mocking `mongoose.model` to make a case easier, ask what the case is observing. If the answer is a status that depends on the database, the mock removed the evidence.
 
 ### Green report overclaims
 
@@ -296,14 +299,14 @@ The README says the hall is fully tested, and the report never started a browser
 
 In `~/projects/hall-api`, on `add-tests`, with `mongod` running and nothing else.
 
-1. Fill `TESTPLAN.md` from the template with at least eight rows. Every blocker row names a test file and an `it` string that exists. Rows without a test get a test today or a sentence under Not covered.
-2. Write `tests/models.test.mamba`. `npm test` ends with four more passing tests than it did at the end of 7.3; the last line names the new file.
+1. Fill `TESTPLAN.md` from the template with at least eight rows. Each automated blocker names a test file and an existing assertion. Manual checks list the steps and the evidence to collect. Rows without a test get a test today or a sentence under Not covered.
+2. Write `tests/models.test.mamba`. `npm test` ends with four more passing tests than it did at the end of 7.3; check the suite list for `tests/models.test.mamba`.
 3. Run `npm test -- --coverage`. Open every line number in the last column and give each one a rank in the plan. Write at least one new test for a defect-ranked branch. Screenshot the table as `coverage.png`; the folder stays ignored.
 4. Replace the inbox filter with `{}`, run, confirm one test goes red with `Expected length: 0, Received length: 1`, restore it, and add the line to Rehearsed regressions.
-5. Commit. Clone into `~/projects/hall-api-clean`, `npm ci`, `npm test`, `npm run test:e2e`. Both end in their passing lines. Delete the folder.
+5. Commit and push `add-tests` before cloning. Follow the clean-clone exercise with both repositories. Run `npm ci` in each, install Chromium and run `npm test` and `npm run test:e2e` from the API clone. Both end in their passing lines. Delete the folder.
 6. Write `TESTING.md` from the template in the quest. Commit and push.
 7. `gh pr create --base main --head add-tests --title "Add the test suite" --body-file TESTING.md`, then `gh pr checks --watch` until both checks print as passing.
-8. Merge the pull request, `git switch main`, `git pull`, and watch the Actions tab run once more on `main`. Then do the hand check from the plan's last row against the deployed hall and write the date into `TESTING.md` on `main`.
+8. Merge the pull request, `git switch main`, `git pull`, and watch the Actions tab run once more on `main`. After deploying the merged revision, perform the manual check from the plan’s last row and write the date into `TESTING.md` on `main`.
 
 ## The quest
 
@@ -314,7 +317,7 @@ The deliverable is a merged pull request with green checks and a `TESTING.md` th
 ```markdown
 # Testing report: hall-api
 
-Revision: <short commit hash on main after the merge>
+Revision: <tested commit hash, updated after verifying the merge>
 Commands: `npm test` · `npm run test:e2e`
 Results: Jest <n> passed · Playwright <n> passed · Actions run <link>
 Database: real, `guildhall_test` for Jest and `guildhall_e2e` for Playwright, both on 127.0.0.1; nothing mocked
@@ -343,9 +346,9 @@ Evidence to keep:
 
 ### A side exercise: how many people can the hall hold
 
-Your suites prove the hall works for one person at a time. A different question, answered by a different tool, is what happens when a hundred adventurers arrive at once. Artillery sends waves of virtual users at the API and reports how long requests took at the 95th percentile. It is optional, it is short, and the number it gives you is one you will want to know before Unit 12.
+Your suites prove the hall works for one person at a time. A different question, answered by a different tool, is what happens when adventurers arrive at a sustained rate. Artillery sends waves of virtual users at the API and reports how long requests took at the 95th percentile. It is optional, it is short, and the number it gives you is one you will want to know before Unit 12.
 
-Start the hall against a fourth throwaway database so the load leaves no trace in your real one. Create `.env.load` with `MONGODB_URI=mongodb://127.0.0.1:27017/guildhall_load`, `JWT_SECRET=load-only`, `PAGE_ORIGIN=http://localhost:5173`, and `PORT=4100`, start it with `node --require mambascript/register --env-file=.env.load server.mamba`, register Bran and Sera with curl, and keep Sera's id, which is the `sub` in her token.
+Use a separate terminal with no exported application settings that would override the environment file. Start the local hall against another throwaway database so the load leaves no trace in your real one. Create `.env.load` with `MONGODB_URI=mongodb://127.0.0.1:27017/guildhall_load`, `JWT_SECRET=load-only`, `PAGE_ORIGIN=http://localhost:5173`, and `PORT=4100`, start it with `node --require mambascript/register --env-file=.env.load server.mamba`, register the fictional users Bran and Sera with curl and use the local-only Bran credentials in the scenario below. Replace `SERA_ID` with the id returned by Sera’s registration. Keep `.env.load` ignored and verify the process targets `guildhall_load` before running the test.
 
 ```bash
 npm install --save-dev artillery
@@ -391,7 +394,7 @@ scenarios:
 npx artillery run load-test.yml
 ```
 
-Read three numbers in the summary. `http.response_time.p95` is the time 95 percent of requests finished within; it is the number to watch, not the mean, because averages hide the slow tail that people actually feel. Under 200 milliseconds on a laptop is healthy for this API. `http.codes.200` and `http.codes.201` should account for nearly every response; a pile of 500s under load usually means the database connection pool is exhausted or a handler is doing work it should not. `vusers.failed` should be zero. If p95 is poor, the usual suspects are a missing index on a field you query every request, which the `recipient` index on messages was there to prevent, and logging on a hot path. Stop the hall, drop `guildhall_load` in `mongosh`, and write the p95 into `TESTING.md` under a heading that says it was measured on your machine, not on the server.
+This scenario starts five virtual users per second for 30 seconds and twenty per second for 60 seconds, for 1,350 attempted journeys. Compare `http.response_time.p95`, the time within which 95 percent of measured responses finished, against a baseline from the same machine. Check response counts and errors alongside latency. A complete journey returns two 200s and one 201. A zero `vusers.failed` count alone cannot prove those statuses. Investigate slow or failed requests using the API logs and database metrics before blaming a particular cause. Stop the hall, verify the exact local database before any cleanup and record the local results in `TESTING.md`.
 
 ## Side quests
 

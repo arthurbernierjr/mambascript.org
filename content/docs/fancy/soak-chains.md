@@ -40,7 +40,7 @@ name tells the reader what was being looked for.
 
 ```mamba
 order = {customer: {address: nothing}}
-# fancy: soak-chains: three soaks in a row, each one stops the chain when its left side is empty (https://mambascript.org/docs/fancy/soak-chains)
+# fancy: soak-chains: two soaks in a row, each one stops the chain when its left side is empty (https://mambascript.org/docs/fancy/soak-chains)
 city = order.customer?.address?.city orElse 'unknown'
 present city
 
@@ -140,7 +140,7 @@ It prints `10` and then `0`.
 is a number gives `missing` and moves on, which hides a bug where you expected an error. Soak a call only
 when the function is genuinely optional.
 
-**`?=` fills a gap once, then never again.** The second `options ?= …` below does nothing, because the
+**`?=` fills a gap whenever the current value is `nothing` or `missing`.** The second `options ?= …` below does nothing, because the
 first one already put a value there. `?=` on a name the file never assigned is accepted (the compiler
 declares the name for you); its cousin `or=` is not, and the error it gives mentions `?=`.
 
@@ -152,7 +152,7 @@ present options
 ```
 It prints `{ theme: 'dark' }`: the second `?=` found a value and left it alone.
 
-**A soak answers `missing`, never `nothing`.** Every skipped step produces `undefined`, even when the
+**A skipped access yields `missing`.** When the access succeeds, it can still read a property whose value is `nothing`. Every skipped step produces `undefined`, even when the
 value that stopped the chain was `null`. Compare with `exists` or `orElse`, which treat both the same,
 and not with `is nothing`.
 

@@ -1,7 +1,7 @@
 ---
 title: The Paper Ledger
 subtitle: Server-rendered HTML with MambaView, Express, Mongoose, and INDUCES
-hook: "Before React, the server sends the page. Seven routes, one resource, plain HTML and CSS. The name of the seven is INDUCES."
+hook: "Before Kofu, the server sends the page. Seven routes, one resource, plain HTML and CSS. The name of the seven is INDUCES."
 read: 60
 artifact: "A server-rendered quest board: index, new, delete, update, create, edit, show, backed by a Mongoose model"
 diagrams:
@@ -13,13 +13,13 @@ docs:
   - /docs/fancy/mambaview-hardcode/
 say:
   - "INDUCES is seven routes for one noun: Index, New, Delete, Update, Create, Edit, Show."
-  - "HTML forms only speak GET and POST. method-override restores PUT and DELETE from a hidden field."
+  - "HTML forms only speak GET and POST. Here method-override reads PUT and DELETE from the action URL."
   - "Declare /new and /:id/edit before /:id, or the word new is captured as an id."
 ---
 
 ## The hook
 
-The quests exist in the collection, and so far the only way to see them is a JSON body in curl. A browser can do better than that, and it can do it without React. The server builds the page, sends HTML, and the stylesheet is an ordinary file the browser fetches next. One resource, quests, gets seven routes. The name of the seven is INDUCES: Index, New, Delete, Update, Create, Edit, Show. HTML forms know only `GET` and `POST`, so `PUT` and `DELETE` come back through method-override. A successful create redirects to a `GET`, because a refresh must not insert a second document.
+The quests exist in the collection, and so far the only way to see them is a JSON body in curl. A browser can do better than that, and it can do it without Kofu. The server builds the page, sends HTML, and the stylesheet is an ordinary file the browser fetches next. One resource, quests, gets seven routes. The name of the seven is INDUCES: Index, New, Delete, Update, Create, Edit, Show. HTML forms know only `GET` and `POST`, so `PUT` and `DELETE` come back through method-override. A successful create redirects to a `GET`, because a refresh must not insert a second document.
 
 By the end of the session you can click through a quest's whole life: the list, the blank form, the created page, the edit form, the update, the delete, and the list again. The address bar stays in sync with what you see, because every successful write ends on a `GET`.
 
@@ -102,7 +102,7 @@ What you should be able to draw on a napkin: seven routes, one noun, `/new` and 
 
 ### The seven, as a person actually clicks them
 
-Start at `GET /quests`. The handler `waitForIt Quest.find({})` and builds a list. Each title is an anchor whose `href` is `/quests/` plus the id. A second anchor, `href="/quests/new"`, is the new page. No form on the index posts a create. The index is a read.
+Start at `GET /quests`. The handler runs `waitForIt Quest.find({})` and builds a list. Each title is an anchor whose `href` is `/quests/` plus the id. A second anchor, `href="/quests/new"`, is the new page. No form on the index posts a create. The index is a read.
 
 The new page is a form and a heading, nothing else.
 
@@ -121,7 +121,7 @@ The new page is a form and a heading, nothing else.
 </form>
 ```
 
-Submit. The browser sends `POST /quests` with `Content-Type: application/x-www-form-urlencoded` and a body like `title=Ring+the+bell&hero=Ada&status=open`. `express.urlencoded` fills `req.body`. Create trims the title, rejects an empty one with the form and a 400, and otherwise `Quest.create`. On success, `res.redirect('/quests/' + quest._id)`. The next thing the browser paints is the show page, and the method in the address bar is `GET`.
+Submit. The browser sends `POST /quests` with `Content-Type: application/x-www-form-urlencoded` and a body like `title=Ring+the+bell&hero=Ada&status=open`. `express.urlencoded` fills `req.body`. Create trims the title, rejects an empty one with the form and a 400, and otherwise calls `Quest.create`. On success, `res.redirect('/quests/' + quest._id)`. The next thing the browser paints is the show page, and the Network panel shows a final `GET`.
 
 The show page prints the title, the status, and the hero. It links to `/quests/` plus the id plus `/edit`. It also contains the delete form, which has to be a `POST` with the override in the query.
 
@@ -131,7 +131,7 @@ The show page prints the title, the status, and the hero. It links to `/quests/`
 </form>
 ```
 
-The edit page is the same fields as new, with `value` attributes filled from the document, and the action points at the item.
+The edit page uses the same fields as the new page, with `value` attributes filled from the document, and the action points at the item.
 
 ```html
 <form method="POST" action="/quests/ID_HERE?_method=PUT">
@@ -284,6 +284,8 @@ If you change the font and the browser does not change, view the source of the H
 
 ```mamba
 create = (req, res) ->
+  unless req.body
+    return res.status(400).send "Form data required"
   title = if typeof req.body.title is "string" then req.body.title.trim() otherwise ""
   status = if typeof req.body.status is "string" then req.body.status otherwise "open"
   hero = if typeof req.body.hero is "string" then req.body.hero.trim() otherwise ""
@@ -321,14 +323,14 @@ Update redirects the same way after `findByIdAndUpdate`. Delete redirects to `/q
 You can see the 302 without a browser. `curl -i` does not follow redirects unless you pass `-L`.
 
 ```bash
-curl -i -X POST -d 'title=Ring+the+bell&hero=Ada&status=open' http://localhost:3000/quests
+curl -i -d 'title=Ring+the+bell&status=open' http://localhost:3000/quests
 ```
 
-The status line is 302. `Location` points at `/quests/` and an id. A second curl of that location returns the HTML. Run the first curl again with the same body, without a redirect, only if you mean to create two quests. In the browser, click the button, then refresh. The document count does not increase. If it does, create sent HTML instead of redirecting, or you refreshed a 400 page that really was a `POST`.
+This request omits the optional hero to avoid colliding with Ada from Session 4.6. The status line is 302. `Location` points at `/quests/` and an id. A second curl of that location returns the HTML. Run the first curl again with the same body, without a redirect, only if you mean to create two quests. In the browser, click the button, then refresh. The document count does not increase. If it does, create sent HTML instead of redirecting, or you refreshed a 400 page that really was a `POST`.
 
 ### What the controller must not do
 
-The controller does not concatenate a query into HTML. The show function does. The controller does not know the font. The stylesheet does. The model does not know what `_method` is. By the time `Quest.create` runs, the method has already been normalized and the body is an object of fields. If the model starts reading `req.query._method`, the keeper has learned HTTP, and the paper ledger can no longer be swapped for the JSON API you are about to write.
+The controller hands the quest to the show function. The view renders its fields into HTML. The controller does not know the font. The stylesheet does. The model does not know what `_method` is. By the time `Quest.create` runs, the method has already been normalized and the body is an object of fields. If the model starts reading `req.query._method`, the keeper has learned HTTP, and the paper ledger can no longer be swapped for the JSON API you are about to write.
 
 `_method` must not be stored. The query form of the override never puts it in `req.body`, which is why the action URL is the right default for `methodOverride('_method')`. The hidden-field getter has to delete `req.body._method` before you pass the body onward. If a quest document appears in the shell with a field named `_method`, a form field leaked into the insert. You passed `req.body` through. Stop doing that. Copy `title`, `status`, and `hero`.
 
@@ -452,7 +454,7 @@ If edit 404s, check the path you registered. It is `/:id/edit` on a router mount
 
 ### Form cannot PUT
 
-The browser sent `POST` and the update route never ran. `_method` was missing, or method-override was mounted before the body parser.
+The browser sent `POST` and the update route never ran. Check the action URL first. Parser order also matters if a custom getter reads a hidden field.
 
 Look at the log's method. The logger is mounted after the override, so the method it prints is the one the router saw, not the one the browser sent. If it says `POST` and the path is the quest id, the override did not change `req.method`. Open the form in the page source. For `methodOverride('_method')`, the action must include `?_method=PUT` or `?_method=DELETE`. A hidden input without the query is invisible to that helper. Either add the query, or switch to the custom getter on the method-override page, the one that reads `req.body._method`.
 

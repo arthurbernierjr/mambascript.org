@@ -14,7 +14,7 @@ docs:
 say:
   - "Fundraising is a tool, not a milestone. Name the milestone first, then price it."
   - "A pledge is not cash. Fees, delivery, and refunds come out before you can spend it."
-  - "A reward is a product you owe. A security is ownership you sold. Never mix the words."
+  - "A reward is a product you owe. A security carries the rights its terms specify. Never mix the words."
 ---
 
 ## The hook
@@ -96,11 +96,13 @@ One-time: landing page copy and a 90-second demo video   $0 (own time)
           model-provider credits for 20 users x 30 days    $300 (hypothetical)
           legal review of the pre-sale terms and refund policy  $600 (hypothetical)
 Per unit: onboarding call, 30 minutes each                 $0 cash, 10 hours total
-          hosting and AI cost per user per month           $6 (hypothetical)
+          extra hosting per user per month           $6 (hypothetical)
 Total cash needed before the pilot starts:                 ~$900 plus a buffer
 ```
 
 Nine hundred dollars does not need an investor. It barely needs a pre-sale. That is the first finding, and it is the finding most capstones produce when the milestone is written honestly: the next step is cheaper than the fundraising it would take to pay for it. The routes comparison goes in the file anyway, because the one after that might not be.
+
+Budget the $6 per user separately if it falls due during the pilot. For twenty users, that adds $120 to the $900 upfront, so the full month costs $1,020 before any buffer. Count prepaid model credits only once.
 
 Now the pre-sale model, in whole dollars. Questboard offers a founding-member plan: $50 once for a year of Pro, delivered when the pilot ends. Hypothetical inputs: payment processing 3 percent plus a platform fee that together round to 8 percent of gross; per-unit delivery cost $25 for the year (hosting, AI calls, support hours priced at nothing because it is the founder's time); a refund reserve of 10 percent of gross because the policy is "full refund before delivery, no questions"; one-time setup $2,000 for the landing page, legal review, and a month of ads.
 
@@ -116,7 +118,7 @@ available                          =  $1,200
 
 The campaign page would show $10,000. The money you can plan with is $1,200. Now the two other cases. Lower demand: 120 members. Gross $6,000, fees $480, delivery $3,000, reserve $600, setup $2,000, available −$80. The campaign "succeeds" and loses money. Higher cost: delivery turns out to be $35 per member because the AI provider's price per call was a guess. Base demand, available −$800. Per unit, each member contributes $50 − $4 − $25 − $5 = $16 after fees, delivery, and reserve. The $2,000 setup needs $2,000 ÷ $16 = 125 members just to be paid back, so the break-even is 125 members, not the 100 you would guess if the campaign page set a $5,000 goal at $50 each.
 
-Write those three cases into the file with the inputs above them and the word *hypothetical* on every line that is a guess. Then compare routes for the same milestone, in a table whose columns are what the contributor receives, what you owe, and what is left after obligations. For Questboard: bootstrap (nobody receives anything, you owe nobody, $900 from revenue or savings), pre-sale (members receive a delivery promise, you owe delivery and refunds, $1,200 in the base case), rewards campaign (backers receive the reward tier, you owe fulfillment and the platform's rules, similar arithmetic with a larger fee line), Reg CF (investors receive a security, you owe disclosure, Form C, the annual report, and a share of the company, far more than $900 of obligation), angel (a person receives future equity, next session).
+Write those three cases into the file with the inputs above them and the word *hypothetical* on every line that is a guess. Then compare routes for the same milestone, in a table whose columns are what the contributor receives, what you owe, and what is left after obligations. For Questboard: bootstrap (nobody receives anything, you owe nobody, $900 from revenue or savings), pre-sale (members receive a delivery promise, you owe delivery and refunds, $1,200 in the base case), rewards campaign (backers receive the reward tier, you owe fulfillment and the platform's rules, similar arithmetic with a larger fee line), Reg CF (investors receive a security, you owe disclosure, Form C, the annual report, and the rights in the security’s terms), angel (a person receives future equity, next session).
 
 Here is the same arithmetic as a small model you can run here. It proves that the subtraction is in the right order and that a per-unit margin decides the break-even. It does not prove anything about a real campaign, a real fee schedule, or a real refund rate; those are numbers you look up on the platform's page the week you need them.
 
@@ -148,6 +150,7 @@ presale = (input :: PresaleInput) ->
 
 breakEvenUnits = (input :: PresaleInput) :: Number ->
   perUnit = input.price - input.price * input.feeRate - input.deliveryPerUnit - input.price * input.refundRate
+  panic 'A positive unit margin is required to recover setup costs' unless perUnit > 0
   Math.ceil input.setup / perUnit
 
 base =
@@ -180,7 +183,7 @@ forEvery line from lines
 present "ok: checkpoint-11-1"
 ```
 
-Change `units` to 120 and `deliveryPerUnit` to 35 at the same time and predict the number before you run it. Then put the base case back. The file you write below has the same shape as this function: inputs at the top, subtraction in order, one line at the bottom you can plan with.
+Leave the baseline assertions intact. Add `present presale _.extend {}, base, {units: 120, deliveryPerUnit: 35}` before the final confirmation line. Predict the result first, then check the available cash. The file you write below has the same shape as this function: inputs at the top, subtraction in order, one line at the bottom you can plan with.
 
 ## Where it breaks
 
@@ -284,7 +287,7 @@ On the Village road, steps 1, 3, 4 and 6 are yours as written. In step 2 fill th
    What it is: 20 paid pilot users active every week for 30 days
    Why: the AI planner is the feature people say they want; nobody has paid for it yet
    One-time costs: $300 model credits (hypothetical), $600 legal review of terms (hypothetical)
-   Per-unit costs: $6/user/month hosting and AI (hypothetical, from the 10-3 usage log)
+   Per-unit costs: $6/user/month hosting beyond prepaid credits (hypothetical)
    Cash needed before it starts: ~$900 plus a 20% buffer = about $1,100
 
    ## Pre-sale model
@@ -308,7 +311,7 @@ On the Village road, steps 1, 3, 4 and 6 are yours as written. In step 2 fill th
 
 4. Write the landing-page copy in a buyer's words, not a developer's. Read it to one person you know who does not write code, or record yourself reading it and listen back. Note the first sentence they would not understand, and rewrite that sentence.
 
-5. Run the pre-sale model with your own inputs by changing the numbers in the checkpoint above, and paste the five output lines under "Pre-sale model" in the file.
+5. Keep the checkpoint’s base case intact. Make a copy of `base` with your inputs, run `presale` on it, and paste the five output lines under "Pre-sale model" in the file.
 
 6. Commit.
 
@@ -318,7 +321,7 @@ On the Village road, steps 1, 3, 4 and 6 are yours as written. In step 2 fill th
    git push
    ```
 
-   The output ends with a line like `main -> main`, and `wc -w docs/fundraising-research.md` prints a number over 600 if the file is filled in rather than copied.
+   Look for `main -> main` in the push output. Open the file on GitHub and verify that the milestone, assumptions and route comparison match your own project.
 
 ## The quest
 
@@ -349,7 +352,7 @@ Every number is read off a bill or a dashboard, with the date. Guesses say so.
 | Hosting (Railway usage page, or the 6-1 droplet) | $ | | |
 | Database (Railway add-on usage, or the Atlas free cluster) | $ | | |
 | Domain (renewal price from docs/domain.md, divided by twelve) | $ | | |
-| Model credits (AI_DAILY_TOKEN_BUDGET x users x the pricing page x 30 days) | $ | | |
+| Model credits (estimated input and output usage at their respective rates) | $ | | |
 | Anything else with a card on file | $ | | |
 | Total per month | $ | | |
 
@@ -370,13 +373,13 @@ This is a decision, not a default. Reasons:
 What would make me revisit it (a number, not a feeling):
 ```
 
-What goes in the hosting line depends on where you deployed in 10-4. On Railway the plan is usage-based and the number is on your project's usage page this month; the course prints no figure for it because the price list moves, and [9-5](/learn/9-5-grand-architecture/) links the pricing page. On the Unit 6 droplet the figure is the one [6-4](/learn/6-4-opening-the-world-gate/) states: $6.00 a month at the time of writing, with a snapshot at $0.06 per GB per month if you ever pause it. The Atlas free cluster is $0 and says so in its own row. The domain renews once a year at the price you wrote in `docs/domain.md` in Unit 6; divide it by twelve. Model credits are the daily token budget from 10-3 multiplied by the users you expect and the rate on the provider's pricing page, then by 30, because the budget is per day and every line in this table is per month. Do that once in this file and date it, not in code.
+What goes in the hosting line depends on where you deployed in 10-4. On Railway the plan is usage-based and the number is on your project's usage page this month; the course prints no figure for it because the price list moves, and [9-5](/learn/9-5-grand-architecture/) links the pricing page. On the Unit 6 droplet the figure is the one [6-4](/learn/6-4-opening-the-world-gate/) states: $6.00 a month at the time of writing, with a snapshot at $0.06 per GB per month if you ever pause it. The Atlas free cluster is $0 and says so in its own row. The domain renews once a year at the price you wrote in `docs/domain.md` in Unit 6; divide it by twelve. Use the input and output counts from 10.3 and the matching rates on the provider’s pricing page. Convert the quoted units, add the two costs and multiply by expected calls per user per day, users and 30 days. Label this a forecast and compare it with measured usage. Do that once in this file and date it, not in code.
 
 Evidence that the Village deliverable is done rather than copied:
 
 - Every line in the cost table has a source and a date, and the total is a sum you can recompute.
 - The ten-user section answers yes or no to "covers the bill" with the dollar gap either way.
-- The pre-sale or community-round section has a yes or a no with reasons, and if yes, the four words from the routes table: receives, owe.
+- The pre-sale or community-round section has a yes or a no with reasons, and if yes, what contributors receive and what you owe them.
 - "Raise nothing" is written as a decision with reasons and a number that would change it.
 - The milestone and the routes table in `docs/fundraising-research.md` are filled.
 - Both files are committed and pushed.

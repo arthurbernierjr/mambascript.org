@@ -10,7 +10,7 @@ go-deeper: ["YDKJS: Types & Grammar ch2 — https://github.com/getify/You-Dont-K
 
 A number is written the way you would write it on paper: `42`, `3.5`, `-7`. Long numbers may take an underscore between groups of digits so they stay readable (`1_000_000`), and a whole number that must never be rounded takes an `n` at the end (`9_007_199_254_740_993n`). The usual arithmetic signs work: `+ - * /`, `%` for the remainder of a division, and `**` for powers.
 
-> **If you already know JavaScript:** these are JavaScript numbers (IEEE 754 doubles) and BigInts; `**` compiles to `Math.pow`, digit separators are dropped at compile time, and `.5` without the leading zero is a syntax error here.
+> **If you already know JavaScript:** these are JavaScript numbers (IEEE 754 doubles) and BigInts. Write `0.5` with a leading zero. The compiler drops digit separators. For powers, 2.0.0 and 2.0.1 use `Math.pow`. The 2.0.2 candidate emits native `**`, so `2n ** 3n` gives `8n`.
 
 ## Syntax
 
@@ -102,7 +102,7 @@ present cents is 30
 ```
 Prints `0.30000000000000004`, `false`, `true`, `true`. The Hard Parts page on [numbers and precision](/docs/hard-parts/numbers-and-precision/) has the whole story.
 
-**Whole numbers are exact only up to about 9 quadrillion.** Past `Number.MAX_SAFE_INTEGER` a plain number silently rounds; a BigInt (the `n` suffix) never does, but it cannot be mixed with plain numbers:
+**Whole numbers are exact only up to about 9 quadrillion.** Beyond the safe integer range, some whole numbers silently round to a neighbor. BigInt represents integers exactly. Keep the operands of arithmetic operations in the same numeric type:
 
 ```mamba
 present Number.MAX_SAFE_INTEGER
@@ -111,7 +111,7 @@ present 9007199254740993n
 present 10n * 10n
 present typeof 10n
 ```
-Prints `9007199254740991`, `9007199254740992` (rounded), `9007199254740993n` (exact), `100n`, `bigint`. Under `--strict`, `10n + 1` is a type error (MS2007) because it would fail when run; `**` also refuses BigInt, so multiply instead.
+Prints `9007199254740991`, `9007199254740992` (rounded), `9007199254740993n` (exact), `100n`, `bigint`. Under `--strict`, `10n + 1` is a type error (MS2007) because the operands have different numeric types. In 2.0.0 and 2.0.1, use repeated multiplication for BigInt powers. The 2.0.2 candidate also supports `2n ** 3n`, which gives `8n`.
 
 **Text that is not a number becomes `NaN`, and `NaN` is not even equal to itself.** Check with `Number.isNaN`:
 
@@ -135,7 +135,7 @@ Prints `-1` then `2`.
 ## In the course
 
 - 3.1 Mana Basics: Variables, Data Types, Operators, and Control Flow (/learn/3-1-mana-basics/)
-- 3.15 Types and coercion: `is` is strict, truthiness, `NaN`, why there is no `==` (/learn/3-15-types-and-coercion/)
+- 3.15 Types and coercion: `is` is strict, truthiness, `NaN`, why `==` also compares strictly (/learn/3-15-types-and-coercion/)
 
 ## Go deeper
 

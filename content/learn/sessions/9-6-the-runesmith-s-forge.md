@@ -39,7 +39,7 @@ The hall is a CommonJS application. Its MambaScript `grab` statements compile to
 
 There is no need to move every file or create a TypeScript configuration. Keep the existing structure unless a concrete problem requires a move. If you do move a file, make a separate commit and run the suite before adding annotations. The reader should be able to distinguish path changes from behavior changes. An annotation pass is already a lot to review; a simultaneous directory redesign makes the evidence harder to follow.
 
-The source execution loop remains `npx mamba --strict server.mamba`. The explicit compile loop is `npx mamba --strict --cjs -c -o dist app.mamba server.mamba`. Include other source directories in your real build command, preserving their relative layout, or keep the established MambaScript loader for execution. Compiling only the two entry points does not magically copy models, templates, environment files, or dependencies. A build artifact is complete only when it contains every file the chosen runtime needs.
+For local execution with the hall’s `.env` file, use `node --require mambascript/register --env-file=.env server.mamba`. For `npx mamba --strict server.mamba`, supply the same configuration through the process environment first. The explicit compile loop is `npx mamba --strict --cjs -c -o dist app.mamba server.mamba`. Include other source directories in your real build command, preserving their relative layout, or keep the established MambaScript loader for execution. Compiling only the two entry points does not magically copy models, templates, environment files, or dependencies. A build artifact is complete only when it contains every file the chosen runtime needs.
 
 For a compile-only check without writing output, `npx mamba --strict -c -p app.mamba > /dev/null` checks the file and discards emitted JavaScript. There is no separate `--check` flag. The compiler checks each file you give it; the test suite is still what exercises imports and application behavior. Keep both commands visible in the README rather than hiding one behind the word build.
 
@@ -116,7 +116,7 @@ npx mamba --strict -c -p app.mamba > /dev/null
 
 Write the starting commit id and test counts in your working notes. Counts are observed evidence, not a fixed number the page promises for every learner's project. If your suite already fails, fix or explicitly isolate that failure before this pass. A green result after deleting failing assertions does not establish that behavior survived.
 
-Add `boundaries.mamba`. These helpers preserve the existing message and holding contracts while making malformed inputs explicit. Adjust the maximum lengths to the application's established policy, and add a separate test if you intentionally change that policy. Do not silently make a message shorter because the example used a convenient number.
+Add `boundaries.mamba`. The helpers illustrate message and holding validation. Treat the sample 2,000-character message and 99-item limits as examples. Match the application’s established fields and bounds, and add a separate test if you intentionally change that policy. Do not silently make a message shorter because the example used a convenient number.
 
 ```mamba
 struct MessageInput
@@ -136,21 +136,21 @@ readText = (record, key, limit) ->
   value = record[key]
   return nothing unless typeof value is 'string'
   text = value.trim()
-  return nothing if not (text.length > 0 and text.length <= limit)
+  return nothing unless (text.length > 0 and text.length <= limit)
   text
 
 parseMessage = (value) :: MessageInput? ->
-  return nothing if not (isRecord(value) and isId value.recipient)
+  return nothing unless (isRecord(value) and isId value.recipient)
   text = readText value, 'body', 2000
   return nothing unless text exists
   recipient: value.recipient
   body: text
 
 parseHolding = (value) :: HoldingInput? ->
-  return nothing if not (isRecord(value) and isId value.item)
+  return nothing unless (isRecord(value) and isId value.item)
   quantity = value.qty
-  return nothing if not (typeof quantity is 'number' and Number.isSafeInteger quantity)
-  return nothing if not (quantity >= 1 and quantity <= 99)
+  return nothing unless (typeof quantity is 'number' and Number.isSafeInteger quantity)
+  return nothing unless (quantity >= 1 and quantity <= 99)
   item: value.item
   qty: quantity
 
@@ -175,7 +175,7 @@ describe 'accepted hall inputs', ->
     expect(parseHolding {item: '222222222222222222222222', qty: 2}).toEqual {item: '222222222222222222222222', qty: 2}
 ```
 
-Add a runtime authentication helper. This blueprint explicitly assigns `@message` and `@name`: the prototype-based inheritance emitted here does not guarantee that calling the native Error constructor initializes the subclass instance. Test the error's message and status, not just that something was thrown. The code below is standalone enough to compile, but its role is specific: call `currentUser` only after the token-verifying middleware, and retain the middleware itself. It protects against a missing attachment and gives the rest of the application a plain accepted subject.
+Save the runtime authentication helper in `http-errors.mamba`. This blueprint explicitly assigns `@message` and `@name`: the prototype-based inheritance emitted here does not guarantee that calling the native Error constructor initializes the subclass instance. Test the error's message and status, not just that something was thrown. The code below is standalone enough to compile, but its role is specific: call `currentUser` only after the token-verifying middleware, and retain the middleware itself. It protects against a missing attachment and gives the rest of the application a plain accepted subject.
 
 ```mamba
 blueprint HttpError inheritsFrom Error
@@ -187,7 +187,7 @@ blueprint HttpError inheritsFrom Error
 
 currentUser = (req) :: String ->
   id = req.userId
-  if not (typeof id is 'string' and /^[a-f0-9]{24}$/i.test id)
+  unless (typeof id is 'string' and /^[a-f0-9]{24}$/i.test id)
     panic make HttpError 401, 'missing or invalid identity'
   id
 
@@ -200,19 +200,23 @@ publicError = (error, req, res, next) ->
 share {HttpError, currentUser, publicError}
 ```
 
-Connect the parser to one route before changing any others. Preserve the route's existing status codes and response projection. The shape below illustrates the message boundary; `Message` and `requireUser` are the established model and middleware, supplied when mounting the route. The ownership field comes from `currentUser`, not from the body returned by the parser.
+Connect the parser to one route before changing any others. Preserve the route's existing status codes and response projection. The shape below illustrates the message boundary; `User`, `Message` and `requireUser` are the established model and middleware, supplied when mounting the route. The ownership field comes from `currentUser`, not from the body returned by the parser.
 
 ```mamba
 grab {parseMessage} from './boundaries'
 grab {currentUser} from './http-errors'
-mountMessageRoute = (app, Message, requireUser) ->
+mountMessageRoute = (app, User, Message, requireUser) ->
   app.post '/api/messages', requireUser, (req, res, next) ->
     input = parseMessage req.body
     return res.status(400).json {error: 'recipient and body are required'} unless input exists
     attempt
       sender = currentUser req
-      message = waitForIt Message.create {sender, recipient: input.recipient, body: input.body}
-      res.status(201).json {id: String(message._id), body: message.body, recipient: String message.recipient}
+      if input.recipient.toLowerCase() is sender.toLowerCase()
+        return res.status(400).json {error: 'choose another account'}
+      recipient = waitForIt User.findById(input.recipient).select 'name'
+      return res.status(404).json {error: 'no such account'} unless recipient
+      message = waitForIt Message.create {sender, recipient: recipient._id, body: input.body}
+      res.status(201).json message
     onFail error
       next error
   # Mounting changes the router; callers do not need an Express application result.
@@ -221,7 +225,7 @@ mountMessageRoute = (app, Message, requireUser) ->
 share {mountMessageRoute}
 ```
 
-Do not mount that example beside an existing route with the same method and path. Apply its boundary pattern inside your existing handler, matching the established response fields. Then run the message integration tests. Send a valid message, reject a blank body, reject a malformed recipient, and confirm that an extra sender field cannot impersonate another account. The pure parser tests establish shape; these request tests establish that the handler actually uses the parser.
+Do not mount that example beside an existing route with the same method and path. Apply its boundary pattern inside your existing handler, matching the established response fields. Then run the message integration tests. Send a valid message, reject a blank body, reject a malformed recipient, check the 404 for a nonexistent account and the 400 for a self-addressed message, and confirm that an extra sender field cannot impersonate another account. The pure parser tests establish shape; these request tests establish that the handler actually uses the parser.
 
 Repeat the process for holdings and authentication. Keep each slice small: a helper, its tests, one handler, the request evidence. Mongoose runtime validation stays in place. The unique index on `{owner, item}` stays in place. A compiler annotation cannot replace the index that prevents two racing requests from inserting duplicate holdings.
 
@@ -233,10 +237,10 @@ struct HoldingInput
   qty :: Int
 
 parseHolding = (value) :: HoldingInput? ->
-  return nothing if not (value exists and typeof value is 'object' and not Array.isArray value)
-  return nothing if not (typeof value.item is 'string' and /^[a-f0-9]{24}$/i.test value.item)
-  return nothing if not (typeof value.qty is 'number' and Number.isSafeInteger value.qty)
-  return nothing if not (value.qty >= 1 and value.qty <= 99)
+  return nothing unless (value exists and typeof value is 'object' and not Array.isArray value)
+  return nothing unless (typeof value.item is 'string' and /^[a-f0-9]{24}$/i.test value.item)
+  return nothing unless (typeof value.qty is 'number' and Number.isSafeInteger value.qty)
+  return nothing unless (value.qty >= 1 and value.qty <= 99)
   item: value.item
   qty: value.qty
 
@@ -308,6 +312,6 @@ A useful optional exercise is to compare one runtime validator with a schema-lib
 
 ## Before next session
 
-Unit 10 begins with [Barrier Magic](/learn/10-1-barrier-magic/). You will scaffold the capstone from the hall's proven authentication pattern, then add validation, headers, rate limits, and configuration checks. The capstone remains MambaScript on Node with a MambaScript React client. Read the updated `requireUser` and one parser once more, because those are the shapes the next session reuses.
+Unit 10 begins with [Barrier Magic](/learn/10-1-barrier-magic/). You will scaffold the capstone from the hall's proven authentication pattern, then add validation, headers, rate limits, and configuration checks. The capstone remains MambaScript on Node with a MambaScript Kofu client. Read the updated `requireUser` and one parser once more, because those are the shapes the next session reuses.
 
 Stop the hall process if it is running. Leave the working tree clean, the tests green, and the design document describing the code that actually exists. You arrive with a guarded server, a repeatable check, and a decision record that names both the benefits and limits of the choice. That is a stronger artifact than an annotation count, because another person can follow its evidence without borrowing your memory.

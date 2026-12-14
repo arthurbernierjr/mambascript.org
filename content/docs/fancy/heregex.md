@@ -97,7 +97,7 @@ adding to the list, not editing the pattern.
 ## Where it breaks
 
 **A space is not a space.** Whitespace is dropped, so `/// hello world ///` matches "helloworld". A space
-that belongs in the pattern is written `\ ` or `\s`.
+that belongs in the pattern can be written `\ ` for a literal space or `\s` for any whitespace character.
 
 ```mamba
 spaced = /// ^ hello \  world $ ///

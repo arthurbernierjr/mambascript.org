@@ -76,8 +76,7 @@ from the start runs its action zero times.
 menu = ['rice', 'cheese', 'beans']
 present food.toUpperCase() forEvery food in menu when food isnt 'cheese'
 ```
-It prints `RICE` and `BEANS`. The `when` filter rides along with the trailing loop, and the loop variable
-`food` is only in play for that one line.
+It prints `RICE` and `BEANS`. The `when` filter skips cheese. The loop variable `food` remains in the surrounding scope after the loop.
 
 ```mamba
 shippingFor = (order) ->
@@ -112,7 +111,9 @@ out.push 'b' if yes unless yes
 out.push 'c' if yes and not no
 present out
 ```
-It prints `[ 'a', 'c' ]`. The third line is what the second line should have been.
+It prints `[ 'a', 'c' ]`. The final push shows how to combine conditions with `and`. It uses different values, so it succeeds while the preceding push is skipped.
+
+The 2.0.2 candidate warns with MS2011 for an ambiguous trailing condition on a call. Strict mode stops the build. Put the call on the next indented line under `unless` to skip the entire call. Wrap just the value in parentheses if only the value should change.
 
 **A trailing `if` after a brace-less object binds to the last value, not to the call.** This is the trap
 that bites Express code: `res.json msg: 'nope' unless ok` always responds. The object `msg: 'nope'` has no
@@ -123,12 +124,12 @@ whole statement.
 ```mamba
 save = (record) -> present record
 ready = no
-save name: 'x' if ready
-save {name: 'y'} if ready
+save name: ('x' if ready)
+if ready
+  save name: 'y'
 present 'done'
 ```
-It prints `{ name: undefined }` and then `done`. The first `save` ran with a half-built object; the second
-never ran. Write the braces.
+It prints `{ name: undefined }` and then `done`. The parentheses explicitly make the first field conditional. The indented guard skips the second call. `save {name: 'y'} if ready` also guards the whole call.
 
 **A trailing `if` has no `otherwise`.** `present 'x' if yes else 'y'` is a syntax error (`else cannot be
 used here`). Either the prefix form with `then`, or two lines.
@@ -140,8 +141,7 @@ present size
 ```
 It prints `big`.
 
-**As a value, a failed trailing `if` is `missing`.** `w = 'big' if n > 50` leaves `w` as `missing` when the
-test fails, which then flows into the next line as `undefined`. When the variable must always hold
+**A trailing condition can skip the assignment.** When `n` is 7, `w = 'big' if n > 50` leaves `w` unchanged. A new variable starts as `missing`, while a previously assigned one keeps its earlier value. When the variable must always hold
 something, give it the other branch.
 
 ```mamba

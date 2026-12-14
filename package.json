@@ -1,6 +1,6 @@
 {
   "name": "mambascript.org",
-  "version": "2.0.0",
+  "version": "2.0.2-candidate-1",
   "description": "mambascript.org: the registry-driven static site for MambaScript 2.0, built with MambaScript.",
   "private": true,
   "main": "server.mamba",
@@ -22,6 +22,10 @@
     "test:examples": "mamba build/test/examples.mamba",
     "test:unit": "mamba build/test/unit.mamba",
     "screenshots": "mamba scripts/screenshots.mamba",
+    "test:guide-examples": "mamba scripts/guide-examples.mamba",
+    "test:visual": "mamba build/test/visual.mamba",
+    "test:references": "mamba scripts/references.mamba",
+    "test:editorial": "mamba build/test/editorial.mamba",
     "test:privacy": "mamba build/test/privacy.mamba"
   },
   "license": "UNLICENSED",

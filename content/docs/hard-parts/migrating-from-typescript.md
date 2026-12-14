@@ -8,7 +8,7 @@ go-deeper: ["TypeScript Handbook — https://www.typescriptlang.org/docs/handboo
 ---
 # Migrating from TypeScript
 
-TypeScript and MambaScript both compile to JavaScript and both add types, and they make opposite bets. TypeScript keeps JavaScript's syntax and adds a complete static type system on top, one that must be satisfied before the build passes. MambaScript changes the syntax to read like sentences and adds a small, gradual type system that warns: you annotate what you want checked, everything else is `Any`, and a mistake prints a message in plain words unless you ask for it to fail the build. Moving between them is a translation in both directions; this page gives the two tables that translation follows, the numbers for how fast each compiler is, and a runnable example of each kind of type as it looks on the MambaScript side. It is drawn from the compiler's `docs/vs-typescript.md` and its benchmark (`npm run bench:ts`, 2026-12-05).
+TypeScript and MambaScript both compile to JavaScript. TypeScript keeps JavaScript syntax and can check types across a project. Its settings determine whether a type error prevents JavaScript output. MambaScript uses indentation and a smaller type system that checks each file individually. By default, type errors produce warnings. Use `--strict` to fail the build. Compare the tables below, then run the examples to see how a translation behaves.
 
 > **If you already know JavaScript:** a MambaScript annotation is `::` after the name (`age :: Int = 30`, `(a :: Int) :: String ->`), erased at compile time like a TypeScript one; `struct` is `interface`; `T?` is `T | null | undefined`; `T[]` is the same; `(A, B) -> R` is `(a: A, b: B) => R`; `Any` is `any`. There are no unions, literal types, narrowing, `keyof`, mapped or conditional types, enums, declaration files or `as`; the checker warns by default and fails only with `--strict`.
 
@@ -26,8 +26,8 @@ The two tables from the compiler's comparison. First the language, then the type
 | Classes | `blueprint`, `inheritsFrom`, `@field`, `make C` | `class`, `extends`, `this.field`, `new C()` |
 | Branching | `if` / `unless` / `otherwise`, postfix `x if c`, `consider` / `when` without fallthrough | `if` / `else`, `switch` with `break` |
 | Loops | `forEvery x in list`, `forEvery k, v of obj`, `forEvery x from iterable`, `until`, `loop`, `bail`, `keepGoing`, labels | `for`, `for…of`, `for…in`, `while`, `break`, `continue`, labels |
-| Expressions | everything is an expression: `x = if c then 1 else 2`, `r = attempt … onFail …`, loops collect their values | statements and expressions are separate; ternary `?:` |
-| Comprehensions, ranges, slices | `(x * 2 for x in xs when x > 1)`, `[1..10]`, `list[1..3]` | none (array methods) |
+| Expressions | control flow can produce values, as in `x = if c then 1 otherwise 2`, `r = attempt … onFail …`, loops collect their values | statements and expressions are separate; ternary `?:` |
+| Comprehensions, ranges, slices | `(x * 2 forEvery x in xs when x > 1)`, `[1..10]`, `list[1..3]` | none (array methods) |
 | Errors | `attempt` / `onFail` / `regardless`, `panic` | `try` / `catch` / `finally`, `throw` |
 | Async | `waitForIt p` (the function becomes async by itself), `waitForAll` | `async` on the function, `await`, `Promise.all` |
 | Existence | `x?`, `a ? b` / `orElse`, `a?.b`, `a ?= b` | `a ?? b`, `a?.b`, `a ??= b` |
@@ -37,7 +37,7 @@ The two tables from the compiler's comparison. First the language, then the type
 
 | | MambaScript | TypeScript |
 |---|---|---|
-| Philosophy | gradual: annotate what you want checked, everything else is `Any`; mistakes warn by default (`--strict` makes them fail) | whole-program: everything has a type, inference fills the gaps, errors fail the build |
+| Philosophy | gradual: annotate important boundaries, with `Any` for unknown types; mistakes warn by default (`--strict` makes them fail) | whole-program: everything has a type, inference fills the gaps, `noEmitOnError` prevents output on errors |
 | Annotation | `x :: Int = 1`, `(a :: Int) :: String -> …` | `let x: number = 1`, `(a: number): string => …` |
 | Structural types | `struct Point` with `x :: Int` lines, inline `{x :: Int, y :: Int}`, `implements` | interfaces, type literals, `implements` |
 | Nullable | `T?` (nothing and missing) | `T \| null \| undefined`, `strictNullChecks` |
@@ -46,14 +46,14 @@ The two tables from the compiler's comparison. First the language, then the type
 | Numbers | `Int`, `Float`, `Number` form a chain; `BigInt` separate | `number`, `bigint` |
 | Unions, literals, narrowing, keyof, utility types | none (2.1 roadmap) | yes |
 | Declaration files, DefinitelyTyped | none; untyped JavaScript flows in as `Any` | `.d.ts` for the whole ecosystem |
-| Output | types leave no trace; the JavaScript is plain ES5-style with a few helpers | types erased; output target configurable (ES3 to ESNext) |
+| Output | types leave no trace; the JavaScript is plain ES5-style with a few helpers | types erased; output target configurable |
 
 ## Examples
 
 Each example is the MambaScript side of a TypeScript original, with the original shown first as text.
 
 ```ts
-interface Player { name: string; level: number; guild: string | null; }
+interface Player { name: string; level: number; guild?: string | null; }
 function describe(player: Player): string {
   const guild = player.guild ?? 'no guild';
   return `${player.name} (level ${player.level}, ${guild})`;
@@ -81,6 +81,8 @@ Prints `Sera (level 12, Ravens) Bran (level 3, no guild)`. `String?` is the whol
 function parse(json: string): Player {
   const raw: unknown = JSON.parse(json);
   if (typeof raw !== 'object' || raw === null || typeof (raw as any).name !== 'string') throw new Error('player needs a name');
+  if (!Number.isInteger((raw as any).level)) throw new Error('player needs a level');
+  if ((raw as any).guild != null && typeof (raw as any).guild !== 'string') throw new Error('invalid guild');
   return raw as Player;
 }
 ```
@@ -94,8 +96,9 @@ struct Player
 
 parse = (json :: String) :: Player ->
   raw :: Player = JSON.parse json
-  panic 'player needs a name' unless typeof raw.name is 'string'
+  panic 'player needs a name' unless typeof raw?.name is 'string'
   panic 'player needs a level' unless Number.isInteger raw.level
+  panic 'invalid guild' if raw.guild? and typeof raw.guild isnt 'string'
   raw
 
 p :: Player = parse '{"name": "Kestrel", "level": 7}'
@@ -105,7 +108,7 @@ attempt
 onFail e
   present e.message
 ```
-Prints `{ name: 'Kestrel', level: 7 }` and `player needs a name`. There is no `unknown`, no `as` and no type guard: `JSON.parse` returns `Any`, which fits any slot, so the annotation on `raw` is where the shape is *declared*, and the two `panic` lines are where it is *checked*. That split is the whole philosophy: the checker guards the code after the boundary, and you guard the boundary.
+Prints `{ name: 'Kestrel', level: 7 }` and `player needs a name`. There is no `unknown`, no `as` and no type guard: `JSON.parse` returns `Any`, which fits any slot, so the annotation on `raw` is where the shape is *declared*, and the three `panic` lines are where it is *checked*. That split is the whole philosophy: the checker guards the code after the boundary, and you guard the boundary.
 
 ```ts
 interface Box<T> { value: T }
@@ -238,21 +241,34 @@ The syntax of the code around the types follows [Migrating from JavaScript](/doc
 
 ## From MambaScript to TypeScript
 
-The reverse direction is what session 9.6 does to the guild hall, one boundary at a time with the Unit 7 test suite as the proof that nothing changed, and it is mostly mechanical: run `mamba -c` to get the JavaScript (readable, ES5-style, `var`-hoisted; see [Reading the compiled JavaScript](/docs/hard-parts/reading-the-compiled-javascript/)), rename `.js` to `.ts`, and put the annotations back. `Int`, `Float` and `Number` all become `number`; `String?` becomes `string | null | undefined` (or `string | null` where you know which); `struct` becomes `interface`; `A * B -> R` becomes `(a: A, b: B) => R`; `A -> B -> C` becomes `(a: A) => (b: B) => C`; `Any` becomes `unknown` at a boundary and `any` elsewhere; `()` becomes `void`; a `blueprint … implements S` becomes `class … implements S`. Three things TypeScript will then ask for that MambaScript never did: a type for every library call that was `Any` (install the `@types` package), a narrowing before every member access on a value that was `Any`, and a decision about `strict` in `tsconfig.json`, which is the equivalent of MambaScript's `--strict` except that in TypeScript it is the norm.
+The reverse direction is what session 9.6 does to the guild hall, one boundary at a time with the Unit 7 test suite as the proof that nothing changed, and it is mostly mechanical: run `mamba -c` to get the JavaScript (readable, ES5-style, `var`-hoisted; see [Reading the compiled JavaScript](/docs/hard-parts/reading-the-compiled-javascript/)), rename `.js` to `.ts`, and put the annotations back. `Int`, `Float` and `Number` all become `number`; `String?` becomes `string | null | undefined` (or `string | null` where you know which); `struct` becomes `interface`; `A * B -> R` becomes `(a: A, b: B) => R`; `A -> B -> C` becomes `(a: A) => (b: B) => C`; `Any` becomes `unknown` at a boundary and `any` elsewhere; `()` becomes `void`; a `blueprint … implements S` becomes `class … implements S`. Check library declarations and narrow values you translated to `unknown` before reading their properties. TypeScript’s `strict` setting enables extra checks. MambaScript’s `--strict` turns existing type warnings into errors.
 
 ## Speed
 
-Corpus: 110 programs, 629 KB of MambaScript; the JavaScript it compiles to (766 KB) is TypeScript's input, since JavaScript is valid TypeScript and both compilers then see a program of the same size and shape. Best of five rounds after a warm-up; Node v24.13.0, TypeScript 5.9.3, MambaScript 2.0.0, 2026-12-05.
+The two command-line programs compiled matching typed order services. The benchmark
+checked both exit codes, ran both outputs and compared the printed reports. On this
+machine MambaScript finished that small job sooner. TypeScript processed the larger
+corpus faster.
 
-| | MambaScript | TypeScript | how |
-|---|---|---|---|
-| cold start, one small file (CLI) | 67 ms | 47 ms | node itself: 19 ms |
-| parse only | 19551 KB/s | 17832 KB/s | `MambaScript.parse` vs `ts.createSourceFile` |
-| transpile, no type check | 612 KB/s | 3053 KB/s | full compile (typeCheck off) vs `ts.transpileModule` |
-| compile with type checking | 528 KB/s (1191 ms) | 1278 KB/s (599 ms + 0 ms lib.d.ts) | typeCheck warn vs `createProgram` + `getPreEmitDiagnostics` + emit, skipLibCheck |
-| resident memory after the checked run | 653 MB | 730 MB | same process, TypeScript measured after MambaScript |
+| Local measurement | MambaScript | TypeScript |
+| --- | ---: | ---: |
+| Fresh CLI process, typed order service | 80 ms | 251 ms |
+| Parse only | 17,345 KiB/s | 15,359 KiB/s |
+| Emit without checking | 425 KiB/s | 2,354 KiB/s |
+| Corpus with diagnostics and emit | 2,049 ms | 866 ms |
+| Typed order service, compiler API | 4.49 ms | 120.40 ms |
 
-TypeScript is the faster compiler: five times on transpile-only, about 2.4 times with type checking on. The parsers are equally fast; the gap is MambaScript's back end (the optimiser, scope analysis, the lowering to ES5 and code generation), which does more work per kilobyte than TypeScript's type-stripping emit, and the next lever is listed in [Performance and Big O](/docs/hard-parts/performance-and-big-o/). TypeScript's checker is also far more thorough, and its standard-library load is skipped in the table, so its first checked compile in a real project costs a few hundred milliseconds more than shown. For one small file both CLIs start in well under 100 ms, and a full build of a real MambaScript application (the fifteen files of the Cookout API) takes a fraction of a second: compile time is not where either language is chosen.
+Each number is the best of three rounds after warmup on Node 24.13.0 with
+the local MambaScript 2.0.1 development build and TypeScript 5.9.3 on December 13, 2026.
+The typed API test builds a fresh program 20 times per round. It includes TypeScript's
+standard library setup. It does not measure incremental editor performance.
+
+The corpus uses 127 MambaScript sources (752 KiB) and feeds their generated
+JavaScript (914 KiB) to TypeScript as TypeScript source. That produced 831
+TypeScript diagnostics. This measures throughput on different inputs with
+different checks. Use the typed pair for a comparison where both programs
+compile cleanly. Run `npm run bench:ts -- --rounds 3` in the compiler checkout
+to repeat the experiment with the examples available locally.
 
 ## Tooling
 
@@ -275,17 +291,17 @@ app.mamba:1:1  TypeError  age is declared as Int, but this value is String
 
 **No narrowing, no unions.** `x :: Int?` stays `Int?` after `if x?`; there is no `Int | String`. Where a union carried meaning, make it a struct with an optional discriminating field or an `Any` with a run-time `consider`, and write the check where TypeScript would have inferred it.
 
-**An object literal built from `Any` members does not fit a struct.** `(json :: String) :: Player -> {name: raw.name, level: raw.level}` with `raw` untyped is reported (MS2001): the literal's members are `Any`, and a literal is compared member by member. Annotate the untyped value itself at the boundary (`raw :: Player = JSON.parse json`) or convert the members (`String raw.name`), as the second example does.
+**An object built from `Any` members may pass unchecked.** With `raw = JSON.parse json`, a function returning `{name: raw.name, level: raw.level}` can satisfy a `Player` return annotation even if the input lacks a level. Check every required property before returning, as the second example does.
 
-**A generic instantiated with an array type.** `Box<String[]>` is not matched against `{value: ['one']}` today; `Box<String>` and `Box<Int>` are. Use a plain `T[]` member or a named struct for the array case.
+**A generic instantiated with an array type.** In the 2.0.2 candidate, `Box<String[]>` accepts `{value: ['one']}`. A numeric array such as `{value: [1]}` in that slot fails a strict build.
 
-**Known gaps in the checker.** A mixed array literal fits `Int[]`; a blueprint that declares none of a struct's members passes `implements`; a `return` inside a nested block is not checked against the declared return type; `Promise<T>` through `waitForIt` is a roadmap item. The list, with the legacy tests that pin it, is on [Unsupported features](/docs/reference/unsupported/#type-checker-gaps).
+**What strict mode catches.** A string in an `Int[]` literal or a missing required member in a blueprint that uses `implements` will stop a strict build. Values inferred as `Any` still need runtime checks. See [Type checker gaps](/docs/reference/unsupported/#type-checker-gaps).
 
 **No declaration files.** `express()`, `mongoose.model` and every other library value is `Any`. The pattern is to annotate the functions you write around them, so the typed surface is yours.
 
 **Types are per file.** A `struct` produces no code, so it cannot be `grab`bed; repeat the declaration where it is needed, or keep a typed surface and its types together.
 
-**Output target.** TypeScript emits whatever target you choose; MambaScript emits ES5-style JavaScript with `var`, prototype-chained blueprints, `Math.pow` for `**` and a `null !=` test for `?`. An output-target option with `let`/`const`, native `??` and `?.` is on the 2.1 roadmap.
+**Output target.** TypeScript emits whatever target you choose; MambaScript emits ES5-style JavaScript with `var`, prototype-chained blueprints, a `null !=` test for `?`. An output-target option with `let`/`const`, native `??` and `?.` is on the 2.1 roadmap.
 
 ## In the course
 

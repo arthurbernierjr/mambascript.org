@@ -1,0 +1,17 @@
+# The production build expands only entries from the reviewed public snapshot.
+grab entries from './reference-text.json'
+
+# Function · annotate
+# Insert each explanation with its contextual example. Some examples need
+# an enclosing component, so label them as call sites. Example    annotate 'REFERENCE-map'
+annotate = (markdown) ->
+  # Function · reference
+  # Reject incomplete descriptions before publication. Example    reference 'REFERENCE-map', 'map'
+  reference = (marker, key) ->
+    entry = entries[key]
+    unless entry?.body and entry.example
+      panic make Error "Missing reference for #{key}"
+    "#{entry.body}\n\n**Example in context**  `#{entry.example}`"
+  markdown.replace /^REFERENCE-([a-z]+)$/gm, reference
+
+share {annotate}

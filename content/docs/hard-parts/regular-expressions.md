@@ -26,7 +26,7 @@ A regular expression ("regex") is a small language for describing a shape of tex
 | `(?=x)` `(?!x)` `(?<=x)` `(?<!x)` | lookahead, negative lookahead, lookbehind, negative lookbehind |
 | `a\|b` | either |
 | `/…/g` `i` `m` `s` `u` `y` | all matches; ignore case; per-line anchors; dot matches newline; code points; sticky |
-| `///  pattern  # comment  ///flags` | heregex: whitespace and comments ignored, `#{expr}` interpolated |
+| `/// pattern ///i` | heregex: whitespace and comments ignored, `#{expr}` interpolated |
 | `make RegExp text, flags` | a pattern built from a string (double the backslashes) |
 
 ## Examples
@@ -116,11 +116,11 @@ A regex is read left to right, one piece at a time, and the engine tries to make
 3. **Anchors** match a position, not a character: `^` the start, `$` the end, `\b` the edge of a word. A pattern without anchors matches anywhere in the text, which is the most common cause of a validator accepting bad input.
 4. **Groups** `(…)` bundle pieces so a quantifier applies to all of them, and *capture* what they matched into numbered slots (`$1`, `hit[1]`) or named ones (`(?<year>…)`, `hit.groups.year`). `(?:…)` groups without capturing. `\1` inside the pattern means "the same text group 1 matched", which is how a doubled letter (`(\w)\1`) or matching quotes (`^(['"]).*\1$`) are written. Lookaround `(?=…)`, `(?!…)`, `(?<=…)`, `(?<!…)` tests what comes next or before without including it in the match.
 
-The flags change the rules for the whole pattern: `g` finds every match instead of the first; `i` ignores case; `m` makes `^` and `$` work at each line break; `s` lets `.` match a newline; `u` works in code points so that `/^.$/u` matches a single emoji and `\p{L}` means "any letter"; `y` ("sticky") matches only at `lastIndex`, the tool for tokenisers.
+The flags change the rules for the whole pattern: `g` finds every match instead of the first; `i` ignores case; `m` makes `^` and `$` work at each line break; `s` lets `.` match a newline; `u` works in code points so that `/^.$/u` matches a single code point, including some emoji and `\p{L}` means "any letter"; `y` ("sticky") matches only at `lastIndex`, the tool for tokenisers.
 
 ## The methods
 
-`re.test text` answers yes or no. `text.match re` returns the first match as an array with groups and `index`, or every whole match with `g`, or `nothing` when there is none (guard with `? []`). `text.matchAll re` (needs `g`) returns an iterator of full match objects; `Array.from` collects them. `text.replace re, replacement` replaces the first match (every match with `g`); the replacement is a template using `$1`, `$<name>`, `$&` (the whole match) and `$$`, or a function receiving the match and its groups. `text.split re` splits at matches, and keeps the separators when the pattern has a capture group. `re.exec text` is the low-level form: the first match from `lastIndex`, advancing it when `g` or `y` is set.
+`re.test text` answers yes or no. `text.match re` returns the first match as an array with groups and `index`, or every whole match with `g`, or `nothing` when there is none (guard with `? []`). `text.matchAll re` (needs `g`) returns an iterator of full match objects; `Array.from` collects them. `text.replace re, replacement` replaces the first match (every match with `g`); the replacement is a template using `$1`, `$<name>`, `$&` (the whole match) and `$$`, or a function receiving the match and its groups. `text.split re` splits at matches, and keeps the separators when the pattern has a capture group. `re.exec text` is the low-level form: it starts at `lastIndex` when `g` or `y` is set, otherwise at the beginning.
 
 A pattern built at run time uses `make RegExp text, flags`; backslashes in the string must be doubled (`'\\d+'`), and text that came from a user must be escaped first, or its `.` and `(` become pattern pieces:
 
@@ -134,7 +134,7 @@ Prints `false`, `true`, `true`.
 
 ## Where it breaks
 
-**A `g` or `y` pattern remembers where it stopped.** `lastIndex` advances after each `test` or `exec`, so the same regex object says yes, then no, for the same text. Make a fresh literal per use, reset `lastIndex = 0`, or use `match`/`matchAll`, which manage it for you.
+**A `g` or `y` pattern remembers where it stopped.** A successful `test` or `exec` sets `lastIndex` to the end of the match. A failed search resets it to zero. Repeating a test on the same text can therefore change the answer. For validation, leave off `g` and `y` or reset `lastIndex` before each independent check.
 
 ```mamba
 g = /a/g
@@ -145,7 +145,7 @@ present g.test 'a'
 ```
 Prints `true`, `false`, `true`.
 
-**No anchors means "somewhere inside".** `/\d{3}-\d{4}/.test 'call 555-1234 now'` is `yes`. A validator needs `^…$`; with `m`, `^` and `$` match at every line, so use `\A`-style thinking: without `m`, they mean the whole string.
+**No anchors means "somewhere inside".** `/\d{3}-\d{4}/.test 'call 555-1234 now'` is `yes`. A validator needs `^…$`; with `m`, `^` and `$` match at every line, so omit `m` when validating a whole string.
 
 **Greedy `.*` crosses boundaries.** It matches across the second `<b>` in the example above and across newlines only with `s`. Prefer a negated class (`[^<]*`) or the lazy form (`.*?`) when the stopping point is a specific character.
 
