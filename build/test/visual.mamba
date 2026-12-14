@@ -6,11 +6,11 @@ grab L from './lib'
 grab entries from '../render/reference-text.json'
 
 pages =
-  'inside-the-compiler': {compiler: 3, ast: 2}
-  'how-frameworks-work': {ui: 6, delivery: 3, architecture: 5}
+  'inside-the-compiler': {compiler: 3, ast: 2, translation: 2}
+  'how-frameworks-work': {ui: 6, identity: 2, delivery: 3, architecture: 5}
   'inside-kofu': {request: 3}
   'kofu-guide': {}
-  'mambascript-guide': {}
+  'mambascript-guide': {rebuild: 3}
 
 # Function · inspectPanel
 # Test the live SVG bounds after each selection. A responsive page can fit
@@ -36,6 +36,21 @@ checkPage = (page, base, slug, width) ->
   assert.ok (waitForIt page.evaluate(-> document.documentElement.scrollWidth <= innerWidth + 1)), slug
   main = waitForIt page.locator('main').innerText()
   assert.doesNotMatch main, /FIGURE-|REFERENCE-/
+  if slug in ['mambascript-guide', 'kofu-guide']
+    exercises = page.locator '[data-practice]'
+    assert.equal (waitForIt exercises.count()), 10
+    accessible = waitForIt exercises.locator('summary').evaluateAll (nodes) -> nodes.map (item) -> item.getAttribute 'aria-label'
+    assert.equal (make Set accessible).size, 10
+    forEvery index in [0...10]
+      exercise = exercises.nth index
+      answer = exercise.locator 'details p'
+      assert.ok not (waitForIt answer.isVisible())
+      waitForIt exercise.locator('summary').press 'Enter'
+      assert.ok (waitForIt answer.isVisible())
+      assert.ok (waitForIt answer.innerText()).length > 50
+      waitForIt exercise.locator('summary').press 'Enter'
+    if process.env.GUIDE_SCREENSHOTS
+      waitForIt exercises.first().screenshot {path: "#{process.env.GUIDE_SCREENSHOTS}/#{width}-#{slug}.png"}
   diagrams = pages[slug]
   assert.equal (waitForIt page.locator('[data-plate]').count()), Object.keys(diagrams).length
   forEvery name in Object.keys diagrams
@@ -78,11 +93,15 @@ run = ->
         assert.ok all.includes(entries[id].body), "Unrendered source explanation #{id}"
       assert.deepEqual errors, []
       waitForIt page.close()
-      present "All five guides and 22 diagram states passed at #{width}px."
+      present "All five guides, 29 diagram states and 20 exercises passed at #{width}px."
     page = waitForIt browser.newPage {javaScriptEnabled: no}
     waitForIt page.goto "#{server.base}/docs/reference/inside-the-compiler/"
-    assert.equal (waitForIt page.locator('.vis-panel:visible').count()), 5
+    assert.equal (waitForIt page.locator('.vis-panel:visible').count()), 7
     assert.equal (waitForIt page.locator('.vis-controls:visible').count()), 0
+    waitForIt page.goto "#{server.base}/docs/reference/mambascript-guide/"
+    assert.equal (waitForIt page.locator('.vis-panel:visible').count()), 3
+    waitForIt page.locator('[data-practice=api] summary').press 'Enter'
+    assert.ok (waitForIt page.locator('[data-practice=api] details p').isVisible())
   regardless
     server.stop()
     waitForIt browser.close()

@@ -357,7 +357,7 @@ if ready
   save name: 'y'
 present 'done'
 ```
-It prints `{ name: undefined }` and then `done`. The parentheses make the first call intentional. The second call runs only when `ready` is true. Take the parentheses off the first field and the 2.0.2 candidate reports MS2011. A strict build stops so you can decide which behavior you meant.
+It prints `{ name: undefined }` and then `done`. The parentheses make the first call intentional. The second call runs only when `ready` is true. Take the parentheses off the first field and version 2.0.2 reports MS2011. A strict build stops so you can decide which behavior you meant.
 
 **A trailing `if` has no `otherwise`.** `present 'x' if yes otherwise 'y'` is a syntax error (`otherwise cannot be
 used here`). Either the prefix form with `then`, or two lines.

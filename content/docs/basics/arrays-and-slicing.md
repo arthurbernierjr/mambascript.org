@@ -140,7 +140,7 @@ present menu[5], menu[5] exists, menu.length
 ```
 Prints `undefined false 1`. Check `length` or `exists` before trusting a position that came from elsewhere.
 
-**Use parentheses when chaining callbacks across compiler versions.** In older versions, the next dotted line can attach to the callback body. The 2.0.2 candidate handles an unwrapped callback in this pattern. For compatibility, write the chain this way.
+**Use parentheses when chaining callbacks across compiler versions.** In older versions, the next dotted line can attach to the callback body. Version 2.0.2 handles an unwrapped callback in this pattern. For compatibility, write the chain this way.
 
 ```mamba
 doubled = [1, 2, 3]

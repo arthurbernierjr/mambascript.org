@@ -8,7 +8,7 @@ go-deeper: ["MDN: Express/Node introduction — https://developer.mozilla.org/en
 ---
 # Project templates
 
-`create-mamba-app` creates a working project with MambaScript source, scripts and tests. Use Node.js 22.11 or newer. Choose a small starting point, then add the features your application needs.
+`@codecomeup/create-mamba-app` creates a working project with MambaScript source, scripts and tests. Use Node.js 22.11 or newer. Choose a small starting point, then add the features your application needs.
 
 ## Syntax
 
@@ -18,16 +18,16 @@ go-deeper: ["MDN: Express/Node introduction — https://developer.mozilla.org/en
 | `fullstack` | One React + Decision screen, a local counter and a greeting fetched from an Express endpoint. Includes webpack and plain CSS. |
 | `api` | A resource API with authentication, request validation, tests and optional MongoDB support. Choose this for the additional backend scaffolding. |
 
-For the [Kofu lessons](/learn/4-10-the-illusionist-s-primer/), follow the [Kofu preview setup](/ecosystem/kofujs/). The `fullstack` option above belongs to a different generator. It demonstrates how Decision connects a browser client to an API.
+For the [Kofu lessons](/learn/4-10-the-illusionist-s-primer/), follow the [Kofu starter setup](/ecosystem/kofujs/). The `fullstack` option above belongs to a different generator. It demonstrates how Decision connects a browser client to an API.
 
 ## Examples
 
 Choose one command and a new, empty destination:
 
 ```bash
-npx create-mamba-app@latest --template static --yes my-site
-npx create-mamba-app@latest --template fullstack --yes my-app
-npx create-mamba-app@latest --template api --yes --resources notes,tags my-api
+npx @codecomeup/create-mamba-app@2.0.2 --template static --yes my-site
+npx @codecomeup/create-mamba-app@2.0.2 --template fullstack --yes my-app
+npx @codecomeup/create-mamba-app@2.0.2 --template api --yes --resources notes,tags my-api
 ```
 
 The generator installs dependencies unless you pass `--skip-install`. The command aliases are `create-mamba-app` and `mamba-new`. The compiler's separate `mamba init` command creates a small command-line project with a first test.
@@ -68,7 +68,7 @@ Use `--resources notes,tags` to generate resource routes and tests. `--mongo` en
 
 ## Where it breaks
 
-**Old flags:** `--music`, `--gate` and `--auth` are no longer supported. MongoDB and resource flags belong to the API template, not the full-stack shell. Use `@latest` to get the corrected starters from version 2.0.1 onward.
+**Old flags:** `--music`, `--gate` and `--auth` are no longer supported. MongoDB and resource flags belong to the API template, not the full-stack shell. The commands here pin the scoped generator so you can repeat the same build.
 
 **Build before starting:** the static server and full-stack server serve generated assets. Run `npm run build` first, or use `npm run dev`, which performs an initial build.
 

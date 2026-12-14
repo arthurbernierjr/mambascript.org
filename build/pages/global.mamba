@@ -51,11 +51,11 @@ LIST_DESCRIPTIONS =
   'ECO-CREATE': 'create-mamba-app: the static, full-stack and API templates.'
   'ECO-LOADER': 'The working webpack loader, Node hooks, Jest, and the status of Vite support.'
   'ECO-JEST': 'Testing with jest: the mambascript/jest transform.'
-  'ECO-EDITORS': 'Atom and VS Code packages; diagnostics as JSON with --json.'
+  'ECO-EDITORS': 'Use snippets in your editor and inspect the compiler’s JSON diagnostics.'
   'ECO-MAMBAVIEW': 'HTML templates as MambaScript functions.'
   'ECO-DECISION': 'Build React or Preact elements with tag functions.'
   'ECO-STDLIB': 'The standard library: the underscore functions behind `_`.'
-  'ECO-KOFU': 'Kofu, the full-stack MambaScript framework. Start with the course examples and the preview setup.'
+  'ECO-KOFU': 'Kofu, the full-stack MambaScript framework. Start with the course examples and the starter project.'
 
 renderListPage = (ctx, page) ->
   pages = (p forEvery p in (ctx.reg.bySection[page.section] ? []) when p isnt page)
@@ -63,7 +63,7 @@ renderListPage = (ctx, page) ->
   body = "<div class=\"groups\">#{groupCards ctx, pages, {describe: (p) -> LIST_DESCRIPTIONS[p.id] ? ''}}</div>"
   if page.id is 'ECO'
     cards = available.map (p) ->
-      badge = if p.id is 'ECO-KOFU' then '<span class="chip yellow">Development preview</span>' otherwise ''
+      badge = if p.id is 'ECO-KOFU' then '<span class="chip yellow">Kofu 2.0.2</span>' otherwise ''
       "<article class=\"ecosystem-card\">#{badge}<h2 id=\"tool-#{p.id.toLowerCase()}\"><a href=\"#{p.url}\">#{escapeHtml p.title}</a></h2><p>#{escapeHtml(LIST_DESCRIPTIONS[p.id] ? '')}</p></article>"
     body = "<div class=\"ecosystem-grid\">#{cards.join ''}</div>"
   if page.id is 'EX'

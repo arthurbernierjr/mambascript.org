@@ -1,7 +1,7 @@
 ---
 title: Editors and agent integrations
 section: ecosystem
-description: The Atom grammar, the VS Code highlighting extension, JSON compiler diagnostics and the MambaScript agent skill, with their current capabilities made explicit.
+description: Check your MambaScript editor, expand a snippet and read compiler messages, including machine-readable output for integrations.
 ---
 # Editors and agent integrations
 
@@ -9,28 +9,15 @@ The compiler is the authority on whether a program is valid. An editor grammar c
 help you start it, and a diagnostics integration can underline the compiler's errors. Those are
 separate capabilities.
 
-## Atom
+## VS Code and compatible editors
 
-The local `language-mambascript` package is version **0.2.0**, registered for `.mamba` files. It
-provides the MambaScript grammar and snippets, including the 2.0 vocabulary. Select MambaScript
-as the file's grammar if the editor has not detected it automatically.
+Open a `.mamba` file and check that MambaScript appears as its language. In the Extensions view, search for `arthurbernierjr.language-mambascript`. If your editor uses a different catalog, use **Install from VSIX** with a reviewed copy of the extension from the publisher. Reload the editor if it asks.
 
-The installed package lives under `~/.atom/packages/language-mambascript`. The version here describes
-the package checked in this development environment; it is not a claim that a new marketplace
-release has been published. Run the compiler to validate a file even when its colours look right.
+A snippet is a short pattern you can expand into working code. In a blank MambaScript file, open **Insert Snippet** from the command palette. Choose **Filtered loop with a named function** (prefix `forwhen`). Use Tab to move between editable parts. Keep the initial values, save and run the file. Expect `tea` and `juice` on separate lines. Change only the word `coffee` following `isnt` to `tea` and predict the new list before you run it again. It should now print `coffee` and `juice` because `when` runs the function only for matches.
 
-## VS Code
+## Check a saved program
 
-The sibling `mambascript-vscode-extension` repository contains **language-mambascript 0.1.0**. Its
-package declares the MambaScript language, `.mamba` and `.kofu` extensions, a TextMate grammar,
-language configuration and snippets.
-
-**It currently provides highlighting and snippets, not compiler diagnostics.** Its `index.js`
-entry is empty: it does not yet invoke the compiler or create diagnostic collections. The site
-does not promise inline errors from that extension. Open the extension repository in VS Code and
-use an Extension Development Host to try the local extension; marketplace publication is separate.
-
-For now, use a terminal to check the file:
+For a file named `app.mamba`, run this command from its folder with the compiler installed.
 
 ```bash config
 mamba --strict -c -p app.mamba

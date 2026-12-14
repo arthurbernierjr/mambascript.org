@@ -121,7 +121,7 @@ save name: "Ava", age: (30 if valid)
 save {name: "Ava", age: 30} if valid
 present saved
 ```
-Prints `[ { name: 'Ava', age: undefined } ]`: the first call explicitly groups the conditional field. The second skips the whole call. Removing the parentheses from the first field triggers MS2011 in the 2.0.2 candidate and stops a strict build. See the [style guide](/docs/reference/style-guide/).
+Prints `[ { name: 'Ava', age: undefined } ]`: the first call explicitly groups the conditional field. The second skips the whole call. Removing the parentheses from the first field triggers MS2011 in version 2.0.2 and stops a strict build. See the [style guide](/docs/reference/style-guide/).
 
 **`else` binds to the nearest `if`.** Indentation decides which `if` an `otherwise` belongs to; keep them aligned:
 

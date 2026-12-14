@@ -119,7 +119,7 @@ and `in` for list membership.
 | `new.target` | `make` is the only constructor call syntax | `@constructor is A` |
 | `super.method()` | `super` is a call; the parser rejects an access after it | `Parent::method.call this` |
 | `'use strict'` in the output | CommonJS output has no strict-mode directive by default. ES modules always run in strict mode | avoid detached methods (`=>` or `.bind`); do not rely on strict-mode throws |
-| BigInt powers in 2.0.0 and 2.0.1 | These versions emit `Math.pow`, which requires Numbers | Use repeated multiplication. The 2.0.2 candidate supports `2n ** 3n`. |
+| BigInt powers in 2.0.0 and 2.0.1 | These versions emit `Math.pow`, which requires Numbers | Use repeated multiplication. Version 2.0.2 supports `2n ** 3n`. |
 | `[iterable...]` of a sparse array | spreads compile to `Array.from`, which keeps the holes as `missing` | fill the array first |
 | Trailing key-value comprehensions `(k forEvery k, v of o)` | ambiguous with a comprehension over values (MS1121) | a `forEvery k, v of o` block that pushes |
 | Interpolation in single quotes | `'#{x}'` is literal text | double quotes |
@@ -147,7 +147,7 @@ does not have, and an explicit conversion where JavaScript would have used `==`.
 
 Local variables use function-scoped `var`. A default such as `a ? b` checks whether
 `a` is null or undefined. For a method chain that must run on 2.0.0 or 2.0.1,
-write `.map((x) -> x * 2)` before the next leading dot. The 2.0.2 candidate also
+write `.map((x) -> x * 2)` before the next leading dot. Version 2.0.2 also
 accepts bare callbacks on successive indented lines.
 
 ## Type checker gaps
@@ -160,7 +160,7 @@ Use runtime checks for data that enters your program from outside.
 
 ## The fallback parser
 
-Use `--parser peg` to compare a program with the default parser. The 2.0.2 candidate
+Use `--parser peg` to compare a program with the default parser. Version 2.0.2
 checks both parsers against the same examples, including grouped calls, continued
 strings and chained methods. They can still report invalid input at different
 locations. Start with the default parser's diagnostic for a suggested fix.

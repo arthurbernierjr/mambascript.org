@@ -75,8 +75,8 @@ The API answers a missing resource with JSON. A person who opens a broken link n
 
 ```mamba
 # file: src/Entries.mamba
-grab {Komponent, Link} from 'kofujs/core'
-grab {main, h1, button, p, ul, li} from 'kofujs/view'
+grab {Komponent, Link} from '@codecomeup/kofu/core'
+grab {main, h1, button, p, ul, li} from '@codecomeup/kofu/view'
 
 blueprint NotFound inheritsFrom Komponent
   present: ->
@@ -129,8 +129,8 @@ Replace the primer’s mount call with this entry point. Kofu reads the current 
 
 ```mamba
 # file: src/main.mamba
-grab {hydrate} from 'kofujs/core'
-grab {route} from 'kofujs/router'
+grab {hydrate} from '@codecomeup/kofu/core'
+grab {route} from '@codecomeup/kofu/router'
 grab {Entries, NotFound} from './Entries'
 routes = [route('/', Entries), route('*', NotFound)]
 hydrate {routes, host: document.getElementById('root')}

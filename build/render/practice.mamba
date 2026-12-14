@@ -1,0 +1,144 @@
+# Make a challenge available to every reader, including with scripts disabled.
+# Each has a small change, a second task, a worked result and a brief explanation.
+grab {escapeHtml} from './components'
+
+prompts =
+  syntax: [
+    'Let the kitchen choose'
+    'Change the filter to skip burger. Which two labels will print?'
+    'Now send every non-lettuce item to the grill unless the kitchen is closed. Where would you put the guard?'
+    'Lettuce and pork chop print in that order. Put the whole filtered loop inside an indented unless closed block. With closed set to yes, the printing function should never run.'
+  ]
+  api: [
+    'Find the smallest rebuild'
+    'Change only the source of the pricing function and look at emitted. Then build the same files again.'
+    'Add an unrelated file that prints the opening hour. Should that file recompile whenever a price changes?'
+    'The first edit emits only the pricing module. The unchanged build emits zero files. The opening-hour module compiles when you add it, then stays cached because it has no dependency on price.'
+  ]
+  map: [
+    'Separate the total from the list'
+    'Change the input to [3, 5]. Predict both outputs.'
+    'Now compute the total after doubling each price. Then try an empty list.'
+    'Map gives [6, 10]. Reducing the original prices gives 8. Reduce the mapped result with the same add function and seed 0 to get 16. The empty list totals 0 because there is nothing to add.'
+  ]
+  types: [
+    'Check the units'
+    'Add a second LineItem named Juice with a price of 325 cents and print its description.'
+    'Can an Int annotation stop a negative price? Decide where you would enforce that rule.'
+    'Juice costs 325 cents. A negative integer still has the right type. Check that cents is nonnegative when accepting a price, and test both 0 and −1.'
+  ]
+  lexer: [
+    'Read punctuation as data'
+    'Add a space on either side of the plus sign in a calculation. Compare it with putting the entire calculation in quotes.'
+    'Predict the output of printing the text 2 + 3 and the calculation 2 + 3. Why are they different?'
+    'The quoted value prints 2 + 3. Its plus sign is part of a string. The unquoted expression prints 5 because the parser received an addition operator.'
+  ]
+  html: [
+    'Change the document'
+    'Change the paragraph tag to h1 and replace the body with Lunch.'
+    'What remains if a reader turns off JavaScript before opening that HTML?'
+    'The result is <h1>Lunch</h1>. A browser can display that heading without client code. Any custom behavior still needs an event handler in the browser.'
+  ]
+  decision: [
+    'Inspect the handoff'
+    'Change h1 to p in the call to tags. Inspect the type field again.'
+    'Compare this object with the MambaView output above. Which result could a server send directly as the body of an HTML document?'
+    'The element type is now p. A renderer knows how to turn the object into an interface. MambaView already produced HTML text that a browser can parse.'
+  ]
+  cli: [
+    'Pick a safe command'
+    'Print the JavaScript for bill.mamba. Then run the original file and compare the terminal output.'
+    'You want a teammate to inspect the generated JavaScript without executing the program. What should you share?'
+    'Use npx mamba -p bill.mamba to inspect the translation. To save it, use npx mamba -c bill.mamba -o dist. Share the generated file after reviewing its contents.'
+  ]
+  diagnostic: [
+    'Choose the repair'
+    'Try the same strict check again after changing the value to an integer.'
+    'Suppose the text Tea is actually the product name. Which part of the declaration would you change?'
+    'A numeric price clears the mismatch. For a product name, use a meaningful name such as product and give it the String type. Recheck later calculations in case they were relying on a price.'
+  ]
+  internals: [
+    'Locate the first difference'
+    'Put parentheses around 2 + 3 in the compiler walkthrough and predict the new outer operator.'
+    'Suppose the source tree is correct but the printed output has lost those parentheses. Which two stages should you inspect next?'
+    'The root becomes multiplication. Inspect the JavaScript tree for a multiplication with an addition as its left child. If that structure survived, check whether the printer preserved it in the emitted text.'
+  ]
+  component: [
+    'Follow the owner'
+    'Set the counter’s starting number to 5 and click once.'
+    'Two counters should always show the same total. Which component should own it?'
+    'A single click gives 6. Lift the number into a shared parent or store. Both counters can read that one value and send edits to its owner.'
+  ]
+  collection: [
+    'Keep the correct drink'
+    'Insert another record at index 0. Which call still retrieves Tea?'
+    'Build a delete button that survives sorting. Which number would you save for the handler?'
+    'Use rows.get(7). Its ID is stable. Save 7 in the handler, then remove by identity. The item at index 0 changes each time another row moves to the front.'
+  ]
+  event: [
+    'Turn off one listener'
+    'Move stop() below quantity.set 5. Predict each line of output.'
+    'Two widgets subscribe to the same store. One is removed. What needs to happen?'
+    'The subscription prints 12 then 20, and the explicit read prints 20 again. Keep one cleanup function per subscriber. Call the one belonging to the removed widget.'
+  ]
+  routing: [
+    'Read a second URL'
+    'Try /tasks/12 and inspect the parameter value and type.'
+    'Should adding a sort control change the task ID? Sketch a URL that preserves the task.'
+    'The converter yields the integer 12. A URL such as /tasks/12?sort=recent keeps the same record and carries an optional display choice.'
+  ]
+  ssr: [
+    'Test the first response'
+    'Compare the document response with the visible page after it loads.'
+    'What would you check before sharing the same rendered document with another visitor?'
+    'Read the initial HTML for the task title. Any viewer-specific text or embedded data makes a shared copy inappropriate. Each private response should contain only that viewer’s data.'
+  ]
+  hydration: [
+    'Prove the button works'
+    'Reload the page and note which text arrives before JavaScript runs.'
+    'How can you check for an accidental second copy of the control after startup?'
+    'Count matching buttons before and after startup. There should be one. Click once and verify one state change. A retained DOM reference can also confirm the same button survived hydration.'
+  ]
+  action: [
+    'Check the boundary'
+    'Try a name with extra spaces and a name containing spaces only.'
+    'If greeting becomes editing a saved profile, what must the server check in addition to the text?'
+    'The first input produces a trimmed greeting. The blank input fails with status 400. For a write, identify the viewer and verify that this viewer may change the selected profile.'
+  ]
+  mongo: [
+    'Rehearse a stale edit'
+    'Open the same task at revision 3 twice. Save a change in the first tab.'
+    'The second tab submits its old copy. What should be visible after reloading both tabs?'
+    'The first save writes revision 4. The second edit cannot match revision 3. Both refreshed tabs show the first change. The second user can reconsider their draft after seeing the latest record.'
+  ]
+  starter: [
+    'Find the first change'
+    'In the fullstack starter, change the greeting returned by the server action.'
+    'A refresh still shows the previous greeting. Which step should you check before changing the page component?'
+    'Confirm that the build finished and that the development server is running the updated project. Inspect the action response. If it already carries the new greeting, follow its value into the page.'
+  ]
+  build: [
+    'Keep the latest destination'
+    'Open task 7, then task 8. Make the response for task 7 arrive last.'
+    'Which URL, title and selected row should remain after both requests finish?'
+    'All three should refer to task 8. A late response belongs to an earlier navigation. A cache may retain that older result under its own key, but it must not replace the current screen.'
+  ]
+
+# Function · practice
+# Render a two-step exercise and a native keyboard-accessible answer panel.
+# Keep the answer in HTML for print and readers without JavaScript.
+# Example    practice 'map' asks for a transformation and a derived total.
+practice = (id) ->
+  unless Object.hasOwn prompts, id
+    panic make Error "Unknown practice exercise #{id}"
+  [title, imitate, task, solution] = prompts[id].map escapeHtml
+  """
+  <section class="field-work" aria-label="#{title}" data-practice="#{id}">
+    <div class="field-title"><span>Try it</span>#{title}</div>
+    <p>#{imitate}</p>
+    <p><strong>Your turn.</strong> #{task}</p>
+    <details><summary aria-label="Check your reasoning · #{title}">Check your reasoning</summary><p>#{solution}</p></details>
+  </section>
+  """
+
+share {practice}

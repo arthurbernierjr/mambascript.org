@@ -6,9 +6,9 @@ description: Build a mental model of a Kofu application from its smallest compon
 ---
 # Kofu field guide
 
-Kofu v2 is an alpha framework written in MambaScript. A framework coordinates when your application code runs. You supply a page, a description of what should appear and functions to handle changes. Kofu coordinates rendering, navigation and communication with the server.
+Kofu 2.0.2 is a framework written in MambaScript. A framework coordinates when your application code runs. You supply a page, a description of what should appear and functions to handle changes. Kofu coordinates rendering, navigation and communication with the server.
 
-The examples use the split packages in the v2 workspace. A unified starter may import from `kofujs/core` and related subpaths. Use the style generated for your project. The short examples in context are taken from reviewed implementation comments. They show the surrounding code's vocabulary, including internal helpers. Start with [the Todo walkthrough](/docs/reference/inside-kofu/) for the complete sequence.
+Use Node.js 24 and run `npm install --save-exact mambascript@2.0.2 @codecomeup/kofu@2.0.2` in an empty project. Each example runs separately. The imports select different parts of the same Kofu package. Short lines labeled “Example in context” show calls from the implementation, including internal helpers. Start with [the Todo walkthrough](/docs/reference/inside-kofu/) for the complete sequence.
 
 ## Components
 
@@ -28,6 +28,8 @@ REFERENCE-component
 
 An object patch containing only `count` preserves a sibling field such as `label`. An array or a primitive is invalid state. See the [counter example](/docs/reference/inside-kofu/) for a complete component.
 
+PRACTICE-component
+
 ## Models and collections
 
 A model holds fields for one record. `get` reads a field, `set` changes local attributes and `toJSON` returns a snapshot of the attributes. A collection keeps records addressable by ID even when the list order changes.
@@ -35,7 +37,7 @@ A model holds fields for one record. `get` reads a field, `set` changes local at
 REFERENCE-collection
 
 ```mamba
-grab {Collection} from '@kofu/core'
+grab {Collection} from '@codecomeup/kofu/core'
 rows = make Collection()
 tea = rows.add {id: 7, title: 'Tea'}
 rows.add {id: 8, title: 'Coffee'}, {at: 0}
@@ -44,6 +46,8 @@ present rows.get(7).get 'title'
 ```
 
 Expect Coffee, then Tea. `at(0)` follows position. `get(7)` follows identity. Adding another 7 must fail. Use `remove` for one record, `reset` to replace membership and `where` to select records by attributes. Local edits need a separate persistence path, such as a server action.
+
+PRACTICE-collection
 
 ## Events and reactivity
 
@@ -61,7 +65,7 @@ REFERENCE-event
 | `batch work` | Group synchronous changes so subscribers can observe the combined update. |
 
 ```mamba
-grab {createStore, derived} from '@kofu/core'
+grab {createStore, derived} from '@codecomeup/kofu/core'
 quantity = createStore 1
 price = derived [quantity], (count) -> count * 4
 stop = price.subscribe (amount) -> present amount
@@ -73,6 +77,8 @@ present price.get()
 
 Expect 12 from the subscriber and 20 from the final read. Ending a subscription leaves the store usable. Create a new object when changing object state. Setting the same reference can produce no notification.
 
+PRACTICE-event
+
 ## Routing
 
 A URL is a shareable location. A router turns it into the page, parameters and data the visitor needs. The path chooses the resource. A query string can carry optional choices such as sorting.
@@ -80,8 +86,8 @@ A URL is a shareable location. A router turns it into the page, parameters and d
 REFERENCE-routing
 
 ```mamba
-grab {route, matcher} from '@kofu/router'
-grab {Komponent} from '@kofu/core'
+grab {route, matcher} from '@codecomeup/kofu/router'
+grab {Komponent} from '@codecomeup/kofu/core'
 blueprint Task inheritsFrom Komponent
   present: -> @props.params.id
 routes = [route '/tasks/:id', Task, {params: {id: 'Int'}}]
@@ -92,11 +98,15 @@ present page.params.id
 
 The matcher converts the path value to the integer 7. Try a nonnumeric ID and inspect the validation failure. A parent layout can show the matching child with `Outlet @props`. Use `Link` for navigable links or `router.navigate` after a successful edit. A replacement navigation edits the current history entry. A normal navigation lets Back return to it.
 
+PRACTICE-routing
+
 ## Server-side rendering
 
 REFERENCE-ssr
 
 In an application, configure `serve` with routes and a context factory. The loader resolves data and the renderer builds the initial document. Keep private request details inside the server. Only serialize data meant for that visitor. A page should be intelligible before its script runs, including labels for its controls.
+
+PRACTICE-ssr
 
 ## Hydration
 
@@ -104,12 +114,14 @@ REFERENCE-hydration
 
 A browser entry imports `hydrate` from the core package and supplies the same routes used on the server. The default host is the element with ID `kofu`. Confirm that a control already in the HTML works after startup. A screenshot can establish visual appearance, but an interaction test must also check the resulting state.
 
+PRACTICE-hydration
+
 ## Server actions
 
 REFERENCE-action
 
 ```mamba
-grab {serverFn, problem} from '@kofu/server'
+grab {serverFn, problem} from '@codecomeup/kofu/server'
 greet = serverFn (name, context) ->
   unless typeof name is 'string' and name.trim()
     panic problem 400, 'Enter a name.'
@@ -120,6 +132,8 @@ share {greet}
 
 Place the action in a top-level `api/greeting.server.mamba` module. A client handler can import the named action and use `waitForIt greet 'Ari'`. Expect `Hello, Ari`. A blank name should produce a public input error. For a write, use the server context to decide who can change the record. Keep private helpers unexported.
 
+PRACTICE-action
+
 ## Database integration
 
 Kofu allows application code to choose the storage layer. The Todo example uses MongoDB. A document is a record with fields. A collection in MongoDB is a set of saved documents. The Kofu collection in the browser is a live view of models with event listeners. The two have different lifetimes.
@@ -128,11 +142,13 @@ REFERENCE-mongo
 
 Keep connection management on the server. Reuse a database client across requests, bind the current viewer in each request context, and close the client when the server closes. Query by owner and order results deterministically. Project records into the fields the browser needs. Test creation, reload, editing from two tabs, and deletion followed by another reload. See [the conflict diagram](/docs/reference/inside-kofu/) for the expected sequence.
 
+PRACTICE-mongo
+
 ## CLI and scaffolding
 
 REFERENCE-starter
 
-**Scaffolding** creates the initial project files. In a workspace with the v2 alpha generator available, `create-kofu-app coffee --template basic` creates the smaller shell. The `fullstack` template also supplies a greeting action. Choose one for a new directory. Check that its dependencies are available to you before installing.
+**Scaffolding** creates the initial project files. In a terminal, `npx @codecomeup/create-kofu-app@2.0.2 coffee --template basic` creates the smaller shell. The `fullstack` template also supplies a greeting action. Run `cd coffee` and `npm install`. Set `PORT` in the project’s local `.env` file before starting the server.
 
 | Location or command | What to expect |
 |---|---|
@@ -143,6 +159,12 @@ REFERENCE-starter
 | `npm install`, then `npm run dev` | Install project dependencies and run the development build. Refresh after a rebuild. |
 | `npm run build`, then `npm start` | Produce assets and run the built server with the required runtime configuration. |
 
+The development command uses the local port and supplies temporary session settings. Check your edit on the page by pressing **Say hello** after each refresh. Change the reply inside the `greet` function, below the comment lines that start with `#`.
+
+A built server started with `npm start` needs three settings. `PORT` selects its listening port. `KOFU_ORIGIN` is the exact address visitors use, including the scheme, host and any nonstandard port, without a page path. `KOFU_SESSION_KEY` is a persistent secret generated from at least 32 random bytes. Set these in the server environment. Keep the key out of version control and browser code. If startup reports an invalid URL, check `KOFU_ORIGIN` before editing your routes.
+
+PRACTICE-starter
+
 ## Framework internals
 
 REFERENCE-build
@@ -152,3 +174,5 @@ During navigation a router must distinguish the latest destination from an earli
 For a concrete test, start a slow request for one task and navigate to a second task before the first finishes. The final screen must still show the second task. Then unmount the page and verify that a later model change no longer updates it.
 
 Compare [the framework diagrams](/docs/reference/how-frameworks-work/) or look up [the MambaScript language tools](/docs/reference/mambascript-guide/).
+
+PRACTICE-build

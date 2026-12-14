@@ -75,7 +75,7 @@ present huge
 present `(() => { let x = 1; { let x = 2; } return x })()`
 ```
 It prints `false`, `true`, `18446744073709551616n` and then `1`. The last line shows block scoping, which
-MambaScript variables do not have; the BigInt example uses embedded JavaScript for compatibility with 2.0.0 and 2.0.1. The 2.0.2 candidate supports native BigInt powers directly.
+MambaScript variables do not have; the BigInt example uses embedded JavaScript for compatibility with 2.0.0 and 2.0.1. Version 2.0.2 supports native BigInt powers directly.
 
 ## Where it breaks
 

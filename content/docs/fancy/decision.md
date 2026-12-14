@@ -151,7 +151,7 @@ onFail e
   present e.message.split('\n')[0]
 ```
 It prints `{ src: 'x.png' }` and then
-`Decision: <img/> cannot contain children. Pass attributes only.` in the 2.0.2 candidate. Earlier releases use a longer message for the same error.
+`Decision: <img/> cannot contain children. Pass attributes only.` in version 2.0.2. Earlier releases use a longer message for the same error.
 
 **A string in a body is not a child; `tags.text` is.** Inside a function body only tag calls and
 `tags.text` add children; a bare string expression is evaluated and dropped.
@@ -167,7 +167,7 @@ present tags.p(-> tags.text 'one'; tags.text 'two').children
 ```
 It prints `[ 'plain text' ]` and `[ 'one', 'two' ]`.
 
-**Tag helpers vary by release.** The 2.0.2 candidate provides `tags.section`. Use `$ 'section', …` if your installed version lacks that helper.
+**Tag helpers vary by release.** Version 2.0.2 provides `tags.section`. Use `$ 'section', …` if your installed version lacks that helper.
 
 **Brace-less attributes followed by a postfix `if` bind to the last attribute.** `$ 'p', className: 'x' if
 c` puts the condition inside the object (see [postfix forms](/docs/fancy/postfix-forms/)); write
@@ -175,7 +175,7 @@ c` puts the condition inside the object (see [postfix forms](/docs/fancy/postfix
 
 ## In the course
 
-The course builds the interface with Kofu. Start with [components and state](/learn/4-10-the-illusionist-s-primer/), then try [shared state and forms](/learn/4-11-the-second-circle/). Use Decision when you need to produce elements for a library such as React or Preact. Kofu has its own tag functions in `kofujs/view`.
+The course builds the interface with Kofu. Start with [components and state](/learn/4-10-the-illusionist-s-primer/), then try [shared state and forms](/learn/4-11-the-second-circle/). Use Decision when you need to produce elements for a library such as React or Preact. Kofu has its own tag functions in `@codecomeup/kofu/view`.
 
 ## Go deeper
 

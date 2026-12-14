@@ -623,7 +623,7 @@ If step 7 prints the address and `building` for more than a few minutes, open th
 Keep your handwritten landing page as the evidence for semantic HTML and CSS. Now create a separate `character-sheet-mamba` folder with the static generator. A generator gives you a working assembly to inspect; it does not replace the decisions you just practiced. Keep both folders so you can explain the difference between source markup and markup produced by a template.
 
 ```bash
-cd ~/projects && npx create-mamba-app@latest --template static --yes character-sheet-mamba
+cd ~/projects && npx @codecomeup/create-mamba-app@2.0.2 --template static --yes character-sheet-mamba
 cd character-sheet-mamba
 npm run check
 npm run build

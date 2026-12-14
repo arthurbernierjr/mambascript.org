@@ -80,6 +80,8 @@ forEvery p in reg.available
   g.check L.h1Count(html) is 1, "#{p.id} has #{L.h1Count html} <h1> elements, expected one"
   if p.id is 'HOME' then g.check(/MambaScript/.test(h1), "#{p.id} home H1 is not the lockup: \"#{h1}\"") otherwise g.check(h1 is want, "#{p.id} H1 \"#{h1}\" ≠ \"#{want}\"")
   g.check /<html lang="en">/.test(html), "#{p.id} missing <html lang=\"en\">"
+  if p.id is 'R-API'
+    g.check html.includes("<code>VERSION</code></td><td></td><td><code>'#{man.version}'</code>"), 'Compiler API table must report the installed version'
   g.check /<meta name="description" content="[^"]{20,}"/.test(html), "#{p.id} missing a meta description (≥ 20 chars)"
   g.check /<link rel="canonical" href="https:\/\/mambascript\.org[^"]*">/.test(html), "#{p.id} missing the canonical link"
   h2s = Array.from main.matchAll(/<h2\b([^>]*)>/g)

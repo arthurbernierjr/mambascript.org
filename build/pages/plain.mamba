@@ -57,7 +57,7 @@ repoLink = (ctx, file, clean :: String, hash :: String) ->
   # `docs/reference.md` inside a page generated from another file (the keywords page
   # quotes the README, whose links are written from the compiler root).
   if REPO_PAGES[clean]? and clean.includes('/') and not clean.startsWith('.')
-    return registryLink(ctx, REPO_PAGES[clean], hash) ? "#{site.links.compiler}/blob/master/#{clean}#{hash}"
+    return registryLink(ctx, REPO_PAGES[clean], hash) ? "#{site.links.compiler}/blob/codex/2.x/#{clean}#{hash}"
   # Paths are taken relative to the compiler repository, whichever sibling the file lives in.
   abs = path.resolve path.dirname(file), clean
   root = if file.startsWith(sources.COMPILER_CONTENT + path.sep) then sources.COMPILER_CONTENT otherwise sources.COMPILER
@@ -71,7 +71,7 @@ repoLink = (ctx, file, clean :: String, hash :: String) ->
     return linked if linked?
     return "#{REPO_GITHUB[key]}#{hash}" if REPO_GITHUB[key]?
   # A file of the compiler repository that no page reproduces: link to it on GitHub.
-  return "#{site.links.compiler}/blob/master/#{rel}#{hash}" if not rel.startsWith('..') and not path.isAbsolute rel
+  return "#{site.links.compiler}/blob/codex/2.x/#{rel}#{hash}" if not rel.startsWith('..') and not path.isAbsolute rel
   nothing
 
 linkResolver = (ctx, page, file = page.sourceFile) ->
@@ -98,7 +98,7 @@ linkResolver = (ctx, page, file = page.sourceFile) ->
 imageResolver = (ctx, page, baseDir) ->
   (href, alt) ->
     # Render the reviewed README banner locally so it works with the site's self-only image policy.
-    if href is 'https://raw.githubusercontent.com/arthurbernierjr/mambascript/master/docs/assets/mambascript-2.0.png'
+    if href in ['https://raw.githubusercontent.com/arthurbernierjr/mambascript/master/docs/assets/mambascript-2.0.png', 'https://raw.githubusercontent.com/arthurbernierjr/mambascript/codex/2.x/docs/assets/mambascript-2.0.png']
       href = path.join sources.COMPILER_DOCS, 'assets', 'mambascript-2.0.png'
     return {src: href, alt} if /^https?:\/\//.test(href) or href.startsWith('/assets/')
     abs = path.resolve baseDir, href
@@ -216,7 +216,7 @@ renderMarkdownPage = (ctx, page, options = {}) ->
   }
 
 startItinerary = ->
-  stops = [['install', 'Install MambaScript'], ['a-first-program', 'Run your first program'], ['a-second-program-with-the-words-that-matter', 'Build your first blueprint'], ['start-a-project', 'Start your first app']]
+  stops = [['choose-where-to-run-it', 'Choose a playground or terminal'], ['a-first-program', 'Run your first program'], ['who-gets-free-shipping', 'Build your first blueprint'], ['start-a-project', 'Start your first app']]
   rows = stops.map (s, i) ->
     "<li><span class=\"stop-number\">0#{i + 1}</span><div><a href=\"##{s[0]}\">#{escapeHtml s[1]}</a><label><input type=\"checkbox\" data-start-step=\"#{s[0]}\"> I’ve done this</label></div></li>"
   "<section class=\"start-itinerary\" data-start-itinerary><h2 id=\"your-first-four-steps\">Your first four steps</h2><p>One small program, then something of your own. Your ticks stay on this browser.</p><noscript><p>Saving progress needs JavaScript; the links below still work.</p></noscript><ol>#{rows.join ''}</ol><div class=\"itinerary-foot\"><p data-start-status role=\"status\">0 of 4 complete</p><button type=\"button\" class=\"pill ghost\" data-start-reset>Clear progress</button></div></section>"

@@ -129,7 +129,7 @@ A whole number with an `n` suffix is a BigInt, a separate type that holds intege
 
 - BigInt and plain numbers never mix in arithmetic. `1n + 1` throws a `TypeError` at run time, and the type checker reports it at compile time (MS2007) when both sides are known. Convert explicitly: `BigInt 2` or `Number big`.
 - Comparison across the types works (`1n < 2` is `yes`), and so does the loose equality that MambaScript does not have; `is` across the types is `no`.
-- In the 2.0.2 candidate, `2n ** 3n` produces `8n`. A BigInt exponent must be a nonnegative BigInt. In 2.0.0 and 2.0.1, use repeated multiplication because `Math.pow` rejects BigInts.
+- In version 2.0.2, `2n ** 3n` produces `8n`. A BigInt exponent must be a nonnegative BigInt. In 2.0.0 and 2.0.1, use repeated multiplication because `Math.pow` rejects BigInts.
 - `Math.*` functions do not accept BigInt, and `JSON.stringify` refuses it.
 
 ```mamba

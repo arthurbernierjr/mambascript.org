@@ -214,7 +214,7 @@ Read the restart column: `0`. If it is climbing, the env file was not read; the 
 
 Commit the ecosystem file to the repo from the laptop later, or now from the server with `git add ecosystem.config.js && git commit -m "pm2 process definition" && git push` if you configured git's identity here. `.env` stays uncommitted; `git status` must never list it.
 
-Before installing the client, check `package-lock.json` for the Kofu preview archive. If you used the relative install in Session 4.10, copy the same verified archive to the parent of the server’s `hall-client` directory over SSH. A clean install cannot resolve a file that only exists on your laptop. Review the source and destination directories carefully before using `rsync --delete`.
+Check that `hall-client/package.json` lists `@codecomeup/kofu` and the client lockfile is committed. Run `npm ci` in a clean client checkout to confirm it installs without borrowing files from the original project. Review the source and destination directories carefully before using `rsync --delete`.
 
 In Terminal A, grant the deployment account membership in `www-data` with `sudo usermod -aG www-data deploy` on this dedicated practice server. Reconnect so the new group is active. Then build the client.
 

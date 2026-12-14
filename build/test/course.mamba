@@ -32,7 +32,7 @@ forEvery session in course.written
     g.check target?.available, "#{session.id}: unresolved docs reference #{ref}"
   md = fs.readFileSync session.file, 'utf8'
   if session.id in kofuLessons
-    g.check /grab .* from ['"]kofujs\/core['"]/.test(md), "#{session.id}: missing Kofu client"
+    g.check /grab .* from ['"]@codecomeup\/kofu\/core['"]/.test(md), "#{session.id}: missing Kofu client"
     g.check not /\b(?:React|ReactDOM|useState|useEffect|useRef|createRoot)\b|['"]react(?:-dom|-router-dom)?['"]/.test(md), "#{session.id}: stale client dependency"
     g.check not /^```(?:javascript|typescript|js|jsx|ts|tsx)\b/im.test(md), "#{session.id}: use MambaScript for application code"
   html = fs.readFileSync(path.join(sources.PUBLIC, session.url, 'index.html'), 'utf8')

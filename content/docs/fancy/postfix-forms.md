@@ -113,7 +113,7 @@ present out
 ```
 It prints `[ 'a', 'c' ]`. The final push shows how to combine conditions with `and`. It uses different values, so it succeeds while the preceding push is skipped.
 
-The 2.0.2 candidate warns with MS2011 for an ambiguous trailing condition on a call. Strict mode stops the build. Put the call on the next indented line under `unless` to skip the entire call. Wrap just the value in parentheses if only the value should change.
+Version 2.0.2 warns with MS2011 for an ambiguous trailing condition on a call. Strict mode stops the build. Put the call on the next indented line under `unless` to skip the entire call. Wrap just the value in parentheses if only the value should change.
 
 **A trailing `if` after a brace-less object binds to the last value, not to the call.** This is the trap
 that bites Express code: `res.json msg: 'nope' unless ok` always responds. The object `msg: 'nope'` has no

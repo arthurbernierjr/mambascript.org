@@ -116,8 +116,8 @@ Start from `~/projects/primer`. You already have webpack, a list, a controlled f
 
 ```mamba
 # file: src/App.mamba
-grab {Komponent} from 'kofujs/core'
-grab {main, h1, p, form, input, button, ul, li, komponent} from 'kofujs/view'
+grab {Komponent} from '@codecomeup/kofu/core'
+grab {main, h1, p, form, input, button, ul, li, komponent} from '@codecomeup/kofu/view'
 
 blueprint Tally inheritsFrom Komponent
   present: ->

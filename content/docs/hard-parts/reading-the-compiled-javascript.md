@@ -123,7 +123,7 @@ Look for these helpers and bindings when the program uses the corresponding feat
 | `var _ = require('mambascript/stdlib')` | any use of the `_` standard library |
 | `var present = console.log, complain = console.warn` | `present` / `complain`, unless you define them yourself |
 
-Spread and rest use the platform: `f xs...` is `f.apply(null, Array.from(xs))`, `(first, rest...) ->` slices `arguments`, `{a..., b: 1}` is `Object.assign({}, a, {b: 1})`, powers use `Math.pow(a, b)` in 2.0.0 and 2.0.1 or native `a ** b` in the 2.0.2 candidate, `x in [1, 2]` is `x === 1 || x === 2`, `list[1..2]` is `list.slice(1, +2 + 1 || 9e9)` (the `9e9` stands in for "to the end" when the upper bound is `-1`), and `"a #{b}"` is `'a ' + b`.
+Spread and rest use the platform: `f xs...` is `f.apply(null, Array.from(xs))`, `(first, rest...) ->` slices `arguments`, `{a..., b: 1}` is `Object.assign({}, a, {b: 1})`, powers use `Math.pow(a, b)` in 2.0.0 and 2.0.1 or native `a ** b` in version 2.0.2, `x in [1, 2]` is `x === 1 || x === 2`, `list[1..2]` is `list.slice(1, +2 + 1 || 9e9)` (the `9e9` stands in for "to the end" when the upper bound is `-1`), and `"a #{b}"` is `'a ' + b`.
 
 Two commands, two wrappers. `mamba -c` emits a bare file (its top-level `var`s are module-scoped in Node anyway) and wraps only a program with a top-level `waitForIt`, in `(async function () { … }.call(this))`. The fine-grained `mambascript --js` wraps every program in `void function () { … }.call(this);` unless you pass `--bare`, which is how the compiler guarantees that a script's top-level names cannot leak into the global object when the file is loaded as a plain script.
 

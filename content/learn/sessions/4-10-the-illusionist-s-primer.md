@@ -100,14 +100,14 @@ The fix is not to stop using local state. The fix is a key that moves with the r
 
 ## The demonstration
 
-Use Node 24 or newer and the Kofu 2 preview archive for this course. The published legacy package has a different API. Put the framework archive named `kofujs-2.0.0-alpha.1.tgz` beside the folder you are about to create. If you build the preview from source, use the framework tarball from the output of `npm run launch:build` in Kofu’s `packages` workspace. Use the same archive for the later clients. Keep a copy available wherever you run a clean install.
+Use Node.js 24 for the course. Install the scoped Kofu package in the client folder. The `/core` and `/view` names you’ll see below are entry points in that one package. Commit `package.json` and `package-lock.json` together so classmates and build machines can repeat the install.
 
 ```bash
 cd ~/projects
 mkdir primer
 cd primer
 npm init -y
-npm install mambascript@2 ../kofujs-2.0.0-alpha.1.tgz
+npm install --save-exact mambascript@2.0.2 @codecomeup/kofu@2.0.2
 npm install --save-dev webpack webpack-cli webpack-dev-server html-webpack-plugin
 mkdir src tools public
 ```
@@ -188,7 +188,7 @@ Create `src/main.mamba`. This file connects one Kofu root to the empty element i
 
 ```mamba
 # file: src/main.mamba
-grab {mount} from 'kofujs/core'
+grab {mount} from '@codecomeup/kofu/core'
 grab App from './App'
 mount App, document.getElementById 'root'
 ```
@@ -197,8 +197,8 @@ Create `src/App.mamba`. Read the child first. It has no knowledge of the array p
 
 ```mamba
 # file: src/App.mamba
-grab {Komponent} from 'kofujs/core'
-grab {main, h1, form, input, button, ul, li, span, p, komponent} from 'kofujs/view'
+grab {Komponent} from '@codecomeup/kofu/core'
+grab {main, h1, form, input, button, ul, li, span, p, komponent} from '@codecomeup/kofu/view'
 
 blueprint QuestRow inheritsFrom Komponent
   state: -> {note: ''}

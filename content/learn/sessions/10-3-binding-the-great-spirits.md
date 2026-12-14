@@ -386,8 +386,8 @@ The page gets a panel. `client/src/AiPanel.mamba`:
 
 ```mamba
 # file: src/AiPanel.mamba
-grab {Komponent} from 'kofujs/core'
-grab {section, textarea, button, p, pre} from 'kofujs/view'
+grab {Komponent} from '@codecomeup/kofu/core'
+grab {section, textarea, button, p, pre} from '@codecomeup/kofu/view'
 grab {apiBase, getToken} from './api'
 
 blueprint AiPanel inheritsFrom Komponent
@@ -477,7 +477,7 @@ blueprint AiPanel inheritsFrom Komponent
 share AiPanel
 ```
 
-Inside PaidArea, import AiPanel from `./AiPanel` and `komponent` from `kofujs/view`. Add `komponent AiPanel if paid` to the section. This presents the controls to a paying account. The API still verifies the account and the order on each call.
+Inside PaidArea, import AiPanel from `./AiPanel` and `komponent` from `@codecomeup/kofu/view`. Add `komponent AiPanel if paid` to the section. This presents the controls to a paying account. The API still verifies the account and the order on each call.
 
 A chunk can split an event or even a single character. The streaming decoder keeps unfinished bytes, and the buffer keeps the trailing fragment until the next blank line. This reader targets the server’s one JSON line per event. A closed connection without a done event means incomplete. Click Cancel after the first fragment. The controller stops the read, the prompt stays editable and a late failure from the old request cannot overwrite a newer answer. The pre tag displays model output as text.
 

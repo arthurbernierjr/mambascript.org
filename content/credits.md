@@ -86,7 +86,7 @@ compiler (the compatibility gate), under both parsers, and its own test suite ru
 | mamba-playground | an Express server with a MambaView page, a Decision + React page and a 0.5.x legacy page, for trying the compiler by hand |
 | [create-mamba-app](/ecosystem/create-mamba-app/) | the generator: independent minimal static and full-stack starters, plus a resource API template |
 | [mamba-loader and the Vite plugin](/ecosystem/bundlers/) | `.mamba` files in webpack and Vite builds |
-| [language-mambascript and the VS Code extension](/ecosystem/editors/) | highlighting, snippets and inline diagnostics for Atom and VS Code |
+| [Editor integrations](/ecosystem/editors/) | syntax highlighting, snippets and compiler checks |
 
 ## The students
 

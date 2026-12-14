@@ -179,8 +179,8 @@ The browser gives you strings even when a control looks numeric. Before converti
 
 ```mamba
 # file: src/Spellbook.mamba
-grab {Komponent} from 'kofujs/core'
-grab {main, form, input, p, button, ul, li, span, komponent} from 'kofujs/view'
+grab {Komponent} from '@codecomeup/kofu/core'
+grab {main, form, input, p, button, ul, li, span, komponent} from '@codecomeup/kofu/view'
 
 blueprint SpellRow inheritsFrom Komponent
   state: -> {note: ''}

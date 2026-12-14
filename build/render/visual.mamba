@@ -2,6 +2,7 @@
 # still explains its result if a reader disables scripting or animation.
 grab {MambaScript} from '../compiler'
 grab {escapeHtml} from './components'
+grab {practice} from './practice'
 
 # Function · wire
 # A curved trace joins two nodes. A solid path underneath keeps direction
@@ -62,6 +63,9 @@ tree = (formula, expected) ->
 # Render one of the selectable views with its own text alternative.
 # Example    diagram 'ast', 'Changing the order', variants
 diagram = (id, title, variants) ->
+  plates = ['compiler','ast','translation','rebuild','ui','identity','delivery','architecture','request']
+  number = plates.indexOf(id) + 1
+  panic make Error "No plate number for #{id}" unless number
   buttons = []
   panels = []
   forEvery item, i in variants
@@ -69,10 +73,10 @@ diagram = (id, title, variants) ->
     key = "plate-#{id}-#{i}"
     active = i is 0
     buttons.push "<button type='button' aria-controls='#{key}' aria-pressed='#{active}'>#{escapeHtml label}</button>"
-    panels.push "<div id='#{key}' class='vis-panel'>#{art}<p>#{escapeHtml caption}</p></div>"
+    panels.push "<div id='#{key}' class='vis-panel'><span class='vis-static-label'>#{escapeHtml label}</span>#{art}<p>#{escapeHtml caption}</p></div>"
   """
   <figure class="vis" data-plate="#{id}">
-    <figcaption><span>#{escapeHtml title}</span><span aria-hidden="true">M / 02</span></figcaption>
+    <figcaption><span>#{escapeHtml title}</span><span aria-hidden="true">M / 0#{number}</span></figcaption>
     <div class="vis-controls" hidden role="group" aria-label="#{escapeHtml title}">#{buttons.join ''}</div>
     <div aria-live="polite">#{panels.join ''}</div>
   </figure>
@@ -220,14 +224,188 @@ requestFlow = ->
     ['Stale tab', lanes(['Old rev 3','Match rev 3','No match','Conflict']), 'A second tab still holds revision 3. The write matches no row. Read the current version before deciding whether the old edit still makes sense.']
   ]
 
+# Function · translation
+# Render both trees for the same assignment. Check the public compiler output
+# so these node names and the source positions stay grounded in a real build.
+# Example    translation() lets a reader switch from PlusOp to BinaryExpression.
+translation = ->
+  source = 'total = 2 + 3 * 4'
+  parsed = MambaScript.parse source, {raw: yes, optimise: no, typeCheck: 'error'}
+  tree = parsed.toBasicObject()
+  program = MambaScript.compile parsed, {bare: yes}
+  assignment = tree.body.statements[0]
+  jsAssignment = program.body[1].expression
+  unless assignment.assignee.data is jsAssignment.left.name and jsAssignment.right.operator is '+' and jsAssignment.right.right.operator is '*'
+    panic make Error 'Check the arithmetic diagram against both syntax trees.'
+  # Function · node
+  # Center a label on its position with room for a monospaced type name.
+  # Example    node 300, 44, 200, 'Program'
+  node = (x, y, width, label, cool = no) ->
+    style = if cool then 'v-cool' otherwise 'v-capsule'
+    "<g><rect x='#{x-width/2}' y='#{y-24}' width='#{width}' height='48' rx='10' class='#{style}'/><text x='#{x}' y='#{y+7}'>#{escapeHtml label}</text></g>"
+  # Function · shape
+  # Keep equal operands at equal positions while the visible grammar changes.
+  # Example    shape no uses integer nodes from the source parser.
+  shape = (js) ->
+    root = if js then program otherwise tree
+    target = if js then jsAssignment otherwise assignment
+    scope = if js then program.body[1] otherwise tree.body
+    expr = if js then target.right otherwise target.expression
+    # Function · label
+    # Use the operator field when the target node is a binary expression.
+    # Example    label expr returns BinaryExpression + in the JavaScript view.
+    label = (item) -> if js then "#{item.type} #{item.operator}" otherwise item.type
+    # Function · leaf
+    # Source integers carry data. JavaScript literals have a value field.
+    # Example    leaf expr.left returns Int 2 or Literal 2.
+    leaf = (item) -> "#{item.type} #{if js then item.value otherwise item.data}"
+    title = if js then 'JavaScript' otherwise 'MambaScript'
+    """
+    <svg class="v-whole" viewBox="0 0 600 530" role="img" aria-label="#{title} tree for total. #{target.type} gives total the result of #{label expr}, whose right child is #{label expr.right}.">
+      #{wire 300,62,300,97}#{wire 300,145,300,180}
+      #{wire 300,228,112,270}#{wire 300,228,400,270}
+      #{wire 400,318,135,360}#{wire 400,318,414,360}
+      #{wire 414,408,292,451}#{wire 414,408,492,451}
+      #{node 300,38,190,root.type}
+      #{node 300,121,304,scope.type}
+      #{node 300,204,318,target.type}
+      #{node 112,294,168,'total',yes}
+      #{node 400,294,311,label(expr)}
+      #{node 135,384,179,leaf(expr.left),yes}
+      #{node 414,384,311,label(expr.right)}
+      #{node 292,475,179,leaf(expr.right.left),yes}
+      #{node 492,475,179,leaf(expr.right.right),yes}
+    </svg>
+    """
+  diagram 'translation', 'One assignment, two trees', [
+    ['MambaScript', shape(no), 'For total = 2 + 3 * 4, start at Program. Its Block contains one assignment. The target is an identifier named total. The right branch is a PlusOp with a MultiplyOp nested inside it.']
+    ['JavaScript', shape(yes), 'For total = 2 + 3 * 4, follow the assignment statement. Both operations are BinaryExpression nodes. The operator field distinguishes + from *. The compiler also emits a separate declaration for total, omitted here.']
+  ]
+
+# Function · identity
+# Reorder the same three editable records. The dashed path shows which
+# record inherits the draft when identity is chosen incorrectly.
+# Example    identity() compares task IDs with array positions.
+identity = ->
+  # Function · movement
+  # Model a reorder while the text field of the middle row has a draft.
+  # Example    movement yes binds the draft to the tea record at both ends.
+  movement = (stable) ->
+    labels = ['Water', 'Tea', 'Juice']
+    order = [1, 2, 0]
+    lines = []
+    boxes = []
+    forEvery id, index in order
+      left = 108 + index*108
+      right = 108 + (if stable then order.indexOf(index) otherwise index)*108
+      stroke = if index is 1 then 'v-link-draft' otherwise 'v-link-row'
+      path = "M176 #{left}C307 #{left} 292 #{right} 424 #{right}"
+      lines.push "<path d='#{path}' class='#{stroke}'/><path class='v-light' d='#{path}'/>"
+      forEvery edge in [0,1]
+        cx = if edge then 504 otherwise 96
+        key = if edge then id otherwise index
+        editing = if stable then key is 1 otherwise index is 1
+        style = if editing then 'v-cool' otherwise 'v-capsule'
+        tag = if stable then "ID #{key+7}" otherwise "SLOT #{index}"
+        boxes.push """
+        <g transform="translate(#{cx} #{left})">
+          <rect x="-80" y="-41" width="160" height="82" rx="12" class="#{style}"/>
+          <text x="0" y="-7" class="v-micro">#{tag}</text>
+          <text x="0" y="23">#{labels[key]}#{if editing then ' ✎' otherwise ''}</text>
+        </g>
+        """
+    recipient = if stable then 'Tea' otherwise 'Juice'
+    """
+    <svg viewBox="0 0 600 390" role="img" aria-label="Tea, the second row, moves to first place. The unsaved draft stays with #{recipient}.">
+      <text x="96" y="35" class="v-micro">BEFORE</text>
+      <text x="504" y="35" class="v-micro">AFTER</text>
+      #{lines.join ''}
+      #{boxes.join ''}
+    </svg>
+    """
+  diagram 'identity', 'Who owns the draft?', [
+    ['Record ID', movement(yes), 'Tea has ID 8. Move it to the top. Its edit field travels with the record, so the unsaved draft still belongs to Tea.']
+    ['List position', movement(no), 'The draft belongs to slot 1, the second row. After reordering, that slot holds Juice. A reused field can show the wrong draft even when the labels are correct.']
+  ]
+
+# Function · rebuild
+# Show which modules a checked build emits after a source edit. Compute
+# the highlighted nodes with the actual incremental project compiler.
+# Example    rebuild() contrasts an implementation edit with a type change.
+rebuild = ->
+  # Function · graph
+  # Model an ordering app with one unrelated file and two dependents.
+  # Example    graph 'body' only emits the changed prices module.
+  graph = (edit) ->
+    files = make Map [
+      ['price.mamba', 'cost = (n :: Int) :: Int -> n * 4\nshare {cost}']
+      ['order.mamba', "grab {cost} from './price'\nreceipt = (n :: Int) :: String -> String cost n\nshare {receipt}"]
+      ['app.mamba', "grab {receipt} from './order'\npresent receipt 3"]
+      ['hours.mamba', 'present 8']
+    ]
+    # Use the 2.0.2 trace while the site still builds with the older compiler.
+    # Once the project API is present, verify every filename against the live run.
+    traces =
+      initial: Array.from files.keys()
+      body: ['price.mamba']
+      contract: ['price.mamba', 'order.mamba']
+    expected = traces[edit]
+    changed = expected
+    if MambaScript.VERSION isnt '2.0.1'
+      session = MambaScript.createProject()
+      changed = session.build(files).emitted
+      if edit isnt 'initial'
+        next = if edit is 'body' then 'cost = (n :: Int) :: Int -> n * 5' otherwise 'cost = (n :: Int) :: String -> String n'
+        files.set 'price.mamba', next + '\nshare {cost}'
+        changed = session.build(files).emitted
+      unless changed.length is expected.length and expected.every((name) -> changed.includes name)
+        panic make Error "Expected #{expected.join ', '} in compilation diagram, got #{changed.join ', '}"
+    # Function · box
+    # Distinguish emitted code from cached output with both color and words.
+    # Example    box 'app', 180, 310 highlights the entry when emitted.
+    box = (name, x, y) ->
+      fresh = changed.includes name + '.mamba'
+      style = if fresh then 'v-cool' otherwise 'v-muted'
+      note = if fresh then 'COMPILED' otherwise 'REUSED'
+      """
+      <g transform="translate(#{x} #{y})">
+        <rect x="-126" y="-44" width="252" height="88" rx="14" class="#{style}"/>
+        <text x="0" y="-4">#{name}.mamba</text>
+        <text class="v-micro" x="0" y="26">#{note}</text>
+      </g>
+      """
+    """
+    <svg viewBox="0 0 600 410" role="img" aria-label="Price feeds order, which feeds app. Hours is independent. Compiled files are #{changed.join ', '}.">
+      #{wire 158,104,158,161}#{wire 158,249,158,306}
+      <path class="v-tip" d="M146 136h24l-12 13z M146 281h24l-12 13z"/>
+      #{box 'price',158,60}
+      #{box 'order',158,205}
+      #{box 'app',158,350}
+      #{box 'hours',445,60}
+      <text class="v-micro" x="445" y="203">COMPILED</text>
+      <text x="445" y="264" class="v-score">#{changed.length} / 4</text>
+      <text class="v-micro" x="445" y="303">FILES</text>
+    </svg>
+    """
+  diagram 'rebuild', 'Which files change?', [
+    ['First build', graph('initial'), 'The compiler has no saved work. It emits all four files. The arrows follow the flow of values from a provider to its users.']
+    ['Price edit', graph('body'), 'Change the price from 4 to 5. The function still takes and returns an integer. Only price.mamba needs new JavaScript.']
+    ['Type edit', graph('contract'), 'Change the cost result from Int to String. The compiler also rechecks order.mamba. Its receipt function still returns a String, so app.mamba can reuse its result. Hours remains independent.']
+  ]
+
 # Function · illustrate
 # Replace only complete, authored diagram markers. Example    illustrate '<p>FIGURE-AST</p>'
 illustrate = (html) ->
-  plates = {AST: arithmetic, COMPILER: compiler, UI: ui, DELIVERY: delivery, ARCHITECTURE: architecture, REQUEST: requestFlow}
+  plates = {AST: arithmetic, COMPILER: compiler, UI: ui, DELIVERY: delivery, ARCHITECTURE: architecture, REQUEST: requestFlow, TRANSLATION: translation, IDENTITY: identity, REBUILD: rebuild}
   forEvery name in Object.keys plates
     marker = "<p>FIGURE-#{name}</p>"
     html = html.replace marker, plates[name]() if html.includes marker
-  panic make Error 'Unresolved visual guide marker' if html.includes 'FIGURE-'
+  # Function · exercise
+  # Resolve a practice marker after the Markdown parser escapes user-facing text.
+  # Example    exercise '<p>PRACTICE-map</p>', 'map'
+  exercise = (marker, id) -> practice id
+  html = html.replace /<p>PRACTICE-([a-z]+)<\/p>/g, exercise
+  panic make Error 'Unresolved visual guide marker' if /FIGURE-|PRACTICE-/.test html
   html
 
 share {illustrate}

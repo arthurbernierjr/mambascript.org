@@ -92,12 +92,11 @@ cp ~/projects/hall-client/package.json client/
 cp ~/projects/hall-client/webpack.config.mamba ~/projects/hall-client/index.html client/
 cp ~/projects/hall-client/tools/{mamba-loader,copy-public}.mamba client/tools/
 cp ~/projects/hall-client/src/main.mamba client/src/
-cp ~/projects/kofujs-2.0.0-alpha.1.tgz .
-cd client && npm install ../kofujs-2.0.0-alpha.1.tgz && cd ..
+cd client && npm install --save-exact @codecomeup/kofu@2.0.2 && cd ..
 printf 'node_modules/\n.env\n.env.*\n!.env.example\ndist/\n' >> .gitignore
 ```
 
-The repo root `.gitignore` covers both halves: `node_modules/` and `.env` match at any depth. The extra patterns protect `.env.test` and `.env.demo` while allowing a blank `.env.example`. Ensure the Kofu archive from 4.10 is available at the same relative path in every build. Run `git check-ignore api/.env` before filling in any secrets. It prints the path back when the rule works, and prints nothing when it does not.
+The repo root `.gitignore` covers both halves: `node_modules/` and `.env` match at any depth. The extra patterns protect `.env.test` and `.env.demo` while allowing a blank `.env.example`. The client lockfile records the registry version of Kofu. Run `git check-ignore api/.env` before filling in any secrets. It prints the path back when the rule works, and prints nothing when it does not.
 
 Now the four pieces from the hall. Open `~/projects/hall-api` beside the capstone. The hall already uses MambaScript. Preserve its runtime boundary checks and carry useful structs and annotations into the new project. The following source is MambaScript 2.0 throughout. Copy the `userSchema` and the `User` model into `api/models/user.mamba`. Copy `requireUser` into `api/middleware/require-user.mamba`. Copy `register` and `login` into `api/routes/auth.mamba`. Change the token audience from `'guild'` to `'capstone'` and the database name from `guildhall` to `<capstone-name>`. Keep port 4100 as the local teaching default; stop the hall before starting this API.
 
@@ -462,14 +461,14 @@ api = (path, options = {}) ->
 share {apiBase, getToken, setToken, clearToken, api}
 ```
 
-Use the Kofu mount file and webpack tools from [the primer](/learn/4-10-the-illusionist-s-primer/). Place the same Kofu archive at the capstone root before installing the client. During development, run webpack on the origin allowed by your API. Only the server should read its environment file. Inspect the browser bundle for accidental imports from the server before relying on a clean login screen.
+Use the Kofu mount file and webpack tools from [the primer](/learn/4-10-the-illusionist-s-primer/). Check `npm ls @codecomeup/kofu` in the client folder. During development, run webpack on the origin allowed by your API. Only the server should read its environment file. Inspect the browser bundle for accidental imports from the server before relying on a clean login screen.
 
 In `client/src/App.mamba`, restore the identity on mount. A temporary outage and a rejected session need different responses. The former deserves a retry. The latter clears the stored token. When the owner leaves, a late response should never sign anyone back in. A busy form keeps a second click from submitting another copy while you wait.
 
 ```mamba
 # file: src/App.mamba
-grab {Komponent} from 'kofujs/core'
-grab {main, p, form, input, button} from 'kofujs/view'
+grab {Komponent} from '@codecomeup/kofu/core'
+grab {main, p, form, input, button} from '@codecomeup/kofu/view'
 grab {api, setToken, clearToken, getToken} from './api'
 
 blueprint App inheritsFrom Komponent
@@ -691,7 +690,7 @@ A filled row looks like this:
 | POST /api/register body | name, email, password | extra role key, $gt operator | registerRules + matchedData, rejectOperators | 201 without role (curl, 2026-11-11); 400 on $gt |
 ```
 
-The evidence column is the point. Each control points at a curl you ran, a header you read, or a command whose output you pasted. Commit `api/`, `client/`, `docs/threat-model.md`, and `api/.env.example`. Include the reviewed Kofu archive referenced by the client lockfile in the build context, or supply it separately before installation. Keep `api/.env` out of Git, and say in the Secrets section how you checked.
+The evidence column is the point. Each control points at a curl you ran, a header you read, or a command whose output you pasted. Commit `api/`, `client/`, `docs/threat-model.md`, and `api/.env.example`. Commit the lockfiles so both halves can be installed with `npm ci`. Keep `api/.env` out of Git, and say in the Secrets section how you checked.
 
 - `docs/threat-model.md` with every boundary row filled and dated.
 - The four register and login statuses: 201, 409, 400, 401.

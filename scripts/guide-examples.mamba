@@ -1,19 +1,22 @@
-# Run the 15 reviewed, complete MambaScript fences as a maintainer check.
-# Kofu's split packages must already be built. No install or database is needed.
+# Run each field-guide program against installed npm packages. Set GUIDE_MODULES
+# to a clean node_modules containing both release archives for a pre-release check.
 grab fs from 'node:fs'
 grab os from 'node:os'
 grab path from 'node:path'
 grab assert from 'node:assert/strict'
-grab {execFileSync} from 'node:child_process'
+grab {execFileSync, spawnSync} from 'node:child_process'
 
-base = path.resolve __dirname, '../..'
-compiler = path.join base, 'mambascript'
+installed = process.env.GUIDE_MODULES or path.resolve(__dirname, '../node_modules')
+compiler = path.join installed, 'mambascript'
+kofu = path.join installed, '@codecomeup/kofu'
+unless fs.existsSync path.join(kofu, 'package.json')
+  panic make Error 'Install @codecomeup/kofu@2.0.2 and mambascript@2.0.2 in the guide test environment.'
 folder = path.join __dirname, '../content/docs/reference'
 expected =
-  'inside-the-compiler': ['14','AssignOp total\nPlusOp MultiplyOp','12',/total = \(2 \+ 3\) \* 4;/]
+  'inside-the-compiler': ['14','AssignOp total\nPlusOp MultiplyOp','12',/total = \(2 \+ 3\) \* 4;/,'0\n14']
   'how-frameworks-work': ['Empty bag\n1 in bag · $4']
   'inside-kofu': ['counter passed']
-  'mambascript-guide': ['special\npork chop',/return n \* n;/,'[ 8, 4, 8 ]\n10','Tea costs 250 cents','<p>Coffee is ready</p>']
+  'mambascript-guide': ['special\npork chop',/return n \* n;/,'2\nprice.mamba\n0','[ 8, 4, 8 ]\n10','Tea costs 250 cents','<p>Coffee is ready</p>','h1\nLunch']
   'kofu-guide': ['Coffee\nTea','12\n20','7','action passed']
 
 # Test · component
@@ -21,19 +24,30 @@ expected =
 # wait for the component's queued presentation. Example    source + component
 component = '''
 grab {JSDOM} from 'jsdom'
-grab {mount} from '@kofu/core'
+grab {hydrate} from '@codecomeup/kofu/core'
+grab {render} from '@codecomeup/kofu/core/render'
+grab {route} from '@codecomeup/kofu/router'
 grab assert from 'node:assert/strict'
-window = (make JSDOM '<main></main>').window
-global.document = window.document
-host = document.querySelector 'main'
-root = mount Counter, host
-assert.equal host.textContent, '0'
-host.querySelector('button').click()
-queueMicrotask ->
-  assert.equal host.textContent, '1'
+checkCounter = ->
+  markup = render Counter
+  dom = make JSDOM '<main id="kofu"></main><script id="kofu-data" type="application/json"></script>', {url: 'https://example.org/'}
+  global.window = dom.window
+  global.document = dom.window.document
+  host = document.querySelector 'main'
+  host.innerHTML = markup
+  document.getElementById('kofu-data').textContent = JSON.stringify {path: '/', data: {}}
+  control = host.querySelector 'button'
+  assert.equal control.textContent, '0'
+  root = waitForIt hydrate {routes: [route '/', Counter]}
+  assert.equal host.querySelectorAll('button').length, 1
+  assert.equal host.querySelector('button'), control
+  control.click()
+  waitForIt Promise.resolve()
+  assert.equal control.textContent, '1'
   root.unmount()
   window.close()
   present 'counter passed'
+checkCounter()
 '''
 
 # Test · action
@@ -43,39 +57,119 @@ action = '''
 grab assert from 'node:assert/strict'
 checkGreeting = ->
   assert.equal (waitForIt greet ' Ari ', {}), 'Hello, Ari'
-  waitForIt assert.rejects greet('  ', {}), /Enter a name/
+  waitForIt assert.rejects greet('  ', {}), {status: 400, message: 'Enter a name.'}
   present 'action passed'
 checkGreeting()
 '''
 
+# Test · navigation
+# Hold task 7 open while task 8 completes. Keep the newer destination.
+# Example    routing source + navigation
+navigation = '''
+grab {Router} from '@codecomeup/kofu/core'
+grab assert from 'node:assert/strict'
+checkRoute = ->
+  hold = Promise.withResolvers()
+  # Send the older reply only once the newer page is visible.
+  slow = -> hold.promise
+  router = make Router {routes: [route('/tasks/7', Task, {loader: slow}), route('/tasks/8', Task)]}
+  first = router.navigate '/tasks/7'
+  waitForIt router.navigate '/tasks/8'
+  hold.resolve 'old'
+  waitForIt first
+  assert.equal router.current.url, '/tasks/8'
+  router.stop()
+  present 'navigation passed'
+checkRoute()
+'''
+
+# Function · check
+# Run the exact source under each parser in a fresh process. Example
+# check sandbox, 'total', 'present 2 + 3 * 4', '14'
+check = (sandbox, label, source, answer) ->
+  fixture = path.join sandbox, "#{label}.mamba"
+  fs.writeFileSync fixture, source
+  forEvery parser in ['fast','peg']
+    env = {process.env..., MAMBA_PARSER: parser}
+    output = execFileSync process.execPath, [path.join(compiler,'bin/mamba'), '--strict', fixture], {env, cwd: sandbox, encoding: 'utf8', timeout: 15000}
+    if answer areYouA RegExp then assert.match output, answer otherwise assert.equal output.trim(), answer, "#{label} #{parser}"
+
+# Test · practice
+# Imitate the changes requested in the guides, deriving every starting point
+# from the published code. A stale search or a wrong prediction must fail.
+# Example    practice sandbox, programs
+practice = (sandbox, programs) ->
+  [syntax, api, graph, totals, typed, view, element] = programs['mambascript-guide']
+  [collection, events, routing] = programs['kofu-guide']
+  walk = programs['inside-the-compiler']
+  counter = programs['inside-kofu'][0] + '\n' + component
+  check sandbox, 'skip', syntax.replace("isnt 'lettuce'", "isnt 'burger'"), 'lettuce\npork chop'
+  check sandbox, 'graph', graph.replace('first = project.build', "files.set 'hours.mamba', 'present 8'\nfirst = project.build"), '3\nprice.mamba\n0'
+  edits = totals.replace('[4, 2, 4]', '[3, 5]') + '\npresent _.reduce (_.map prices, double), add, 0'
+  check sandbox, 'sum', edits, '[ 6, 10 ]\n8\n16'
+  check sandbox, 'empty', edits.replace('[3, 5]', '[]'), '[]\n0\n0'
+  check sandbox, 'juice', typed + "\npresent describe {name: 'Juice', cents: 325}", 'Tea costs 250 cents\nJuice costs 325 cents'
+  check sandbox, 'text', "present '2 + 3'\npresent 2 + 3", '2 + 3\n5'
+  check sandbox, 'heading', view.replace('p @body', 'h1 @body').replace('Coffee is ready','Lunch'), '<h1>Lunch</h1>'
+  check sandbox, 'paragraph', element.replace('tags.h1','tags.p'), 'p\nLunch'
+  check sandbox, 'tree', walk[1].replace('2 + 3 * 4','(2 + 3) * 4').replace('expression.right','expression.left'), 'AssignOp total\nMultiplyOp PlusOp'
+  check sandbox, 'delivery', walk[4].replace('otherwise 2 + count * 4','otherwise if count >= 4 then count * 4 otherwise 2 + count * 4') + '\npresent totalFor 1\npresent totalFor 4', '0\n14\n6\n16'
+  check sandbox, 'counter', counter.replace('count: 0','count: 5').replace("textContent, '0'", "textContent, '5'").replace("textContent, '1'", "textContent, '6'"), 'counter passed'
+  check sandbox, 'identity', collection.replace('present rows.at', "rows.add {id: 9, title: 'Juice'}, {at: 0}\npresent rows.at"), 'Juice\nTea'
+  check sandbox, 'events', events.replace('stop()\nquantity.set 5', 'quantity.set 5\nstop()'), '12\n20\n20'
+  check sandbox, 'params', routing.replace('/tasks/7','/tasks/12') + '\npresent typeof page.params.id', '12\nnumber'
+  check sandbox, 'navigation', routing + '\n' + navigation, '7\nnavigation passed'
+
+  # Compare warning and strict behavior without executing invalid user input.
+  fixture = path.join sandbox, 'bill.mamba'
+  fs.writeFileSync fixture, "price :: Int = 'Tea'\npresent price"
+  forEvery strict in [no, yes]
+    flags = if strict then ['--strict'] otherwise []
+    trial = spawnSync process.execPath, [path.join(compiler,'bin/mamba'), flags..., '--json', '-p', fixture], {cwd: sandbox, encoding: 'utf8', timeout: 15000}
+    assert.equal trial.status, if strict then 1 otherwise 0
+    issue = JSON.parse(trial.stderr)[0]
+    assert.equal issue.code, 'MS2001'
+    assert.equal issue.severity, if strict then 'error' otherwise 'warning'
+    assert.equal trial.stdout.length > 0, not strict
+  check sandbox, 'bill', "price :: Int = 250\npresent price", '250'
+  execFileSync process.execPath, [path.join(compiler,'bin/mamba'), '-c', fixture, '-o', 'dist'], {cwd: sandbox, timeout: 15000}
+  printed = execFileSync process.execPath, ['dist/bill.js'], {cwd: sandbox, encoding: 'utf8', timeout: 15000}
+  assert.equal printed.trim(), '250'
+  # Exercise the same source file used for the homepage's side-by-side comparison.
+  story = fs.readFileSync path.join(__dirname, '../content/prompts/why-mambascript/index.md'), 'utf8'
+  shipping = story.match(/^```mamba\n([\s\S]*?)^```/m)[1]
+  orders = story.match(/^```json\n([\s\S]*?)^```/m)[1]
+  fs.writeFileSync path.join(sandbox, 'orders.json'), orders
+  check sandbox, 'shipping', shipping, 'Ari gets free shipping'
+  check sandbox, 'inclusive', shipping.replace('total > 100', 'total >= 100'), 'Ari gets free shipping\nBo gets free shipping'
+  fs.writeFileSync path.join(sandbox, 'orders.json'), orders.replace /false/g, 'true'
+  check sandbox, 'shipped', shipping, 'everything has shipped'
+  present 'Practice edits, hydration, routing, warnings, shipping and CLI output passed.'
+
 # Function · verify
 # Keep each program in a fresh process so imports and state cannot leak
 # between examples. Example    verify sandbox, 'inside-kofu'
-verify = (sandbox, slug) ->
+verify = (sandbox, slug, programs) ->
   text = fs.readFileSync path.join(folder, "#{slug}.md"), 'utf8'
   blocks = Array.from text.matchAll(/^```mamba\n([\s\S]*?)^```$/gm)
   assert.equal blocks.length, expected[slug].length, slug
+  programs[slug] = blocks.map (block) -> block[1]
   forEvery block, i in blocks
-    fixture = path.join sandbox, "#{slug}-#{i}.mamba"
     source = block[1]
     source += "\n" + component if slug is 'inside-kofu'
     source += "\n" + action if slug is 'kofu-guide' and i is 3
-    fs.writeFileSync fixture, source
-    answer = expected[slug][i]
-    forEvery parser in ['fast','peg']
-      env = {process.env..., MAMBA_PARSER: parser}
-      output = execFileSync process.execPath, [path.join(compiler,'bin/mamba'), '--strict', fixture], {env, cwd: sandbox, encoding: 'utf8', timeout: 15000}
-      if answer areYouA RegExp then assert.match output, answer otherwise assert.equal output.trim(), answer, "#{slug} #{i} #{parser}"
+    check sandbox, "#{slug}-#{i}", source, expected[slug][i]
   present "#{slug} · #{blocks.length} examples passed on both parsers."
 
 sandbox = fs.mkdtempSync path.join(os.tmpdir(), 'guide-check-')
 attempt
   modules = path.join sandbox,'node_modules'
-  fs.mkdirSync path.join(modules,'@kofu'), {recursive:yes}
+  fs.mkdirSync path.join(modules,'@codecomeup'), {recursive:yes}
   fs.symlinkSync compiler, path.join(modules,'mambascript'), 'dir'
   fs.symlinkSync path.join(__dirname,'../node_modules/jsdom'), path.join(modules,'jsdom'), 'dir'
-  forEvery pkg in ['core','router','view','server']
-    fs.symlinkSync path.join(base,'kofujs/packages',pkg), path.join(modules,'@kofu',pkg), 'dir'
-  verify sandbox, slug forEvery slug in Object.keys expected
+  fs.symlinkSync kofu, path.join(modules, '@codecomeup/kofu'), 'dir'
+  programs = {}
+  verify sandbox, slug, programs forEvery slug in Object.keys expected
+  practice sandbox, programs
 regardless
   fs.rmSync sandbox, {recursive:yes, force:yes}

@@ -30,6 +30,14 @@ The reviewed book chapters and test guides absent from the npm package live in `
 
 For the standalone site gates, run `MAMBA_SITE_SKIP=examples npm test -- --strict`. The separate `examples` integration gate requires the example application repositories; those repositories are not needed to build or serve the docs. Browser checks also require `npx playwright install chromium`.
 
+## Checking the visual guides
+
+Run `npm run build:strict` before checking the guides. The checks above cover the course and the rendered site. These additional checks exercise the interactive material.
+
+- `npm run test:visual` opens all five guides at three screen widths, exercises each diagram and checks the practice prompts. It requires Playwright Chromium.
+- `npm run test:guide-examples` runs the programs on both parsers. Install `mambascript@2.0.2` and `@codecomeup/kofu@2.0.2` in the test environment. To test another clean install, set `GUIDE_MODULES` to the absolute path of its `node_modules` directory.
+- `npm run test:references` compares the 20 reviewed annotations with the sibling source checkouts named in `scripts/reference-sources.json`. This maintainer check needs those checkouts. Ordinary site builds use the reviewed text in `build/render/reference-text.json`.
+
 ## Architecture
 
 ```

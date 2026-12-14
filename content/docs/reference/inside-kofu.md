@@ -8,7 +8,7 @@ description: Open a task list in two tabs. Follow the first page load, the check
 
 Your task is **Pick up coffee**. It looks like one row with a checkbox. Three places can have a copy of the answer to “is it done?” The browser remembers what it is showing. The server decides whose task it is. A database keeps the record after the browser closes.
 
-Kofu is the MambaScript framework in the KofuJS project. This guide follows the **v2 alpha** and its full Todo application. Names and package layouts may change. The application supplies the MongoDB adapter and rules for editing tasks. Other Kofu applications can store their data differently.
+Kofu is a full-stack framework written in MambaScript. This guide follows **Kofu 2.0.2** and its full Todo application. The application supplies the MongoDB adapter and rules for editing tasks. Other Kofu applications can store their data differently.
 
 FIGURE-REQUEST
 
@@ -28,11 +28,11 @@ A **model** is an object that holds one record and the behavior associated with 
 
 The Todo page starts with a collection of models. Each row receives a model as a prop. A draft title belongs to the row until the user saves it. Canceling can discard the draft without changing the shared record.
 
-Here is a smaller component that needs no database. It expects a Kofu workspace that provides the split core and view packages.
+Here is a smaller component that needs no database. Use the [Kofu starter](/ecosystem/kofujs/) to get the core and view modules.
 
 ```mamba
-grab {Komponent} from '@kofu/core'
-grab {button} from '@kofu/view'
+grab {Komponent} from '@codecomeup/kofu/core'
+grab {button} from '@codecomeup/kofu/view'
 
 blueprint Counter inheritsFrom Komponent
   state: -> {count: 0}

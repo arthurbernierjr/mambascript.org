@@ -65,6 +65,12 @@ A Kofu `Komponent` can own a small object of local state. Its `present` method u
 
 Suppose the café sorts an order by price while a cook is editing the second row. Does the text field belong to the second position or to the sandwich? Use a stable record ID as the row's key where the renderer supports keyed lists. The renderer can then associate the existing row with the sandwich after sorting. A position is a poor identity when rows can move. In-place edits that never reorder have different requirements.
 
+FIGURE-IDENTITY
+
+The blue dashed line follows a draft a user has typed but hasn’t saved. Switch to **List position** and trace the line again. A stable ID preserves the connection to the right record. It cannot save a draft after a row is destroyed. If a row might disappear and come back, decide whether its parent should keep that draft.
+
+**Try it.** Draw three orders. Write a draft beside the middle order, remove the first and predict which order each strategy will show the draft on. With a stable key the draft moves to the first row with its order. With position keys, the second slot can keep it even though the record occupying that slot changed.
+
 ## How an entire page reaches you
 
 A UI library helps change the screen. A full application must also answer a URL, load data, choose which code can run on a server, handle missing pages and decide what to send across the network.

@@ -1,36 +1,31 @@
 ---
 title: Start here
 section: start
-description: Install MambaScript 2.0, run a first program, and pick one of the three ways to learn the language, the course, the docs or the book.
+description: Run a tiny MambaScript program in a browser or on your computer, change its output, and choose a lesson, topic or book chapter.
 ---
 # Start here
 
-MambaScript is a language that compiles to JavaScript and reads like a sentence: `forEvery order in
-orders`, `unless user exists`, `attempt` … `onFail`. It was built by a coding instructor for students who
-understood the ideas but tripped over the symbols, and it has run production code at a startup, for
-clients, and at a space company. [The story](/story/) tells why in the author's own words.
+Imagine a shop with two customers. One order qualifies for free shipping. The other doesn’t. How would you explain the rule to the person at the register? In **MambaScript**, you can write that rule with words like `if`, `otherwise` and `unless`.
 
-This site covers **MambaScript 2.0**. This page gets you from nothing to a running program in a few minutes, then points you at the three ways
-to learn the rest.
+A **compiler** translates what you write into JavaScript. Browsers and a program called Node.js can run that JavaScript. You can start without knowing either language.
 
-## Install
+## Choose where to run it
 
-You need Node.js 18 or newer (`node -v` shows your version). MambaScript itself has no other
-dependencies: the compiler, its JavaScript printer, source maps, the standard library, the MambaView HTML
-renderer and the Decision element builder all ship in one package.
+**In your browser**, open the [playground](/examples/playground/). Replace the sample with the three lines below and press Run. You can skip the installation steps while you explore.
+
+**On your computer**, install [Node.js](https://nodejs.org/) if you need it. Use Node.js 24 for the full course. The compiler itself supports Node.js 18 and later. Open a terminal, the window where you type commands. Run these lines one at a time. The first checks Node.js. The second uses its package manager, npm, to install the compiler. The last checks the installed version.
 
 ```text
-npm install -g mambascript
+node -v
+npm install --global mambascript@2.0.2
 mamba -v
 ```
 
-The second command prints `2.0.0`. Two commands are installed: `mamba`, the everyday one, and
-`mambascript`, the fine-grained compiler that works on standard input and output. You will almost only
-use `mamba`.
+Look for `2.0.2`. If the command is missing, reopen the terminal and try `mamba -v` again. You can also [install the compiler in a project](/docs/reference/mambascript-guide/) and use `npx mamba` inside it.
 
 ## A first program
 
-Make a file called `hello.mamba` with these three lines:
+Paste these lines into the playground, or save them in a plain text file called `hello.mamba`.
 
 ```mamba
 name = 'Mamba'
@@ -38,8 +33,7 @@ present "hello, #{name}"
 present 1 + 1
 ```
 
-`present` shows a value. A word that is followed by `=` becomes a variable the first time it appears;
-there is no declaration keyword. Inside double quotes, `#{…}` puts a value into the text. Run it:
+`present` displays a value. The first line gives the text `'Mamba'` a name so we can use it again. Inside double quotes, `#{name}` inserts that value. If you saved the file, open a terminal in its folder and run the command below.
 
 ```text
 mamba hello.mamba
@@ -52,10 +46,9 @@ it, ask it to print:
 mamba -c -p hello.mamba
 ```
 
-That is the whole loop of learning MambaScript: write a line, run it, look at the JavaScript it became.
-Every example on this site shows the compiled JavaScript beside it for that reason.
+**Your turn.** Replace `'Mamba'` with `'Ari'`. Predict both lines before you run it. You should get `hello, Ari` and `2`. Changing the name has no effect on the calculation.
 
-## A second program, with the words that matter
+## Who gets free shipping?
 
 ```mamba
 blueprint Order
@@ -73,11 +66,9 @@ forEvery order in orders
 unless orders.length > 0
   panic 'no orders to ship'
 ```
-It prints `Ada gets free shipping` and `Bo pays for shipping`. A `blueprint` describes what every order
-has; `make` builds one; `forEvery` walks the list; `if`/`otherwise` picks a branch; `unless` reads as "if
-not"; `panic` stops the program with an error (it does not fire here, because there are orders). If you
-can read that program, you can read MambaScript; the rest of this site takes you from reading it to
-building with it.
+You should see `Ada gets free shipping` and `Bo pays for shipping`. A `blueprint` describes an order. `make` builds one. `forEvery` visits each order and `if` chooses a message. The `unless` at the end raises an error if the list is empty.
+
+**Try the boundary.** Change Bo’s total to 100. Does Bo qualify? The rule says “more than 100”, so Bo still pays. If the shop promises free shipping at 100 or more, change `>` to `>=`. Check both 99 and 100.
 
 ## Start a project
 
@@ -88,18 +79,13 @@ npm install
 npm test
 ```
 
-`mamba init` scaffolds `package.json`, `src/index.mamba`, a first module, a jest spec written in
-MambaScript and the jest configuration that compiles `.mamba` files on the fly. For a real application,
-the generator [`create-mamba-app`](/ecosystem/create-mamba-app/) starts a static site, an API or a
-full-stack app from templates extracted from the reference projects on this site, each with its
-`check.js` (every file compiles strictly under both parsers) and its tests.
+`mamba init` creates a small project with a program and a test. A test compares what a program does with what you expect. For a website or API, choose a [MambaScript template](/docs/basics/project-templates/). For a page that handles clicks, navigation and server requests together, try [Kofu](/ecosystem/kofujs/).
 
-Editors: the `language-mambascript` package highlights `.mamba` files in Atom (version 0.2.0 knows every
-2.0 word), and the [VS Code extension](/ecosystem/editors/) provides highlighting and snippets. It does not yet show compiler diagnostics inline. The compiler's `--json` flag feeds any other editor.
+[Set up your editor](/ecosystem/editors/) or see [how the compiler works](/docs/reference/inside-the-compiler/).
 
 ## Three ways to learn
 
-**The course** ([Learn](/learn/)). Seventy-nine planned sessions in the Super Coder voice, from a blinking cursor to a
+**The course** ([Learn](/learn/)). Seventy-nine lessons in the Super Coder voice, from a blinking cursor to a
 deployed, tested, paid-for product, with MambaScript as the language throughout. Unit 3 teaches the
 language itself, session by session, and every session links the docs pages it uses. Start at
 [1.1 Welcome to the New World](/learn/1-1-welcome-to-the-new-world/) if you have never programmed; start at
@@ -120,12 +106,9 @@ Pick one and let the links carry you to the other two; they are built to be read
 
 ## When something goes wrong
 
-Every error the compiler prints has the same shape: the file, line and column, a headline that names the
-construct, the line with the problem underlined, a paragraph on why, a `Fix:` with the corrected code,
-and a `See` link to the entry for that error on [Error messages](/docs/reference/errors/). Do what the
-`Fix:` says. If the message is about a type (`age is declared as Int, but this value is String`), you can
-also run with `--no-typecheck` to silence the checker while you learn, or with `--strict` to make it fail
-the build once you trust your annotations.
+Read the first message and find the line it points to. If the cause is unclear, check the line just above it. For example, an opening quote can change how the next line is read. When a message includes a suggested fix, compare it with your intent before you edit. Run the same command again after one change.
+
+Try `mamba --strict -p hello.mamba` to check types and inspect the generated code without running it. [Work through a real type warning](/docs/reference/mambascript-guide/#diagnostics) or [look up a diagnostic code](/docs/reference/errors/).
 
 ## The next five minutes
 

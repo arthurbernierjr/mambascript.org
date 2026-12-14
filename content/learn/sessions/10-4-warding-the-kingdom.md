@@ -150,7 +150,7 @@ router.use requireAiEnabled, requireUser, requirePaid, aiLimiter
 
 The outage test is one variable too. The SDK reads `ANTHROPIC_BASE_URL` when it is set, so start the API once with `ANTHROPIC_BASE_URL=http://127.0.0.1:9` in the environment, a port that refuses connections, and send the summarize request. Within a moment: `502` and `summary unavailable`, because `countTokens` cannot reach the provider. Then `/api/premium-feature` with the same token: `200`. The page, if you open it, shows `Access: paid`, the panel, and a status of `failed` after you press Summarize; nothing else on the page knows. Compare `db.aiusages.find()` before and after. The total should be unchanged because token counting failed before the reservation. To test a retained reservation, simulate a successful count followed by a generation failure. Unset the variable and restart.
 
-Now prepare the three root files, including the lockfile. Make sure the Kofu archive referenced by the client lockfile is in the build context. `package.json` makes the root a project Railway can build and start:
+Now prepare the three root files, including the lockfile. The client lockfile should resolve `@codecomeup/kofu` through npm. `package.json` makes the root a project Railway can build and start:
 
 ```json
 {

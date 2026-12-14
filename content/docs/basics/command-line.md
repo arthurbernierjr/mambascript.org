@@ -110,7 +110,7 @@ bad.mamba:1:9  SyntaxError  unclosed (: the ( on line 1, column 9 is never close
 
   See https://mambascript.org/docs/reference/errors#ms1108
 ```
-The `See` link lands on the [error reference](/docs/reference/errors/). In the 2.0.2 candidate, `mamba -p --json` collects compile diagnostics from the input files into one JSON array on standard error. A clean compile leaves that stream empty. Check `severity` to decide what to underline. For example, assigning text to an `Int` gives MS2001 with `"severity":"warning"` by default. With `--strict` the same mismatch has `"severity":"error"` and stops the build. Strict mode also stops on ambiguous field guards (MS2011) and reversed loop dependencies (MS2013).
+The `See` link lands on the [error reference](/docs/reference/errors/). In version 2.0.2, `mamba -p --json` collects compile diagnostics from the input files into one JSON array on standard error. A clean compile leaves that stream empty. Check `severity` to decide what to underline. For example, assigning text to an `Int` gives MS2001 with `"severity":"warning"` by default. With `--strict` the same mismatch has `"severity":"error"` and stops the build. Strict mode also stops on ambiguous field guards (MS2011) and reversed loop dependencies (MS2013).
 
 **A type error is a warning unless you ask for more.** By default `mamba` prints the frame and runs the program anyway (exit 0); `--strict` stops with exit 1; `--no-typecheck` says nothing. The reference projects run `--strict` under both parsers before every commit ([Project templates](/docs/basics/project-templates/)), so a warning never lingers.
 

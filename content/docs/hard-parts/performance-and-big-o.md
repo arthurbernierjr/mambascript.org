@@ -30,7 +30,7 @@ The language has no performance syntax; these are the forms the measuring code o
 | `list.shift()` | moves every remaining element: proportional to the length |
 | `a ? b`, `a?.b`, `x?` | one `null !=` test each |
 | `"#{a} and #{b}"` | string concatenation |
-| `a ** b` | native `**` in the 2.0.2 candidate, `Math.pow` in 2.0.0 and 2.0.1 |
+| `a ** b` | native `**` in version 2.0.2, `Math.pow` in 2.0.0 and 2.0.1 |
 
 ## Examples
 

@@ -83,12 +83,16 @@ Change the price to `'four'` while keeping `:: Int`. The default checking mode r
 
 MambaScript can optionally optimize the source tree. An optimizer may simplify a calculation when doing so preserves what you can observe. A call that prints a receipt or changes a balance cannot casually be repeated or removed. We kept optimization off in the diagram so you could see the operations.
 
+FIGURE-TRANSLATION
+
+Try switching between the trees without looking at the numbers. Can you point to the addition in both? The MambaScript tree has a node named `PlusOp`. The JavaScript tree uses a `BinaryExpression`, an operation with two inputs, and stores the choice of operation in `operator`. The assignment also changes shape. A separate variable declaration appears above it in the generated file.
+
 The compiler translates MambaScript nodes into **JavaScript nodes**. For our calculation the target tree includes binary expressions with operator fields. A printer writes the final text, placing parentheses where JavaScript needs them. A **source map** connects locations in that output to the original input so a debugger can take you back to the line you wrote.
 
 ```mamba
 grab M from 'mambascript'
 source = 'total = (2 + 3) * 4'
-parsed = M.parse source
+parsed = M.parse source, {optimise: no}
 target = M.compile parsed, bare: yes
 present M.js target
 ```
@@ -106,6 +110,20 @@ A JavaScript engine parses the emitted text according to JavaScript's rules and 
 | A number was promised but text was assigned | type checker | Compare the annotation with the value that produced the text. |
 | The price service times out | runtime | Handle the failed request and preserve the customer's order. |
 | The receipt shows 20 | application logic | Draw the tree and assert the expected result of 14. |
+
+## 6. Check the answer, then change the rule
+
+Keep the $2 delivery charge and set the sandwich count to zero. Is the correct total $2 or $0? The original arithmetic still adds the charge. Suppose the café waives delivery when the bag is empty.
+
+```mamba
+totalFor = (count :: Int) :: Int ->
+  if count is 0 then 0 otherwise 2 + count * 4
+
+present totalFor 0
+present totalFor 3
+```
+
+You should get 0 and 14. Try one sandwich before running it. Expect 6. Now change the rule to free delivery for four sandwiches or more. Check that three still costs 14, four costs 16 and the empty bag still costs 0. A useful test sits on either side of the point where a rule changes.
 
 ## Why JavaScript is a common destination
 

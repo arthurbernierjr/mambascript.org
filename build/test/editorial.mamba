@@ -32,6 +32,7 @@ projects = [
 inspect = (file) ->
   name = path.relative(root, file).split(path.sep).join '/'
   text = fs.readFileSync file, 'utf8'
+  g.check not /\b(?:kofujs-.*\.tgz|create-kofujs-app|Kofu 2 preview)\b|['"](?:kofujs|@kofu)\/(?:core|server|router|view)['"]|npx create-(?:mamba|kofu)-app\b/i.test(text), "#{name} uses superseded package names"
   unless name in interop
     g.check not /\b(?:react|reactdom|jsx|mern|useState|useEffect|useRef|createRoot)\b/i.test(text), "#{name} mentions the old frontend"
   g.check not /\bcreate-kofujs-app\b|\b(?:React|JSX)\b.{0,60}\/learn\/4-1[0-3]/i.test(text), "#{name} has outdated setup or course guidance"

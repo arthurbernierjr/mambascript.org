@@ -10,7 +10,7 @@ go-deeper: ["YDKJS: Types & Grammar ch2 — https://github.com/getify/You-Dont-K
 
 A number is written the way you would write it on paper: `42`, `3.5`, `-7`. Long numbers may take an underscore between groups of digits so they stay readable (`1_000_000`), and a whole number that must never be rounded takes an `n` at the end (`9_007_199_254_740_993n`). The usual arithmetic signs work: `+ - * /`, `%` for the remainder of a division, and `**` for powers.
 
-> **If you already know JavaScript:** these are JavaScript numbers (IEEE 754 doubles) and BigInts. Write `0.5` with a leading zero. The compiler drops digit separators. For powers, 2.0.0 and 2.0.1 use `Math.pow`. The 2.0.2 candidate emits native `**`, so `2n ** 3n` gives `8n`.
+> **If you already know JavaScript:** these are JavaScript numbers (IEEE 754 doubles) and BigInts. Write `0.5` with a leading zero. The compiler drops digit separators. For powers, 2.0.0 and 2.0.1 use `Math.pow`. Version 2.0.2 emits native `**`, so `2n ** 3n` gives `8n`.
 
 ## Syntax
 
@@ -111,7 +111,7 @@ present 9007199254740993n
 present 10n * 10n
 present typeof 10n
 ```
-Prints `9007199254740991`, `9007199254740992` (rounded), `9007199254740993n` (exact), `100n`, `bigint`. Under `--strict`, `10n + 1` is a type error (MS2007) because the operands have different numeric types. In 2.0.0 and 2.0.1, use repeated multiplication for BigInt powers. The 2.0.2 candidate also supports `2n ** 3n`, which gives `8n`.
+Prints `9007199254740991`, `9007199254740992` (rounded), `9007199254740993n` (exact), `100n`, `bigint`. Under `--strict`, `10n + 1` is a type error (MS2007) because the operands have different numeric types. In 2.0.0 and 2.0.1, use repeated multiplication for BigInt powers. Version 2.0.2 also supports `2n ** 3n`, which gives `8n`.
 
 **Text that is not a number becomes `NaN`, and `NaN` is not even equal to itself.** Check with `Number.isNaN`:
 

@@ -73,8 +73,8 @@ The component keeps `status` in the Kofu state object and never writes a state n
 
 ```mamba
 # file: src/components/EntryForm.mamba
-grab {Komponent} from 'kofujs/core'
-grab {input, form, button, textarea, p} from 'kofujs/view'
+grab {Komponent} from '@codecomeup/kofu/core'
+grab {input, form, button, textarea, p} from '@codecomeup/kofu/view'
 grab {transition} from '../lib/flow'
 
 blueprint EntryForm inheritsFrom Komponent

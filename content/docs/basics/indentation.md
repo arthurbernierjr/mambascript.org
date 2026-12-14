@@ -132,7 +132,7 @@ app.mamba:3:3  SyntaxError  this line is indented more than the block it ends an
 
 Line it up with one of the open blocks. Configuring your editor to insert two spaces for a tab helps keep levels consistent.
 
-**A continued chain needs an unambiguous end to each callback.** The 2.0.2 candidate accepts this pattern without wrapping the callback. For earlier compilers, wrap it to keep the next method on the list.
+**A continued chain needs an unambiguous end to each callback.** Version 2.0.2 accepts this pattern without wrapping the callback. For earlier compilers, wrap it to keep the next method on the list.
 
 ```mamba
 right = [1, 2, 3]

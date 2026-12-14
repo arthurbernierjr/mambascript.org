@@ -126,7 +126,7 @@ renderHomePage = (ctx, page) ->
   """ otherwise ''
   editorialHtml = if editorial then "<section class=\"section\" id=\"editorial\"><div class=\"container\"><div class=\"prose editorial\">#{editorial}</div></div></section>" otherwise ''
   body = "<main id=\"main\" class=\"home\">#{hero}<div class=\"keyword-band\" aria-label=\"Words in MambaScript\"><div class=\"keyword-track\"><span>is · isnt · forEvery · blueprint · waitForIt · attempt · onFail · grab · share</span><span aria-hidden=\"true\">is · isnt · forEvery · blueprint · waitForIt · attempt · onFail · grab · share</span></div></div>#{tiers}#{ways}#{course}#{editorialHtml}</main>"
-  description = fm.description ? (lede?.text ? site.homeTitle)
+  description = fm.description ? 'MambaScript turns readable code into JavaScript. Run a first program in your browser, then build a web app with Kofu in our free course.'
   html = shell ctx, {page, docTitle: site.homeTitle, description}, body, {bodyClass: 'home-page'}
   {html, search: {headings: ['The three tiers', 'Three ways to learn', 'The course'], text: description}, facts: {stats: Object.fromEntries((([s.label, s.value]) forEvery s in stats)), proof: pr?}}
 

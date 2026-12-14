@@ -177,7 +177,7 @@ If `npm install` fails, read the first error, not the last twenty lines of warni
 Alongside guild-door, create an independent `fullstack-lab` from the minimal starter. It contains a starter screen that you will replace with Kofu in 4.10, a counter and an Express greeting endpoint. The [MambaScript Cafe](/examples/mambascript-cafe/) is a finished example of a larger application; the starter does not copy its menu, accounts or ordering flows.
 
 ```bash
-npx create-mamba-app@latest --template fullstack --yes fullstack-lab
+npx @codecomeup/create-mamba-app@2.0.2 --template fullstack --yes fullstack-lab
 cd fullstack-lab
 npm run build
 npm run check

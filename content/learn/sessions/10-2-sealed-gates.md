@@ -313,12 +313,12 @@ stripe listen --forward-to localhost:4100/api/webhooks/stripe
 
 It prints `Ready! Your webhook signing secret is whsec_...`. Paste that value into `api/.env`, start the API again, and this time the line is `listening on 4100`. Leave the CLI running. It is the tunnel from Stripe to your laptop for the rest of the session.
 
-Add `client/src/PaidArea.mamba`. In App, import PaidArea from `./PaidArea` and the lowercase `komponent` helper from `kofujs/view` for mounting children. Put `komponent PaidArea, {key: me.id}` immediately after the identity paragraph inside the signed-in branch. Keep the Sign out button. Removing this child discards the previous account’s entitlement.
+Add `client/src/PaidArea.mamba`. In App, import PaidArea from `./PaidArea` and the lowercase `komponent` helper from `@codecomeup/kofu/view` for mounting children. Put `komponent PaidArea, {key: me.id}` immediately after the identity paragraph inside the signed-in branch. Keep the Sign out button. Removing this child discards the previous account’s entitlement.
 
 ```mamba
 # file: src/PaidArea.mamba
-grab {Komponent} from 'kofujs/core'
-grab {section, p, button} from 'kofujs/view'
+grab {Komponent} from '@codecomeup/kofu/core'
+grab {section, p, button} from '@codecomeup/kofu/view'
 grab {api} from './api'
 
 blueprint PaidArea inheritsFrom Komponent

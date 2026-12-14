@@ -204,7 +204,7 @@ The login form and the board are two renders of one parent. The parent holds `to
 
 ## The demonstration
 
-Two folders, two terminals. Stop the guild door first, with Ctrl-C in its terminal, so nothing else answers on 3000. The API is a new small server beside the guild door, built the same way as the courier: from `~/projects`, run `mkdir slate-api && cd slate-api && npm init -y && npm install mambascript express dotenv mongoose bcryptjs jsonwebtoken cors`, then write `server.mamba` from the block below. The guild door stays as it was. The client is a fresh webpack app: from `~/projects`, run the [webpack setup from the primer](/learn/4-10-the-illusionist-s-primer/), naming the folder `slate-client`, then `cd slate-client && npm install`, the same way you made the primer, and leave the primer as it is. `~/projects/slate-api` and `~/projects/slate-client` do not share a `package.json`. The client depends on the Kofu 2 preview. The server uses `express`, `mongoose`, `bcryptjs`, `jsonwebtoken`, `dotenv` and `cors`. Copying `node_modules` from one to the other is how you get a client that thinks it can talk to the database.
+Two folders, two terminals. Stop the guild door first, with Ctrl-C in its terminal, so nothing else answers on 3000. The API is a new small server beside the guild door, built the same way as the courier: from `~/projects`, run `mkdir slate-api && cd slate-api && npm init -y && npm install mambascript express dotenv mongoose bcryptjs jsonwebtoken cors`, then write `server.mamba` from the block below. The guild door stays as it was. The client is a fresh webpack app: from `~/projects`, run the [webpack setup from the primer](/learn/4-10-the-illusionist-s-primer/), naming the folder `slate-client`, then `cd slate-client && npm install`, the same way you made the primer, and leave the primer as it is. `~/projects/slate-api` and `~/projects/slate-client` do not share a `package.json`. The client uses `@codecomeup/kofu` from the primer. The server uses `express`, `mongoose`, `bcryptjs`, `jsonwebtoken`, `dotenv` and `cors`. Copying `node_modules` from one to the other is how you get a client that thinks it can talk to the database.
 
 The complete API follows. Mount CORS and JSON parsing before the routes and put the error handler last. At startup, verify the configuration, connect and wait for the indexes before accepting requests.
 
@@ -415,8 +415,8 @@ Keep the primer’s mount file. In `src/App.mamba`, choose the development serve
 
 ```mamba
 # file: src/App.mamba
-grab {Komponent} from 'kofujs/core'
-grab {main, h1, button, form, input, p, ul, li, span, komponent} from 'kofujs/view'
+grab {Komponent} from '@codecomeup/kofu/core'
+grab {main, h1, button, form, input, p, ul, li, span, komponent} from '@codecomeup/kofu/view'
 
 base = if location.port is '5173' then 'http://localhost:3000' otherwise ''
 key = 'slateToken'

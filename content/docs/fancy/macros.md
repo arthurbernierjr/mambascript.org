@@ -101,7 +101,7 @@ present typeof built is typeof now
 ```
 It prints `true` because both values are strings. This compares their types, so the result stays true even when the dates differ.
 
-**An unknown double-underscore name is an error.** The 2.0.2 candidate rejects `present __NOPE__` under both parsers. The default parser identifies the invalid macro directly. The PEG parser may report a syntax error at the end of the line.
+**An unknown double-underscore name is an error.** Version 2.0.2 rejects `present __NOPE__` under both parsers. The default parser identifies the invalid macro directly. The PEG parser may report a syntax error at the end of the line.
 
 **The file name is whatever the compiler was handed.** `mamba src/app.mamba` stamps `src/app.mamba`; the
 same file compiled from another directory stamps another path. Programs that compare `__FILENAME__` to a

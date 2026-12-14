@@ -158,7 +158,7 @@ present frozen.x
 ```
 Prints `1`. `Object.freeze` protects the object’s own properties. Nested objects can still change.
 
-**Use braces for an inline record.** The 2.0.2 candidate accepts `x = a: 1`. Write `x = {a: 1}` for clarity and compatibility. Getters (`get size()`) and `#private` members are not part of the language: use a method and a `_name` member by convention.
+**Use braces for an inline record.** Version 2.0.2 accepts `x = a: 1`. Write `x = {a: 1}` for clarity and compatibility. Getters (`get size()`) and `#private` members are not part of the language: use a method and a `_name` member by convention.
 
 ## In the course
 

@@ -225,7 +225,7 @@ renderSessionPage = (ctx, page) ->
     beforeBody: saveControls(s.id) + lessonOverview(s.id)
     source: creatorCard({})
     railActions: "<a href=\"/learn/#week-#{s.week}\">#{icon 'flag'}Week #{s.week} on the route</a><a href=\"#docs\">#{icon 'book'}Docs for this session</a>"
-    description: fm.hook
+    description: goals[s.id.replace('.', '-')].summary
     docTitle: "#{s.id} #{page.title} · Learn · #{site.name}"
     extraScripts: (if terms.length then "<script src=\"/term.js?v=#{ctx.buildId}\" defer></script><script src=\"/git.js?v=#{ctx.buildId}\" defer></script>" otherwise '') + "<script src=\"/save-point.js?v=#{ctx.buildId}\" defer></script>"
   }

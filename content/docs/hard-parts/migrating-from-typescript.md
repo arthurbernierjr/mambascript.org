@@ -293,7 +293,7 @@ app.mamba:1:1  TypeError  age is declared as Int, but this value is String
 
 **An object built from `Any` members may pass unchecked.** With `raw = JSON.parse json`, a function returning `{name: raw.name, level: raw.level}` can satisfy a `Player` return annotation even if the input lacks a level. Check every required property before returning, as the second example does.
 
-**A generic instantiated with an array type.** In the 2.0.2 candidate, `Box<String[]>` accepts `{value: ['one']}`. A numeric array such as `{value: [1]}` in that slot fails a strict build.
+**A generic instantiated with an array type.** In version 2.0.2, `Box<String[]>` accepts `{value: ['one']}`. A numeric array such as `{value: [1]}` in that slot fails a strict build.
 
 **What strict mode catches.** A string in an `Int[]` literal or a missing required member in a blueprint that uses `implements` will stop a strict build. Values inferred as `Any` still need runtime checks. See [Type checker gaps](/docs/reference/unsupported/#type-checker-gaps).
 

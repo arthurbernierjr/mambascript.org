@@ -117,7 +117,7 @@ full setup and the parser and type-checking environment switches.
 ## Vite status
 
 There is no implemented Vite integration in these reference projects. The proposed
-The [Kofu preview](/ecosystem/kofujs/) includes its own build command. You can complete the Kofu lessons without a Vite plugin.
+The [Kofu starter](/ecosystem/kofujs/) includes its own build command. You can complete the Kofu lessons without a Vite plugin.
 Use the working webpack template today, or compile browser scripts to JavaScript before another
 bundler consumes them. A `.mamba` suffix alone does not teach a bundler how to compile the file.
 

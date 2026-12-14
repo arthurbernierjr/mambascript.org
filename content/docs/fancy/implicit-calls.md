@@ -144,7 +144,7 @@ onFail e
 ```
 It prints `4`, `4` and then `x is not a function`.
 
-**Wrap callbacks in chains that must run across versions.** Older compilers can attach an indented `.filter` to the end of a `.map` callback. The 2.0.2 candidate keeps this chain on the list. These parentheses make the grouping clear on both versions.
+**Wrap callbacks in chains that must run across versions.** Older compilers can attach an indented `.filter` to the end of a `.map` callback. Version 2.0.2 keeps this chain on the list. These parentheses make the grouping clear on both versions.
 
 ```mamba
 doubled = [1, 2, 3]

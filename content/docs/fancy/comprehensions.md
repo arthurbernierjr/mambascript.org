@@ -120,7 +120,7 @@ row forEvery row in grid)` gives a list of lists, the same as the parenthesised 
 way round, `forEvery cell in row` becomes the outer loop and `row` is not defined yet. To flatten, call
 `.flat()` or write the block.
 
-The 2.0.2 candidate warns with MS2013 by default and stops a strict build when a loop reads the name supplied by the adjoining inner loop before that name is available. Start at the right and ask which collection exists first. If you already declared `row` outside the expression, the outer loop can read that earlier value. Give it a distinct name to make the order clear.
+Version 2.0.2 warns with MS2013 by default and stops a strict build when a loop reads the name supplied by the adjoining inner loop before that name is available. Start at the right and ask which collection exists first. If you already declared `row` outside the expression, the outer loop can read that earlier value. Give it a distinct name to make the order clear.
 
 ```mamba
 grid = [[1, 2], [3, 4]]
