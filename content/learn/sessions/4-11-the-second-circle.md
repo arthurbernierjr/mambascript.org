@@ -1,9 +1,9 @@
 ---
 title: The Second Circle
 subtitle: Kofu lifecycle, forms and shared state
-hook: "One quest changes in two places. Give the list and the tally a common owner, then make the timer stop when its owner leaves."
+hook: "Beryl can see one quest. The tally says three are open. Can both be right? Hide the watch without losing the title she’s typing."
 read: 55
-artifact: "A quest list with the state lifted, a controlled form, and a fixture request"
+artifact: "A Kofu board with a shared quest list, a controlled form, a cancelable fixture request and a watch that stops"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,71 +12,109 @@ docs:
   - /ecosystem/kofujs/
   - /docs/basics/waitforit/
 say:
-  - "Lift state to the closest parent that needs it. Pass data down and callbacks down."
-  - "Start the request on mount. Calculate the total from the records you already have."
-  - "Every resource needs an owner. Find the code that stops the watch and cancels the request."
+  - "Which quests did the tally receive? Which ones did the list receive?"
+  - "Beryl hid the watch. What should happen to the title she’s halfway through typing?"
+  - "Two requests started. Whose signal are you checking when the first one wakes up?"
 ---
 
 ## The hook
 
-The primer put the quest array in `App`, where the composer and the rows could share it. Now the screen grows: a tally in the header, a list in the middle, a form off to the side. The array stays in their closest shared parent. Today you give those regions their own components and trace how one change reaches all of them. If a child keeps a private copy, the others have to guess. Children receive the items and the callbacks. They do not keep a second copy.
+“Three open,” says Beryl.
 
-Today the browser does two things that continue after the view is on screen. It asks for a file, and it starts a clock. Both operations can outlive the component that started them. Your job includes deciding when they stop. A useful question to ask at every line is who would notice if this operation happened twice. Two calculations of the open count give the same number. Two timers advance the watch twice as fast.
+Ivo points to the board. “I can count to one.”
 
-By the end of the session the screen has one array, two children painting it, a controlled form that adds to it, a filtered list derived from the array, and a fixture request that starts on mount. A ticking watch exists so you can see the cleanup run when the watch leaves the screen. If you can point at the parent and say "the list lives here," and point at a lifecycle method and say what it starts or stops, you have the session.
+There’s a single slip on the board, **Copy the map**. Beside it is a button marked **Done**. Above it, in the little box where Beryl was searching, Ivo spots the word *map*.
 
-> *A note kept in one room cannot be read from the next. Put the book in the hall those rooms share.*
+“Clear that,” he says.
+
+“Which box?”
+
+Beryl has spent the last minute trying to remember what else needs fixing before the gate closes. She’s just typed *Mend the latch* in the other box. She’d like to keep those words. She’d also like that watch to stop ticking.
+
+Today you’ll build the board they’re looking at. You’ll have to explain how both counts can be right. Then you’ll try a change so small it hardly seems worth testing. You’ll move one line of the watch into a different place on the page. Keep an eye on Beryl’s draft.
 
 ## The idea
 
-Draw the tree with the header and the list as siblings. Mark the place where a click originates. Now follow the path back to the first box that can supply both siblings with a new value. That box owns the array. The list knows which quest was pressed, so its job is to identify the record. The parent knows the other records, so its job is to create the next array. The header can then count the unfinished quests without subscribing to clicks.
+Take out the sketch from [The Illusionist’s Primer](/learn/4-10-the-illusionist-s-primer/). Draw a circle around the list. Where would you put the quests if the only thing you ever needed to show was a row for each one?
 
-Try a tiny example on paper. Start with Scout the ridge open and Copy the map complete. Write one in the header. Click the ridge. If your plan says to subtract one in the click handler, try it again with the map. That click should add one. You have started implementing the rules for completion twice. Instead, toggle the matching record and let the header count all the unfinished records each time.
-
-Now type “map” in the filter. The list goes down to one row. The number in the header still answers the original question about the entire board. A product could reasonably want the number of matching records instead. That is a different question you can answer with the same data. Point to the expression that selects the rows passed to the tally. Changing that expression is enough to change the meaning of the number.
-
-### Three places to do work
-
-First, some work is part of describing the view. You have an array and a search string. You can calculate the visible rows immediately. Running that calculation twice should leave the outside world exactly as you found it. There is no reason to wait for the browser to paint before you start.
-
-Second, some work belongs to an event. A user asks to add a quest by submitting a form. The event identifies the moment when you should trim the draft and hand the title to the parent. If you put the addition in the presentation method, any reason to repaint becomes a reason to add another quest. Try imagining what the ticking clock would do to your database.
-
-Third, some work belongs to the lifetime of a particular part of the screen. Kofu calls `komponentDidMount` after the component joins the page. It calls `komponentWillUnmount` when that instance leaves. Pair those names in your notes. For every resource you start on the way in, decide how to release it on the way out.
-
-Mounting and updating are different events. A watch receiving another presentation stays the same watch as long as the renderer can still match it with the previous child. Starting the interval on mount gives the watch one timer. Clearing the interval on unmount gives that timer a definite end. Hiding the element with a CSS rule would leave the instance alive and the timer running. Removing it from the tree exercises the cleanup you actually wrote.
-
-The same habit applies to a request, with one complication. The component can still be visible when the person presses Reload a second time. In that case the old request has lost the right to update the board even though the board itself still exists. You need a lifetime for the individual request inside the lifetime of the component.
-
-Give each request an AbortController. Keep the current controller on the instance so the next invocation can cancel it. Keep a local reference to the controller created by this particular call too. After `waitForIt`, check the local signal. Reading the instance field at that point might tell you that the newer request is healthy. That says nothing about the older result you are about to display.
-
-A canceled read and a failed read have different meanings to the user. You canceled the first read because something more recent took its place. Showing a red warning would blame the newest request for a deliberate cancellation. If the newest request itself fails, show the warning and a way to retry. You can prove the distinction by delaying a response and requesting a second copy before the first one gets back.
-
-
-![](diagram:session-4-11/fig1-model)
+Now put a tally above that circle. Make the second circle big enough to include both the tally and the list. Give that circle a name, `App`. When two children need the same changing information, **lift the state** to their closest shared parent. In the primer you already kept the array in `App`. Today you’ll see why it belongs there when you give the two children separate jobs.
 
 ### Where the array has to live
 
-Picture three child components. `App` renders `Tally`, `QuestForm`, and `QuestList`. `Tally` shows how many quests are open. `QuestList` shows the rows. `QuestForm` submits a title. All three are concerned with the same records. `App` is the closest parent. The array is part of `App` state.
+Write these three slips. Turn the middle one face down to mark it done.
 
-`Tally` receives `quests` and computes the open count itself, or receives `openCount` already computed by the parent. Either way the number is not a second piece of state. `QuestList` receives `quests` and `onToggle`. `QuestForm` receives `onAdd` and nothing else about the array. The form cannot get out of date about the list because it does not store the list. After `onAdd`, `App` updates, and `Tally` and `QuestList` receive the next array in the same render. That is the evidence named One source.
+| Id | Title | Finished? |
+|---|---|---|
+| r1 | Scout the ridge | No |
+| r2 | Copy the map | Yes |
+| r3 | Relieve Ivo | No |
 
-If a fourth component, buried in a settings panel that is not mounted, also needs the quests, you still do not invent a global store today. When that panel mounts, it can receive the array from `App` too, or `App` can pass it through the parent that contains the panel. A store becomes worth it when the prop drilling is the problem you actually have. You do not have it in a three-component screen. Prop drilling is a name for passing a prop through a component that does not use it. One extra hop is not a design emergency.
+Let Ivo count the unfinished slips. Now cover the two titles that don’t contain *map*. The question at the top is still “How many quests are open in the whole guild?” What answer would you get if you handed Ivo only the one slip you can see?
 
-Imagine a child that copies the array when it starts so that it can sort locally. The parent adds a record. The copied array is still the one the child saw on its first day. A useful piece of local state here would be the selected sort order. Compute the sorted view from the latest prop and that choice. When the next record arrives it will participate in the calculation automatically.
+![](trace:circleFilter)
+
+Turn the map face up. The row changes from offering **Reopen** to offering **Done**. The tally goes from two to three. That one slip explains both changes.
+
+![](diagram:session-4-11/fig1-model)
+
+Follow the click back up the drawing. `QuestList` can tell `App` which id to change. The parent can find that id in the full array and make a new array with that record flipped. On the way down, `Tally` gets all the records. `QuestList` gets the ones that match the search. Each child can do its job with the props it just received.
 
 ### The form reads its own draft
 
-The form has a shorter conversation. The parent gives it one function that accepts a title. The form knows the characters in the input, whether the trimmed value is empty and when to prevent the browser’s default navigation. The parent assigns an id and appends the record. Tomorrow the server will assign that id, so the form has no business guessing it today.
+Draw a small box for `QuestForm`. It has a title that might never become a quest. Who needs to read the first three letters? The input does. Does Ivo have to count them yet?
 
-Draw a line at the call to `@props.onAdd title`. On this side the text is still a draft. On the other side a quest exists. Today that call finishes synchronously. Clearing the field immediately after it returns is honest. Tomorrow the call will cross a network and you will wait for a successful response before discarding any typing.
+Put `draft` in the form. Give the form a callback, `onAdd`, that accepts one finished title. The parent will give the new quest an id. The form doesn’t even need to see the array.
 
-Try entering only spaces. The handler prevents navigation before it looks at the title. No callback runs, no row appears and the field still contains the spaces. Try entering a real title with spaces at both ends. Inspect the new row. Its title has been trimmed once, at the point where you decided to accept it.
+Now consider the filter. Only one field shows the search text, but the parent needs it when choosing which slips to pass to the list. Keep `filter` in `App`. The two boxes work the same way when you type. Their values live in different places.
 
-Changing the filter should never destroy the form. Put half a title in the draft, type a few characters in the filter and come back. The same form instance still owns your unfinished title. Reloading the fixture in this example replaces the whole editing region with a loading message. That removes the form. If the product needs drafts to survive a reload, keep that form mounted or lift its draft to an owner that survives the transition.
+### Three places to do work
+
+A **presentation** describes what you can show right now. Count the open quests and pick the matching rows here. Ask for the same description twice and nothing has changed outside the calculation.
+
+An **event** tells you someone acted. Add a quest when Beryl submits. If you added it every time the page needed a fresh description, a single title might turn into a whole afternoon of work for Ivo.
+
+A component’s **lifecycle** gives you two more moments to work with. [Kofu](/ecosystem/kofujs/) calls `komponentDidMount` after an instance joins the page. It calls `komponentWillUnmount` as that instance leaves the tree. A change in props or state can update the same instance many times in between.
 
 ### Load a fixture and start a clock
 
-Put the fixture in `public/quests.json`. webpack serves files in `public` at the root of the dev server. `/quests.json` is that file. It is not an Express route. The port in the browser's address bar is the webpack port. This matters next session, when a second port appears and you have to say which fetch is aimed where.
+Give the board and the watch a job each. When the board mounts, it asks for a **fixture**, a file of sample records you can change to try different replies. When the watch mounts, it asks the browser to call a function every second. Which of these jobs should end if Beryl hides the watch while the file is on its way?
+
+### Four answers to one question
+
+Imagine Ivo asks what’s on the board before that first request finishes. The array in memory is empty. Is it safe to tell him he can go home?
+
+| What you know | Status | What Beryl sees |
+|---|---|---|
+| Still waiting | `loading` | Loading quests |
+| The read failed | `error` | A message and a way to try again |
+| The file gave us `[]` | `empty` | Open: 0, a form and No quests yet |
+| We have records | `ready` | The tally, the form and the search results |
+
+Use one status at a time. A successful search for *xylophone* on the original three slips gives you **No matches**. Which status should the board still have? What would you tell Beryl to do next?
+
+### Put the clock in its own box
+
+A tick changes a number on the page. Give `Watch` its own `ticks` in state. The browser also hands back a number when you ask for a repeating timer. That number identifies the interval so you can stop it. Keep it on the instance as `@timer`. Nobody needs to see it.
+
+An interval can run late, especially in a background tab. We’ll count callbacks and label them **Ticks**. For an actual deadline you’d want to compare the current time with the deadline.
+
+### Make a prediction before you run it
+
+Start with a draft, a filter and a ticking watch. Draw three columns for those three things. Add a row for each of these actions.
+
+1. Hide the watch, then show it.
+2. Choose **Reload fixture** in the app.
+3. Refresh the whole page in the browser.
+
+Mark each cell *kept* or *started over*. As you build, look for the line that decides whether each owner stays on the page.
+
+## The demonstration
+
+### Set out the slips
+
+Use the `primer` project from 4.10 with Node 24, MambaScript 2.0.3 and Kofu 2.0.3. Keep your primer work in Git. We’ll replace `src/App.mamba` for this exercise, so the notes, delete buttons and practice counter will stay in that earlier version. Keep the same `index.html`, webpack setup, tools and `src/main.mamba`. If you need to rebuild the project, follow [Build the browser project](/learn/4-10-the-illusionist-s-primer/#build-the-browser-project) through the mount file.
+
+Make the `public` directory if it’s missing. Save this as `public/quests.json`. The data file uses JSON spellings for the Booleans. Give each record a unique string id, a string title and a Boolean `done`.
 
 ```json
 [
@@ -86,81 +124,121 @@ Put the fixture in `public/quests.json`. webpack serves files in `public` at the
 ]
 ```
 
-### Four answers to one question
+The primer’s development server serves `public` at the root of the site. A request for `/quests.json` goes to the same origin that served the page. Leave the API projects stopped.
 
-Look at the page before the file arrives. There are zero rows in memory, but you cannot yet tell somebody that the guild has no work. The word loading records what you know. When a successful response contains an empty array, you have evidence for empty. When a successful response contains three records, you have evidence for ready. When the server refuses the request, you have evidence for error.
+### Give the children their jobs
 
-One status string makes those four answers mutually exclusive. Four independent switches would let you accidentally display a spinner, a failure sentence and a congratulatory empty message at the same time. Pick the branch from the status and keep the data needed by that branch alongside it. The controls for retrying the request live outside those branches so they are still available when a load stalls.
-
-There is also a difference between an empty board and an empty search result. The first invites somebody to create a quest. The second invites them to change the search. Type a word you know is absent and compare the message with the one you get when the fixture contains only an empty array. The distinction is two lines of code and a large difference in what the reader does next.
-
-### Put the clock in its own box
-
-The watch owns a number that people read and a timer handle they never see. Put the number in state so a tick changes the screen. Put the handle on the instance so cleanup can find it. Storing a handle in state would ask for a new presentation every time you replaced something that cannot be seen.
-
-The callback handed to the interval is a bound method. The browser will run it later, outside the call that started the timer. Binding the method keeps its receiver attached to the watch. Read the current count on each tick. Capturing the number zero on mount would make every tick ask for one.
-
-An interval is a useful demonstration of ownership and a poor stopwatch. A background tab can run callbacks later than you expect. If you build a countdown for an actual deadline, save the deadline and compare it with the current time on each tick. For this exercise all you need to prove is that one callback runs at a time and that the callback stops when the watch leaves.
-
-### Make a prediction before you run it
-
-Write down the first heading, the first three button labels and the count after toggling Copy the map. Hide the watch and wait through two seconds of silence. Show it and predict its first number. The count of open quests should survive that operation because the board stayed mounted. The seconds start over because a fresh watch took the old one’s place.
-
-Open the network panel and leave it open while you type a filter, add a quest and toggle another. Count requests for the fixture. The correct number after the initial load is zero additional requests. Now press Reload fixture once. Exactly one more read should appear. The local additions disappear because the file has never changed. This is a convenient place to explain what persistence would have to add to the design.
-
-## The demonstration
-
-Start from `~/projects/primer`. You already have webpack, a list, a controlled field, and id keys. Today you are rearranging memory, not scaffolding a toolchain. If the primer folder is a mess, scaffold again the same way you did last session and bring the lessons forward by hand. Do not import the primer file and wrap it. The lift has to happen in the code you can read top to bottom.
-
-`public/quests.json` holds the three records from the idea section. `src/App.mamba` becomes the parent.
+Build `src/App.mamba` from the next **five blocks**, in order, all in the same file. Start with the two children that read quests. Find the line that knows the id and the line that counts open quests. Does either one change the array?
 
 ```mamba
 # file: src/App.mamba
 grab {Komponent} from '@codecomeup/kofu/core'
-grab {main, h1, p, form, input, button, ul, li, komponent} from '@codecomeup/kofu/view'
+grab {main, h1, form, input, button, ul, li, span, p, div, komponent} from '@codecomeup/kofu/view'
 
 blueprint Tally inheritsFrom Komponent
   present: ->
-    active = (row) -> not row.done
-    count = _.filter(@props.quests, active).length
+    open = (quest) -> not quest.done
+    count = _.filter(@props.quests, open).length
     h1 "Open: #{count}"
 
 blueprint QuestList inheritsFrom Komponent
   row: (quest) =>
     toggle = => @props.onToggle quest.id
     li {key: quest.id}, ->
-      button {onclick: toggle, 'aria-pressed': String(quest.done)}, quest.title
+      span quest.title
+      button {onclick: toggle}, if quest.done then 'Reopen' otherwise 'Done'
 
   present: ->
-    ul => @row quest forEvery quest in @props.quests
+    ul => _.each @props.quests, @row
+```
 
+Both children read a prop named `quests`. Wait until you get to `App` to see which array each one gets. The row’s bound arrow keeps `@` pointing to the list when the click comes later. The `li` keeps the stable key you tested in the primer.
+
+Append the form. Follow the two trips the draft makes, from the input event into state and from state back to `value`.
+
+```mamba
 blueprint QuestForm inheritsFrom Komponent
   state: -> {draft: ''}
+
   edit: (event) => @setState draft: event.target.value
+
   add: (event) =>
     event.preventDefault()
     title = @state.draft.trim()
-    if title
-      @props.onAdd title
-      @setState draft: ''
+    return unless title
+    @props.onAdd title
+    @setState draft: ''
+
   present: ->
     form {onsubmit: @add}, =>
-      input {'aria-label': 'Quest', value: @state.draft, oninput: @edit}
+      input {
+        'aria-label': 'New quest'
+        placeholder: 'New quest'
+        value: @state.draft
+        oninput: @edit
+      }
       button {type: 'submit'}, 'Add'
+```
 
+Why call `preventDefault` before checking the title? Even an empty submission would otherwise let the browser navigate. With just spaces, the handler returns early and leaves the input alone. With a title, the parent adds it immediately and the form clears. Next session, saving will take time. Which line will have to wait for an answer?
+
+### Pair a start with a stop
+
+Append the watch. The method named `present` returns a view. The calls like `present 'tick'` inside other methods print a message in the browser console.
+
+```mamba
 blueprint Watch inheritsFrom Komponent
   state: -> {ticks: 0}
+
   tick: =>
     present 'tick'
     @setState ticks: @state.ticks + 1
+
   komponentDidMount: ->
-    present 'started'
     @timer = setInterval @tick, 1000
+    present 'started'
+
   komponentWillUnmount: ->
     clearInterval @timer
     present 'stopped'
-  present: -> p "Seconds: #{@state.ticks}"
 
+  present: -> p "Ticks: #{@state.ticks}"
+```
+
+Follow `@timer` from one method to the other. Then follow `@tick`. The browser calls it later, so it needs a bound arrow too. It reads the count at the time of each tick. What would the watch keep showing if every callback used a zero you saved on mount?
+
+### Give every read its own signal
+
+Append this function at the left margin. It knows where to ask for quests and what sort of answer to expect. It can’t change the screen.
+
+```mamba
+loadQuests = (signal) ->
+  response = waitForIt fetch '/quests.json', {signal}
+  panic make Error 'Could not load quests' unless response.ok
+  quests = waitForIt response.json()
+  panic make Error 'Expected a list' unless Array.isArray quests
+  quests
+```
+
+Remember [The Waiting Room](/learn/4-2-the-waiting-room/). The first [wait](/docs/basics/waitforit/) gives you a response. A 404 can get that far. Check `ok` before asking for the body. The second wait reads and parses the JSON. Broken JSON can fail here. We check for an array and trust the individual records in our own file to have the fields above.
+
+The new argument is a **signal**. The browser gives you an `AbortController` with two things we’ll use. Pass its `signal` to `fetch`. Call its `abort()` method to tell a pending read to stop. That signal stays aborted. Give the next request a fresh controller.
+
+Picture two reads, A and B. A has reached a wait when B starts.
+
+| Moment | Controller kept on the board | Controller held by A’s call |
+|---|---|---|
+| A starts | A | A |
+| B cancels A and starts | B | A, now aborted |
+| A resumes inside `onFail` | B | A, still aborted |
+
+The board keeps `@request` so the next click can find the controller to cancel. Each call also keeps a local `request` so it can recognize its own answer. If A looked at `@request.signal.aborted` after the wait, it would be asking about B. B might be doing fine while A puts an error across the screen.
+
+### Join the pieces in the parent
+
+Append the final block. On the first pass through `load`, `@request?.abort()` skips the call because there’s no controller yet. Find both places that check the local signal after the wait. Can a late success do as much damage as a late error?
+
+```mamba
 blueprint App inheritsFrom Komponent
   state: -> {quests: [], status: 'loading', filter: '', watching: yes}
 
@@ -173,26 +251,24 @@ blueprint App inheritsFrom Komponent
     @request = request
     @setState status: 'loading'
     attempt
-      response = waitForIt fetch '/quests.json', {signal: request.signal}
-      unless response.ok
-        panic make Error 'Could not load quests'
-      quests = waitForIt response.json()
-      unless Array.isArray quests
-        panic make Error 'Expected a list'
-      unless request.signal.aborted
-        @setState {quests, status: if quests.length then 'ready' otherwise 'empty'}
+      quests = waitForIt loadQuests request.signal
     onFail error
-      unless request.signal.aborted
-        @setState status: 'error'
+      return if request.signal.aborted
+      @setState status: 'error'
+      return
+    return if request.signal.aborted
+    status = if quests.length then 'ready' otherwise 'empty'
+    @setState {quests, status}
 
-  toggle: (id) =>
+  toggle: (id :: String) =>
     flip = (row) ->
-      if row.id is id then Object.assign({}, row, {done: not row.done}) otherwise row
+      if row.id is id then {row..., done: not row.done} otherwise row
     @setState quests: _.map @state.quests, flip
 
   add: (title :: String) =>
-    row = {title, done: no, id: crypto.randomUUID()}
-    @setState {quests: @state.quests.concat([row]), status: 'ready'}
+    quest = {id: crypto.randomUUID(), title, done: no}
+    quests = @state.quests.concat [quest]
+    @setState {quests, status: 'ready'}
 
   search: (event) => @setState filter: event.target.value
   watch: => @setState watching: not @state.watching
@@ -202,21 +278,29 @@ blueprint App inheritsFrom Komponent
     status = @state.status
     filter = @state.filter
     watching = @state.watching
-    matches = (row) -> row.title.toLowerCase().includes filter.trim().toLowerCase()
+    query = filter.trim().toLowerCase()
+    matches = (quest) -> quest.title.toLowerCase().includes query
     visible = _.filter quests, matches
     main =>
       button {onclick: @load}, 'Reload fixture'
       button {onclick: @watch}, if watching then 'Hide watch' otherwise 'Show watch'
-      if watching
-        komponent Watch
+      div ->
+        if watching
+          komponent Watch
       if status is 'loading'
         p {role: 'status'}, 'Loading quests'
       otherwise if status is 'error'
-        p {role: 'alert'}, 'Could not load quests. Reload the fixture.'
+        p {role: 'alert'}, 'Could not load quests. Try Reload fixture.'
       otherwise
         komponent Tally, {quests}
         komponent QuestForm, {onAdd: @add}
-        input {'aria-label': 'Filter', value: filter, oninput: @search}
+        p =>
+          input {
+            'aria-label': 'Filter'
+            placeholder: 'Filter'
+            value: filter
+            oninput: @search
+          }
         if status is 'empty'
           p 'No quests yet'
         otherwise if visible.length is 0
@@ -226,94 +310,108 @@ blueprint App inheritsFrom Komponent
 share App
 ```
 
-Keep the mount file from the primer. Run the development server, then open the network panel and slow the connection. Press Reload fixture twice. The first read can be canceled. Only the newest request may change the board, whether it succeeds or fails. Replace the JSON file with an empty array and reload. Add a quest to move from empty to ready. Finally restore the original file, deliberately misspell its path and check that the error message gives you a route back.
+Trace the last part of `present` from `visible` to the two `quests` props. The shorthand `{quests}` passes the entire array. The explicit `quests: visible` gives the list the filtered result. The search ignores case and spaces around the query. A blank query matches every title.
 
-The standalone checkpoint below models the data flow and lifetime rules. Run the browser exercise too. A model of a stopped timer cannot tell you whether the component actually called clearInterval.
+Notice the little `div` around the watch. It stays there even when it’s empty. The siblings after it keep their positions. Now look at the form. It’s inside the branch that disappears while loading. Compare that with your three predictions.
+
+
+### Catch the moment the tally changes
+
+Run `npm run dev` from `primer`. Open the local address webpack prints. Open the browser’s Console and Network panels. In Network, filter for `quests.json` and disable the cache while the tools are open. Refresh once so you catch the first request.
+
+Expect **Open: 2**. Read the buttons beside the three titles in order. They should say **Done**, **Reopen**, **Done**. Find the request that supplied the three records.
+
+![](checkpoint:board)
+
+1. Type *Mend the latch* in **New quest**. Leave it there. Type *map* in **Filter**. There’s one row. Explain the two in the heading.
+2. Choose **Reopen** beside Copy the map. Expect **Open: 3** and a **Done** button. Wait for a `tick` in the console, then choose **Hide watch**. Check the draft before you touch either field.
+
+![](checkpoint:filtered)
+
+You’ve reached the moment Ivo walked in. He can see one quest and all three are open. Wait two seconds after `stopped`. Expect silence. Choose **Show watch**. Expect a fresh zero, one `started` and about one `tick` per second. The draft, search text and three open quests should all survive.
+
+3. Choose **Add** with *map* still in the filter. The draft clears and the tally says four. There’s still only one row. Try *LATCH* with spaces around it, then *xylophone*, then clear the filter. Where was the new quest all along?
+4. Submit just spaces with Enter. Check the field and the count. Replace the spaces with *Scout the ridge* padded with spaces. Submit again. Finish just the second copy. Can you still finish the first one independently?
+5. Count the extra reads of `quests.json` so far. Expect zero. Put a fresh draft in the form and *map* in the filter. Choose **Reload fixture** once. Find one more read. You should get the original tally of two and a single matching row. The filter belongs to `App`, which stayed. The form left while the board was loading. What happened to the draft?
+
+Refresh the browser page. The filter clears and the watch starts over too. Neither kind of reload saved any edits to the file. Put the answers beside your predictions.
+
+### Make the reads overlap
+
+Choose a slow network setting in the browser tools. Click **Reload fixture** once. While you can still see **Loading quests**, click it again. Look for two reads in Network. If the first already finished, slow the connection further and try again.
+
+The first pending read should be canceled. The second should bring back the three slips. Leave the page in front of you until both entries have settled. Did you ever see an error for the canceled request? Open the console and check whether the watch had to start again.
+
+Switch back to normal speed. With the board still open, set Network to **Offline** and choose **Reload fixture**. There should be a message telling you how to try again. Can you find the line that kept that button on screen when the form went away?
+
+![](checkpoint:retry)
+
+Return online. Choose **Reload fixture** again. Expect **Open: 2**. Now replace the contents of `public/quests.json` with just `[]`. Saving a public file can refresh the page automatically. If it doesn’t, choose **Reload fixture**. Compare **No quests yet** with **No matches**. Clear any filter, add one quest and look for **Open: 1**. Restore the three original records and reload.
+
+### Take the whole board down
+
+Hiding the watch tests only one owner. To see `App` leave too, temporarily replace `src/main.mamba` with this version. Keep the original handy.
+
+```mamba
+# file: src/main.mamba
+grab {mount} from '@codecomeup/kofu/core'
+grab App from './App'
+board = mount App, document.getElementById 'root'
+document.addEventListener 'keydown', (event) ->
+  board.unmount() if event.key is 'Escape'
+```
+
+Wait for a successful build and refresh. Slow the connection again, choose **Reload fixture** and press Escape with the page focused while the read is pending. The blank page is deliberate. Look for the canceled read and `stopped`. Wait two seconds. What stayed quiet? A browser refresh would have thrown away the whole page, making it hard to tell whether your cleanup ran.
+
+Restore the original `src/main.mamba`, turn off throttling and refresh. The primer’s entry file should once again end with `mount App, document.getElementById 'root'`.
+
+### Test a reply that arrives too late
+
+Two reads of the same file can look identical. Here’s a way to tell them apart. The first read will report either an error or an empty board **after** the second one has delivered records. Predict the final status in both cases.
 
 ```mamba run=checkpoint-4-11
 check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic make Error message
-  present "PASS:", message
+  panic make Error message unless condition
+  present 'PASS', message
 
-renderPair = (quests) ->
-  tally = _.filter(quests, (quest) ->
-    not quest.done
-  ).length
-  titles = _.map quests, (quest) ->
-    quest.title
+before = [
+  {id: 'r1', title: 'Scout the ridge', done: no}
+  {id: 'r2', title: 'Copy the map', done: yes}
+  {id: 'r3', title: 'Relieve Ivo', done: no}
+]
+open = (quest) -> not quest.done
+count = (quests) -> _.filter(quests, open).length
+matches = (quest) -> quest.title.toLowerCase().includes 'map'
+visible = _.filter before, matches
+check visible.length is 1 and count(before) is 2, 'one match, two open'
+check count(visible) is 0, 'the matching quest is done'
 
-  tally: tally
-  titles: titles
-shared = [{
-  id: "r1"
-  title: "Scout the ridge"
-  done: no
-}, {
-  id: "r2"
-  title: "Copy the map"
-  done: yes
-}]
-painted = renderPair shared
-check painted.tally is 1 and painted.titles.length is 2, "tally and list read one array"
+flip = (quest) ->
+  if quest.id is visible[0].id then {quest..., done: not quest.done} otherwise quest
+after = _.map before, flip
+check count(after) is 3, 'reopening the map changes the tally'
+check count(visible) is 0, 'the old search result still has the old record'
+check count(_.filter(after, matches)) is 1, 'a fresh search sees the change'
 
-copiesDiverge = ->
-  list = shared.slice()
-  headerCount = _.filter(shared, (quest) ->
-    not quest.done
-  ).length
-  list = list.concat [{
-    id: "r3"
-    title: "Relieve Ivo"
-    done: no
-  }]
-  listLength: list.length
-  headerCount: headerCount
-diverged = copiesDiverge()
-check diverged.listLength is 3 and diverged.headerCount is 1, "a private copy in the header misses the add"
+board = {status: 'loading'}
+finish = (signal, status) ->
+  return if signal.aborted
+  board.status = status
 
-countChanges = (makeDep) ->
-  runs = 0
-  last = nothing
-  i = 0
-  while i < 3
-    dep = makeDep()
-    unless Object.is dep, last
-      runs += 1
-      last = dep
-    i += 1
-  runs
-check countChanges( ->
-  ridge: "north"
-) is 3, "a fresh object changes identity on every comparison"
-stableRidge = "north"
-check countChanges( ->
-  stableRidge
-) is 1, "the same string only changes once"
-
-mountWatch = ->
-  log = []
-  active = yes
-  log.push "started"
-  cleanup = ->
-    active = no
-    log.push "stopped"
-  tick = ->
-    if active
-      log.push "tick"
-  cleanup()
-  tick()
-  log
-watchLog = mountWatch()
-check watchLog.indexOf("stopped") isnt -1 and watchLog.indexOf("tick") is -1, "cleanup runs and the later tick is ignored"
-
-openCount = (quests) ->
-  _.filter(quests, (quest) ->
-    not quest.done
-  ).length
-check openCount(shared) is 1, "the open count is computed during render"
-present "ok: checkpoint-4-11"
+first = {aborted: no}
+second = {aborted: no}
+first.aborted = yes
+finish second, 'ready'
+finish first, 'error'
+check board.status is 'ready', 'the old failure stays silent'
+finish first, 'empty'
+check board.status is 'ready', 'the old success stays silent'
+present 'ok: checkpoint-4-11'
 ```
+
+![](checkpoint:checkpoint-4-11)
+
+The two little objects stand in for signals. Try tracing `finish` without its first line. Which message would Beryl see last? This check exercises the decision about which reply to accept. The browser exercise tests the actual network request, the timer and Kofu’s cleanup.
 
 ## Where it breaks
 
@@ -321,53 +419,127 @@ present "ok: checkpoint-4-11"
 
 ### A request on every paint
 
-If the request count climbs without a click, find every call to load. Calling it from the presentation method creates a cycle. A response changes state, the state change requests another presentation, and that presentation starts another load. Move the initial call to mount. Leave the intentional second call on the reload button.
+Clear Network and type a letter in **Filter**. If a read appears, find the call to `@load()`. Keep the initial call in `komponentDidMount` and hand the reload button the function `@load`. Calling it inside `present` changes the status, which asks Kofu to present again. That can start a loop before the first reply even arrives.
+
+If the first read fails, open its Network entry. Compare the path with `public/quests.json`. Look at the status and the body separately. A missing file can give you a 404. A server that falls back to an HTML page can give you a successful status and a body that fails at `response.json()`. Check the first character of the reply against the file you saved.
 
 ### Forgotten cleanup
 
-Hide the watch and listen to the console. If the tick continues, the interval still holds a reference to the old instance. Check that you saved the handle returned by setInterval and passed that same handle to clearInterval. Check the spelling of the lifecycle method. A perfectly good method that nobody calls will never stop a timer.
+If you see `stopped` and still hear from the old watch, check which handle went into `clearInterval`. If you never see `stopped`, check the spelling of `komponentWillUnmount`. Hiding a watch with CSS would leave the component in the tree and its interval running.
+
+Try a different mistake. In `App`, remove the `div ->` line just above `if watching`. Move the `if` and its child left by two spaces. Save and refresh. Put *Mend the latch* in the draft. Choose **Hide watch**. The timer stops just as it should. Read the draft.
+
+With Kofu 2.0.3 the form loses its place among the unkeyed siblings. The new form starts empty. You saw this matching rule in the primer, where a note wound up beside the wrong quest. Here you can keep the same position for the form by restoring the `div` and nesting the condition inside it. Restore those lines, refresh and repeat the test.
+
+![](trace:circleSlot)
 
 ### An unnecessary copy
 
-If the heading and list disagree, write down the prop passed into each child. Verify that the header receives the whole array and the list receives the filtered one. Remove the filter and repeat the click. If the two still disagree, look for a copy made when one of the children initialized.
-
+If the tally shrinks when you type *map*, check its prop before looking for a counting bug. Did it get `visible`? If the heading changes on **Reopen** but the row still offers **Reopen**, look for a child that saved the first array it received. Compare that with the checkpoint’s old `visible`. Which line would give you a fresh answer?
 
 ## Your turn
 
-Reshape the primer into the shared board.
+Rebuild the shared board from your sketch. Cover the implementation and use these checks one at a time.
 
-1. Add `public/quests.json` with at least three quests, each with a stable `id`, a `title`, and a `done` boolean. Load it when the board mounts. Start from a loading status, not from a pretend list.
-2. Hold the loaded array in the parent. Render a tally and a list as two children. Both have to change when you toggle a row. The toggle handler lives in the parent.
-3. Keep the composer's draft in the composer. Submit adds through a callback. The new row's id is assigned in the parent. The field clears only after that callback returns.
-4. Add a controlled filter. Compute the visible list from the current quests and filter inside `present`. The tally uses the full list, so filtering does not change the open count.
-5. Mount a watch with a one-second interval and a cleanup that logs when it clears. Hide the watch with a button. The tick log stops. Show it again. A single interval is running, not two.
-6. Delay the first load and request another. Verify that canceling the older request never replaces a successful response with an error.
+1. Start with at least three fixture records with stable ids, titles and Boolean completion flags. Show the wait, a failure, an empty file and a successful read. Give a failed read a way back.
+2. Put the array in the closest shared parent. Click one row and point to the callback carrying its id. Show what changed in the row and the separate tally.
+3. Keep the draft in the form. Have the parent assign the id. Demonstrate that spaces alone stay in the field and a valid title clears only after the callback returns.
+4. Derive the list from a controlled filter. Add a quest the filter will hide. Predict the heading before you clear the filter.
+5. Start one interval on mount. Hide the watch with a draft in progress. Show the last log line and the surviving draft. Show the watch again and count the ticks.
+6. Delay a read and replace it. Prove the canceled read can’t put an error over a newer success. Then remove the board during a read and find both kinds of cleanup.
 
-If the fixture 404s, look at the request URL in the browser's network panel. `/quests.json` must match a file in `public`, and the dev server must be the origin in the address bar. A request to port 3000 is next session's bug, arriving early.
+Restore the normal entry file and the original fixture. Stop webpack with Ctrl-C and run `npm run build`. Look for `quests.json` beside `index.html` and `app.js` in `dist`. Which primer tool put it there?
 
-### Full-stack build, chapters 7 and 8: separate services and state
 
-Extract the fixture read into a client service that accepts a signal. Give it the greeting endpoint from the earlier lab, adjusting the response shape for the greeting. Keep the failure test from that lab. Restore the quest service and make the same check with an unsuccessful response. Show where the owner cancels each request.
+### Full-stack build, chapters 7 and 8 · Separate services and state
 
-If you implemented your own resource API, add a separate client service for it and test a failed save before clearing the user's draft. Record the service contract and state ownership in chapters 7 and 8 of `FULLSTACK-BUILD.md`. Distinguish features you added from the greeting and counter supplied by the starter.
+In `primer`, try moving `loadQuests` to its own file, `src/quests.mamba`. End that file with `share {loadQuests}`. Replace the function in `src/App.mamba` with `grab {loadQuests} from './quests'` up beside the other imports. Run the board again. Temporarily change the path to `/missing-quests.json` and find the unsuccessful response in Network. Restore the path, verify recovery and stop the server.
+
+A **client service** like this one handles the address, the request and the reply. The component decides when to call it, what to display and when to cancel. Now try that division in the separate `fullstack-lab` project from chapter 6. If you’re waiting on the starter, keep the primer exercise and return to the lab later.
+
+In the lab, the greeting already has a service. Update `loadGreeting` in `src/api.mamba` to accept the signal. Keep the message that its existing failure test expects. Preserve any other services you added.
+
+```mamba
+loadGreeting = (signal) ->
+  response = waitForIt fetch '/api/hello', {signal}
+  panic make Error 'The API could not be reached.' unless response.ok
+  waitForIt response.json()
+
+share {loadGreeting}
+```
+
+The greeting returns an object with a `message`. In the lab’s `src/App.mamba`, use this version of the chapter 6 page. Find the two lines that can cancel an earlier read. Which one runs if you choose **Ask the server** twice?
+
+```mamba
+grab {Komponent} from '@codecomeup/kofu/core'
+grab {main, h1, button, p, komponent} from '@codecomeup/kofu/view'
+grab {loadGreeting} from './api'
+
+blueprint Greeting inheritsFrom Komponent
+  present: -> p {role: 'status'}, @props.message
+
+blueprint App inheritsFrom Komponent
+  state: -> {count: 0, message: 'Ready'}
+
+  add: => @setState count: @state.count + 1
+
+  komponentWillUnmount: -> @request?.abort()
+
+  ask: =>
+    @request?.abort()
+    request = make AbortController()
+    @request = request
+    @setState message: 'Loading…'
+    attempt
+      data = waitForIt loadGreeting request.signal
+    onFail error
+      return if request.signal.aborted
+      @setState message: 'Could not load the greeting.'
+      return
+    return if request.signal.aborted
+    @setState message: data.message
+
+  present: ->
+    main =>
+      h1 'Guild desk'
+      button {onclick: @add}, "Count is #{@state.count}"
+      button {onclick: @ask}, 'Ask the server'
+      komponent Greeting, {message: @state.message}
+
+share App
+```
+
+Run `npm run check`, `npm test -- --runInBand` and `npm run dev` in the lab. Find the test that makes `fetch` return an unsuccessful response. In the browser, click the counter once. Ask twice on a slow connection, then once offline. Return online and try again. Look for **Hello from MambaScript** and **Count is 1** together.
+
+In the services row of `FULLSTACK-BUILD.md`, compare what the two functions take and return. Include the failure you tried for each. In the component state row, record who owns the count, the message and the current controller. Which two can you see? Distinguish the starter’s counter and greeting from your own additions.
+
+If you built your own resource API, give it a separate client service. Try a failed save with a draft in progress. Show that the text stays available for a retry. Stop the lab and return to `primer`.
 
 ## The quest
 
 ![](diagram:session-4-11/fig3-evidence)
 
-Write `LIFT.md` next to `src`. Keep it short enough to reread before the next session.
+Write `LIFT.md` beside `src` in `primer`. Give Ivo a short way to reproduce what he saw.
 
-- One source. Name the state variable, the file it lives in, and the two children that receive it. Describe the toggle you clicked and what both children did.
-- Cleanup. Record `started`, at least one `tick` and `stopped` in order. Wait two seconds and confirm that no more ticks appear. Note what you clicked to make the stop happen.
-- No extra state. Paste the expressions that filter the list and count open quests. State, in a sentence, that there is no setter for either result.
-- Name one piece of logic you almost put in a lifecycle method and how you calculated it directly instead.
+- **One source.** Name the file, parent field and two children. Include the two props and the before and after values from reopening the map.
+- **Cleanup.** Record `started`, at least one `tick` and `stopped` in order. Name the click, the two seconds of silence and what happened to your draft. Include the outcome of replacing a pending request.
+- **No extra state.** Quote the expressions for the matching rows and the tally. Explain why neither result needs a setter.
+- **Timing.** Name one calculation you almost put in a lifecycle method. What inputs were already available during presentation?
 
-Commit the component file, the fixture, and `LIFT.md`. This board still has no account and no database. The fixture is a stand-in for the response you will fetch from your own API next session. The shape you want to keep is the one you can already see: load on mount, change in a handler, derive on the way to the return.
+Review `git status`. Commit the component, the fixture, `LIFT.md` and the service file if you kept the extraction. Check that the temporary Escape listener is gone.
+
+### Give the watch a shorter shift
+
+Open **End a shift** in [Kofu components](https://kofu.codecomeup.com/docs/components/). This smaller example has a button and a clock. Which component must stay on the page so you can start another shift? Find it before you click.
+
+![](checkpoint:watch)
 
 ## Side quests
 
-Draw the four possible statuses as circles and label the arrows with the events that move you between them. Draw a second version that keeps the previous results visible during a refresh. Decide which controls you would disable while that refresh runs.
+Draw the four statuses as circles. Label each arrow with the action or reply that moves you along it. Where does adding the first quest take you? Where does an empty search result take you?
+
+Draw another version that leaves the previous rows visible during a refresh. Decide which controls you would disable while waiting. Try to keep Beryl’s draft through a failed refresh. Would you move the form outside the changing branch or move the draft to a different owner? Test your choice.
 
 ## Before next session
 
-Next session the source becomes an API that knows who is signed in. The request that loads todos will carry a token. The handler that adds a row will wait for confirmation before clearing the draft. Bring the diagram of owners and mark what should disappear when somebody signs out.
+Bring your drawing to [The Quest Slate](/learn/4-12-the-quest-slate/). The board will load one account’s todos from an API. A token will travel with the request. A save can fail after the user presses **Add**. Mark the point where it’s safe to clear the draft, then circle everything that should leave when the account signs out.

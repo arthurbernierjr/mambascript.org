@@ -8,7 +8,9 @@ go-deeper: ["YDKJS: Get Started ch2 — https://github.com/getify/You-Dont-Know-
 ---
 # Comments
 
-A comment is a note in the source that the computer ignores and a person reads. `#` starts one that runs to the end of the line; `###` on a line of its own opens a block comment that runs until the next `###`, however many lines that takes. Comments are dropped completely when the program is compiled, so they cost nothing at run time. They are for saying *why* the code is the way it is; the code itself should already say *what*.
+Imagine changing the café menu next month. Will you remember whether a missing quantity means zero items or one? A comment lets you leave the answer right beside the calculation. The compiler leaves it out of the generated JavaScript.
+
+Use `#` for a note that ends with the line. Use `###` to open and close a longer note. Put each marker on a separate line so you can spot both ends.
 
 > **If you already know JavaScript:** `#` is `//` and `### … ###` is `/* … */`; both are removed from the output rather than translated; backtick literals (embedded JavaScript) and the `__LINE__`-style macros live in the same corner of the language but are Fancy-tier features.
 
@@ -21,21 +23,20 @@ A comment is a note in the source that the computer ignores and a person reads. 
 | `###` … `###` | a block comment, usually on its own lines |
 | `"# not a comment"`, `/#tag/` | a `#` inside a string or a regular expression is just a character |
 | `# fancy: <slug>: <sentence> (https://mambascript.org/docs/fancy/<slug>)` | the comment the style guide asks for above a Fancy-tier form |
-| `# differs from JavaScript: …` | the comment the course corpora use where the language behaves differently on purpose |
 
 A comment-only line does not count for indentation: it may sit at any depth without opening or closing a block.
 
 ## Examples
 
 ```mamba
-# Count how many orders are still open.
+# The kitchen keeps an order open until payment clears.
 open = 0
 orders = [{paid: yes}, {paid: no}, {paid: no}]
 forEvery order in orders
-  open += 1 unless order.paid   # unpaid means open
+  open += 1 unless order.paid
 present open
 ```
-Prints `2`. One comment before the block says what it is for; one trailing comment explains a word that might surprise.
+Prints `2`. The comment tells you what “open” means in this kitchen. Now imagine the kitchen starts closing orders on delivery. Which test would you need to change?
 
 ```mamba
 ###
@@ -85,11 +86,10 @@ lineTotal = (line) ->
 
 order = [{item: "tea", quantity: 2}, {item: "cake"}]
 
-### Only the totals are printed; the per-line breakdown is kept for the receipt
-    page, which is not written yet. ###
-present (lineTotal line forEvery line in order).reduce ((a, b) -> a + b), 0
+addLine = (total, line) -> total + lineTotal line
+present _.reduce order, addLine, 0
 ```
-Prints `9.75`. A header comment states the units and the one rule a reader could not guess; a trailing comment explains a choice; a block comment records what is deliberately left out.
+Prints `9.75`. The note beside `orElse` gives you a test case. Give the cake a quantity of `0`. Predict what the total becomes, then run it. You should pay `5` for the tea alone.
 
 ## Where it breaks
 

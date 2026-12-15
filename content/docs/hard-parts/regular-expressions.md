@@ -2,175 +2,185 @@
 title: Regular expressions
 section: docs
 tier: hard-parts
-description: Patterns that describe text, the handful of pieces that cover most jobs, the methods that apply them, the heregex that lets a pattern breathe, and the traps that make a pattern lie.
-sessions: [3.3, 4.3, 10.1]
+description: Choose a pattern and a matching method, read captures and positions, and check how flags change repeated searches.
+sessions: [3.3, 3.19, 4.3, 10.1]
 go-deeper: ["MDN: Regular expressions guide — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions", "MDN: RegExp — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp", "Book: 09 Regular Expressions"]
 ---
 # Regular expressions
 
-A regular expression ("regex") is a small language for describing a shape of text: three digits, a dash, four digits; a word followed by a colon; anything between angle brackets. You write the pattern once and ask three questions with it: does this text match, where are the matches, and what should replace them. Most of the power sits in a dozen pieces that combine freely, and most of the pain sits in five traps that are the same in every language. MambaScript adds one thing of its own, the *heregex*, a pattern spread across lines with comments, so that a serious pattern can be read as well as run.
+A regular expression describes text to find. The method you call determines what you get back. Given `'A7 B12'`, you might need to know whether there’s a number, collect both numbers, or keep each number beside its letter. Start with the shape of the answer.
 
-> **If you already know JavaScript:** `/pattern/flags` literals, every flag (`g i m s u y d v`), named groups, lookaround, `match`/`matchAll`/`replace`/`split`/`test`/`exec` and the `lastIndex` state are JavaScript's. The heregex `///…///` strips whitespace and `#` comments and allows `#{}` interpolation; it compiles to a `RegExp` call. Division and a regex literal are told apart by context, as in JavaScript.
+```mamba
+row = 'A7 B12'
+present /\d/.test row
+present row.match /\d+/g
+hits = Array.from row.matchAll /([A-Z])(\d+)/g
+present _.map hits, (hit) -> [hit[1], Number hit[2]]
+```
+
+You get `true`, `[ '7', '12' ]` and `[ [ 'A', 7 ], [ 'B', 12 ] ]`. Matched digits are strings until you convert them.
 
 ## Syntax
 
-| Piece | Matches |
+Write a pattern between slashes and put flags after the last slash. The slash in `total / count` means division. A [heregex](/docs/fancy/heregex/) uses triple slashes and lets you lay out a pattern with comments. Both forms use the JavaScript regex engine.
+
+| Piece | Meaning |
 |---|---|
-| `\d` `\w` `\s`, `\D` `\W` `\S` | a digit, a word character, whitespace; their opposites |
-| `.` | any character except a newline (with `s`, newlines too) |
-| `[a-z]`, `[^abc]` | one character from a set; one not in the set |
-| `*` `+` `?` `{n}` `{n,}` `{n,m}` | zero or more, one or more, optional, exact and ranged counts |
-| `*?` `+?` `??` | the same, but lazy (as few as possible) |
-| `^` `$` `\b` | start, end, word boundary (with `m`, `^`/`$` work per line) |
-| `(x)`, `(?:x)`, `(?<name>x)`, `\1` | capture, group without capturing, named capture, back-reference |
-| `(?=x)` `(?!x)` `(?<=x)` `(?<!x)` | lookahead, negative lookahead, lookbehind, negative lookbehind |
-| `a\|b` | either |
-| `/…/g` `i` `m` `s` `u` `y` | all matches; ignore case; per-line anchors; dot matches newline; code points; sticky |
-| `/// pattern ///i` | heregex: whitespace and comments ignored, `#{expr}` interpolated |
-| `make RegExp text, flags` | a pattern built from a string (double the backslashes) |
+| `\d`, `\w`, `\s` | ASCII digit, word character, whitespace including line breaks |
+| `\D`, `\W`, `\S` | One character outside the corresponding set |
+| `.` | Any character except a line terminator by default |
+| `[a-z]`, `[^,]` | One lowercase ASCII letter, one character other than a comma |
+| `*`, `+`, `?` | Zero or more, one or more, zero or one of the preceding piece |
+| `{3}`, `{2,}`, `{2,4}` | Exactly three, at least two, two through four |
+| `*?`, `+?`, `??` | Prefer the smallest count that lets the rest match |
+| `^`, `$`, `\b` | Start, end, boundary between word and nonword positions |
+| `(x)`, `(?:x)`, `(?<key>x)` | Capture, group without a capture, named capture |
+| `\1` | Match the text captured by group one |
+| `(?=x)`, `(?!x)` | Require or rule out what follows, without consuming it |
+| `(?<=x)`, `(?<!x)` | Require or rule out what precedes this position |
+| `a\|b` | Choose either branch |
+
+By default `\w` covers ASCII letters, digits and underscore. It misses many letters in people’s names. Unicode-aware case folding can add characters when combined with `i`. Use `\p{L}` in Unicode mode to ask specifically for a Unicode letter.
+
+| Flag | Effect |
+|---|---|
+| `i` | Ignore case during comparison |
+| `g` | Search globally with string methods, or keep a cursor across individual `test` and `exec` calls |
+| `y` | Match only at the cursor |
+| `m` | Let `^` and `$` match at line boundaries as well |
+| `s` | Let a dot match line terminators too |
+| `d` | Add ranges for the match and captures to individual match results |
+| `u` | Interpret the pattern in Unicode mode and consume code points |
+| `v` | Use Unicode sets mode, with additional character class operations |
+
+Use each flag at most once. Choose at most one of `u` and `v`. The runtime executing your code must support the flags and syntax you choose.
 
 ## Examples
 
-```mamba
-# test, match and matchAll: the three ways to ask
-present /^\d{3}-\d{4}$/.test '555-1234'
-present 'x=1, y=22'.match /\d+/g
-present 'abc'.match /\d/g
-m = 'key: value'.match /^(\w+): (\w+)$/
-present m[0], m[1], m[2], m.index
-named = '2024-01-31'.match(/(?<y>\d{4})-(?<mo>\d{2})-(?<d>\d{2})/).groups
-present named.y, named.mo, named.d
-pairs = Array.from('a=1;b=2'.matchAll /(\w)=(\d)/g).map (hit) -> [hit[1], Number hit[2]]
-present pairs
-```
-Prints `true`, `[ '1', '22' ]`, `null`, `key: value key value 0`, `2024 01 31` and `[ [ 'a', 1 ], [ 'b', 2 ] ]`. With `g`, `match` returns every whole match and no groups; without it, the first match with its groups and `index`; `matchAll` gives every match with groups and needs `g`.
+**Extract fields and positions.** An unnumbered label from the archive shouldn’t stop the whole import. Leave a missing result for the caller to handle.
 
 ```mamba
-# replace with a template or a function
-present 'John Smith'.replace /(\w+) (\w+)/, '$2, $1'
-present '2024-01-31'.replace /(?<y>\d+)-(?<m>\d+)-(?<d>\d+)/, '$<d>/$<m>/$<y>'
-present 'a1b22'.replace /\d+/g, (digits) -> "[#{digits.length}]"
-present 'snake_case_name'.replace /_(\w)/g, (unusedMatch, letter) -> letter.toUpperCase()
-present 'camelCaseName'.replace /[A-Z]/g, (letter) -> "_#{letter.toLowerCase()}"
-present '  a   b  '.trim().replace /\s+/g, ' '
-```
-Prints `Smith, John`, `31/01/2024`, `a[1]b[2]`, `snakeCaseName`, `camel_case_name` and `a b`.
-
-```mamba
-# greedy versus lazy, and lookaround that matches position without consuming text
-present '<b>x</b><b>y</b>'.match(/<b>.*<\/b>/)[0]
-present '<b>x</b><b>y</b>'.match(/<b>.*?<\/b>/)[0]
-present 'price: $42, cost: $7'.match /(?<=\$)\d+/g
-present '1234567'.replace /\B(?=(\d{3})+(?!\d))/g, ','
-present /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}$/.test 'Passw0rdX'
-```
-Prints `<b>x</b><b>y</b>`, `<b>x</b>`, `[ '42', '7' ]`, `1,234,567` and `true`. `.*` eats as much as it can and backs off only when forced; `.*?` stops at the first closing tag. The password check is three lookaheads, each scanning from the start, followed by the length rule.
-
-```mamba
-# a heregex spreads a pattern over lines with comments, and interpolates
-word = 'Script'
-plural = ///
-  ^ #{word}   # the word itself
-  s? $        # optional plural
-///i
-present plural.test 'scripts'
-present plural.source
-
-phone = ///
-  ^ \(? (\d{3}) \)?   # area code, parentheses optional
-  [\s.-]?             # separator
-  (\d{3}) [\s.-]? (\d{4}) $
-///
-present phone.exec('(555) 123-4567')[1..3]
-```
-Prints `true`, `^Scripts?$` and `[ '555', '123', '4567' ]`. The whitespace and the comments vanish in the compiled pattern; what remains is exactly the one-line regex, but you can read it.
-
-```mamba
-# a realistic one: validating and tokenising order lines from a text file
-lineShape = ///
-  ^ (?<qty>\d+) \s* x \s*     # "3 x"
-  (?<item>[a-z][a-z ]*?) \s*  # the item, lazily, so trailing spaces stay out
-  @ \s* \$ (?<price>\d+(?:\.\d{2})?) $
-///i
-
-parseLine = (line) ->
-  hit = lineShape.exec line.trim()
+seat = /^(?<section>[A-Z])-(?<number>\d{2})$/d
+readSeat = (label :: String) ->
+  hit = seat.exec label
   return nothing unless hit?
-  {qty, item, price} = hit.groups
-  {qty: Number(qty), item: item.toLowerCase(), cents: Math.round Number(price) * 100}
+  {section, number} = hit.groups
+  [start, end] = hit.indices.groups.number
+  {section, number, start, end}
 
-lines = ['3 x Coffee @ $3.50', '2x bagel @ $2.75', 'free soup', '1 x soup @ $6']
-orders = (parseLine line forEvery line in lines)
-present orders
-good = (order forEvery order in orders when order?)
-present good.reduce ((sum, order) -> sum + order.qty * order.cents), 0
+present readSeat 'B-07'
+present readSeat 'old B-07'
 ```
-Prints the four parse results, `{ qty: 3, item: 'coffee', cents: 350 }`, `{ qty: 2, item: 'bagel', cents: 275 }`, `null`, `{ qty: 1, item: 'soup', cents: 600 }`, and then `2200`. Named groups make the destructuring read like a sentence, and the bad line becomes `nothing` rather than an exception.
+
+The first result is `{ section: 'B', number: '07', start: 2, end: 4 }`. The second is `null`. The digit range starts at offset 2 and stops **before** 4. Offsets count UTF-16 code units. Keeping `'07'` as text preserves the leading zero on the ticket.
+
+**Transform matches.** A replacement template can reuse captures by number or name. A callback can compute the new text.
+
+```mamba
+present 'Ada Finch'.replace /(\w+) (\w+)/, '$2, $1'
+present 'B-07'.replace /(?<row>[A-Z])-(?<seat>\d+)/, '$<row> / $<seat>'
+present 'A7 B12'.replace /([A-Z])(\d+)/g, (wholeMatch, row, digits) ->
+  "#{row}-#{digits.padStart 2, '0'}"
+```
+
+The lines are `Finch, Ada`, `B / 07` and `A-07 B-12`. The callback receives the entire match first, then captures, then the offset and input, followed by the named groups object when present. The first parameter keeps the later arguments in their proper places. Leave `_` available for library calls. In templates, `$&` inserts the whole match and `$$` inserts a dollar sign.
 
 ## Reading a pattern
 
-A regex is read left to right, one piece at a time, and the engine tries to make the whole thing match starting at each position in the text in turn. Four ideas cover most of what happens:
+Compare the first closing bracket with the last. A **greedy** quantifier tries the largest count first. A **lazy** one tries the smallest first. Both can reconsider that count if the rest of the pattern fails.
 
-1. **Characters and classes** match one character each. `\d` is `[0-9]`, `\w` is `[A-Za-z0-9_]`, `\s` is any whitespace. A set `[aeiou]` matches one of its members; `[^…]` one character not in it. `.` matches anything but a newline.
-2. **Quantifiers** repeat the piece before them: `\d+` is one or more digits, `\d{3}` is exactly three, `s?` is an optional `s`. They are *greedy*: they take as much as possible and give back only when the rest of the pattern cannot match. A trailing `?` makes them *lazy*: as little as possible.
-3. **Anchors** match a position, not a character: `^` the start, `$` the end, `\b` the edge of a word. A pattern without anchors matches anywhere in the text, which is the most common cause of a validator accepting bad input.
-4. **Groups** `(…)` bundle pieces so a quantifier applies to all of them, and *capture* what they matched into numbered slots (`$1`, `hit[1]`) or named ones (`(?<year>…)`, `hit.groups.year`). `(?:…)` groups without capturing. `\1` inside the pattern means "the same text group 1 matched", which is how a doubled letter (`(\w)\1`) or matching quotes (`^(['"]).*\1$`) are written. Lookaround `(?=…)`, `(?!…)`, `(?<=…)`, `(?<!…)` tests what comes next or before without including it in the match.
+```mamba
+log = '[red][blue]'
+present log.match /\[.*\]/g
+present log.match /\[.*?\]/g
+present log.match /\[[^\]]*\]/g
+present 'A-07 B-12'.match /(?<=-)\d+/g
+present /^([a-z]+) \1$/.test 'echo echo'
+```
 
-The flags change the rules for the whole pattern: `g` finds every match instead of the first; `i` ignores case; `m` makes `^` and `$` work at each line break; `s` lets `.` match a newline; `u` works in code points so that `/^.$/u` matches a single code point, including some emoji and `\p{L}` means "any letter"; `y` ("sticky") matches only at `lastIndex`, the tool for tokenisers.
+The greedy pattern finds one string, `'[red][blue]'`. The next two find `'[red]'` and `'[blue]'`. The third pattern forbids a closing bracket inside the repeated part. That directly expresses the stopping rule. The lookbehind checks for a preceding dash while returning only `'07'` and `'12'`. The last test prints `true` because the second word repeats the first.
+
+Parentheses also control where a choice ends. `/^red|blue$/` permits any text starting with `red` or ending with `blue`. To require exactly one of those words use `/^(?:red|blue)$/`. The group keeps the choice inside both anchors without using a capture slot.
 
 ## The methods
 
-`re.test text` answers yes or no. `text.match re` returns the first match as an array with groups and `index`, or every whole match with `g`, or `nothing` when there is none (guard with `? []`). `text.matchAll re` (needs `g`) returns an iterator of full match objects; `Array.from` collects them. `text.replace re, replacement` replaces the first match (every match with `g`); the replacement is a template using `$1`, `$<name>`, `$&` (the whole match) and `$$`, or a function receiving the match and its groups. `text.split re` splits at matches, and keeps the separators when the pattern has a capture group. `re.exec text` is the low-level form: it starts at `lastIndex` when `g` or `y` is set, otherwise at the beginning.
-
-A pattern built at run time uses `make RegExp text, flags`; backslashes in the string must be doubled (`'\\d+'`), and text that came from a user must be escaped first, or its `.` and `(` become pattern pieces:
+| Call | Result |
+|---|---|
+| `re.test text` | Boolean |
+| `re.exec text` | One match with captures and `index`, or `nothing` |
+| `text.match re` | Without `g`, one match with captures. With `g`, a list of whole matches. Either returns `nothing` if none match |
+| `text.matchAll re` | Iterator of individual matches, empty on failure. A regex argument needs `g` |
+| `text.replace re, value` | New string with the first match replaced, or all matches with `g` |
+| `text.split re` | List of fields with captured parts of the separator included |
 
 ```mamba
-escapeRe = (text) -> text.replace /[.*+?^${}()|[\]\\]/g, '\\$&'
-present make RegExp(escapeRe 'a.b').test 'axb'
-present make RegExp(escapeRe 'a.b').test 'a.b'
-present make RegExp("^#{escapeRe '(x)'}$").test '(x)'
+present 'A,B C'.split /[, ]/
+present 'A,B C'.split /([, ])/
+present 'empty'.match(/\d+/g) ? []
 ```
-Prints `false`, `true`, `true`.
+
+The first split gives `[ 'A', 'B', 'C' ]`. The second gives `[ 'A', ',', 'B', ' ', 'C' ]`. The fallback supplies `[]` so you can iterate even when no digits were found.
+
+**Build a pattern from text.** A string literal gets read once before the regex engine sees it. Write two backslashes to pass one through. Interpolating a label requires a separate decision about which characters should have special meaning.
+
+```mamba
+number = make RegExp '^\\d+$'
+present number.test '42'
+escapeLabel = (text :: String) :: String -> text.replace /[.*+?^${}()|[\]\\]/g, '\\$&'
+label = 'B(7).'
+pattern = make RegExp "^#{escapeLabel label}$"
+present pattern.test 'B(7).'
+present pattern.test 'B7x'
+```
+
+This prints `true`, `true` and `false`. The helper quotes special characters for a whole label between these anchors. For plain equality, compare the strings directly. For other insertion points use a dedicated escaper such as `RegExp.escape` where available. In a slash-delimited literal, escape the delimiter too, as in `/a\/b/`.
+
+### What can the pattern actually promise?
+
+The guild wants a quick check before accepting an email address. Write down your prediction for a blank string, a name with two at signs and a name with a one-letter domain.
+
+```mamba
+looksLikeEmail = (value) ->
+  return no unless typeof value is 'string'
+  /^[^@\s]+@[^@\s]+$/.test value.trim()
+
+inspect = (value) -> present looksLikeEmail value
+inspect value forEvery value in ['', 'a@@b', 'a@b', 'sera@example.org', nothing]
+```
+
+The results are `false`, `false`, `true`, `true`, `false`. Both sides need at least one character. Neither side can include whitespace or another at sign. The pattern has no dot rule. It also has no way to tell who owns a mailbox. [Barrier Magic](/learn/10-1-barrier-magic/) checks the input type and length separately. Which of these examples never reaches the regular expression?
 
 ## Where it breaks
 
-**A `g` or `y` pattern remembers where it stopped.** A successful `test` or `exec` sets `lastIndex` to the end of the match. A failed search resets it to zero. Repeating a test on the same text can therefore change the answer. For validation, leave off `g` and `y` or reset `lastIndex` before each independent check.
+**Repeating a search changes the answer.** Each `test` or `exec` with `g` or `y` uses the current `lastIndex`. A success stores the end of the match. A failure resets it to zero.
 
 ```mamba
-g = /a/g
-present g.test 'a'
-present g.test 'a'
-g.lastIndex = 0
-present g.test 'a'
+find = /\d/g
+sticky = /\d/y
+forEvery pattern in [find, sticky]
+  forEvery turn in [1..3]
+    found = pattern.test '1a2'
+    present pattern.flags, turn, found, pattern.lastIndex
 ```
-Prints `true`, `false`, `true`.
 
-**No anchors means "somewhere inside".** `/\d{3}-\d{4}/.test 'call 555-1234 now'` is `yes`. A validator needs `^…$`; with `m`, `^` and `$` match at every line, so omit `m` when validating a whole string.
+The global search succeeds at the first digit, skips the letter to find the second digit, then fails. Its cursor reads `1, 3, 0`. The sticky search stops at the letter on turn two and starts over on turn three. Its cursor reads `1, 0, 1`. For an independent check, omit those flags or set `lastIndex` to zero first. `matchAll` makes a copy starting at the current cursor, so start with a fresh pattern for a complete scan. A zero-length `exec` match can leave a manual loop at the same position. Prefer `matchAll` for collecting a finite string’s matches.
 
-**Greedy `.*` crosses boundaries.** It matches across the second `<b>` in the example above and across newlines only with `s`. Prefer a negated class (`[^<]*`) or the lazy form (`.*?`) when the stopping point is a specific character.
+**Checking the wrong boundary.** `/^A$/m` accepts `'A\nB'`. Leave off `m` for whole-input checks and look for pieces like `\s` that can still consume line breaks. A successful shape check alone cannot tell you whether a seat exists or a mailbox can receive mail.
 
-**`match` without `g` returns groups; with `g` it returns matches.** Code that reads `hit[1]` after a `g` match gets the second whole match, not the first group. Use `matchAll` or `exec` when you want both.
+**A slow near miss.** When nested repetitions can divide the same run of letters many ways, a failed search may have to reconsider a large number of choices. Replace `/^(a+)+$/` with `/^a+$/`. Limit the input before searching and keep the pattern under your control.
 
-**Escaping.** `.`, `*`, `+`, `?`, `(`, `)`, `[`, `]`, `{`, `}`, `|`, `^`, `$`, `\` and `/` need a backslash in a literal; in a string handed to `make RegExp` every backslash is doubled. `escapeRe` above handles user text.
-
-**Catastrophic backtracking.** Nested quantifiers over overlapping classes, such as `/(a+)+$/` or `/(\w+\s?)*$/`, can take exponential time on a non-matching input and freeze a server (a "ReDoS"). Anchor the pattern, keep adjacent classes disjoint, avoid quantifying a group that itself ends in a quantifier, and never run a user-supplied pattern.
-
-**`.groups` has no prototype.** The object returned for named groups is created with a null prototype, so `toEqual` and some serialisers treat it differently from a plain object; spread it (`{hit.groups...}`) when you need an ordinary one.
-
-**A regex in a heregex comment is not a comment in a plain regex.** `#` only starts a comment inside `///…///`; in `/…/` it matches a hash sign. Inside a heregex, write `\#` to match a literal hash, and `\s` or `[ ]` to match a space, because bare whitespace is ignored.
-
-**Email, URL and name validators lie.** `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` is a reasonable shape check and no more; a complete address grammar is not a regex job. Validate the shape, then confirm by sending the mail.
+**Named groups have a null prototype.** Use `hit.groups.key` after checking for a match and defining the named group. Copy with `{hit.groups...}` if the next operation needs an ordinary object.
 
 ## In the course
 
-- 3.3 The Proving Grounds (Destructuring, copying, counting, and three problems without a net): the first string problems, where `split` and `replace` with a pattern are the right tools — /learn/3-3-the-proving-grounds/
-- 4.3 The Listening Door (Create a server with Express): route paths are patterns, and request validation is the first real regex you ship — /learn/4-3-the-listening-door/
-- 10.1 Barrier Magic (OWASP, Input Validation, and Secrets Management): shape checks at the edge, and why a user-supplied pattern is a denial-of-service waiting to happen — /learn/10-1-barrier-magic/
-- Unit 3 addition, "Regular expressions" (`/re/g`, heregex with comments and interpolation): this page is its reading.
+- [3.3 The Proving Grounds](/learn/3-3-the-proving-grounds/) uses string operations to solve short problems.
+- [3.19 Regular Expressions](/learn/3-19-regular-expressions/) builds and tests an arena parser.
+- [4.3 The Listening Door](/learn/4-3-the-listening-door/) takes input at a server boundary.
+- [10.1 Barrier Magic](/learn/10-1-barrier-magic/) revisits input validation.
 
 ## Go deeper
 
-- MDN: Regular expressions guide, and the `RegExp` reference — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions, https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp
-- Smooth MambaScript, chapter 9, Regular Expressions — /book/09-regular-expressions/
-- Reference: Strings, ranges and regular expressions — /docs/reference/#strings-ranges-and-regular-expressions
-- Related pages: /docs/basics/strings/, /docs/fancy/heregex/, /docs/hard-parts/types-and-coercion/
+- MDN’s [regular expressions guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions) and [RegExp reference](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp)
+- Smooth MambaScript, [chapter 9, Regular Expressions](/book/09-regular-expressions/)
+- [Strings, ranges and regular expressions](/docs/reference/#strings-ranges-and-regular-expressions)
+- [Strings](/docs/basics/strings/), [Heregex](/docs/fancy/heregex/) and [Types and coercion](/docs/hard-parts/types-and-coercion/)

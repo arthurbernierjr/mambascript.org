@@ -1,7 +1,7 @@
 ---
 title: The Illusionist's Primer
 subtitle: Kofu components, props and state in MambaScript
-hook: "Delete the middle quest. The last row moves up, but its note must stay put. Give each record a stable identity and let Kofu update the page."
+hook: "Someone deleted the lamp oil. Why does the roster now say “two bottles”? Give each row an identity and watch the note follow its quest."
 read: 55
 artifact: "A Kofu quest board with controlled inputs, stable keys and functional state updates"
 diagrams:
@@ -12,107 +12,116 @@ docs:
   - /ecosystem/kofujs/
   - /ecosystem/bundlers/
 say:
-  - "A Komponent receives props. Its present method describes what belongs on screen."
-  - "State is memory that triggers a new render when you set it. Do not edit the old value."
-  - "A list needs a stable key. The index is not stable if the list can reorder."
+  - "Point to a title and a note. Which component knows each one?"
+  - "After a click, what changes in memory first? What will you see on the page?"
+  - "If the third quest moves up one place, which key should move with it?"
 ---
 
 ## The hook
 
-Express can send a complete quest board as HTML. Now try editing one title while another row has a note in progress. Replacing the whole board can lose the note or move the cursor. In this lesson you’ll use Kofu in the browser to update the rows that changed. Kofu can also render the first page on the server. We’ll start with local state so you can see what each click does.
+Beryl has a question for the keeper. “How many copies of the roster do you want?”
 
-A quest has a title, a completion flag and an id. The board owns those facts. The note you are typing beside one row belongs to that row for now. Type “ask Ivo” on the third line, then delete the second line. You can tell whether the program knows what a quest is by watching which title ends up beside your note.
+“Ask Ivo.”
 
-By the end of this session you have a small client on your machine: a parent that holds a list, a child that receives a title and a callback, a controlled input, and a key on every row that is the record's id. There is no login and no database. The artifact is the loop. State in, UI out, an event, new state. You should be able to say what the next render shows before you click.
+She writes *ask Ivo* in the margin of the third quest. The runner comes back with the lamp oil, so she crosses the second quest off the board. The roster slides up one line. Beside it, in her own handwriting, she finds *two bottles*.
 
-> *The board Express sent was a painting of one moment. Kofu is a rule for painting the next one.*
+She checks the titles. Both surviving quests are right. She counts them. Two. Right again. What could you test that those two checks missed?
+
+Today you’ll build a little board in the browser and make that mistake on purpose. A change of one word in your MambaScript will decide what Beryl sees. Before you fix it, you’ll have to explain where *ask Ivo* went.
 
 ## The idea
 
-Open the [Kofu overview](/ecosystem/kofujs/) and keep the [bundler guide](/ecosystem/bundlers/) nearby. Today you only need the browser part of Kofu. The compiler reads your MambaScript, the bundler follows your imports, and the browser receives a program that can respond to a click without asking the server to draw another page. You can unplug the network after the page arrives and still finish every exercise here.
+Leave `guild-door` stopped. You already know how to check a signed request at the door. Today Beryl needs a scratchpad she can use before sending anything. A reload will erase every change. Keep the requests, accounts and saved records from the previous sessions in their own project.
 
-Start with a picture of one quest. Put the title on the left, a field for a private note beside it, and two buttons on the right. Draw a box around the row. Everything outside the box has to come in through a prop. Everything the row wants the board to do has to travel back through a callback. That gives you a useful first draft of the interface before you pick up the keyboard.
+[Kofu](/ecosystem/kofujs/) lets you describe a screen in pieces called **components**. Start with a piece small enough to draw. Write **Copy the roster** on a slip of paper. Leave room for a note and two buttons, **Done** and **Delete**. Draw a line around the slip. Call everything inside that line `QuestRow`.
 
-In MambaScript a blueprint names a kind of thing you can create. A blueprint that inherits from `Komponent` gets a place for props, a state update method and a way to request a new presentation. Kofu makes an instance when it first needs that row. Your job is to describe what that instance knows and what it should show. The spelling of the base blueprint matters. There really is a K at the beginning.
-
-The method named `present` here is part of the component contract. When you call the language builtin `present 'hello'` in a terminal exercise, you print a message. When Kofu calls a component's method, it expects a description of the view back. Leave the outer tag as the last expression in the method. If a debugging statement comes after it, you just changed the return value.
-
-The view library supplies ordinary functions named after tags. A call to `ul` can take an indented function as its child block. Calls inside that block contribute children in order. If there are three quests, a loop contributes three rows. If there are none, the block contributes no rows. Keep that block synchronous. Await the network in another method and ask for a fresh presentation when the data arrives.
-
-Watch the arrows. Inside the row, `@props` refers to the current instance. A bound arrow keeps that receiver when a handler runs later. A plain arrow is fine for a helper that only uses its arguments. The difference gets expensive when you hand a method to a button and discover that the event came from a perfectly good button with no idea what a quest array is.
-
-Props are inputs for this presentation. If the parent marks a quest complete, the row receives a new quest value. Read that value each time. Initializing a second copy of the title inside the row would give the user two possible answers to a simple question. Which title did we save? A note that has never been sent to the board is different. The row can own that draft because nobody else is trying to change it.
-
-A click starts a small chain of events. The browser dispatches the click. The handler asks the board to toggle a specific id. The board maps its current list into a new one and submits a patch. Kofu records the new state immediately and schedules work on the view. The next presentation reads the new list. The renderer compares the description with the previous one and updates the necessary DOM nodes.
-
-There are two clocks in that last paragraph. Read `@state.count` immediately after calling `@setState` and the new value is already there. Read the text in the browser at the same instant and it may still say the old number. Test the state calculation as a calculation. When your evidence is a heading on the page, wait for the heading to change.
-
-That distinction makes a good prediction exercise. Take a picture of the number three. Add one to the number in the picture twice. Both answers are four. Now tell somebody to take the number on the board, add one and write it back, twice. The second instruction sees four and leaves five. The two buttons in the demonstration let you run both experiments against exactly the same component.
-
-![](diagram:session-4-10/fig1-model)
+Now arrange three slips under a heading that says **3 open quests**. Add a field and an **Add** button for writing a fourth. Call the whole page `App`. It’s the **parent** of the three rows. Each row is a **child**. One blueprint describes the row, but Kofu makes three instances of it. Give each instance its own pencil.
 
 ### Follow one row from the parent to the page
 
-Here is the shape of the boundary. The first argument is the blueprint. The second argument carries the record and the two things the row can ask its parent to do. The lowercase helper records a child in the tag block. A quoted string would only be text.
+Who needs to know when Beryl finishes the roster? The button on that row needs to offer **Reopen**. The heading at the top needs to say **2 open quests**. The parent can answer both questions if it holds the list, including which quests are done.
+
+Who needs to know what she’s halfway through typing in the margin? For now, that one row. Give the row its own memory for a note. If you later build a search box that searches notes, you’ll want to revisit that choice.
+
+Here’s the line inside the parent that asks Kofu for one row. Read it now. You’ll write it later with the rest of the parent.
 
 ```mamba
-showRow = (quest, toggle, remove) ->
-  komponent QuestRow, {key: quest.id, quest, toggle, remove}
+komponent QuestRow, {key: quest.id, quest, toggle: @toggle, remove: @remove}
 ```
 
-Kofu takes the key for its own bookkeeping. The child reads the id from the quest. Keeping those jobs separate lets you change a label, translate a button or move a record without accidentally replacing a person’s unfinished work. When you are debugging, print the record id in a temporary span next to the field. You should be able to follow it with your finger as rows disappear.
+Start with the two spellings. A blueprint inherits from `Komponent` with a capital K. The lowercase `komponent` is a function you call while describing the page. Give it the blueprint itself. Quoting `'QuestRow'` would hand it a string.
+
+The object beside the name carries the row’s **props**, short for properties. Inside the row, `@props.quest.title` is the title to display. The shorthand `quest` in that object means `quest: quest`. Kofu takes `key` for matching children. The actual id the row can read is still there in `@props.quest.id`.
+
+Look at `toggle: @toggle`. The parent is handing over a function, called a **callback**, that the row can call later. If you wrote `@toggle()` there, you’d be asking the parent to change a quest while it was drawing the page. When Beryl chooses **Done**, the row calls the function with the roster’s id. The parent decides how to change the list.
+
+Each component starts with **state**, the part of its memory that can change and affect the screen. Kofu calls its `state` method to get the starting object. From then on you read `@state`. To change one field, pass `@setState` a small object containing that field. Kofu merges the change into a new state object and schedules a view update. A change to the draft at the top leaves the quests alone.
+
+![](diagram:session-4-10/fig1-model)
+
+There’s a word here you’ve used to print a message in the terminal. In a component, `present` is the name of a method Kofu calls. It has to **return one description of a view**. That’s why the outer tag is the last expression in the method. A stray print statement after the tag can change the return value.
+
+Kofu’s view functions have familiar names. Calling `li` describes a list item. Give it an indented function and Kofu collects the elements you describe inside the function, in order. Keep that work synchronous. The browser uses the resulting description to show a real list item with real controls you can tab through. On a later update Kofu compares the descriptions and adjusts the page.
 
 ### The input is a round trip
 
-A controlled input has two directions. State supplies its value whenever the board is presented. The input event supplies the next string whenever the user edits the field. The handler takes the string immediately. Keeping the whole event would keep a reference to a live element whose value could change again before you use it.
+Watch the field at the top. You want to be able to type, but you also want a successful **Add** to empty the field. For that to work, the field and the parent have to talk in both directions.
 
-Try leaving the input handler in place and removing the value. Typing still appears to work because a browser already knows how to edit a field. Now submit a quest. The list gains a row, the draft in memory becomes empty, and the old text is still visible. You broke the direction that takes a state change back to the user.
+1. The browser puts the first letter, `M`, in the field. The input event reaches `edit`. The handler reads `event.target.value` while that letter is there and sets `draft` to `'M'`.
+2. The parent presents again. It supplies `@state.draft` as the field’s `value`. The field still says `M`. Try typing the rest of *Mend the latch*.
+3. After you submit, the parent adds a quest and sets `draft` to `''`. On the next presentation the same `value` line clears the field.
 
-Try the reverse experiment. Keep the value and remove the input handler. Type something, then make the board present again by completing a quest. The old value comes back. The browser had a temporary edit, but the application never learned about it. Restore both directions before continuing.
+That’s a **controlled input**. You can point to the state that determines what it shows. Now trace the same trip for a note. The event goes to a different `edit` method. Which object holds the letter this time?
 
-The submit handler belongs to the form. Pressing Enter in the field and pressing the Add button should take the same path. Prevent the browser’s default navigation before checking the title. Even a rejected title should leave the board where it is. Trim at the boundary so a string of spaces cannot create an invisible row.
+An input event happens later, long after the method describing the field has returned. The bound arrow `=>` keeps `@` pointing at the instance that owns the handler. In a row’s `edit`, that’s the row. In the parent’s `edit`, that’s the board. A helper like `(quest) -> not quest.done` only needs its argument, so a plain arrow works.
 
 ### A count without a second source of truth
 
-Suppose you add a number called openCount to the board and remember to increment it on every addition. Now remove a completed quest. Should the count go down? What about reopening a quest? Each new action gives you another chance to forget the rule. Instead, name the predicate that recognizes an incomplete row and count the rows that pass it. The calculation belongs right next to the heading that consumes the answer.
+Imagine the keeper gives you a separate number to update every time someone adds, completes or deletes a quest. Start with three open quests. Finish one. Delete the finished quest. What happens to the number on the last click?
 
-The standard library gives you the two operations used most here. Mapping keeps the number of records and can change the value of one. Filtering keeps the records that satisfy a test and can shorten the list. In the toggle handler the other rows pass through unchanged. In the delete handler the only rejected row is the one whose id you supplied. Neither operation needs to know what a button looks like.
+It was two and it’s still two. A rule that subtracts one on every deletion would say one. Take the number off the keeper’s hands. Every time you describe the heading, filter the current list for quests that are still open and use the length of the result. This is a **derived value**. The only fact you have to change when Beryl finishes a quest is that quest’s `done` flag.
+
+We’ll also put a little counter below the list for a separate experiment. Its label starts at **Count 0**. It has nothing to do with how many quests are open. It’s there so you can watch two state changes happen during one click.
 
 ### Identity in a list
 
-Create three rows and delete the middle one, slowly, on paper.
+Put these three slips in order. Write the id on each slip in ink. Write the position on the table in pencil, starting from zero.
 
-The state before the click:
+| Position | Id | Title | Note in the row |
+|---|---|---|---|
+| 0 | a | Mend the gate | hinges |
+| 1 | b | Fetch lamp oil | two bottles |
+| 2 | c | Copy the roster | ask Ivo |
 
-1. id `a`, title Mend the gate, and a child component whose local draft says "hinges"
-2. id `b`, title Fetch lamp oil, and a child whose local draft says "two bottles"
-3. id `c`, title Copy the roster, and a child whose local draft says "ask Ivo"
+Lift the oil slip and slide the roster up. The next list has ids `a` and `c`. Position 1 still exists. Quest `b` is gone.
 
-The local draft here means state inside the row, a note the parent does not hold. The parent holds the titles. The row holds the half-typed note. That split is realistic, because you will put a small input in a row before the week is over.
+A **key** tells Kofu which of the old children to match to each new child of the same kind under this parent. With the id as the key, the roster still gets the instance for `c`. With the position as the key, the roster gets the instance for position 1. The parent hands that instance a new title through props. What’s sitting in the instance’s own memory?
 
-Delete id `b`. The next array is `a`, then `c`.
+![](trace:primerNotes)
 
-If the key is `quest.id`, Kofu sees that `a` is still there and `c` is still there and `b` is gone. The component that belongs to `c` stays mounted. Its note still says "ask Ivo". The component that belonged to `b` unmounts, and "two bottles" goes with it. That is the behavior you want.
-
-If the key is the index, Kofu sees a component at index 0 and a component at index 1, same as it would if the data had only changed inside those positions. Index 0 is still `a`, and "hinges" stays, correctly, by luck. Index 1 used to be `b` and is now `c`. The component instance at key `1` stays mounted, so it still holds "two bottles", and it now renders the title Copy the roster. The note "ask Ivo" lived on key `2`, and key `2` no longer exists, so that note is gone. You deleted the lamp-oil row and the roster row inherited the lamp-oil note. The same problem occurs when you insert a row above the others. Sorting the array is the same bug without a deletion. The component stays at the position. The record moves. The note does not move with the record.
-
-The fix is not to stop using local state. The fix is a key that moves with the record. Store the id on the object at creation. Use it as `key`. Pass it as a normal prop if the child needs to hand it back. Do not derive the key from the title. Two quests can share a title. Do not derive it from the position. The position is what just changed.
+Keep your prediction. Now let’s see it on the page.
 
 ## The demonstration
 
-Use Node.js 24 for the course. Install the scoped Kofu package in the client folder. The `/core` and `/view` names you’ll see below are entry points in that one package. Commit `package.json` and `package-lock.json` together so classmates and build machines can repeat the install.
+### Build the browser project
+
+Use Node.js 24. This exercise uses MambaScript and Kofu 2.0.3. If npm reports `ETARGET` for either version, work through the paper exercise and the runnable checkpoint below while you wait for both releases. Save the browser checks for the running app.
+
+We’ll use webpack so you can see the path from a source file to the browser and reuse it in the next few lessons. You can also start a separate app with the [Kofu starter](/ecosystem/kofujs/). That project supplies its own build and renders the opening page on the server. Here the first document gives us an empty place to mount the board.
 
 ```bash
 cd ~/projects
 mkdir primer
 cd primer
+git init -b main
 npm init -y
-npm install --save-exact mambascript@2.0.2 @codecomeup/kofu@2.0.2
-npm install --save-dev webpack webpack-cli webpack-dev-server html-webpack-plugin
+npm install --save-exact mambascript@2.0.3 @codecomeup/kofu@2.0.3
+npm install --save-dev webpack@5 webpack-cli@7 webpack-dev-server@5 html-webpack-plugin@5
 mkdir src tools public
+printf 'node_modules/\n.build/\ndist/\n.env\n' > .gitignore
 ```
 
-Create `tools/mamba-loader.mamba`. A webpack loader receives source text and returns compiled module text. The strict compiler rejects type errors while the application is built; ES modules let webpack resolve the browser imports.
+Create `tools/mamba-loader.mamba`. A **loader** is the function webpack calls when it finds a matching file. This one receives MambaScript source and returns JavaScript with ES module imports. It asks the compiler to stop on a type error and passes along the name of the file it’s reading.
 
 ```mamba
 grab MambaScript from 'mambascript'
@@ -125,7 +134,7 @@ share (source) ->
   }
 ```
 
-Create `webpack.config.mamba`. Both this file and the loader are compiled before webpack starts. `process.cwd()` refers to the project root even though the generated configuration lives in `.build`. Keep `.build`, `dist`, and `node_modules` in `.gitignore`.
+Create `webpack.config.mamba`. Follow `entry` to the file where the browser starts. The rule ending in `.mamba$` selects the loader. The HTML plugin will put a script tag into the finished page. The [bundler guide](/ecosystem/bundlers/) explains how this differs from loading a file directly in Node.
 
 ```mamba
 grab path from 'node:path'
@@ -144,6 +153,7 @@ configuration =
   }
   plugins: [make HtmlWebpackPlugin {template: path.join root, 'index.html'}]
   devServer: {
+    host: "localhost"
     port: 5173
     static: path.join root, 'public'
     historyApiFallback: yes
@@ -151,19 +161,21 @@ configuration =
 share configuration
 ```
 
-Replace the `scripts` object in `package.json` with this configuration. These are tool commands, not application JavaScript. The `prepare:webpack` step compiles the two build tools using the locally installed compiler. Both development and production use the same loader.
+Replace just the `"scripts"` property in `package.json` with the one below. Keep the dependencies npm wrote. Preserve the comma between neighboring properties. Run these scripts from the project root because the configuration uses `process.cwd()` to find it.
 
 ```json
 {
   "scripts": {
-    "prepare:webpack": "mamba -c webpack.config.mamba -o .build && mamba -c tools/mamba-loader.mamba -o .build/tools",
+    "prepare:webpack": "mamba --strict -c webpack.config.mamba -o .build && mamba --strict -c tools/mamba-loader.mamba -o .build/tools",
     "dev": "npm run prepare:webpack && webpack serve --mode development --config .build/webpack.config.js",
-    "build": "npm run prepare:webpack && webpack --mode production --config .build/webpack.config.js && mamba tools/copy-public.mamba"
+    "build": "npm run prepare:webpack && webpack --mode production --config .build/webpack.config.js && mamba --strict tools/copy-public.mamba"
   }
 }
 ```
 
-Create `tools/copy-public.mamba` so production builds carry the same static fixtures as development. The webpack dev server serves `public` directly; webpack's production bundler does not copy that directory automatically. This small build step copies it after the bundle is complete. Keep only public assets in that directory.
+Why two steps? Before webpack can read the configuration or use the loader, Node needs both in JavaScript. The first command compiles them into `.build`. Then webpack can use the loader to compile your browser code. If you edit the configuration or loader, stop the development server and start it again.
+
+Create `tools/copy-public.mamba`. Next session you’ll put a small practice file in `public`. The development server already serves that directory. The last part of `npm run build` copies its contents to `dist` so the built page can read the same file. Keep this directory for public files and avoid the generated names `index.html` and `app.js`.
 
 ```mamba
 grab fs from 'node:fs'
@@ -174,17 +186,32 @@ target = path.join root, 'dist'
 fs.cpSync source, target, {recursive: yes} if fs.existsSync source
 ```
 
-Create `index.html`. The HTML plugin inserts the generated bundle, so do not point a browser script tag at a `.mamba` file.
+Create `index.html` at the project root. The styles give the fields room to wrap on a narrow screen. Find the one element in the body. What id will you need in the entry file?
 
 ```html
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Quest primer</title></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quest primer</title>
+  <style>
+    body { font: 1rem/1.5 system-ui; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #19243a }
+    ul { padding: 0 }
+    form, li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center }
+    li { padding: .75rem 0; border-bottom: 1px solid #ccd5dd }
+    span { flex: 1 1 10rem; overflow-wrap: anywhere }
+    input, button { padding: .45rem .75rem; font: inherit; border: 1px solid #789; border-radius: .4rem }
+    input { min-width: 0; flex: 1 1 9rem }
+    button { color: white; background: #214f64; cursor: pointer }
+    main > button { margin: 0 .5rem .5rem 0 }
+  </style>
+</head>
 <body><div id="root"></div></body>
 </html>
 ```
 
-Create `src/main.mamba`. This file connects one Kofu root to the empty element in the HTML. Call mount once. A button click requests an update through state. Mounting again would ask two roots to manage the same element.
+Create `src/main.mamba`. The `mount` call gives Kofu a blueprint and the empty element it can use. Call it once. All the updates after that start with events and changes in state.
 
 ```mamba
 # file: src/main.mamba
@@ -193,7 +220,9 @@ grab App from './App'
 mount App, document.getElementById 'root'
 ```
 
-Create `src/App.mamba`. Read the child first. It has no knowledge of the array position, the number in the heading or the id that will be assigned to the next quest. Then read the parent and circle every place a new array crosses the state boundary.
+### Give each row its own note
+
+Create `src/App.mamba`. Start with the imports and the row. Inside `present`, the first line gives local names to three props. Follow the **Delete** button up to `drop` and then to `remove`. Which argument tells the parent what to take off the board?
 
 ```mamba
 # file: src/App.mamba
@@ -211,29 +240,42 @@ blueprint QuestRow inheritsFrom Komponent
     drop = -> remove quest.id
     li =>
       span quest.title
-      input {'aria-label': "Note for #{quest.title}", value: @state.note, oninput: @edit}
+      input {
+        'aria-label': "Note for #{quest.title}"
+        placeholder: 'Note'
+        value: @state.note
+        oninput: @edit
+      }
       button {onclick: change}, if quest.done then 'Reopen' otherwise 'Done'
       button {onclick: drop}, 'Delete'
+```
 
+Below the row in the **same file**, start the parent at the left margin. The three fixed ids make it easy to compare the screen to the slips of paper. New quests get a string id once, when added. Use the local address the server prints so the browser has access to `crypto.randomUUID()`.
+
+The courier’s records have a public string id and a status with three possible values. This practice board has a simpler rule. A quest can be open or done, so we can use one Boolean. There’s no conversion for failed quests here and no request to the courier.
+
+```mamba
 blueprint App inheritsFrom Komponent
   state: ->
-    titles = ['Mend the gate', 'Fetch lamp oil', 'Copy the roster']
-    build = (title, index) -> {title, id: String(index + 1), done: no}
-    {quests: _.map(titles, build), draft: '', count: 0}
+    quests = [
+      {id: 'a', title: 'Mend the gate', done: no}
+      {id: 'b', title: 'Fetch lamp oil', done: no}
+      {id: 'c', title: 'Copy the roster', done: no}
+    ]
+    {quests, draft: '', count: 0}
 
   edit: (event) => @setState draft: event.target.value
 
   add: (event) =>
     event.preventDefault()
     title = @state.draft.trim()
-    unless title
-      return
+    return unless title
     quest = {title, id: crypto.randomUUID(), done: no}
     @setState {quests: @state.quests.concat([quest]), draft: ''}
 
   toggle: (id :: String) =>
     flip = (row) ->
-      if row.id is id then Object.assign({}, row, {done: not row.done}) otherwise row
+      if row.id is id then {row..., done: not row.done} otherwise row
     @setState quests: _.map @state.quests, flip
 
   remove: (id :: String) =>
@@ -250,19 +292,24 @@ blueprint App inheritsFrom Komponent
     @setState increment
     @setState increment
 
-  row: (quest) =>
+  row: (quest, index) =>
     komponent QuestRow, {key: quest.id, quest, toggle: @toggle, remove: @remove}
 
   present: ->
     incomplete = (quest) -> not quest.done
     remaining = _.filter(@state.quests, incomplete).length
+    noun = if remaining is 1 then 'quest' otherwise 'quests'
     main =>
-      noun = if remaining is 1 then 'quest' otherwise 'quests'
       h1 "#{remaining} open #{noun}"
       form {onsubmit: @add}, =>
-        input {'aria-label': 'New quest', value: @state.draft, oninput: @edit}
+        input {
+          'aria-label': 'New quest'
+          placeholder: 'New quest'
+          value: @state.draft
+          oninput: @edit
+        }
         button {type: 'submit'}, 'Add'
-      ul => @row quest forEvery quest in @state.quests
+      ul => _.each @state.quests, @row
       p "Count #{@state.count}"
       button {onclick: @repeat}, 'Replace twice'
       button {onclick: @twice}, 'Increment twice'
@@ -270,88 +317,78 @@ blueprint App inheritsFrom Komponent
 share App
 ```
 
-Run `npm run dev`. Write three notes, complete the first quest, then remove the middle quest. Your heading should read “1 open quest” because only the last remaining quest is open. Check that completing the final quest restores the plural label at zero. Add a new quest with the same title as an existing one. Their notes should stay independent.
+Stop at `flip`. For the matching id, `{row..., done: not row.done}` puts the old fields into a new record and changes one. Other records pass through unchanged. `_.map` returns a new list of the same length. In `remove`, `_.filter` returns only the records that pass `keep`. Both functions take the list first.
 
-Check the two counter buttons on fresh loads. Replace twice uses the one value captured in `next`. Increment twice calls the same function with the current state on each invocation. Try changing the first button to read `@state.count` again on the second line. Explain why the result changes even if you only saw the browser repaint once.
+Now find `_.each`. Each call to `@row` contributes one child to the list. It receives the quest and its current index. We’ve kept the index around for the experiment. Which one are we actually using for the key?
 
-The Run button checks the arithmetic and the identity rules in isolation. Use the actual page to check focus, typing, deletion and the form’s default behavior.
+### Try one click at a time
+
+Run `npm run dev`. Wait for a successful build, then open the localhost address webpack prints. If another practice client is using the port, stop that one first. Keep the terminal open while you use the page.
+
+![](checkpoint:before)
+
+1. Expect **3 open quests**. Type *hinges* beside Mend the gate, *two bottles* beside Fetch lamp oil and *ask Ivo* beside Copy the roster. Delete Fetch lamp oil. Expect **2 open quests**. Read both remaining notes aloud.
+2. Choose **Done** beside Mend the gate. Expect **1 open quest**. Finish the roster too. Expect **0 open quests**. Choose **Reopen** on the gate. What changed in that row? What stayed put?
+3. Put three spaces in **New quest** and press Enter. The spaces remain and no quest appears. The form handler prevents navigation even for a rejected submission. Replace the spaces with *Copy the roster*, with a space on each end. Submit. The field clears. Write a new note beside the second copy. Check the first copy too.
+4. Reload. The original three quests come back and all the notes are gone. The browser started a fresh board. A stable key can keep a component through an update. It can’t save a draft through a reload.
+
+![](checkpoint:keyed)
+
+### Two changes during one click
+
+Start at **Count 0** and choose **Replace twice** once. Read `repeat` from the top. `next` is one. The first patch sets the count to one. The second sets it to the very same one. Even if the browser had time to draw every intermediate state, you’d never get two.
+
+Reload to get back to zero. Choose **Increment twice** once. This time `@setState` receives a function. Kofu calls it with the current state and props. Our function uses only the first argument. On the first call `previous.count` is zero and the patch says one. On the second it’s already one, so the patch says two.
+
+In Kofu 2.0.3 the state on the instance changes immediately. The page update is scheduled. You can read the new count in the handler before the screen shows it. Two changes to memory can give you a single visible update. The first experiment comes out at one because you reused a **number**. The second comes out at two because you reused an **instruction**.
+
+![](trace:primerPair)
+
+### Check your prediction
+
+The runnable example starts with the gate already done. It keeps the notes apart from the parent’s records. Read `saved.set` as “file this note under the chosen key” and `saved.get` as “look up the surviving row’s note.” Predict the two values at position 1 before you run it.
 
 ```mamba run=checkpoint-4-10
 check = (condition :: Boolean, message :: String) ->
   unless condition
     panic make Error message
-  present "PASS:", message
+  present 'PASS', message
 
-applyClicks = (count :: Number, times :: Number, functional :: Boolean) ->
-  unless functional
-    scheduled = count
-    i = 0
-    while i < times
-      scheduled = count + 1
-      i += 1
-    return scheduled
-  value = count
-  i = 0
-  while i < times
-    value = value + 1
-    i += 1
-  value
-check applyClicks(0, 2, no) is 1, "two stale increments from one render land on 1"
-check applyClicks(0, 2, yes) is 2, "two functional increments land on 2"
+before = [
+  {id: 'a', title: 'Mend the gate', done: yes}
+  {id: 'b', title: 'Fetch lamp oil', done: no}
+  {id: 'c', title: 'Copy the roster', done: no}
+]
+notes = ['hinges', 'two bottles', 'ask Ivo']
+after = _.filter before, (quest) -> quest.id isnt 'b'
 
-reconcile = (prevRows, nextRows, keyMode) ->
-  drafts = make Map()
-  _.each prevRows, (row, index) ->
-    key = if keyMode is "index" then index otherwise row.id
-    drafts.set key, row.draft
+matchNotes = (keyFor) ->
+  saved = make Map()
+  _.each before, (quest, index) ->
+    saved.set keyFor(quest, index), notes[index]
+  _.map after, (quest, index) ->
+    saved.get keyFor(quest, index)
 
-  _.map nextRows, (row, index) ->
-    key = if keyMode is "index" then index otherwise row.id
-    if drafts.has key
-      return {
-        id: row.id
-        draft: drafts.get key
-      }
-    id: row.id
-    draft: row.draft
+byId = matchNotes (quest, index) -> quest.id
+byIndex = matchNotes (quest, index) -> index
+check after[1].title is 'Copy the roster', 'the roster moves up'
+check byId[1] is 'ask Ivo', 'an id keeps the roster note'
+check byIndex[1] is 'two bottles', 'the index keeps the oil note'
+incomplete = (quest) -> not quest.done
+check _.filter(after, incomplete).length is 1, 'one quest is open'
 
-before = [{
-  id: "a"
-  draft: "hinges"
-}, {
-  id: "b"
-  draft: "two bottles"
-}, {
-  id: "c"
-  draft: "ask Ivo"
-}]
-after = [before[0], before[2]]
-byIndex = reconcile before, after, "index"
-byId = reconcile before, after, "id"
-check byIndex[1].id is "c" and byIndex[1].draft is "two bottles", "an index key keeps the deleted row draft on the shifted row"
-check byId[1].id is "c" and byId[1].draft is "ask Ivo", "an id key keeps the roster note on the roster row"
-
-shownTitle = (propTitle :: String, copiedTitle :: String?) ->
-  if copiedTitle isnt nothing
-    return copiedTitle
-  propTitle
-check shownTitle("Mend the gate", "Old title") is "Old title", "a copied prop stays on the first value"
-check shownTitle("Mend the gate", nothing) is "Mend the gate", "rendering the prop shows the current title"
-quests = [{
-  id: "a"
-  done: yes
-}, {
-  id: "b"
-  done: no
-}]
-openCount = _.filter(quests, (quest) ->
-  not quest.done
-).length
-check openCount is 1, "the open count is derived from the list"
-present "ok: checkpoint-4-10"
+start = 0
+next = start + 1
+replace = (value) -> next
+increment = (value) -> value + 1
+check replace(replace(start)) is 1, 'two replacements give 1'
+check increment(increment(start)) is 2, 'two increments give 2'
+present 'ok: checkpoint-4-10'
 ```
 
-Collection transformations use `_.map` and `_.filter` with the collection first. `_.each` is for actions: each callback invocation creates a separate parameter binding, which matters when a later event handler closes over that item. A plain action loop is shorter when it does not capture an item. The Map example deliberately uses `Map.set` and `Map.get`: it stores a draft under the chosen key and retrieves it after deletion.
+![](checkpoint:checkpoint-4-10)
+
+The Map models the matching rule. The two functions at the bottom model the arithmetic. Neither runs Kofu. For evidence about the actual board you need the browser. Keep it open.
 
 ## Where it breaks
 
@@ -359,60 +396,112 @@ Collection transformations use `_.map` and `_.filter` with the collection first.
 
 ### Stale increment
 
-If both buttons add one, check where you read the count. A helper that closes over a value computed before the first patch has frozen that number. Give the updater a parameter and use it. If both buttons add two, check whether you accidentally read the instance twice in the replacement experiment. The two replacements must start with the same captured number.
+If **Increment twice** stops at one, check the number inside the function. Did you read it from `previous` or capture it before the first patch? If **Replace twice** gets to two, did you calculate `@state.count + 1` a second time? Try that change on just the last line of `repeat`. Reload, predict and click once. Restore the original line.
 
-A similar bug hides inside an array. A push changes the array another piece of code may still be reading. With a new array you can put the old and new values beside one another and explain exactly what changed. Try printing their lengths in the handler before you submit the patch. A deletion should shorten only the new list.
+If the page is blank, check the first compiler message in the terminal, then the first error in the browser console. Does `index.html` contain `root`? Does the entry file look up that same id? Does `src/App.mamba` end with `share App`? A build error and a missing element happen at different points in the journey.
 
 ### Index key
 
-Deleting the second row leaves the wrong note on the row that slid into its place. Sometimes the symptom is smaller. An input keeps focus on the wrong record. A checkbox stays checked after a sort. You will not see it at all if the row has no local state and every pixel comes from props, because props update even when the instance is reused. The bug is still there, waiting for the first piece of state you add inside the row.
+In `row`, change only `key: quest.id` to `key: index`. Save, wait for the build and reload. Enter the three original notes again and delete the middle quest. The heading and both titles still pass their tests. Read the note beside **Copy the roster**.
 
-Inspect the child call in the parent. An array position identifies a seat, and someone else can occupy that seat after a deletion. Put the record id on the component call itself. A key buried on the input arrives too late to tell the parent which component instance belongs to the surviving quest.
+![](checkpoint:index)
+
+*Two bottles.* The row at position 1 survived and received fresh props. Its state still holds the oil note. The row at position 2 had the note *ask Ivo*. There’s no position 2 in the shorter list, so that instance left the page.
+
+Restore `key: quest.id`, reload and repeat the same test. Put the key on the `komponent` call. A key on the input inside the row comes too late to choose the right row. A title can repeat, and a fresh random id inside `present` would ask for a new instance every time. Generate an id once and keep it with the record.
 
 ### Derived state copied
 
-A copied title can stay on its initial value long after the parent has changed it. Display the current prop. If you need an editable title, name the field draftTitle and decide when a save, cancel or record change should replace that draft. The user can then predict which action discards their typing. A new record id gives Kofu a natural boundary for a fresh instance.
+Suppose the keeper corrects *Copy the roster* to *Copy both rosters*, keeping id `c`. A row that copied the title to its own state at birth could keep showing the old title. Read `quest.title` from the current props on every presentation. The note is different. Beryl is the only person changing that draft and she expects it to survive a correction to the title.
+
+Try another mismatch. Remove just `value: @state.draft` from the composer at the top. Save, reload and add a quest. Typing still works. After the submission the new row appears and the old text stays in the box. Why? You left the path from the field into memory intact and cut the path back. Restore the line and try again.
 
 ## Your turn
 
-Build the primer in a webpack and Kofu project of your own. The sample above is a starting point, not a file to drop in unexamined.
+Give Beryl a way to clear all the completed quests at once. Put a **Clear done** button outside the form. Pass it a bound method that keeps just the open records. Can you reuse the test that calculates the heading? If you move the predicate outside `present`, which methods can see it?
 
-1. Scaffold `~/projects/primer` with the explicit webpack setup above. Run the dev server. Confirm the page loads from the URL the terminal prints.
-2. Replace the starter `App` with a list of quests held in `App.state`. Each quest has an id, a title, and a done flag. The id is not the array index.
-3. Render a child component that receives the title, the id, the done flag, and two callbacks. The child does not own the quest array.
-4. Add a controlled composer. The input's `value` is state. Submit prevents the browser navigation, trims the title, refuses an empty title, and calls the parent's add function. The field clears because the draft state goes back to an empty string.
-5. Calculate the open count from the current quests inside `present`. Keep it out of component state.
-6. Give each row a local note input, keyed by quest id. Type distinct notes. Delete the middle row. Confirm the surviving notes stay with their titles. Switch the key to the index once, repeat the delete, see the note jump, and switch the key back.
-7. Run both counter experiments from zero and record the results. Explain where the number one was captured in the first case and where the second increment found it in the other.
+Start from a fresh page. Put a note on every slip. Finish only the oil quest. Write down the heading before you choose **Clear done**. Predict the heading, the titles and the notes after the click. Try the button again with no finished quests. If the count changes on either click, look for a second place you’ve stored it.
 
-If the page is white, open the browser console before you touch the logic. A syntax error in MambaScript, a component passed as a string, or a missing default export will blank the page with a message. Read the first message.
+Run `npm run build` after stopping the development server with Ctrl-C. Look for `index.html` and `app.js` in `dist`. Find the generated script tag. Which file put it there?
 
-### Full-stack build, chapter 6: connect a Kofu client
 
-Keep the API from your earlier lab running. Build this client beside it and point your next load method at the greeting endpoint. Draw a line from the HTML root to the mount call, then to the first child. Mark the prop carrying the greeting. Keep any database access on the server. This client replaces the starter’s presentation layer, so keep your previous version available for a comparison.
+### Full-stack build, chapter 6 · Connect a Kofu client
 
-Record which code runs during the build, on the server and in the browser. Identify one change to the heading that needs only a browser rebuild and one change to a saved record that must go through the API.
+Switch to the separate `~/projects/fullstack-lab` from 4.1. If you’re waiting for the starter, save this chapter for later and continue to the primer quest. Keep your earlier version in Git so you can compare screens. Run `npm install --save-exact @codecomeup/kofu@2.0.3` in the lab.
 
-The frontend row of `FULLSTACK-BUILD.md` should identify the entry point, one component boundary and the prop it receives. Server secrets must never appear in that prop or the compiled browser bundle.
+This project already has webpack, an Express server and a function called `loadGreeting` in `src/api.mamba`. Keep all three. Open `src/index.html`. The empty element here is called `app`. Replace the contents of `src/index.mamba` with these lines.
+
+```mamba
+grab {mount} from '@codecomeup/kofu/core'
+grab App from './App'
+mount App, document.getElementById 'app'
+```
+
+Replace the lab’s `src/App.mamba` with this small page. The starter used to request the greeting when the page opened. Move that request behind a button so you can choose the exact moment it happens.
+
+```mamba
+grab {Komponent} from '@codecomeup/kofu/core'
+grab {main, h1, button, p, komponent} from '@codecomeup/kofu/view'
+grab {loadGreeting} from './api'
+
+blueprint Greeting inheritsFrom Komponent
+  present: -> p {role: 'status'}, @props.message
+
+blueprint App inheritsFrom Komponent
+  state: -> {count: 0, message: 'Ready'}
+
+  add: => @setState count: @state.count + 1
+
+  ask: =>
+    @setState message: 'Loading…'
+    attempt
+      data = waitForIt loadGreeting()
+      @setState message: data.message
+    onFail error
+      @setState message: 'Could not load the greeting.'
+
+  present: ->
+    main =>
+      h1 'Guild desk'
+      button {onclick: @add}, "Count is #{@state.count}"
+      button {onclick: @ask}, 'Ask the server'
+      komponent Greeting, {message: @state.message}
+
+share App
+```
+
+Run `npm run check`, `npm test -- --runInBand`, then `npm run dev`. Open the lab address it prints. Click the counter once. In the Network panel find the request that appears when you choose **Ask the server**. Expect `GET /api/hello`, a 200 and **Hello from MambaScript**. The counter should still read **Count is 1**. Switch the panel to Offline and choose **Ask the server** again. Read the failure message, return online and retry.
+
+In the frontend setup row of `FULLSTACK-BUILD.md`, trace the entry file, the mount point, the parent’s state and the prop `Greeting` reads. Record the two replies. Which part ran in the browser? Where did Express choose the message? Keep the server configuration out of the browser bundle. Stop the lab with Ctrl-C and return to `~/projects/primer`.
 
 ## The quest
 
 ![](diagram:session-4-10/fig3-evidence)
 
-Write `PRIMER.md` in the webpack project. One page, in your own words, tied to the code you actually ran.
+Write `PRIMER.md` for someone who has just seen the wrong note beside the roster. Give them a short procedure they can repeat.
 
-- Props. Name the child, the `quest.title` value it renders, and the callback it calls. Quote the `komponent` call where the parent passes both.
-- Input. Say where the draft state lives, what `oninput` writes, and what you see in the field after one keystroke. Mention `preventDefault` and what the browser does without it.
-- Key. Record the id expression you used. Describe the delete you performed with id keys, and the delete you performed with index keys, including which note ended up on which title.
-- Stale update. Record the two buttons and the two resulting numbers.
-- Derived count. Point to the expression that counts open quests and explain why the count needs no setter.
+- Quote the call that creates a row. Trace the title down to the row and the request to delete it back up to the parent.
+- Follow one letter through the composer. Explain why Enter and **Add** both work and why an accepted title leaves an empty field.
+- Record both keys you tested and the note you saw beside the roster each time. Name the instance that went away in each case.
+- Record the result of each counter button from zero. Point to the line that calculated the second value in each handler.
+- Include the before and after counts for **Clear done**. Explain why deleting a completed quest leaves the heading alone.
 
-Run `git init` in `~/projects/primer` if you have not already; the scaffolded folder is not a repository until you do, and you need to create `.gitignore` yourself with `node_modules/`, `.build/` and `dist/` on separate lines. Commit the source and `PRIMER.md`. This folder is the client. The server you built earlier stays a different project until the session that joins them. Do not paste Express into this one to make it feel finished. The finish line today is a screen whose next frame you can predict from the state.
+Check that the id key and both directions of the controlled input are back in place. Review `git status` and commit your source, tools, configuration, dependency files, `.gitignore` and `PRIMER.md`. The empty `public` directory won’t appear in Git until you put a file in it.
+
+### Swap two rows without deleting either
+
+In [Kofu components](https://kofu.codecomeup.com/docs/components/), find **Swap the doors**. Count two visitors at A and one at B. Swap the doors. Before you look, say the letter and count you expect on the left.
+
+![](checkpoint:keys)
+
+Then open **Try two updates in one click** in [Events and reactivity](https://kofu.codecomeup.com/docs/events/). Can you make the counter admit two people with one click? Explain which line needs to read the latest count.
 
 ## Side quests
 
-A screen of components that contain components is the composite pattern, and an onclick is the observer pattern with Kofu notifying your handler, so read those two sheets while the tree still fits on a page.
+Open the **Composite** sheet and sketch the board. Where do you see a component that contains other components? Put a box around one place you could insert another child without changing the rest of the tree.
+
+Open the **Observer** sheet and follow a browser click. Identify the event, the handler listening for it and the callback the row invokes. Which function did you hand over earlier? Which one did you call yourself?
 
 ## Before next session
 
-Next session the list and a separate tally need the same quests. Bring a drawing of the tree and mark the closest parent that can give both children the same array. We will introduce a timer and a fixture request and follow what happens to both when their owner leaves the page.
+Bring the working `primer` project and your sketch to [The Second Circle](/learn/4-11-the-second-circle/). Draw a separate tally above the list. If the list and tally both need the quests, where could you keep a single copy that both can reach? Next time you’ll also start a timer, load a practice file and decide what happens to that work when its owner leaves the page.

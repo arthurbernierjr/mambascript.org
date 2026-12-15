@@ -1,409 +1,536 @@
 ---
 title: Sprint 3 — Harden
-subtitle: Freeze a candidate, test it, try to break it, back it up, ship it
-hook: "No new features today. Sprint 3 freezes one commit, runs the whole test tree against exactly that commit, attacks the ownership rules with a second account, restores a backup somewhere disposable, and redeploys with the path you already own."
+subtitle: Test a Release Candidate and Restore a Practice Ledger
+hook: "Bran had two lessons. We restored two lessons. Why is Thursday suddenly a hundred times more expensive?"
 read: 55
-artifact: "A tested release candidate with a security review and deployment recovery drill"
+artifact: "A local release candidate with repeatable browser and ownership checks, a practice restore and a decision about hosting"
 diagrams:
   - fig1-model
   - fig2-diagnosis
   - fig3-evidence
 docs:
   - /docs/basics/modules/
-  - /docs/hard-parts/error-handling-design/
+  - /docs/basics/attempt-onfail/
 say:
-  - "Evidence belongs to a commit. A green run with no sha is a rumor."
-  - "Headers are configuration. A security review is a request you sent as the wrong user."
-  - "A backup you have not restored is a file you hope is a backup."
+  - "Which copy did you test?"
+  - "What if Sera got 404 because the route was missing?"
+  - "We got both lessons back. How much was Thursday?"
 ---
 
 ## The hook
 
-Sprint 2 ended with the journey walkable and the core flow obeying a table. Today you do not add anything. You pick one commit, give it a name, and spend the day trying to prove it is not good enough: a Jest and Supertest suite, installed in the first hour the way Unit 7 built the hall's, runs against it, a Playwright journey runs against it, a second account tries to read the first account's records, and the rate limiter and Helmet are checked with a request rather than by reading the file they were configured in. Whatever survives that is the release candidate.
+“Did it work?”
 
-Then the part no earlier unit made you do. You take a backup of the deployed database with `mongodump`, restore it into a disposable database on your own machine with `mongorestore`, and read a record back. Only after that do you redeploy, with `railway up` the way [10-4](/learn/10-4-warding-the-kingdom/) first put the capstone on a URL, or the `deploy.sh` from 6-4 if yours lives on the VPS, and roll back once on purpose so the rollback is a thing you have done rather than a thing you assume. By the end the live URL runs the candidate, and `docs/release-candidate.md` names the sha every piece of evidence was collected against.
+“One client, two lessons. Exactly what we had.”
 
-> *The armor is tested by the smith striking it, not by the knight admiring it.*
+Bran’s still looking at the screen.
+
+“Thursday was a penny.”
+
+I’d put a whole dollar back in his ledger. I could have counted those lessons all afternoon.
+
+In [Sprint 2](/learn/12-2-sprint-2-build/), you gave Bran a way to find out what happened after a reply went missing. Today we’ll give him a bigger problem. The entire practice database will go away. Before it does, you get one chance to make a copy. What would you put in it? What would you check when it came back?
+
+Bring the local tutor ledger, the last reviewed Sprint 2 commit and the release decision from [Warding the Kingdom](/learn/10-4-warding-the-kingdom/). Leave all servers stopped. We’ll use fictional records on a private practice machine. Keep the separate checkout and summary exercises closed.
 
 ## The idea
 
-A release candidate is a commit with a name. `git tag rc-1` on the commit you intend to ship gives you a fixed point that every test run, every curl, and every screenshot refers back to. The alternative is the thing most people do: test a working tree with uncommitted edits, deploy the branch an hour later with two more edits in it, and wonder next week which of those two trees the green run described. A report that does not name its revision is a rumor about some other tree. Today the sha is written at the top of the evidence file before any evidence is collected.
+### What survives a reset?
 
-The second idea is that security is reviewed by operating the app wrongly on purpose. Helmet from 10-1 sets headers, and `curl -I` shows them in three seconds. That is a configuration check. A security review is a second account, created with the seed script, sending a direct request for the first account's record by id. Either the route answers 404 or 403, or it answers 200 and you have the most important bug of the week. You do the same with a field the client never sends, such as `owner` or `isPro` in a request body, and with an expired token. Headers are the easy screenshot. Ownership is the thing a reviewer will try first.
+Lay these three things next to one another.
 
-The third idea is recovery. Run this drill on the isolated demo deployment with fictional records only. Keep real user data out of the exercise. A backup is a separate copy of the demo database. A restore is proof that the copy can be read. Those are different facts, and only the second one matters on the day you need it. The drill is to dump the isolated demo database, restore it into a database with a different name on your local MongoDB from 4-5, count the records, and time the whole thing. Then you know what a bad day costs: the age of the newest backup, plus the minutes the restore took.
-
-The fourth idea is that deployment is already solved. The Railway project, database, domain, and variables from 10-4 exist, or the server, Nginx site, pm2 app, and certificate from 6-4 do if you took the VPS path. Redeploying is one command on either path. The thing you have not rehearsed is the step backwards: checking out the previous tag, deploying it, confirming the public journey still works, and coming forward again. A rollback you have performed once under no pressure is a procedure. One you have only read about is a hope.
-
-Napkin version: tag the candidate; run every test against the tag and write the sha on the output; attack ownership and mass assignment with a second account; dump, restore elsewhere, count, time it; redeploy with the path you have; roll back once and come forward; put every result in one file with the sha at the top.
+| What we kept | What can we get back? | What could still be wrong? |
+| --- | --- | --- |
+| A Git commit and the packages it needs | This version of the application | Bran’s Tuesday is gone. |
+| A copy of the two lessons | Two rows with dates and prices | Who was the client? Which tutor gets the rows? |
+| A copy of the ledger Bran could see | Clients, lessons and the IDs that join them | Can we put them back under the right account and still find only Thursday in Needs checking? |
 
 ![](diagram:session-12-3/fig1-model)
 
-### Freezing, and what counts as a fix
+Here’s a decision for you. Should the copy contain Bran’s password? Find the fields returned by `GET /api/ledger` in `api/ledger.mamba`. That response gives us enough to try the third row. We’ll create a new practice account for Bran and give it the restored records. Sera gets a new account in the same database. Guess what she should see.
 
-Start with a clean working tree. Record the result of `git log --oneline -1` and use `git tag rc-1` to mark the candidate locally. Reserve a fresh name if that tag already exists. Keep the tag local while fixing defects. After each fix, commit the change, update only your unpublished local tag, record its new commit ID and repeat the checks. Push the tag once the final revision passes. If a published candidate needs a fix, give the next candidate a new name.
+The scope matters. In a real service, anyone could type **Bran** into a name field. A person’s name can’t establish who owns a backup. We control both fictional accounts in this drill. No user gets to choose where an import goes.
 
-### The test tree, installed today
+### Which copy of the program?
 
-Unit 7 taught the pattern on `hall-api`: [7-2](/learn/7-2-dungeon-trials/) split the hall into `app.mamba` and `server.mamba`, pointed Jest at a database that must end in `_test`, and sent real requests through Supertest; [7-3](/learn/7-3-the-gauntlet/) added a Playwright journey and a workflow. None of that reached the capstone. 10-1 scaffolded `api/` with the split already made, `app.mamba` exports `{ app }` and `server.mamba` listens, and 10-4's audit listed the missing tests as a Unit 12 gap. This is the hour that closes it. First the API suite, in `api/`:
+A **release candidate** is the particular version you’re asking a reviewer to accept. The version you’ve been editing might have a file that never made it into Git. Your working folder might still have yesterday’s Kofu build. Let’s do the tests somewhere neither can help us.
 
-```bash
-cd ~/projects/<capstone-name>/api
-npm install --save-dev jest supertest
-mkdir -p tests
-```
+First write the new checks while you can still change them. Then commit the code and checks together. Record the full commit ID, take a fresh archive of that commit and do the build and every check there. Write the results in a separate report. If you fix a bug, what happens to the ID at the top of the report?
 
-Add `"test": "node --env-file=.env.test node_modules/jest/bin/jest.js"` to the `scripts` in `api/package.json`, next to `seed`. Commit the following dummy settings as `api/.env.test.example`. Allow that template with `!api/.env.test.example` after the `.env.*` rule, then copy it to the ignored `api/.env.test` locally and in CI before running tests. Both database variables must point to the disposable database.
+![](trace:freezeCandidate)
 
-```dotenv
-# api/.env.test.example — copy to .env.test before testing
-PORT=4100
-MONGODB_URI=mongodb://127.0.0.1:27017/<capstone-name>_test
-TEST_MONGODB_URI=mongodb://127.0.0.1:27017/<capstone-name>_test
-JWT_SECRET=test-only-not-a-secret-but-at-least-thirty-two-characters
-PAGE_ORIGIN=http://localhost:5173
-STRIPE_SECRET_KEY=sk_test_placeholder
-STRIPE_WEBHOOK_SECRET=whsec_placeholder
-STRIPE_PRICE_ID=price_placeholder
-ANTHROPIC_API_KEY=placeholder
-AI_MODEL=fixture-only
-AI_DAILY_TOKEN_BUDGET=50000
-AI_ENABLED=true
-NODE_ENV=test
-DRAFT_MODE=normal
-```
-
-Compare the template with the names in `config.mamba`. Keep `DRAFT_MODE=normal` for offline fixtures and block external provider calls in tests. Check that no inherited environment variable points to a real service.
-
-`jest.config.cjs` uses `mambascript/jest` as its transform, recognizes `.mamba`, and selects `tests/**/*.test.mamba`. This configuration and `tests/setup.mamba` are 7-2's files, copied in with one change: the setup requires the app with braces, `grab {app} from '../app'`, because 10-1 exported an object and the hall exported the app itself. The guard that refuses any database not ending in `_test` stays word for word. Then the first test files. `tests/auth.test.mamba` is 7-2's register-and-login pair against `/api/register` and `/api/login`. `tests/entries.test.mamba` is the two curls from 12-1 as assertions, create then list, as the fixture account and then as a stranger. In `tests/draft.test.mamba`, create a paid fixture order for the authenticated account before expecting `200` and a `summary`. Verify that an unpaid account receives `403`. `npm test` with no files prints `No tests found, exiting with code 1`, which is correct; with the files in place it prints a `Tests:` line and exits on its own, and if it hangs, 7-2's `--detectOpenHandles` note applies here too.
-
-The browser suite lives at the repository root. Install `@playwright/test` and `mambascript@2` as development dependencies, then run `npx playwright install chromium`. Copy the explicit [7-3](/learn/7-3-the-gauntlet/) setup: authored journey bodies are MambaScript, compiled with strict checking into ignored `.e2e/` JavaScript. Keep Unit 7's small `.cjs` test bridge: Playwright inspects a callback's literal fixture parameter destructuring, which the MambaScript compiler lowers. The bridge receives `{page, request}` in Playwright's expected form and calls the exported MambaScript journey body. Point `playwright.config.cjs` at the bridge tests and keep their generated helper imports aligned with `build:e2e`. The `.cjs` file is runner configuration, not application source.
-
-Change its two web servers to this project: `node --require mambascript/register --env-file=.env.test server.mamba` in `api/`, with `MONGODB_URI` set to a disposable name ending `_e2e`, and `npm run dev` in `client/` on 5173. Keep the database guard and server cleanup from Unit 7. Run through `npm run test:e2e` so compilation always precedes Playwright. Adapt the workflow's working directories to `api` and `client`, install each lockfile with `npm ci`, and compile browser tests before the CI run. The commit SHA in the evidence identifies exactly this code.
-
-```bash
-cd ~/projects/<capstone-name>/api
-git rev-parse --short HEAD
-mkdir -p ../docs/evidence
-set -o pipefail
-npm test 2>&1 | tee ../docs/evidence/12-3-jest.txt
-```
-
-```text
-a9f3c1d
-PASS tests/auth.test.mamba
-PASS tests/entries.test.mamba
-FAIL tests/draft.test.mamba
-  ● POST /api/entries/draft › returns a summary
-    expect(received).toBe(expected)
-    Expected: 200
-    Received: 502
-Tests: 1 failed, 11 passed, 12 total
-```
-
-This example shows a previous run with a missing `DRAFT_MODE`. The adapter tried the provider path and the test received 502. The template now selects the normal fixture, so expect 200 with a `summary` and no provider call. If you encounter that failure, check which environment file the test command loads. That is a test-environment fix, so it is allowed, and it is a commit that moves the tag. A test that is simply wrong about the current contract is rewritten; a test that found a bug gets the bug fixed. Those are the only two outcomes. Deleting a failing test to get green is the third outcome, and it is the one that makes the whole file a rumor.
-
-The browser test is the journey from 12-2 as the fixture account. Run it from the repository root, where `playwright.config.cjs` lives:
-
-```bash
-cd ~/projects/<capstone-name>
-set -o pipefail
-npm run test:e2e 2>&1 | tee docs/evidence/12-3-e2e.txt
-```
-
-```text
-Running 3 tests using 1 worker
-  ✓ e2e/core-flow.spec.mamba:5 sign in, create an entry, see it after reload (4.1s)
-  ✓ e2e/core-flow.spec.mamba:21 a failed save keeps the draft (2.3s)
-  ✓ e2e/auth.spec.mamba:4 wrong password shows an error (1.2s)
-3 passed (9.5s)
-```
-
-`e2e/` is empty after the install, because 7-3's inbox spec belongs to `hall-api`, so write `e2e/core-flow.spec.mamba` now; the journey you walked by hand in 12-2 is the script, step for step. One browser test of the real path outranks ten that check a heading exists.
-
-### The review that sends requests
-
-Seed a second account and try the things a stranger would try. The seed script from 12-1 can take an email argument, or you can register through the route. With two tokens, `$A` for `demo@example.com` and `$B` for `other@example.com`:
-
-```bash
-ID=$(curl -s -H "Authorization: Bearer $A" http://localhost:4100/api/entries | node -p 'JSON.parse(require("fs").readFileSync(0))[0]._id')
-curl -s -i -H "Authorization: Bearer $B" http://localhost:4100/api/entries/$ID | head -1
-curl -s -i -X DELETE -H "Authorization: Bearer $B" http://localhost:4100/api/entries/$ID | head -1
-```
-
-```text
-HTTP/1.1 404 Not Found
-HTTP/1.1 404 Not Found
-```
-
-First verify that A can read the record and can delete a separate disposable record. An absent route also returns 404. With those controls passing, two 404s for B are correct because the route filters by `owner` as well as `_id`, so a record that is not yours does not exist as far as you are concerned. A 200 on the first line means the `findById` forgot the owner. A 204 on the second line means the delete did. Both are release blockers; both are one-line fixes that move the tag.
-
-Mass assignment next. Set `OWNER_A` to A’s account ID from the login response and send a field the form never sends.
-
-```bash
-curl -s -i -H "Authorization: Bearer $B" -H 'Content-Type: application/json' \
-  -d '{"title":"Mine now","body":"x","owner":"'$OWNER_A'","isPro":true}' \
-  http://localhost:4100/api/entries | head -1
-```
-
-Then read the created record back as `$B` and confirm `owner` is B's id and no `isPro` landed anywhere. The 12-1 route builds the document from named fields, so the extra keys are ignored. If your route does `Entry.create(req.body)`, this is where it stops doing that.
-
-Then the two configuration checks, done as requests rather than by reading `app.mamba`:
-
-```bash
-curl -s -I https://app.example.org/api/health | grep -i -E 'strict-transport|x-content-type|content-security|ratelimit'
-```
-
-```text
-content-security-policy: default-src 'self';...
-strict-transport-security: max-age=31536000; includeSubDomains
-x-content-type-options: nosniff
-ratelimit-policy: 100;w=900
-ratelimit: limit=100, remaining=99, reset=899
-```
-
-The `ratelimit` headers come from `express-rate-limit`. Version 7 renamed `max` to `limit`; `max` still works with a deprecation note, and the standard header format is opt-in. If your 10-1 code still reads `max`, update it while you are here:
-
-```mamba
-grab {rateLimit} from "express-rate-limit"
-apiLimiter = rateLimit {
-  windowMs: 15 * 60 * 1000
-  limit: 100
-  standardHeaders: "draft-7"
-  legacyHeaders: no
-
-}
-app.use "/api", apiLimiter
-```
-
-An expired token is the last request: take a token you saved two hours ago from a previous session, or sign one with a one-second expiry in a Node one-liner using your `JWT_SECRET`, and confirm `/api/me` answers 401 with `{ "error": "..." }` rather than 500 with a stack. Every request and its first line goes into the evidence file.
-
-### The drill: dump, restore elsewhere, count, time
-
-`mongodump` and `mongorestore` ship in the MongoDB Database Tools, a separate download from the server you installed in 4-5. The [installation page](https://www.mongodb.com/docs/database-tools/installation/installation/) has one section per operating system. `mongodump --version` printing a version is the check that it is installed.
-
-Run the drill only on the isolated demo database, from a machine that already has access. A private service address may work only inside the hosting network. Create a private [mongodump configuration file](https://www.mongodb.com/docs/database-tools/mongodump/) at `~/.capstone-dump.yml` with a `uri` field pointing to that database, including its name. Restrict the file to your account. Keep credentials out of commands, recordings and evidence. Work outside the repository.
-
-```bash
-cd "$HOME"
-umask 077
-mkdir -p backups
-mongodump --config="$HOME/.capstone-dump.yml" --out="backups/rc-1-$(date +%Y%m%d)"
-```
-
-```text
-2026-11-07T10:12:01.883+0000  writing capstone.users to backups/rc-1-20261107/capstone/users.bson
-2026-11-07T10:12:01.901+0000  done dumping capstone.users (4 documents)
-2026-11-07T10:12:01.904+0000  writing capstone.entries to backups/rc-1-20261107/capstone/entries.bson
-2026-11-07T10:12:01.918+0000  done dumping capstone.entries (23 documents)
-```
-
-Keep `backups/` outside the project, even with a Git ignore rule. A dump holds password hashes and whatever your users typed; it never enters the repository. If the dump ran on the VPS, bring it down with `scp -r deploy@YOUR-DOMAIN:~/backups/rc-1-20261107 ./backups/`.
-
-The restore goes into your local MongoDB from 4-5, into a database with a different name, so the live data is never touched by a rehearsal. `--nsFrom` and `--nsTo` do the renaming:
-
-```bash
-time mongorestore --nsFrom='capstone.*' --nsTo='capstone_restore.*' backups/rc-1-20261107
-```
-
-```text
-2026-11-07T10:14:33.120+0000  restoring capstone_restore.users from backups/rc-1-20261107/capstone/users.bson
-2026-11-07T10:14:33.188+0000  restoring capstone_restore.entries from backups/rc-1-20261107/capstone/entries.bson
-2026-11-07T10:14:33.402+0000  27 document(s) restored successfully. 0 document(s) failed to restore.
-
-real    0m0.41s
-```
-
-Without `--uri`, `mongorestore` talks to `localhost:27017`, which is the only database you want it talking to during a drill. Then the read-back, which is the actual evidence:
-
-```bash
-mongosh capstone_restore --quiet --eval 'db.users.countDocuments() + " users, " + db.entries.countDocuments() + " entries"'
-```
-
-```text
-4 users, 23 entries
-```
-
-The counts match the dump. Open one entry and confirm the fields are the ones your model expects; a restore from a dump made by a newer tool against an older server fails here rather than at the count. Write down three numbers: when the dump was taken, how long the restore took, and how old the newest record in it is. Record what this drill measured. A single restore time and the age of the newest record cannot establish a recovery guarantee. A recovery target also needs a backup schedule and a timed test of the complete service. `mongosh capstone_restore --eval 'db.dropDatabase()'` when you are done, so the next drill starts clean.
-
-### Redeploy with the path you have, then step back once
-
-The capstone lives on Railway, where [10-4](/learn/10-4-warding-the-kingdom/) put it, and the path is the one that session walked:
-
-```bash
-cd ~/projects/<capstone-name>
-git checkout rc-1
-railway up
-railway logs
-```
-
-`railway up` uploads the tree you have checked out, builds it with the commands in `railway.json`, and starts it; `railway logs` shows the `listening on` line. The only change from 10-4 is checking out the tag instead of `main`, so the service runs the sha the evidence names. For automatic deployment, verify the configured branch and compare the deployed commit with the tag. Pushing a tag alone may leave the running branch unchanged.
-
-If you took the VPS alternative from [6-4](/learn/6-4-opening-the-world-gate/) instead, the script you wrote there is the path: `ssh deploy@YOUR-DOMAIN`, `cd ~/<capstone-name>`, `git fetch --tags`, `git checkout rc-1`, then use a version of `./deploy.sh` that installs and builds the checked-out commit without pulling another revision. A detached tag has no tracking branch.
-
-Either way, the smoke test is the journey on the public URL as the fixture account, in a private window, plus the phone: open the URL on your phone over mobile data, not your Wi-Fi, and walk the core flow once. That is the nearest thing to "someone else's network" you can produce alone, and it catches the CORS origin and the mixed-content error that `localhost` never shows.
-
-Then the rollback. Identify the last working deployment by its recorded commit ID. Verify that it can read the current demo data before you deploy it. On the isolated demo site, restore that version and repeat the journey. Come forward to `rc-1` and deploy again. The whole loop is ten minutes, and the sentence you can now write is "I have rolled this app back and forward on the live URL." If the candidate changed the schema, write down which fields the older code cannot read; that is the one case where a rollback is not free.
+We’re making two decisions. Can I demonstrate this version locally? Can I put somebody else’s data on it? Find `db.stop()` in `lab.mamba` before you answer the second question.
 
 ## The demonstration
 
-One worked example, end to end, on the capstone from the last two sprints. Stop any other server first.
+### Read a passing test backwards
+
+Start at the capstone root in a clean Bash shell with Node 24. Leave database addresses, signing keys and Node preload settings out of the shell. Check the working tree privately. Preserve unfinished work and start with the clean, reviewed Sprint 2 revision. Keep this shell open so we can come back to that revision.
 
 ```bash
-cd ~/projects/<capstone-name>
+git status --short --branch
+previous=$(git rev-parse HEAD)
+echo "$previous"
+node --version
+command -v mongod
+```
+
+Record the ID as **previous**. If there’s no path for `mongod`, revisit [Dungeon Trials](/learn/7-2-dungeon-trials/). Use the same installed capstone packages and local binary as Sprint 2. Stop at any unexpected result.
+
+```bash
+export MONGOMS_SYSTEM_BINARY="$(command -v mongod)"
+export MONGOMS_RUNTIME_DOWNLOAD=false
+export MAMBA_TYPECHECK=error
+npm run build
+npx mamba --strict check.mamba
+npx mamba --strict ready.mamba
+npx mamba --strict slice.mamba
+npx mamba --strict paid.mamba
+```
+
+Find the last line about Sera in `paid.mamba`. She got 404. Cover the lines above it. Could I get the same result if the whole lesson router went missing?
+
+Uncover the test. Show me the **same ID** in Bran’s successful read and Sera’s refusal. Look for one more read as Bran before the two simultaneous requests. Which line tells us Sera didn’t change Tuesday? What would a reply alone have missed?
+
+Start a review table in your notes. Write down your own observations beside these questions.
+
+| File | What are we trying to rule out? | Evidence to look for |
+| --- | --- | --- |
+| `check.mamba` | The registration form can choose a role. | The fields that reached `User.create` and the fields saved. |
+| `check.mamba` | The login limit only appears in a header. | The remaining count reaches zero. The next attempt gets 429 and a wait time. |
+| `ready.mamba` | Seeing the page means we can save. | After disconnect, the page answers 200 and health answers 503. |
+| `slice.mamba` | A lesson can start Paid or end up in somebody else’s ledger because the form asked. | Read back the first save under both accounts. |
+| `paid.mamba` | Sera can change Bran’s record or tell it apart from a missing one by the reply. | Compare the missing and foreign replies, the owner’s read and the state after the refusal. |
+
+The `nosniff` header belongs in this review too. Which of those five questions can it answer?
+
+### Let the server finish and lose the reply
+
+In [The Gauntlet](/learn/7-3-the-gauntlet/) a MambaScript program drove Chromium through the hall. Use the same Playwright library here. Install it at the capstone root. Check the library version. Skip the last command if you already have the matching Chromium installation.
+
+```bash
+npm install --save-dev --save-exact playwright@1.65.2
+npx playwright --version
+npx playwright install chromium
+```
+
+Use your approved package source or the locked packages and browser you prepared for the course. If a package or browser is unavailable, keep that check open. Review the changes to `package.json` and `package-lock.json`. Keep the single root package.
+
+Before typing, choose where to interrupt the request. If I cancel it on the way **out**, can I say I lost the receipt for a successful change?
+
+Save this as `release.mamba`. Read down to `route.fetch()`. That line sends the request on to our local server. We collect its status. Then `route.abort()` keeps the reply from reaching the page. Follow the list called `methods`. What should **Check again** send?
+
+```mamba
+grab {practice, origin} from './lab.mamba'
+grab {makeApi} from './api/app.mamba'
+grab {mount} from './dist/main.js'
+grab {randomBytes} from 'node:crypto'
+grab {chromium} from 'playwright'
+grab {expect} from 'playwright/test'
+
+journey = (page) ->
+  fill = (name, value) -> page.getByLabel(name).fill value
+  click = (name) -> page.getByRole('button', {name, exact: yes}).click()
+  see = (text) -> expect(page.getByText(text, {exact: yes})).toBeVisible()
+  password = randomBytes(24).toString 'hex'
+  login = ->
+    waitForIt fill 'Email', 'bran@example.com'
+    waitForIt fill 'Password', password
+    waitForIt click 'Log in'
+    waitForIt see 'Signed in as Bran'
+
+  waitForIt fill 'Name', 'Bran'
+  waitForIt fill 'Email', 'bran@example.com'
+  waitForIt fill 'Password', password
+  waitForIt click 'Register'
+  waitForIt see 'Registered. Log in.'
+  waitForIt login()
+  waitForIt see 'No lessons yet.'
+  waitForIt fill 'Nickname', 'Finch'
+  waitForIt click 'Add client'
+  waitForIt page.getByLabel('Finch').check()
+  waitForIt fill 'Lesson date', '2026-11-10'
+  waitForIt fill 'Fee in dollars', '0'
+  waitForIt click 'Save lesson'
+  waitForIt see 'Enter a positive fee'
+  waitForIt expect(page.getByLabel('Finch')).toBeChecked()
+  waitForIt expect(page.getByLabel('Lesson date')).toHaveValue '2026-11-10'
+  waitForIt expect(page.getByLabel('Fee in dollars')).toHaveValue '0'
+  present 'Zero refused · draft intact'
+
+  waitForIt fill 'Fee in dollars', '30'
+  waitForIt click 'Save lesson'
+  line = 'Finch · 2026-11-10 · $30.00'
+  waitForIt see line + ' · Needs checking'
+  methods = []
+  page.on 'request', (req) ->
+    if req.url().includes '/api/lessons/'
+      methods.push req.method()
+  results = []
+  waitForIt page.route '**/api/lessons/*/paid', (route) ->
+    reply = waitForIt route.fetch()
+    results.push reply.status()
+    waitForIt route.abort()
+  waitForIt click 'Mark paid'
+  waitForIt see 'Couldn’t confirm. Check again.'
+  waitForIt see line + ' · Needs checking'
+  expect(results).toEqual [200]
+  waitForIt expect(page.locator('.ledger .open li')).toHaveCount 1
+  present 'PUT 200 · reply lost · row still open'
+  waitForIt click 'Check again'
+  waitForIt see 'All checked'
+  waitForIt see line + ' · Paid'
+  expect(methods).toEqual ['PUT', 'GET']
+  waitForIt page.reload()
+  waitForIt login()
+  waitForIt see 'All checked'
+  waitForIt see line + ' · Paid'
+  waitForIt expect(page.locator('.ledger li')).toHaveCount 1
+  present 'Reload and login · 1 Paid · 0 open'
+
+practice (connect) ->
+  app = makeApi()
+  server = waitForIt connect app
+  mount app, origin(server)
+  browser = waitForIt chromium.launch()
+  attempt
+    page = waitForIt browser.newPage()
+    errors = []
+    page.on 'pageerror', (err) -> errors.push err.name
+    waitForIt page.goto origin server
+    waitForIt journey page
+    expect(errors).toEqual []
+  regardless
+    waitForIt browser.close()
+```
+
+```bash
+npm run build
+npx mamba --strict release.mamba
+```
+
+![](checkpoint:release-browser)
+
+The first line means we refused zero and kept all three fields. On the next line the ledger has two different answers for the same lesson. MongoDB has the change. The page still offers **Check again**. We wait for that uncertainty before clicking.
+
+Find the assertion for `['PUT', 'GET']`. A second PUT could leave the ledger looking exactly right. The method check catches that change in behavior. The last assertion about rows comes after a reload and a fresh login. Why count all the rows when we’ve already seen **Paid**?
+
+### Keep Thursday’s penny
+
+Take a break here if you need one. The browser has closed and `practice` has stopped its database. The next program makes its own Tuesday.
+
+Draw two boxes. Label one **before** and the other **after**. Under **before**, draw an arrow from each lesson’s `client` to Finch’s `_id`. Now carry those three records across the gap. Which IDs need to stay the same? Which one has to change because we created a new account?
+
+![](trace:restoreProof)
+
+Save this as `restore.mamba`. Start reading at `drill` at the bottom.
+
+- The first `practice` returns the original ledger to the test for comparison. It also writes a private temporary file. The source database closes before the second call starts.
+- The second `practice` starts empty. Only the **file** supplies records for insertion. The object in memory is the answer key. Restoring from the answer key would let a broken file pass.
+- The test writes through the models inside the lab. A normal new lesson always starts in **Needs checking**. Calling the form’s save route twice would lose Tuesday’s status.
+- Read both lists back through Express as both tutors. Check the result against the original. Even on a failed comparison we need to close the database and remove the file.
+
+```mamba
+grab {practice, signup} from './lab.mamba'
+grab {makeApi} from './api/app.mamba'
+grab {Client, Lesson} from './api/ledger.mamba'
+grab request from 'supertest'
+grab assert from 'node:assert/strict'
+grab {mkdtemp, writeFile, readFile, unlink, rmdir} from 'node:fs/promises'
+grab {tmpdir} from 'node:os'
+grab {join} from 'node:path'
+
+read = (api, user, path) ->
+  reply = waitForIt api.get(path).auth(user.token, {type: 'bearer'}).expect 200
+  reply.body
+
+saveCopy = (file, connect) ->
+  api = request waitForIt connect makeApi()
+  bran = waitForIt signup api, 'Bran'
+  post = (path, body) ->
+    reply = waitForIt api.post(path).auth(bran.token, {type: 'bearer'}).send(body).expect 201
+    reply.body
+  finch = waitForIt post '/api/clients', {nickname: 'Finch'}
+  client = finch._id
+  first = waitForIt post '/api/lessons', {client, date: '2026-11-10', fee: '30'}
+  second = waitForIt post '/api/lessons', {client, date: '2026-11-12', fee: '0.01'}
+  path = "/api/lessons/#{first._id}/paid"
+  waitForIt api.put(path).auth(bran.token, {type: 'bearer'}).expect 200
+  book = waitForIt read api, bran, '/api/ledger'
+  assert.deepEqual book.clients, [finch]
+  assert.deepEqual book.lessons, [{first..., status: 'Paid'}, second]
+  assert.deepEqual _.pluck(book.lessons, 'feeCents'), [3000, 1]
+  waitForIt writeFile file, JSON.stringify(book), {flag: 'wx', mode: '600'}
+  present 'Copied Finch · Tuesday $30.00 · Thursday $0.01'
+  book
+
+restore = (file, original, connect) ->
+  api = request waitForIt connect makeApi()
+  bran = waitForIt signup api, 'Bran'
+  sera = waitForIt signup api, 'Sera'
+  empty = {clients: [], lessons: []}
+  assert.equal (waitForIt Client.countDocuments()), 0
+  assert.equal (waitForIt Lesson.countDocuments()), 0
+  present 'Fresh practice · 0 clients · 0 lessons'
+  copy = JSON.parse waitForIt readFile file, 'utf8'
+  owner = bran._id
+  forEvery {_id, nickname} in copy.clients
+    waitForIt Client.create {_id, nickname, owner}
+  forEvery {_id, client, date, feeCents, status} in copy.lessons
+    waitForIt Lesson.create {_id, client, date, feeCents, status, owner}
+
+  assert.equal (waitForIt Client.countDocuments()), 1
+  assert.equal (waitForIt Lesson.countDocuments()), 2
+  present 'Restored · 1 client · 2 lessons'
+  assert.deepEqual (waitForIt read api, bran, '/api/ledger'), original, 'Ledger differs'
+  assert.deepEqual (waitForIt read api, bran, '/api/lessons'), [original.lessons[1]]
+  assert.deepEqual (waitForIt read api, sera, '/api/ledger'), empty
+  assert.deepEqual (waitForIt read api, sera, '/api/lessons'), []
+  present 'Tuesday Paid · Thursday open · Sera empty'
+
+drill = ->
+  folder = waitForIt mkdtemp join tmpdir(), 'finch-'
+  file = join folder, 'ledger.json'
+  attempt
+    original = waitForIt practice (connect) -> saveCopy file, connect
+    waitForIt practice (connect) -> restore file, original, connect
+  regardless
+    attempt
+      waitForIt unlink file
+    onFail err
+      panic err unless err.code is 'ENOENT'
+    waitForIt rmdir folder
+
+drill()
+```
+
+```bash
+time npx mamba --strict restore.mamba
+```
+
+![](checkpoint:restore-ledger)
+
+Write down the date and elapsed time. Include what the timer covered. We started two temporary databases, registered accounts, made a copy, put the records back, checked them and cleaned up. How much of that time was spent just reading the file? This measurement can’t tell us.
+
+Look at `wx` and `600`. We’re asking for a new file, with read and write access for its owner on this practice machine. Follow `regardless` down to `unlink`. If the write failed before the file existed, that cleanup can get `ENOENT`. Which other errors would you want to hear about?
+
+This is a **practice backup of one fictional ledger**. It leaves out the accounts, password hashes, indexes and every other tutor. It runs while nobody else is writing. The copy lives on the same machine and is removed after the test. We have no scheduled backups, evidence of surviving a disk failure or measured time to get a hosted service back. I’m keeping hosting on hold. Check the outstanding requirements in `docs/security-audit.md`.
+
+### Make the counts lie
+
+Before freezing anything, add one temporary line in `restore`, just after `owner = bran._id` and before the loops. Type `copy.lessons[1].feeCents = 100` and indent it to match that assignment.
+
+Run `npx mamba --strict restore.mamba` again. Predict the last line of normal output and the first failed assertion.
+
+I still got **Restored · 1 client · 2 lessons**. Then I got **Ledger differs**. I’d changed the second price after reading the file. The original still said one cent. Find the two different values in your private output. Record just the amounts and the failing check.
+
+Remove that one line and rerun the drill. Leave the check in place. We’ve learned something about green tests. This one has actually caught the mistake we wrote it to catch.
+
+### Freeze the candidate
+
+Put the repeated commands in `rehearse.sh` at the capstone root. The build comes before the tests that load `dist/main.js`. A failure stops the script before it can announce a pass.
+
+```bash
+set -euo pipefail
+export MONGOMS_SYSTEM_BINARY="$(command -v mongod)"
+export MONGOMS_RUNTIME_DOWNLOAD=false
+export MAMBA_TYPECHECK=error
+for parser in fast peg
+do
+  export MAMBA_PARSER="$parser"
+  echo "Checking $parser"
+  npx mamba --strict --parser "$parser" --cjs --print *.mamba api/*.mamba app/*.mamba > /dev/null
+  npm run build
+  for test in check ready slice paid release restore
+  do
+    echo "$parser · $test"
+    npx mamba --strict --parser "$parser" "$test.mamba"
+  done
+  echo "Passed $parser"
+done
+```
+
+Why set the parser in two places? The command flag selects the parser for the files we name. The environment setting goes along when the program loads other MambaScript files.
+
+Try `bash rehearse.sh` in your working copy. Add the setup, the version of Playwright, the command and the reset behavior to `TESTING.md`. Review the exact changes privately.
+
+```bash
 git status --short
-git log --oneline -1
-git tag rc-1
-mkdir -p docs/evidence
-printf '# Release candidate rc-1\n\nsha: %s\ndate: %s\n' "$(git rev-parse --short HEAD)" "$(date -I)" > docs/release-candidate.md
+git diff
+git add package.json package-lock.json release.mamba restore.mamba rehearse.sh TESTING.md
+git diff --cached --name-only
+git diff --cached
 ```
 
-```text
-a9f3c1d sprint 2: S1 assistant draft behind adapter
+If the staged changes match your review, commit with a message such as `Rehearse a lost Paid reply and restore Finch’s ledger`. Include any necessary reviewed fixes and regression tests. Confirm `git status --short` prints nothing. Save the full ID next to **candidate** in your notes.
+
+```bash
+candidate=$(git rev-parse HEAD)
+echo "$candidate"
 ```
 
-The install first: Jest and Supertest in `api/`, the four files, three test files, Playwright at the root, one commit named `sprint 3: test suite`, and the tag moved onto it. Then Jest, as above. In the original run the draft test returned 502. I added `DRAFT_MODE=normal` to the example file, refreshed the ignored test copy and reran the suite. Once it passed, I committed the template and moved the unpublished tag with `git tag -f rc-1`. The sha in `docs/release-candidate.md` is updated by hand, and Jest runs once more so the file holds the output from the new sha, not the old one.
+Now for the run that goes in the report. Paste this function into the same Bash shell. It uses the [archive procedure from 10.4](/learn/10-4-warding-the-kingdom/). Each call gets a new private directory. Only the two original, trusted package archives from [Barrier Magic](/learn/10-1-barrier-magic/) cross over if your lockfile needs them. Keep them private. Record that dependency in the release decision. Each run prints its temporary directory for cleanup. Leave those paths out of the report.
 
-Playwright next, from the root, three passes. The two outputs are already in `docs/evidence/` because of `tee`.
+```bash
+rehearse_ledger_revision() (
+  set -eo pipefail
+  case "$2" in
+    candidate|fallback) ;;
+    *) echo "Use candidate or fallback" >&2; exit 1 ;;
+  esac
+  revision=$(git rev-parse --verify "$1^{commit}")
+  trial=$(mktemp -d)
+  echo "Rehearsing $revision"
+  echo "Temporary directory $trial"
+  git archive "$revision" | tar -x -C "$trial"
+  if grep -q 'file:local/' "$trial/package-lock.json"
+  then
+    mkdir "$trial/local"
+    cp local/mambascript-2.0.3.tgz local/codecomeup-kofu-2.0.3.tgz "$trial/local/"
+  fi
+  cd "$trial"
+  npm ci
+  if [ "$2" = candidate ]
+  then
+    bash rehearse.sh
+  else
+    npm run build
+    npx mamba --strict ready.mamba
+    npx mamba --strict paid.mamba
+  fi
+  echo "Passed $2 checks for $revision"
+)
+```
 
-Then the review. Seed the second account, collect `$A` and `$B` the way 12-1 collected a token, send the four requests, paste first lines. On this capstone the delete came back 204 as the wrong user: the handler used `findByIdAndDelete(req.params.id)`. Changed to `findOneAndDelete({ _id: req.params.id, owner: req.userId })`, which returns `null` for someone else's record, and the handler answers 404 on `null`. Add a regression test for the cross-account delete, verify it exposes the original bug, then commit the fix and test together. Move the unpublished tag and rerun both suites before release.
+Run the candidate first.
 
-Then the drill, exactly as above, with the three numbers written in the file: dump taken 10:12, restore 0.41 seconds, newest record 14 hours old. Then the deploy: `git checkout rc-1`, `railway up`, `railway logs`, journey in a private window, journey on the phone. Then the rollback to the previous verified deployment and back. Then `curl -I` against the public URL for the headers.
+```bash
+rehearse_ledger_revision "$candidate" candidate
+```
 
-Here is a small model you can run here. It checks evidence the way the release file should be read: every required check must come from the candidate sha, a restore only counts when the counts match, and a cross-account read passes only for 403 or 404. It does not run your tests, dump your database, or touch your server; it models the rules you applied by hand.
+Find **Passed fast**, **Passed peg** and the final line with the full candidate ID. Check for six tests in each pass. If anything fails, stop, record the failure against that ID and investigate in the original project. A change to the code, tests or lockfile means a new commit, a new `candidate` and the whole run again. Keep the previous result in the history.
+
+### Can I count yesterday’s run?
+
+Here’s a smaller example you can try right here. My notebook is in time order. A and B stand for two commits. I take the last result for each check. I want all three passes on B. Which check would you have to rerun to make the first attempt pass? What happens if a later check fails?
 
 ```mamba run=checkpoint-12-3
-check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic message
-  present "PASS:", message
-
-candidate = "a9f3c1d"
-required = ["unit", "browser", "ownership", "restore"]
-
-qualifies = (evidence, sha) ->
-  forEvery name in required
-    passed = evidence.some (entry) -> entry.sha is sha and entry.check is name and entry.passed
-    return no unless passed
+candidate = 'B'
+checks = ['browser', 'ownership', 'restore']
+ready = (runs) ->
+  forEvery name in checks
+    rows = _.filter runs, (run) -> run.name is name
+    return no unless rows.length
+    row = _.last rows
+    return no unless row.revision is candidate and row.passed
   yes
-stale = [{
-  sha: "a9f3c1d"
-  check: "unit"
-  passed: yes
 
-}, {
-  sha: "7d02f1b"
-  check: "browser"
-  passed: yes
-
-}, {
-  sha: "a9f3c1d"
-  check: "ownership"
-  passed: yes
-
-}, {
-  sha: "a9f3c1d"
-  check: "restore"
-  passed: yes
-
-}]
-check not qualifies(stale, candidate), "Passing evidence from another revision does not qualify the candidate"
-
-fresh = _.map stale, (e) -> _.extend {}, e, {
-  sha: candidate
-
-}
-
-check qualifies(fresh, candidate), "the same checks on the candidate sha qualify it"
-
-restoreOk = (dumped, restored) -> Object.keys(dumped).every (name) -> restored[name] is dumped[name]
-check restoreOk({
-  users: 4
-  entries: 23
-
-}, {
-  users: 4
-  entries: 23
-
-}), "a restore counts when every collection matches"
-check not restoreOk({
-  users: 4
-  entries: 23
-
-}, {
-  users: 4
-  entries: 0
-
-}), "an empty collection after restore is a failed drill"
-
-ownershipSafe = (statusAsOtherUser) -> statusAsOtherUser is 404 or statusAsOtherUser is 403
-check ownershipSafe(404) and not ownershipSafe(200), "a cross-account read must not answer 200"
-
-limiterConfig = (opts) -> typeof opts.limit is "number" and opts.legacyHeaders is no
-check limiterConfig({
-  windowMs: 900000
-  limit: 100
-  standardHeaders: "draft-7"
-  legacyHeaders: no
-
-}), "the limiter uses limit, not max"
-present "ok: checkpoint-12-3"
+record = (name, revision, passed) -> {name, revision, passed}
+runs = [record('browser', 'A', yes), record('ownership', 'B', yes)]
+runs.push record 'restore', 'B', yes
+panic 'Stale browser result' if ready runs
+present 'B waits for its own browser run'
+runs.push record 'browser', 'B', yes
+panic 'Three passes missing' unless ready runs
+present 'B has three current passes'
+runs.push record 'restore', 'B', no
+panic 'Failed rerun ignored' if ready runs
+present 'A later restore failure stops B'
+present 'ok: checkpoint-12-3'
 ```
+
+![](checkpoint:checkpoint-12-3)
+
+Try removing just `record('ownership', 'B', yes)` and the preceding comma from the starting list. What happens when `_.filter` gives you an empty array? This little program reads a notebook. Your real candidate still needs the full run.
 
 ## Where it breaks
 
 ![](diagram:session-12-3/fig2-diagnosis)
 
-### Tests target a different revision
+### It worked in my folder
 
-The evidence file says green, the live URL fails on the second step of the journey, and the deploy log shows a sha that is not in the file. The cause is testing a working tree and deploying a branch, or moving the tag after a fix without rerunning what the fix touched. The fix is procedural: `git status --short` prints nothing before every run, the sha goes at the top of the file before the first command, and every `git tag -f` is followed by rerunning the checks that saw the changed files. If you cannot say which sha a line of output came from, that line is not evidence; delete it and run it again.
+Where did the failure happen? If `npm ci` stopped, read the locked package sources. A missing private archive means someone else with just the repository couldn’t rebuild it either. Restore the trusted packages for local work. Leave distribution on hold until you’ve verified an install from approved, available sources. If the build stopped, compare the first missing import with `git ls-tree -r --name-only "$candidate"`. A file on your disk might never have been committed.
 
-### Security review only checks headers
+### The ledger says Paid but the browser test failed
 
-Helmet is on, the `curl -I` output is pasted, and any signed-in user can delete any record by id. The cause is reviewing configuration instead of behavior; headers are visible in one command, ownership takes two accounts and four requests. The fix is the request list in this session: read, delete, and update someone else's record by id as the other account; send `owner` and a privilege field in a body; use an expired token. Paste the first line of each response. A review without an attempted abuse is a screenshot of settings, and a reviewer will send the first request themselves.
+Check which assertion failed. If `results` was empty, did the browser reach our interception at all? Check the route pattern and the actual method and path. If `methods` shows two PUTs, go back to the transition out of the uncertain state. If you have a PUT and a GET but Tuesday returns after login as open, compare the two IDs privately and check the saved status against the response. Widening a timeout won’t tell you which record changed.
 
-### Backup assumed usable
+### I got an empty list for Sera
 
-There is a cron line or a dashboard toggle that says "backups: on," and nobody has ever restored one. The dump is empty because the URI pointed at the wrong database, or it was made by a tool version the server refuses, or the folder is on the same disk that just failed. The cause is confusing the existence of a file with the ability to read it. The fix is the drill, done today and written down: restore into a renamed database on another machine, count every collection, open one record, time it. Then the recovery policy is a sentence with numbers in it, and the next drill has something to compare against.
+Did Bran get his rows in the **same run**? A fresh database for each tutor could give exactly that empty list. Find the two signups in `restore` and follow their requests to the same `api`. Compare this with the two calls to `practice` in `drill`. At which boundary would sharing a database invalidate the test?
+
+### My counts match, but the comparison failed
+
+Follow the smallest difference. A new client ID with an old reference can strand a lesson. A changed owner can hide both rows. A changed status can move Tuesday back into the open list. A changed price can leave both lists the same length. Which failure would you notice from the number on a badge?
 
 ## Your turn
 
-In `~/projects/<capstone-name>`, clean tree, nothing running except what each step starts.
+### Go back one version
 
-1. `git status --short` prints nothing. Create a local candidate tag with `git tag rc-1`. Create `docs/release-candidate.md` with the sha and date on the first lines.
-2. Install the suite, copying the [7-2](/learn/7-2-dungeon-trials/) and [7-3](/learn/7-3-the-gauntlet/) pattern with the capstone's own routes: `npm install --save-dev jest supertest` in `api/`, the `test` script, `api/.env.test`, `jest.config.cjs`, `tests/setup.mamba` requiring `{ app }`, and `tests/auth.test.mamba`, `tests/entries.test.mamba`, `tests/draft.test.mamba`. Then install the explicit MambaScript Playwright setup above at the repository root, with `playwright.config.cjs` pointed at the `.cjs` bridge tests that import compiled `.e2e/` helpers and the `api/` and `client/` servers. `npm test` in `api/` before the test files exist prints `No tests found, exiting with code 1`; `npm run test:e2e` before the spec exists prints `Error: No tests found`. Commit, `git tag -f rc-1`, update the sha.
-3. Run `npm test` in `api/` with `tee` into `docs/evidence/12-3-jest.txt`. For each failure decide: test wrong about the contract, or bug found. Fix accordingly, commit, `git tag -f rc-1`, update the sha, rerun. Check that Jest exits successfully and its summary shows all expected tests passing.
-4. Run `npm run test:e2e` from the root with `tee` into `docs/evidence/12-3-e2e.txt`. Write `e2e/core-flow.spec.mamba` from the 12-2 walk first. The last line reads `N passed`.
-5. Seed a second account. Send the read, delete, and update for the first account's record as the second account; send a body with `owner` and a privilege field; send an expired token to `/api/me`. Paste each command's first response line into the file. Every cross-account answer is 404 or 403; the extra fields never land; the expired token gets 401 with a JSON body.
-6. `curl -I` the public URL and paste the Helmet and `ratelimit` headers. If your limiter still says `max`, change it to `limit` with `standardHeaders: 'draft-7'` and `legacyHeaders: false`.
-7. Install the Database Tools if `mongodump --version` fails. Work outside the repository and protect the backup directory before writing any data. Dump the isolated demo database into `backups/rc-1-<date>`, then restore with `--nsFrom`/`--nsTo` into `<db>_restore` locally, count with `mongosh`, open one record. Write the three numbers in the file. Drop the restore database.
-8. Once the final revision passes the entire suite, push the tag with `git push origin rc-1`. Deploy that revision with `railway up` from the tag's checkout, or `./deploy.sh` over ssh on the VPS, and walk the journey in a private window and on your phone over mobile data. Roll back to the previous tag, walk it, come forward, walk it again. Write the three sentences.
+You’ve run the candidate. Check that `previous` still names the reviewed Sprint 2 commit and `candidate` matches the passing run. If you reopened the terminal, set both variables from your recorded full IDs, restore the shell settings and paste the function again. Don’t guess from the number of commits.
 
-If `mongorestore` says `0 document(s) restored`, the dump folder path is one level off: point it at the folder that contains the database folder, not at the database folder itself. If `npm test` dies on the first line with `FATAL: missing environment variable`, `.env.test` is missing a name that `config.mamba` requires; copy every name from `.env.example` and give it a placeholder.
+Run the earlier code in its own archive. Read the two test summaries and check the final ID before coming forward.
+
+```bash
+rehearse_ledger_revision "$previous" fallback
+```
+
+That version predates `rehearse.sh`. It should still build, serve the page, report a database failure and get the Paid outcomes right. Now come forward and run the full set again.
+
+```bash
+rehearse_ledger_revision "$candidate" candidate
+```
+
+Compare the first and last IDs. Your working branch stayed put. Once you’ve finished checking the results, use your file manager to remove only the temporary directories printed by these runs. You’ve rehearsed a **local code fallback**. Each program got fresh practice data. Could the older code open data written by a newer schema? Leave that question open. A hosted rollback would need a compatibility check and a recovery plan for writes made in between. Compare the page rollback in [Opening the World Gate](/learn/6-4-opening-the-world-gate/).
+
+### Choose one more regression
+
+1. Draw Tuesday in both boxes again. Change the restored status to **Needs checking** on paper. Predict the rows in each list as Bran and Sera. Where will our program stop before it can print the last line?
+2. Try the change on the parsed copy in your working test. Use `copy.lessons[0].status = 'Needs checking'` immediately after `owner = bran._id`. Run only `restore.mamba`. Record the first failure and how many rows made it into the database. Remove the temporary line. Verify the clean diff and the passing result.
+3. Pick a failure from your own sprint notes. If you found a product defect, turn the symptom into a repeatable check, see it fail and fix the cause. Review the fix, commit it with the check and freeze a new candidate. Rehearse the whole sequence against the new ID. Keep the previous verified fallback ID separate.
+
+If you built a different capstone, choose two records you could easily confuse. Give one a boundary value and the other a different state. Show that a second account can use its own records in the same database. Name the field a count would miss.
+
+### Make the release decision
+
+Return to `docs/security-audit.md`. Which open questions from Unit 10 can you answer now? Keep the local rehearsal separate from hosting. On this version, ending practice still ends the database. A fresh signup after that tells us nothing about retaining an existing account.
+
+For each unresolved risk, give a consequence, an owner and the next check. Include one way a tutor could accidentally save a lesson twice. A repeated **Mark paid** and a repeated **Save lesson** go through different routes. Does your evidence cover both? If private material showed up in a response or an account saw a foreign row, stop the release and preserve only a safe description for the report.
 
 ## The quest
 
 ![](diagram:session-12-3/fig3-evidence)
 
-The deliverable is `docs/release-candidate.md`: the sha at the top, and under it, in order, the Jest and Playwright outputs, the security requests with their first lines, the backup drill with its three numbers, the deploy and rollback sentences, and a "Known issues" list of anything you found and chose not to fix before Sprint 4, each with a severity and a reproduction.
+Write `docs/release-candidate.md` so a reviewer can repeat the decision. Put the **tested code ID** first. A later commit containing this report will have its own ID.
 
-Evidence to keep:
+- **Rebuild.** Give the date, environment, exact previous and candidate IDs, package sources and a link to `TESTING.md`. Include the archive commands and the order of the three runs. Name the tests and the result for each parser.
+- **Ownership.** Fill in the five rows from your review. Pair Sera’s refusal with Bran’s successful read of the same fictional lesson. Include what happened under two simultaneous requests.
+- **Browser.** Give the action, the reply the page lost, the methods observed, what the tutor could still see and the row count after login.
+- **Restore.** Give the scope of the copy, the empty starting counts, the final counts, the changed penny, both accounts’ results and exactly what you timed. Include a failed run and the corrected run. Distinguish experiments in the working copy from checks on the frozen commit.
+- **Decision.** Write a separate answer for the local demo and for hosting. Name each blocking issue, a way to reproduce it and the evidence that would let you reconsider. Include the open questions about retaining data and going back a version.
 
-- `docs/release-candidate.md` with every section filled against one sha.
-- `docs/evidence/12-3-jest.txt` and `docs/evidence/12-3-e2e.txt`, each from the final sha.
-- `docs/evidence/12-3-headers.txt` from `curl -I` against the public URL.
-- `docs/evidence/12-3-phone.png`, a screenshot from your phone on mobile data showing the core screen on the live URL.
-- The tag `rc-1` on GitHub pointing at the sha in the file.
-- A test added for every bug the review found, so each one has a line in the Jest output that proves it stays fixed.
-
-Return to your development branch with `git switch main` after verifying the deployment. The live URL now runs `rc-1`. Sprint 4 polishes on top of it and tags `rc-2`; demo day records against whichever tag is live then.
+Keep short, reviewed excerpts with the report. Leave passwords, tokens, IDs from the database, raw logs, temporary files and package archives out. Update the board and the sprint plan with what you actually verified. Review and commit the documentation separately.
 
 ## Side quests
 
-The vulnerability quick reference is the longer list behind the five requests you sent today, the observability sheet is what to read before deciding what "broken" will mean once the app is live without you watching it, and the availability sheet turns your three recovery numbers into the language reviewers use for them.
+Open [Modules](/docs/basics/modules/). Which file shares `practice`? Why does `release.mamba` need a build before it can load `mount`? Compare those named imports with the first line of `lab.mamba`. What work happens just by loading `settings.mamba`?
+
+Read [attempt, onFail, regardless and panic](/docs/basics/attempt-onfail/). Start at the failed penny comparison and point to every place cleanup happens before the program exits. Which block owns the file? Which one owns MongoDB?
+
+### Try a different mistake
+
+Open [Two rows came back. Which two?](https://kofu.codecomeup.com/docs/database/#compare-restores) in a spare fullstack starter. Its two copies live in memory. Leave the practice database alone. Start with **First copy**.
+
+![](checkpoint:copy-good)
+
+The rehearsal changed a fee. Here somebody has changed a status instead. Select **Second copy** and say what Bran might do twice if he trusted it.
+
+![](checkpoint:copy-wrong)
+
+Which comparison in your restore test would catch that mistake?
 
 ## Before next session
 
-Sprint 4 is the last build session: a bug hunt in a private window and on the phone, a 404 page, loading and empty and success states on every screen that lacks them, a README someone can run from, and the recorded rehearsal of the five-minute demo. Before then, install nothing new and change nothing on `main`; write down, as you check the live URL before the next session, every rough edge you notice, with the screen it happened on. That list is Sprint 4's first hour. Reread `docs/pitch-deck.md` or `docs/stakeholder-brief.md` from 11-4, whichever your road wrote, open the Google Slides deck it links, and mark every slide whose screenshot no longer matches the product.
+Close your notes with one thing you’d be reluctant to show a tutor. Write down the screen, the exact action and what happened. Keep your tested code ID and the two release decisions beside it. Leave practice stopped.
 
-Nothing stays running on your machine. The live URL runs `rc-1` and keeps running; that is what the drill was for.
+Bring the brief or deck from [War Council](/learn/11-4-war-council/) to [Sprint 4](/learn/12-4-sprint-4-polish/). Find one promise a five-minute demo could settle and one you still couldn’t make even if every test here passed.

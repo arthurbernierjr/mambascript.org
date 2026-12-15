@@ -1,9 +1,9 @@
 ---
 title: The Courier
 subtitle: A RESTful API that returns JSON
-hook: "The same quests, with the HTML left behind. The client sends JSON and receives JSON. Status codes do the talking that a redirect used to do."
-read: 55
-artifact: "A JSON API for quests: GET, POST, PUT, DELETE, validation errors as 400, missing records as 404"
+hook: "Cyra has already rung the bell. Can you correct the name of the tower without sending her back up the stairs?"
+read: 60
+artifact: "A JSON API for quests with GET, POST, PUT, PATCH and DELETE, plus a curl transcript covering successful writes, bad requests and missing cards"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,392 +12,370 @@ docs:
   - /docs/basics/project-templates/
   - /docs/basics/modules/
 say:
-  - "express.json() parses a body only when the content type is application/json, and only if it is mounted before the route."
-  - "Success is a status plus one body. Errors are a status plus a message, not an HTML page."
-  - "The API does not redirect. The client decides what to show."
+  - "Both creates sent a Location header. Which client had to make a second request to see the quest?"
+  - "Cover the body. What can you tell from the status line? Now cover the status line. What does done mean?"
+  - "The count stayed the same. How could an edit still have damaged the record?"
 ---
 
 ## The hook
 
-The ledger prints pages. A courier carries one parcel and a status, and does not stand in the doorway redirecting people to another counter. This session is the same quests, with the HTML left behind. The client sends JSON and receives JSON. `express.json()` runs before the routes, and only when the content type says the body is JSON. Create answers 201 and the document. A title that fails validation answers 400 and writes nothing. An id that matches nothing answers 404. Every one of those responses has one body. None of them is a 302, and none of them is an HTML stack trace.
+Cyra’s halfway down the tower steps when the courier catches up with her.
 
-By the end you can drive the board with curl and read the contract off the status line without opening the handler. The browser is no longer the client you are designing for. The client is anything that can send a method, a path, a content type, and a JSON body.
+“The clerk wrote *Ring the bell*. There are two bells.”
 
-> *The page was a letter the server wrote. The API is a parcel with the status stamped on the outside.*
+“West tower,” she says. “And I’ve already rung it.”
+
+The clerk needs to correct the title. Cyra has a more pressing concern. When the courier takes the new wording back to the guild, will the board still say **done**?
+
+You could open Beryl’s edit form from [The Paper Ledger](/learn/4-7-the-paper-ledger/), review the title, hero and status and submit the whole thing. This courier is a program. It knows the quest’s address and the corrected title. It doesn’t know who rang the bell or whether the job is finished.
+
+Before you write a line of code, sketch what you think the courier should send. Then draw the reply that would convince Cyra she can go home.
 
 ## The idea
 
-The resource map does not change. `GET /api/quests` is the collection. `POST /api/quests` creates. `GET /api/quests/:id` reads one. In this exercise `PUT /api/quests/:id` requires a title and updates any other allowed fields supplied. This is a narrower contract than the full replacement in the resource map. `DELETE /api/quests/:id` removes one. The `/api` prefix is how this router sits beside the paper routes, and how a log line tells you which door was used. The file is still `quests-router.mamba`, and you already moved its mount to `/api/quests` in the ledger session; today it grows the rest of the verbs. The paper router, `quests-pages.mamba`, keeps `/quests`. Inside the API router you still register `'/'` and `'/:id'`. The mount is `app.use('/api/quests', quests)`.
+A program can ask for the same quest in two ways. Give it `/quests` and it gets a page full of headings, links and controls. Give it `/api/quests` and it gets an array of cards. Both routers ask the same model. In this session we’ll keep the page working and put the program’s side of the bargain in writing.
 
-What changes is the representation and the way a write finishes. The paper ledger answered a successful `POST` with 302 and a `Location`, and the browser issued a second request to get HTML. This API does not redirect. The client that sent the `POST` is the client that needs the result, and it may not be a browser that follows redirects and paints pages. `201` plus the created document is the whole answer. One status. One body. The client decides what to show. If you `res.redirect` here, a JSON client receives 302 and then, if it follows, a document from a different URL, or an HTML page it cannot parse. You took the courier's parcel and replaced it with a forwarding note.
+That bargain is an **API contract**. The caller promises to send a method, a path and, when needed, a body in a particular format. The server promises a status code, a response format and a meaning for the data it sends back. A caller can depend on those promises even if you rewrite every function behind the counter.
 
-`express.json()` is built in, the same as `express.urlencoded`. It parses a body only when `Content-Type` matches `application/json`, and only if it is mounted before the route that reads `req.body`. After it runs, `req.body` is the object. Before it runs, or when the header is something else, `req.body` stays unset. Curl's `--data` flag defaults to `application/x-www-form-urlencoded`. A careful JSON post looks like this.
+Imagine the clerk just issued the following card. The address contains the same string as the `id` field.
 
-```bash
-curl -i -H 'Content-Type: application/json' \
-  -d '{"title":"Ring the bell"}' \
-  http://localhost:3000/api/quests
+```text
+HTTP/1.1 201 Created
+Location: /api/quests/64b000000000000000000008
+Content-Type: application/json; charset=utf-8
+
+{"id":"64b000000000000000000008","title":"Ring the bell","status":"open","hero":"Cyra"}
 ```
 
-Drop the header and the parser skips the body. The route sees `missing` and, if you wrote it carefully, answers 400 because there is no title. If you wrote `req.body.title` without checking that `req.body` exists, it throws, and the client gets whatever your error handler sends. Those are different bugs. Undefined body means the parser did not run. A thrown read of `.title` means the handler assumed too much. Malformed JSON is a third case: the content type is right and the bytes are not JSON. The parser fails the request and your create function does not run. Teach the error handler to answer that failure as JSON too, or the client receives the default error page for a typo in a payload.
+Read the reply down to the blank line and stop. The first line tells you the server created something. `Location` tells you where to read it later. `Content-Type` tells you how to interpret the bytes below the blank line. Now read the body. Is the job finished?
 
-`res.status(code).json(value)` sets the content type and ends the response. Call it once. The collection route sends the array itself, not an envelope with a message beside it. The evidence for this session is that `GET /api/quests` returns an array. `[]` is a legal body and a 200. The item route sends the document, or it sends 404 and one object, `{ "message": "quest not found" }`. Create sends the document and 201. Validation sends one object whose only job is a `message`, and 400, and the collection is unchanged. Delete sends the deleted document and 200, or 404 if it was already gone. This contract uses a body on every answer, including delete, so a client always parses one JSON value. You are not using 204. 204 means no body, and a body after 204 is a protocol mistake. One status, one JSON value, every time.
+There are two kinds of status here. The number `201` describes the **request**. The word `open` describes the **work**. It’s perfectly reasonable to send back `200 OK` and `"status":"failed"` when somebody asks to read a failed quest. The read succeeded.
 
-The model stays the Mongoose model. The controller reads JSON fields instead of form fields, calls the same `create`, `find`, `findById`, `findByIdAndUpdate`, and `findByIdAndDelete`, and picks the status. The response function is `res.status().json()`. It does not build HTML, and it does not redirect. If a handler contains both `res.json` and `res.redirect`, one of them is dead code or a headers-sent bug. Delete the redirect.
+Recall the 302 you caught with curl in the ledger. It carried a `Location` too. Beryl’s browser followed that address to fetch the page. Here the courier already has the card. It can display the title, remember the address or hand the answer to another program without a second trip. A `Location` on a 201 is useful even when the client stays put.
 
-Validation happens before the write. An empty or non-string title gets 400 before `Quest.create` runs. A status string outside the enum reaches `Quest.create`, where the model rejects it before insertion. You can prove the "writes nothing" half with a count in the shell before and after the curl. A 400 that still inserts is a handler that saved first and checked later, or a handler that checked the HTTP status in a log and ignored the database. The status is not the proof of the write. The collection is.
-
-Missing and malformed ids stay distinct. `findById` returning `nothing` is 404. A `CastError` is 400. Both bodies are JSON. A 500 on either one means the error handler is still the default, or your branch did not recognize the error. The default handler, as the error-handling guide describes it, writes HTML: the stack when `NODE_ENV` is not `production`, and an HTML status message when it is. An API client cannot parse that page as a quest. Your four-argument handler answers `{ "message": "..." }` and the right status, including for errors the parser produced. Mount it last, with four parameters, the same way as before.
-
-What you should be able to draw on a napkin: `express.json()` in front of the router, one status and one JSON body, 201 on create, 400 on a bad body with no write, 404 when the document is absent, no redirect, no HTML.
-
-![](diagram:session-4-8/fig1-model)
+![](trace:courierFork)
 
 ### The handlers, one status each
 
-The router is small because the model already exists. The new discipline is refusing to do two things at the end.
+Here’s the map we’ll test. Every path starts with `/api/quests`. Replace `:id` with one card’s public ID. Each successful reply in the table contains JSON.
+
+| Request | What the client supplies | What comes back |
+|---|---|---|
+| `GET /api/quests` | Optional `?status=done` filter | 200 and an array, possibly `[]` |
+| `POST /api/quests` | A title, optionally a status and hero | 201, a Location and the created card |
+| `GET /api/quests/:id` | The card’s address | 200 and one card |
+| `PUT /api/quests/:id` | A title and any other fields to set | 200 and the updated card |
+| `PATCH /api/quests/:id` | At least one editable field | 200 and the updated card |
+| `DELETE /api/quests/:id` | The card’s address | 200 and the removed card |
+
+Read the two update rows twice. In [the resource map](/learn/4-4-the-counter-s-three-laws/) we drew a PUT that replaced all the editable fields. That’s the usual [meaning of PUT](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.4). The courier’s exercise has a narrower job. A PUT here must supply a title and keeps any status and hero it leaves out. We’ll spell out this local rule and test it. For a general client making a partial edit, PATCH already expresses that intention. A status change alone will work with PATCH and fail with our PUT.
+
+The same PUT can arrive twice. Writing *Ring the west bell* over *Ring the west bell* leaves the same result. What would happen if the handler interpreted that request as “add the word west to the title” instead?
+
+For errors, look for a JSON object with a `message`. Some validation errors also include a `fields` array. A malformed ID gets 400. A well-formed ID with no matching quest gets 404. If another quest already has the requested hero, the database’s unique index gives us a reason to answer 409. We’ll make all three happen.
+
+![](diagram:session-4-8/fig1-model)
+
+## The demonstration
+
+Use two Bash terminals in `~/projects/guild-door` from 4.7. Keep the CommonJS project, Express 5, the running local MongoDB service and the ignored `.env` for the `guild_keeper` practice database. Leave the separate full-stack starter stopped. No new packages today.
+
+Stop the previous server with Ctrl-C. If you exported a different `MONGODB_URI` in your shell, run `unset MONGODB_URI` in both terminals so the server and [the ledger’s counter](/learn/4-7-the-paper-ledger/#walk-a-quest-through-the-guild) read the same local file. In B, run `npx mamba --strict count.mamba`. Check the database name before making any writes and record the starting count as **N**.
+
+You’ll edit just `quests-router.mamba` and `server.mamba`. Keep `quest-model.mamba`, `quest-views.mamba`, `quests-pages.mamba` and the stylesheet. We’ll use the HTML page as an independent check on the courier’s story.
+
+### The parser, in front, and the handler behind it
+
+Find this stretch of `server.mamba`. It should already be there. Read it with one finger on the address `/api/quests`. Which lines apply? Run your finger down the same list for `/quests`.
 
 ```mamba
-grab 'dotenv/config'
-grab express from "express"
-grab Quest from "./quest-model"
+app.use '/api/quests', express.json()
+app.use '/quests', express.urlencoded {extended: no}
+app.use '/quests', methodOverride '_method'
+app.use logRequest
+app.use express.static path.join __dirname, 'public'
+app.use '/api/quests', quests
+app.use '/quests', pages
+```
+
+An incoming request visits matching middleware in order. `express.json()` looks at the request’s content type. For our `application/json` requests it tries to parse the bytes into `req.body`. A form sent to the API skips that parser and never meets the form parser under `/quests`. This detail lets us make a controlled mistake with curl.
+
+If the JSON is broken, the parser passes an error down the stack. Look where `logRequest` sits. Could the server answer a request that never appeared in that logger? Make a prediction before the first curl.
+
+### Give the courier one card to carry
+
+Use the following three blocks in order as the complete contents of `quests-router.mamba`. Compare them with your keeper router as you go. Start with the two directions data can travel.
+
+```mamba
+grab express from 'express'
+grab Quest from './quest-model.mamba'
+
 quests = express.Router()
-quests.get "/", (req, res) ->
-  filter = {}
-  if typeof req.query.status is "string" and req.query.status
-    filter.status = req.query.status
-  docs = waitForIt Quest.find filter
-  res.status(200).json docs
 
-quests.post "/", (req, res) ->
-  body = req.body
-  unless body and typeof body is "object" and not Array.isArray(body)
-    res.status(400).json {
-      message: "json body required"
-    }
-    return
-  title = if typeof body.title is "string" then body.title.trim() otherwise ""
-  unless title
-    res.status(400).json {
-      message: "title required"
-    }
-    return
-  input =
-    title: title
-  if body.status isnt missing
-    unless typeof body.status is "string"
-      return res.status(400).json {message: "status must be a string"}
-    input.status = body.status
-  if typeof body.hero is "string" and body.hero.trim()
-    input.hero = body.hero.trim()
+fieldsFor = (body) ->
+  return nothing unless body and typeof body is 'object' and not Array.isArray body
+  fields = {}
+  forEvery key in ['title', 'status', 'hero']
+    value = body[key]
+    keepGoing if value is missing
+    return nothing unless typeof value is 'string'
+    keepGoing if key is 'hero' and not value.trim()
+    fields[key] = value
+  fields
+
+cardFor = (quest) ->
+  id: String quest._id
+  title: quest.title
+  status: quest.status
+  hero: quest.hero
+```
+
+`fieldsFor` takes the incoming value and copies only the fields the caller can edit. A JSON array is an object as far as `typeof` is concerned, so we check for it separately. An omitted key gives `missing` and we move along. A number in the title gives us `nothing` for the whole input. An empty object survives this step. Which handler should decide whether an empty object is a useful request?
+
+In the other direction, `cardFor` decides what the outside world can see. The model uses `_id`. The courier sees `id` as text. A quest without a hero has no `hero` key in the JSON because that value was `missing` when the card was serialized. The client can still read the title.
+
+Append the create and read handlers, the shared reply and the delete handler.
+
+```mamba
+create = (req, res) ->
+  if req.body is missing
+    return res.status(400).json message: 'json body required'
+  input = fieldsFor req.body
+  unless input
+    return res.status(400).json message: 'send one quest object with text fields'
+  unless input.title?.trim()
+    return res.status(400).json message: 'title required'
   quest = waitForIt Quest.create input
-  res.status(201).json quest
+  res.location "#{req.baseUrl}/#{quest._id}"
+  res.status(201).json cardFor quest
 
-quests.get "/:id", (req, res) ->
+list = (req, res) ->
+  filter = {}
+  status = req.query.status
+  if status exists
+    unless typeof status is 'string'
+      return res.status(400).json message: 'use one status'
+    filter.status = status
+  rows = waitForIt Quest.find filter
+  res.json _.map rows, cardFor
+
+sendOne = (res, quest) ->
+  unless quest
+    return res.status(404).json message: 'quest not found'
+  res.json cardFor quest
+
+read = (req, res) ->
   quest = waitForIt Quest.findById req.params.id
-  unless quest
-    res.status(404).json {
-      message: "quest not found"
-    }
-    return
-  res.status(200).json quest
+  sendOne res, quest
 
-quests.put "/:id", (req, res) ->
-  body = req.body
-  if not body or typeof body.title isnt "string" or body.title.trim() is ""
-    res.status(400).json {
-      message: "title required"
-    }
-    return
-  update =
-    title: body.title.trim()
-  if body.status isnt missing
-    unless typeof body.status is "string"
-      return res.status(400).json {message: "status must be a string"}
-    update.status = body.status
-  if typeof body.hero is "string" and body.hero.trim()
-    update.hero = body.hero.trim()
-  quest = waitForIt Quest.findByIdAndUpdate req.params.id, update, {
-    new: yes
-    runValidators: yes
-  }
-  unless quest
-    res.status(404).json {
-      message: "quest not found"
-    }
-    return
-  res.status(200).json quest
-
-quests.delete "/:id", (req, res) ->
+remove = (req, res) ->
   quest = waitForIt Quest.findByIdAndDelete req.params.id
-  unless quest
-    res.status(404).json {
-      message: "quest not found"
-    }
-    return
-  res.status(200).json quest
+  sendOne res, quest
+```
+
+Trace `create` with `{"title":"  "}`. It passes the text check. Trimming the spaces gives an empty string. The `return` sends a 400 and leaves the function before `Quest.create` can run. With no title, `input.title?.trim()` safely skips the call. The same guard catches both cases.
+
+Now try `{"title":"Ring the bell","status":"asleep"}` on paper. Every supplied field is text. The title has letters. This time we reach the model. The allowed statuses are `open`, `done` and `failed`. The save fails validation and Express 5 passes the rejected promise to the error handler. Later you’ll see how the client can tell which check stopped the write.
+
+Look at `list` and `sendOne` side by side. A search that matches zero quests still has an answer, the empty array. A request for one particular card needs a way to report that there’s no such card. The 404 in `sendOne` handles that case for reads, edits and deletes.
+
+Append the update handler and the route registrations. Follow each method from the bottom of the file to the function it names.
+
+```mamba
+edit = (req, res) ->
+  update = fieldsFor req.body
+  unless update
+    return res.status(400).json message: 'send one quest object with text fields'
+  if req.method is 'PUT' and not update.title?.trim()
+    return res.status(400).json message: 'title required'
+  unless Object.keys(update).length
+    return res.status(400).json message: 'send a title, status or hero as text'
+  options =
+    runValidators: yes
+    returnDocument: 'after'
+  quest = waitForIt Quest.findByIdAndUpdate req.params.id, update, options
+  sendOne res, quest
+
+quests.get '/', list
+quests.post '/', create
+quests.get '/:id', read
+quests.put '/:id', edit
+quests.patch '/:id', edit
+quests.delete '/:id', remove
 
 share quests
 ```
 
-Read the endings. Every path that finishes the response uses `.json` once and returns. `POST` uses 201 only after `create` resolves. If `create` throws a `ValidationError`, the error handler answers 400 and the document is not in the collection, because the save failed. The empty-title branch never calls `create` at all, which is the one you can prove with a count even if the database is empty. `PUT` requires a title because this handler is writing the fields it intends to keep. It still uses `findByIdAndUpdate` with `runValidators: yes`, so a status outside the enum fails, and the plain object is sent as `$set`, so a field you left out of `update` is not blanked: a `PUT` that sends only `title` leaves a `done` quest `done`, because `status` is only set when the body carries it. `findOneAndReplace` would blank it. If your `PUT` is a stricter replace, say so in the route's note and require every field. Do not `res.redirect` to the `GET` afterward. The body of the 200 is the document. The client already has it.
+Both update routes reach `edit`. The method decides whether the title is required. After that, the same two options from the keeper lesson apply. `runValidators` checks the changed fields against the schema. `returnDocument: 'after'` asks for the card as it stands after the update.
 
-`GET /` returning an array means the JSON text starts with `[`. A wrapper object that contains an array fails the contract even when the data is right. Clients will look at `response[0].title` or at `response.length`. Give them the array. Errors are the exception: there is no document, so the body is `{ "message": "..." }`. Do not sometimes return the document and sometimes return `{ quest: document }`. One shape for success on that route, one shape for errors across the API.
-
-### The parser, in front, and the handler behind it
-
-```mamba
-grab quests from "./quests-router"
-grab pages from "./quests-pages"
-app.use "/api", express.json()
-app.use "/api/quests", quests
-app.use "/api/quests", (req, res) ->
-  res.status(404).json {message: "unknown quest route"}
-app.use "/quests", express.urlencoded({extended: no}), methodOverride("_method"), pages
-```
-
-In `server.mamba`, replace the earlier global parser and override mounts with the scoped mounts above. Keep the imports, logger, static files, fallback handlers and startup code. JSON parsing now runs before the API routes. Form parsing and method overrides run only on the paper routes. Reversing the API parser and router means a valid JSON request reaches the handler with no parsed body.
-
-A route mounted on a separate `express()` application that you forgot to give the parser is the same bug in disguise. The app that listens is the one that needs the middleware. A router file that calls `express.json()` at the bottom of the file, after the router has been mounted, does nothing for the requests you already registered.
-
-Use `unless body and typeof body is "object" and not Array.isArray(body)` to reject an absent body, primitive or array. A quest create expects one object with a title.
+The important choice for Cyra is the object passed as `update`. If the only supplied field is `title`, Mongoose sets that one field. The original status and hero stay in place. A blank hero is skipped by `fieldsFor` too. In 4.7, clearing the hero box on the full form removed the assignment with `$unset`. A client using this API can leave the hero alone or supply another name. Clearing the assignment is still a job for the form.
 
 ### Errors as parcels, not pages
 
+Return to `server.mamba`. Replace the existing `handleError` definition and its registration with this block. Keep the ordinary 404 fallback above it and the startup code below it. The new case is the parser failure near the top.
+
 ```mamba
-app.use (err, req, res, next) ->
-  if res.headersSent
-    next err
-    return
-  if err.name is "CastError"
-    res.status(400).json {
-      message: "bad id"
-    }
-    return
+handleError = (err, req, res, next) ->
+  return next err if res.headersSent
+  if err.type is 'entity.parse.failed'
+    return res.status(400).json message: 'invalid json'
+  if err.name is 'CastError' and err.path is '_id'
+    return res.status(400).json message: 'bad id'
   if err.code is 11000
-    res.status(409).json {
-      message: "that hero already has a quest"
-    }
-    return
-  if err.name is "ValidationError"
-    res.status(400).json {
-      message: err.message
-    }
-    return
-  if err.type is "entity.parse.failed"
-    res.status(400).json {
-      message: "invalid json"
-    }
-    return
-  complain err
-  res.status(500).json {
-    message: "Server error"
-  }
+    return res.status(409).json message: 'that hero already has a quest'
+  if err.name is 'ValidationError'
+    return res.status(400).json {message: 'check quest fields', fields: Object.keys(err.errors)}
+  code = err.status orElse err.statusCode
+  status = if Number.isInteger(code) and 400 <= code <= 599 then code otherwise 500
+  complain 'error', status
+  message = if status >= 500 then 'Server error' otherwise 'Request error'
+  res.status(status).json message: message
+
+app.use handleError
 ```
 
-Four arguments. Last in the file. The `entity.parse.failed` branch is there because a broken JSON body arrives as an error from the parser, and the default behavior is to print a stack into an HTML response. Sending `{ "message": "invalid json" }` keeps the client on the contract. If the status is already 400 on `err.status`, use that. Do not send `err.stack` in the JSON. The stack is for your terminal. The client gets a sentence.
+Express recognizes error middleware by its four parameters. Even if you’re concentrating on `err` and `res`, keep `req` and `next` too. If a response has already started, the first line delegates the error. There’s no room for a second status line halfway through a body.
 
-`headersSent` still matters. If you `res.json` and then throw, you cannot send the error body. Delegate with `next(err)`. The way to avoid that path is the same return-after-answer rule from the listening door.
+Read the next three checks as a timeline. The parser can reject a body before a handler sees it. A lookup can fail while Mongoose tries to turn the ID into the right type. A write can collide with the unique hero index. Each leaves a different clue for the caller. The last branch preserves a valid error status when available and uses a general message. Keep stack traces and connection details out of the reply.
 
-Try the failure on purpose. Remove the error handler, throw inside a route, and curl `-i`. The body starts with `<!DOCTYPE` or a stack that mentions HTML, and `JSON.parse` on it throws. Put the handler back. The same curl returns `{ "message": "Server error" }` or the more specific message, and the content type is `application/json`. That difference is the whole diagnosis called HTML error.
+### Make three different mistakes
+
+Start the server in A with `npm start`. Wait for the listening message. In B, set these variables once, changing the port to match A if needed. Use the same terminal for the remaining commands.
+
+```bash
+base=http://localhost:3000
+board="$base/api/quests"
+json='Content-Type: application/json'
+curl -i "$board"
+curl -i "$base/quests"
+```
+
+Expect a 200 from each. Find the blank line after the headers of the first reply. Its first body character should be `[`. A program can immediately ask for the length of the result. Compare the second reply’s content type and the start of its body. Look for a familiar title in both.
+
+Now send three attempts to post a title. Curl’s `-i` includes response headers. Its `-d` supplies data and selects POST here. Use `-H` to set a request header. Before you run the commands, cover the explanation below them and mark the first place each request should stop.
+
+```bash
+curl -i -d '{"title":"Ring the bell"}' "$board"
+curl -i -H "$json" -d '{"title":' "$board"
+curl -i -H "$json" -d '{"title":""}' "$board"
+npx mamba --strict count.mamba
+```
+
+| Request | Where it stops | What to find in the 400 body |
+|---|---|---|
+| Good bytes, default curl header | `create` receives no parsed body | `json body required` |
+| Correct header, unfinished JSON | Parser passes an error to `handleError` | `invalid json` |
+| Correct header, empty title | `create` rejects the title | `title required` |
+
+Check A. The middle POST should be absent from `logRequest`. Its error went straight past the ordinary middleware. The other two reached the handler. Check B for the count **N**. Three 400s give you a useful description of what the client saw. The count checks what happened to the collection.
 
 ### 201, and the client that guesses
 
-`res.json(quest)` without a status sends 200. The document exists, the bytes are right, and the status is still wrong. A client that treats 200 as "maybe, read the body and decide" will do that, and a client that treats 201 as "this resource was created, here it is" will not notice your create at all if it only special-cases 201. The map said 201. The curl must show `201 Created` on the first line.
+Look through the list for Cyra. Substitute a fresh fictional hero throughout if she already has a quest. Send the good request **once**.
 
-Send the document in that same response. The id is in `_id`. The default `status` of the quest is `open` if the client omitted it. The client should not have to `GET` the collection and guess which row is new. You are not a redirect. You are the parcel.
+```bash
+curl -i -H "$json" -d '{"title":"Ring the bell","hero":"Cyra"}' "$board"
+npx mamba --strict count.mamba
+```
 
-A create that returns 200 and `{ ok: yes }` forces a second request and throws away the document you already had in memory. A create that returns 201 and the full list is a different resource's body on this route. Send the one quest.
+Find `201 Created`, `Location`, the JSON content type and the single card. The count should be **N + 1**. Where did the value `open` come from? Go back to the POST body, then look for `default` in the schema.
+
+Copy just the value of `id`, without quotation marks. Run the first command below and paste it at the prompt. Press Enter before running the remaining lines. Check that `card` ends with the ID of the quest you just made.
+
+```bash
+read -r -p 'New quest id: ' id
+card="$board/$id"
+echo "$card"
+curl -i "$card"
+curl -i "$base/quests/$id"
+curl -i "$board/NOT_AN_ID"
+```
+
+The first read should agree with the create reply. Find Cyra’s name in the page too. The last read gives you 400 and `bad id`. Save that request. Once we’ve deleted this card you’ll have an address that’s perfectly valid and points to nothing.
 
 ### What you deliberately do not carry over from the ledger
 
-No `methodOverride` on these routes. The client can send `PUT` and `DELETE` itself. Curl can, with `-X PUT` and `-X DELETE`. A form cannot, and this session is not a form.
-
-No `res.redirect`. Search the router for the word. It should not be there.
-
-No layout function, no `escapeHtml`, no stylesheet. If a title contains a quote, `res.json` escapes it because that is how JSON works. You are not interpolating into HTML. The quote bug from the resource session stays fixed as long as you pass an object to `res.json` and not a hand-built string.
-
-No page that "looks like" an error. A 404 is JSON even if a human reads the curl in a terminal and finds it ugly. Ugliness is acceptable. HTML is a contract break.
-
-The paper routes, `pages` at `/quests`, remain in the process for the clicks you already built. Do not point the API client at them. `POST /quests` with a JSON body will not be parsed by `express.urlencoded`, and `POST /quests` with a form body will not satisfy `express.json()`. Each door has a content type. The courier's door is `/api/quests`.
-
-## The demonstration
-
-Mount `express.json()` above the API router. Stop the server with Ctrl-C and start it again with `npx mamba server.mamba`. Run the contract in order. Choose another unused name if Cyra already has a quest. Write down each status line.
+No form is involved in these edits. Curl can name the method with `-X`. Leave `?_method=PUT` on the page form and pass `-X PUT` to the API. Send the same body twice, changing only the method.
 
 ```bash
-curl -i http://localhost:3000/api/quests
-curl -i -H 'Content-Type: application/json' \
-  -d '{"title":""}' \
-  http://localhost:3000/api/quests
-curl -i -H 'Content-Type: application/json' \
-  -d '{"title":"Ring the bell","hero":"Cyra"}' \
-  http://localhost:3000/api/quests
-curl -i http://localhost:3000/api/quests/NOT_AN_ID
-curl -i http://localhost:3000/api/quests/000000000000000000000000
+curl -i -X PUT -H "$json" -d '{"status":"done"}' "$card"
+curl -i "$card"
+curl -i -X PATCH -H "$json" -d '{"status":"done"}' "$card"
 ```
 
-The list is 200 and an array. The empty title is 400 and `{ "message": "title required" }`, and a `find` in the shell shows no new document. The good create is 201 and one quest object, with `_id` and `"status":"open"`. The nonsense id is 400. Twenty-four hex zeros, if you never inserted them, are 404. Fetch the real `_id` from the 201 body and you get 200 and the same document.
-
-Then the parser bug, on purpose.
+Expect a 400 asking for a title, a 200 with the original open card, then a 200 with the completed one. Cyra has rung the bell. The courier now arrives with the corrected title.
 
 ```bash
-curl -i -d '{"title":"Ring the bell"}' http://localhost:3000/api/quests
+curl -i -X PUT -H "$json" -d '{"title":"Ring the west bell"}' "$card"
+curl -i -X PUT -H "$json" -d '{"title":"Ring the west bell"}' "$card"
+curl -i -X PUT -H "$json" -d '{"title":"Oops","status":"nope"}' "$card"
+curl -i "$card"
+curl -i "$base/quests/$id"
 ```
 
-Without the content-type header, curl sends a form body. You get 400, "json body required" or "title required", and you do not get a new quest whose title is the entire raw string. Put the header back.
+Check the two successful responses for the same ID, the same new title and `done`. The third PUT ought to return 400 with `status` in `fields`. Did any part of that edit stick? Find the title in the fresh GET and in the page heading. A collection count would never tell you whether the word *Oops* slipped through.
 
-Update and delete, still one body each.
+![](checkpoint:trip)
+
+Finish with only the temporary card you created. Compare the address printed below with the `Location` you recorded. If they disagree, stop and correct `id` and `card` first.
 
 ```bash
-curl -i -X PUT -H 'Content-Type: application/json' \
-  -d '{"title":"Ring the bell","status":"done"}' \
-  http://localhost:3000/api/quests/THE_ID
-curl -i -X DELETE http://localhost:3000/api/quests/THE_ID
+echo "$card"
+curl -i -X DELETE "$card"
+curl -i -X DELETE "$card"
+curl -i "$card"
+npx mamba --strict count.mamba
 ```
 
-`PUT` returns 200 and the document with `status` `done`. `DELETE` returns 200 and the document that was removed. A second delete of the same id returns 404. Neither response is a redirect. `curl -i` would show `302` if you had left `res.redirect` in place. If you see 302, the ledger handler is still the one you are calling, or the API handler copied it.
+The first DELETE returns 200 and the removed card. The second DELETE and the GET both return 404 and `quest not found`. Compare that GET with `NOT_AN_ID`. Which one got far enough to ask the database? Check for **N** again before you close your notes.
+
+### Read a reply as a client
+
+Try this small client in the checkpoint. It works with saved examples of the status, content type and text of a response. Predict which checks will break if you change the create status to 200 or put the list inside an object. Run it once before making either change.
 
 ```mamba run=checkpoint-4-8
 check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic make Error message
-  present "PASS:", message
+  panic make Error message unless condition
+  present 'PASS', message
 
-handle = (req) ->
-  unless req.jsonMountedBefore
-    return {
-      status: 400
-      body: missing
-      wrote: no
-      redirected: no
-    }
-  if req.method is "GET" and req.path is "/api/quests"
-    return {
-      status: 200
-      body: req.rows
-      type: "application/json"
-      redirected: no
-    }
-  if req.method is "GET" and req.path.indexOf("/api/quests/") is 0
-    unless req.found
-      return {
-        status: 404
-        body: {
-          message: "quest not found"
-        }
-        type: "application/json"
-        redirected: no
-      }
-    return {
-      status: 200
-      body: req.doc
-      type: "application/json"
-      redirected: no
-    }
-  if req.method is "POST" and req.path is "/api/quests"
-    title = if req.body and typeof req.body.title is "string" then req.body.title.trim() otherwise ""
-    unless title
-      return {
-        status: 400
-        body: {
-          message: "title required"
-        }
-        type: "application/json"
-        wrote: no
-        redirected: no
-      }
-    return {
-      status: 201
-      body: {
-        title: title
-        status: "open"
-      }
-      type: "application/json"
-      wrote: yes
-      redirected: no
-    }
-  if req.method is "DELETE" and req.path.indexOf("/api/quests/") is 0
-    unless req.found
-      return {
-        status: 404
-        body: {
-          message: "quest not found"
-        }
-        redirected: no
-      }
-    return {
-      status: 200
-      body: req.doc
-      redirected: no
-    }
-  status: 404
-  body: {
-    message: "quest not found"
-  }
-  redirected: no
-list = handle {
-  method: "GET"
-  path: "/api/quests"
-  jsonMountedBefore: yes
-  rows: [{
-    title: "Ring the bell"
-  }]
-}
-check Array.isArray(list.body) and list.status is 200, "GET /api/quests returns an array"
-check list.redirected is no, "the list does not redirect"
-missingResult = handle {
-  method: "GET"
-  path: "/api/quests/1"
-  jsonMountedBefore: yes
-  found: no
-}
-check missingResult.status is 404 and missingResult.body.message is "quest not found", "a missing document is 404 with one body"
-bad = handle {
-  method: "POST"
-  path: "/api/quests"
-  jsonMountedBefore: yes
-  body: {
-    title: ""
-  }
-}
-check bad.status is 400 and bad.wrote is no, "an empty title is 400 and writes nothing"
-created = handle {
-  method: "POST"
-  path: "/api/quests"
-  jsonMountedBefore: yes
-  body: {
-    title: "Ring the bell"
-  }
-}
-check created.status is 201 and created.body.title is "Ring the bell", "create returns 201 and the document"
-check created.redirected is no and created.body.status is "open", "create does not redirect, and the default status is on the body"
-late = handle {
-  method: "POST"
-  path: "/api/quests"
-  jsonMountedBefore: no
-  body: {
-    title: "Ring the bell"
-  }
-}
-check late.body is missing and late.wrote is no, "a parser mounted too late leaves the body undefined and writes nothing"
+readReply = (code, kind, text) ->
+  unless kind.startsWith 'application/json'
+    return {ok: no, message: 'expected JSON'}
+  body = JSON.parse text
+  unless 200 <= code < 300
+    return {ok: no, message: body.message}
+  ok: yes
+  created: code is 201
+  body: body
 
-errorBody = (kind :: String) ->
-  if kind is "html"
-    return {
-      type: "text/html"
-      body: "<!DOCTYPE html><pre>stack</pre>"
-    }
-  type: "application/json"
-  body: {
-    message: "Server error"
-  }
-check errorBody("html").type isnt "application/json", "an HTML error page is not a JSON body"
-check errorBody("json").type is "application/json", "the API error handler sends JSON"
-present "ok: checkpoint-4-8"
+kind = 'application/json; charset=utf-8'
+list = readReply 200, kind, '[]'
+check list.ok and Array.isArray(list.body), 'the collection is an array'
+check list.body.length is 0, 'an empty board can be read'
+
+first = readReply 201, kind, '{"id":"7","title":"Ring the bell","status":"open","hero":"Cyra"}'
+check first.ok and first.created, 'a new quest was created'
+check first.body.id is '7' and first.body.status is 'open', 'keep the public id'
+
+bad = readReply 400, kind, '{"message":"title required"}'
+check not bad.ok and bad.message is 'title required', 'a refusal explains the problem'
+absent = readReply 404, kind, '{"message":"quest not found"}'
+check not absent.ok and absent.message is 'quest not found', 'the card is gone'
+page = readReply 500, 'text/html', '<!DOCTYPE html>'
+check page.message is 'expected JSON', 'stop before parsing HTML'
+
+done = readReply 200, kind, '{"id":"7","title":"Ring the bell","status":"done","hero":"Cyra"}'
+fixed = readReply 200, kind, '{"id":"7","title":"Ring the west bell","status":"done","hero":"Cyra"}'
+check done.ok and not done.created, 'an edit comes back as 200'
+check fixed.body.id is done.body.id, 'same quest'
+check fixed.body.title isnt done.body.title, 'corrected title'
+check fixed.body.hero is done.body.hero and fixed.body.status is 'done', 'Cyra can go home'
+present 'ok: checkpoint-4-8'
 ```
 
-The checkpoint models the contract. Your curls are the evidence. If the 201 body is HTML, you hit the ledger. If the list body is an object with a `quests` key, you wrapped the array. Send the array.
+![](checkpoint:checkpoint-4-8)
+
+The checkpoint reads sample replies. It never touches Express or MongoDB. A passing check here tells you the client understood an example. To prove the real write, keep the fresh GET and the counts from the running project.
 
 ## Where it breaks
 
@@ -405,67 +383,93 @@ The checkpoint models the contract. Your curls are the evidence. If the 201 body
 
 ### Undefined body
 
-The client sent JSON and `req.body` is undefined. The parser is missing, mounted too late, or the content type is not `application/json`.
+You can read the title in your terminal and `create` still says `json body required`. Add this line at the start of `create`, indented like the other statements inside the function.
 
-Log `req.get('Content-Type')` and log whether `req.body` is undefined, before you log the title. If the header is missing or is `application/x-www-form-urlencoded`, curl forgot `-H`, or whatever client you used sent a form. Fix the client, and keep the handler's 400 for a missing body so the next caller gets a parcel instead of a throw.
+```mamba
+present req.get('Content-Type'), req.body is missing
+```
 
-If the header is correct and the body is still undefined, look at mount order. `app.use(express.json())` has to appear above `app.use('/api/quests', quests)`. A parser inside a route, after you already read `req.body`, is too late for that request. Restart after you move it. A long-running process keeps the old order, and you will "fix" the handler instead of the stack.
+Restart A. In B, send the empty-title example once with `-H "$json"` and once without it. Watch for `application/json false` and `application/x-www-form-urlencoded true`. Curl’s default for `-d` explains the second pair. Sending characters that look like JSON didn’t change how the client described them.
 
-Malformed JSON is the nearby case, not this one. The header is right, the parser runs, and it errors. You see a 400 from the error handler, and the route's first line never logs. Do not treat that as an undefined body. The body was rejected before it could become a value.
+If you see `application/json true` for this example, find where the parser is mounted. Move the JSON parser line below the API router for a moment, restart and repeat the empty-title request with the header. Which message changed? Restore the parser above the router, remove the diagnostic and restart. The correct reply for the empty title is `title required`.
 
 ### HTML error
 
-A thrown error hit the default handler and returned a stack-trace page. The API client cannot parse it. You can see it with `curl -i`: the content type is HTML, the body contains `<` or a stack, and `JSON.parse` fails. A GUI client will often render that page as a preview that looks like a document, which is a trap. Look at the raw body.
+In your local practice copy, comment out only `app.use handleError`. Restart A. Repeat `curl -i "$board/NOT_AN_ID"`. Express’s default handler answers this unhandled cast failure with a 500 HTML page. Record the status and content type. Skip the stack trace, which can include local file paths.
 
-Put the four-argument handler last. Send `res.status(...).json({ message })`. Do not `res.send(err.stack)`. Do not call `next(err)` after you have already decided to answer, unless headers were sent and you are delegating. Calling `next(err)` can pass the error to the default handler. Simply falling off the end without sending a response leaves the client waiting. Every branch either sends JSON or calls `next(err)` on purpose.
-
-A `ValidationError` you forgot to branch on becomes a 500. That may still be JSON if your final branch sends JSON. Check the status. Validation is 400. A 500 with a Mongoose message means the name check did not run.
+Restore the line and restart. You should now get a 400 JSON reply with `bad id`. If you still see HTML, check the URL for the `/api` prefix and make sure the error handler is registered after the router with all four parameters. If you see the old reply even after saving, check which process has the port.
 
 ### 200 on create
 
-The resource exists and the client treats it as a maybe. 201, with the document, is the contract. `res.json(quest)` is 200. `res.status(201).json(quest)` is the line you want. If a wrapper "helps" by always sending 200 and putting the real code in `{ status: 201 }` inside the body, you have invented a second protocol. Take it out. The HTTP status is the status.
+A 200 is a successful HTTP response. It still breaks the promise that let our checkpoint set `created`. Find the last line of `create`. Calling `res.json` on its own leaves the default status at 200. Set `res.status(201)` before calling `.json`. Putting a numeric field named `status` in the body would overwrite information about Cyra’s work and leave the first line untouched.
 
-Confirm with `curl -i`, first line, after a create that used a fresh hero so a 409 does not confuse you. If you see 302, you redirected, which is the ledger's ending and this session's bug as well. If you see 201 and the body is the whole list, you sent the wrong value with the right status. One quest. The one you just created.
+If you received a success code you weren’t expecting, read the collection before retrying. A second POST can create a second card. A second POST using the same hero can also give you a 409 that hides the original problem.
 
 ## Your turn
 
-1. Mount `express.json()` before the API router. Keep the error handler last and make every branch `json`.
-2. Implement `GET /api/quests` so the body is an array. Implement `GET /api/quests/:id` so a real id returns the document and a missing id returns 404 JSON.
-3. Implement `POST /api/quests`. Empty title: 400, and the count in the shell does not change. Good title: 201 and that document, including the default status.
-4. Implement `PUT` and `DELETE` with one JSON body each, no redirects. `PUT` runs validators. `DELETE` of a missing id is 404.
-5. Curl the create without `Content-Type: application/json` and record what `req.body` was.
-6. Temporarily remove the error handler, hit a bad id, and record the HTML. Put the handler back and record the JSON.
-7. Search the API router for `redirect`. There should be no matches.
+1. Make a temporary quest titled `Bell & "banner"` without a hero. Use a backslash before each double quote inside the JSON title. Find the title in the raw JSON, the HTML source and the browser’s edit box. Explain how the same value can have three spellings.
+2. Send a PATCH containing only `{"id":"7"}`. Then try a PATCH with a new title and that same extra key. Check your original URL after each attempt. Which keys can actually change a record?
+3. Give the temporary quest an unused hero. Try making another quest with the same hero. Record the status, message and count. Clean up only the practice card you made and verify the original count.
+4. Compare `GET /api/quests?status=asleep` with a POST that supplies that status and a valid title. Why can the list answer 200 while the create answers 400? Find the line responsible in the router and the rule responsible in the schema.
 
-When a client library "almost works," read the status and the content type before you change the model. The model already stored quests in the ledger session. This session is the parcel around them.
 
-### Full-stack build, chapter 5: define your resource API
+### Full-stack build, chapter 5 · Define your resource API
 
-In `fullstack-lab`, keep `GET /api/hello` as a working baseline. After the main lesson, add routes for the fictional notes or quests you modeled. Decide the request body, success response and error status before connecting a form.
+Stop the guild server. Switch to the separate `~/projects/fullstack-lab` starter from 4.1. If you’re waiting for that starter, keep the design with your setup notes and continue to the guild quest.
 
-Test creation, reading, invalid input and a missing record. Put the controller/model boundary and one sanitized request-response example in the controllers/routes row of `FULLSTACK-BUILD.md`. Authentication remains a separate feature to add in its chapter; the starter does not supply it.
+Find the model you made in chapter 4. For notes, agree on a POST to `/api/notes` with `{"text":"Check the west tower"}`. Ask for 201 with a public `id` and the saved text. Plan a GET at `/api/notes/:id`. If you chose quests, adapt the path and fields to match your model.
 
-The browser service should depend on the API contract, never on server storage internals. Preserve the generated unknown-API-route test as you add routes.
+Start with this test inside the existing `describe` block of `tdd/api.spec.mamba`, indented two spaces to match its neighbors. Adjust it if you chose quests.
+
+```mamba
+it 'reads the note at the id returned by create', ->
+  input = {text: 'Check the west tower'}
+  created = waitForIt request(app).post('/api/notes').send input
+  expect(created.status).toBe 201
+  expect(typeof created.body.id).toBe 'string'
+  saved = waitForIt request(app).get "/api/notes/#{created.body.id}"
+  expect(saved.status).toBe 200
+  expect(saved.body.text).toBe input.text
+```
+
+Run `npm test -- --runInBand`. Which assertion fails before you add the route? In `routes/api.mamba`, register the POST and GET above `share api`. The app already supplies the `/api` prefix. Have each controller read the request, call your model and choose the reply. Keep storage details inside the model. Add tests for a blank input and a well-formed ID that doesn’t exist. Decide which error key the client should read. The generated fallback for unknown API routes uses `error`.
+
+Run the suite again. Keep the greeting, health and unknown-route tests passing. Record the controller and model responsibilities, one fictional request and reply, and the test results in the controllers/routes row of `FULLSTACK-BUILD.md`. Leave authentication for its own chapter. Return to `~/projects/guild-door`.
 
 ## The quest
 
 ![](diagram:session-4-8/fig3-evidence)
 
-Write `COURIER.md`. It is the contract, proved with your curls. Include:
+Write `COURIER.md` for the person building the next client. Give each request a row with its method, path, status and the piece of the reply that mattered. Include the following evidence from your run.
 
-- `GET /api/quests`, the status, and the first character of the body, which should be `[`.
-- `GET /api/quests/:id` for an id that exists, and for one that does not, with both statuses.
-- `POST` with an empty title: the 400 body, and the shell count before and after, showing nothing was written.
-- `POST` with a title: the status line `201`, and the `_id` in the body.
-- The content type on one success and one error.
-- A sentence that says the router does not redirect, and where `express.json()` sits relative to the router.
+- Show that the collection starts with `[`. Include the content type of one success and one error.
+- Pair the empty-title 400 with the count before and after. Give a separate clue for the missing header and the broken JSON.
+- Copy the 201, `Location` and public `id`. Explain why the client can use the card immediately and where `express.json()` sits relative to the API router.
+- Compare the status-only PUT and PATCH. Show the successful title correction and the fresh read after the failed edit. Give Cyra an answer in one sentence.
+- Put the GET before deletion beside the GET after it. Include both DELETE statuses and the final count.
 
-Commit the router, the error handler, and `COURIER.md`. Next session's register and login routes answer in this same shape. If create is 200 today, the token work next session will be built on a guess.
+Review and commit the router, server and `COURIER.md`. Keep `.env`, connection strings and local error traces out of the commit.
+
+### Try the same edit from Kofu
+
+What would a client have to remember to send the second save to the right place?
+
+![](trace:courierSave)
+
+Start the guild server again. Find **Follow a second save** in [Models and collections](https://kofu.codecomeup.com/docs/models/). Watch which address the model uses after the first reply. Use a fresh practice card for this run. The example deletes it when it finishes.
+
+![](checkpoint:reader)
 
 ## Side quests
 
-You chose a resource style on purpose, which is the API-design argument worth rereading beside GraphQL and gRPC, and the documents behind these routes are still documents if a teammate reaches for a join of rows.
+In [Project templates](/docs/basics/project-templates/), find the starter that already has resource routes and the one where you added them yourself. Compare the paths of their first health checks. Which command would test a generated project over HTTP?
+
+In [Modules](/docs/basics/modules/), follow a shared value across two files. Try renaming the local `quests` import in `server.mamba` to `courier` and change its mount to match. Predict whether the public URL changes. Check with a GET and restore the original name.
+
+Read [MambaScript Cafe](/examples/mambascript-cafe/). A coffee costs three dollars when it lands in your cart. The menu changes to four dollars. You add a second cup. Sketch the JSON you’d want back so the screen can show the price you actually owe. Which field would tell you both cups belong to one line?
+
+Sketch how you’d ask for a hero’s name and their quest title with a resource URL, a GraphQL query or a gRPC method. Then draw a second hero record with a home town. If the quest kept only a reference to the hero, what would you have to look up to show the town? Compare the two documents with two tables joined by a hero ID.
 
 ## Before next session
 
-Next session seals the door. A password becomes a bcrypt hash, a login returns a token from `jwt.sign`, and curl sends that token as `Authorization: Bearer`. The secret comes from the same `.env` file as the database URI. A hidden button on a page is not a check. Read the bcrypt README's hash and compare example, and the jsonwebtoken README's sign and verify example, before you sit down. You are arriving knowing that the API you just built answers JSON, so login will too: 200 or 401, one body, no redirect. Stop the server with Ctrl-C when you are done.
+Cyra can go home, but who was allowed to mark her quest done? Look for a place where the courier proved its identity. In [Seals and Signets](/learn/4-9-seals-and-signets/) you’ll register a fictional user, log in and send a bearer token to a protected route. Before then, find the two jobs called `hash` and `compare` in the [bcryptjs examples](https://www.npmjs.com/package/bcryptjs) and `sign` and `verify` in [jsonwebtoken](https://github.com/auth0/node-jsonwebtoken#usage). Stop your server with Ctrl-C and keep the project and practice database.

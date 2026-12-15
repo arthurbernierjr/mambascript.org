@@ -16,7 +16,7 @@ grab {compileBoth, describeError} from '../compiler'
 bookSource = (rel) ->
   sourceCard {
     attribution: "#{site.attributions.smooth} The MambaScript 2.0 port is the compiler repository's book/."
-    from: [{label: rel, href: "#{site.links.compiler}/blob/codex/2.x/#{rel}"}, {label: 'Smooth CoffeeScript', href: 'https://autotelicum.github.io/Smooth-CoffeeScript/'}, {label: 'Eloquent JavaScript', href: 'https://eloquentjavascript.net/'}]
+    from: [{label: rel, href: "#{site.links.compiler}/blob/release/#{rel}"}, {label: 'Smooth CoffeeScript', href: 'https://autotelicum.github.io/Smooth-CoffeeScript/'}, {label: 'Eloquent JavaScript', href: 'https://eloquentjavascript.net/'}]
     license: 'CC BY 3.0 (adapted with attribution)'
     status: 'the chapter is a program; its prose travels in the comments'
   }

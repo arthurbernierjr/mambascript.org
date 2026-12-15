@@ -1,317 +1,510 @@
 ---
 title: The Runesmith's Forge
 subtitle: Strict MambaScript Boundaries and a Design Doc
-hook: "The guild hall works and has tests. Today you strengthen its boundaries with structs, annotations and runtime validation, one boundary at a time. Strict compilation and the Unit 7 suite keep you honest; the design document records the choices your capstone will inherit."
+hook: "Bran hands you a letter addressed to Sera. It says Sera sent it. Which part of the draft gets to decide?"
 read: 60
-artifact: "A reviewed strict-boundaries branch in hall-api, with unchanged route behavior, runtime boundary tests, and ADR-2 in the capstone design document"
+artifact: "A reviewed strict-boundaries branch in hall-api with the same public replies, tests for rejected inputs and ADR-2 in the capstone design"
+diagrams:
+  - fig1-model
+  - fig2-diagnosis
+  - fig3-evidence
 docs:
   - /docs/basics/structs-and-types/
   - /docs/hard-parts/types-in-depth/
   - /docs/hard-parts/error-handling-design/
   - /docs/basics/modules/
 say:
-  - "Freeze the behavior first: the tests from Unit 7 are the baseline."
-  - "Annotate one boundary at a time, then prove the route still answers the same way."
-  - "A strict build checks known claims; a runtime guard checks the incoming value."
+  - "Who gets to fill in the sender?"
+  - "The compiler caught a missing field. Will it catch an extra one?"
+  - "A hundred is a perfectly good whole number. Will it fit in the pack?"
 ---
 
 ## The hook
 
-The hall's `app.mamba` is the server you built in Unit 4 and tested in Unit 7. It knows what a message looks like, what a holding is, and that an authenticated request needs a user id. Some of those facts live in functions, some in the Mongoose schemas, and some only in your memory. Today you move the last group into explicit contracts and checks. The language stays MambaScript 2.0. You strengthen the existing program instead of translating it into a second source language.
+Sera’s at the forge with a letter in her hand.
 
-The rule for the whole session is that observable behavior does not change by accident. The Unit 7 suite is green before the branch and green after it, against the same routes and the same disposable test database. If the audit discovers a genuine defect, give that fix its own test and commit. A change from a 401 to a 500 is not harmless because the compiler now likes the file. The forge turns the same metal into a stronger shape; it does not quietly forge a different sword.
+> Mind the step.
 
-By the end you have a reviewed branch, a list of boundaries and their guards, a repeatable strict build, and a second architecture decision record in the capstone's `docs/system-design.md`. The capstone will also use MambaScript. What it inherits is the boundary discipline: external values are proposals, internal shapes are deliberate, and tests describe the difference.
+“I could’ve used this yesterday,” she says. “Who sent it?”
 
-> *The smith does not test the new blade on a stranger. He tests it on the cut he already knows.*
+Bran points to himself. You look at his draft. Sera’s name is on it twice. Once under **recipient** and again under **sender**.
+
+Open `tests/messages.test.mamba` from [Dungeon Trials](/learn/7-2-dungeon-trials/). Find `creates with 201 and stores the sender from the token`. The words there are “The gate is shut.” The draft pulls the same trick. Which name actually made it into the database?
+
+Bran’s. The hall already gets this right. Today somebody wants to pull the code that checks a draft out of the route so it’s easier to test. You get to review the change. What would convince you the letter will still come from Bran?
 
 ## The idea
 
-A strengthening pass has three stages. Baseline: freeze the working behavior and list the public contracts, including the unread count from [5.2](/learn/5-2-advanced-incantations/), status codes, and response bodies. Strengthen: annotate and validate one boundary at a time, running the relevant tests after each slice. Explain: connect the result to the system design document so the next developer knows why a parser exists and which uncertainty it contains.
+### Two strings with different jobs
 
-The compiler's findings are evidence, not obstacles. An incompatible assignment might mean the caller is wrong, the claimed type is wrong, or a legitimate absent state has not been represented. Investigate before changing the annotation. At the same time, silence is not a complete audit. As [9.1](/learn/9-1-ancient-runes/) established, unannotated library values may remain `Any`. Strict mode makes reported errors fatal; it does not invent Express request declarations or validate JSON for you.
+The **boundary** is where we turn somebody else’s proposal into a value our program can use. Follow the two names through `app.mamba`.
 
-What you should be able to draw on a napkin: tests green on the starting commit; a branch; an inventory of external values; one small parser; tests for accepted and rejected inputs; typed internal functions; a strict build; the same request journey green again; a decision record. The arrows between those steps are evidence. If you cannot point to the input that a guard rejects, the guard is probably only a reassuring name.
+- Bran can choose a recipient. The hall checks the ID, rules out Bran himself and looks for the account.
+- The signed-in account supplies the sender. `requireUser` sets `req.userId` after checking the token and its claims.
+- Nobody gets to mark the letter read while sending it. `readAt` starts empty.
 
-### Keep the module contract stable
+![](diagram:session-9-6/fig1-model)
 
-The hall is a CommonJS application. Its MambaScript `grab` statements compile to `require`, its exported app is imported by Jest, and its server entry point is the place that listens. Keep that distinction. Tests import the app without opening a port; `server.mamba` loads configuration, connects to the database, and starts the process. Importing a module should not unexpectedly claim the same port as another test worker.
+Both IDs can be 24 perfectly good hexadecimal digits. Swap them and a `String` annotation has no complaint. Look at the two places we need to make a choice. Who gets to supply each field? Which fields do we carry forward?
 
-There is no need to move every file or create a TypeScript configuration. Keep the existing structure unless a concrete problem requires a move. If you do move a file, make a separate commit and run the suite before adding annotations. The reader should be able to distinguish path changes from behavior changes. An annotation pass is already a lot to review; a simultaneous directory redesign makes the evidence harder to follow.
+![](trace:forgeSender)
 
-For local execution with the hall’s `.env` file, use `node --require mambascript/register --env-file=.env server.mamba`. For `npx mamba --strict server.mamba`, supply the same configuration through the process environment first. The explicit compile loop is `npx mamba --strict --cjs -c -o dist app.mamba server.mamba`. Include other source directories in your real build command, preserving their relative layout, or keep the established MambaScript loader for execution. Compiling only the two entry points does not magically copy models, templates, environment files, or dependencies. A build artifact is complete only when it contains every file the chosen runtime needs.
+### What can you check before you look up Sera?
 
-For a compile-only check without writing output, `npx mamba --strict -c -p app.mamba > /dev/null` checks the file and discards emitted JavaScript. There is no separate `--check` flag. The compiler checks each file you give it; the test suite is still what exercises imports and application behavior. Keep both commands visible in the README rather than hiding one behind the word build.
+A **struct** describes the shape we expect. A **parser** here is a function that inspects a value we already decoded, trims the text and builds a fresh object. Its last line will be `{recipient, body}`. Those are the only fields we take from the draft. That short list is an **allowlist**.
 
-### Name application shapes, not library internals
+Can the parser tell whether Sera has an account? It has no database. Leave that question for `otherUser`. Can the database tell whether the writer sent three spaces? By the time the model gets a letter the route should already have answered that one.
 
-Start with values your application owns: a proposed message, an inventory amount, an authenticated subject, a response row. Mongoose documents have methods and metadata that a plain response does not need. Express requests contain transport state that a business function should not need. Make a small plain object at the boundary and pass that inward. This reduces both the amount of type information you need and the number of ways a test can accidentally depend on a framework detail.
+In [Ancient Runes](/learn/9-1-ancient-runes/) you returned `nothing` for a bad quest card. Here’s a reason to change tactics. Try composing one reply for both of these drafts.
 
-A `struct` is a compile-time description. A Mongoose schema is a runtime database contract. They can describe related fields, but they are not substitutes. A struct does not run a validator on a hydrated document. A Mongoose schema does not decide whether the current user may update the document. An ownership filter still belongs in the query even when both schemas are perfectly written.
+| Draft | What would help Bran? |
+| --- | --- |
+| Three spaces and a bad ID | Ask him to write something first. |
+| 2,001 letters addressed to Sera | Tell him exactly how much will fit. |
 
-```mamba
-struct MessageInput
-  recipient :: String
-  body :: String
-
-struct HoldingInput
-  item :: String
-  qty :: Int
-
-struct AuthenticatedSubject
-  userId :: String
-
-struct MessageRow
-  id :: String
-  sender :: String
-  recipient :: String
-  body :: String
-  read :: Boolean
-
-messageLabel = (row :: MessageRow) :: String ->
-  status = if row.read then 'read' otherwise 'unread'
-  "#{row.sender}: #{status}"
-```
-
-Use string ids in these plain shapes because that is the public contract being shown. The database can use ObjectIds internally. Convert deliberately when constructing a response. Do not pass an arbitrary object to `String` and call the result validation; an object with a custom coercion method can produce text without being an accepted id. Check the input type and grammar first, then perform the database-specific conversion at the persistence boundary.
-
-### Guards before claims
-
-An incoming body is uncertain. Check that it is an object and not an array. For a text field, check the primitive type before trimming. For a quantity, check finiteness, integer status, and the domain bounds. If a function accepts only positive quantities, neither `0` nor `-1` is acceptable just because both are integers. If it accepts only a short message, a megabyte of valid text is still outside the contract.
-
-Return a newly constructed object containing accepted fields. The old shortcut, spreading the request body into a database write, allows the client to choose fields you did not review. A fresh object is an allowlist that remains stable when the database model grows. An extra `owner`, `role`, or `readAt` field cannot become writable simply because it was added to a schema for another route.
-
-Choose a failure convention. The helpers below return `nothing` for a malformed proposed object, leaving the route to choose its existing 400 response. Authentication helpers throw a small HTTP error because the middleware needs to stop the request. Those conventions are different on purpose and documented where the functions are used. A helper that unpredictably alternates between throwing, returning an empty string, and returning the original input makes every caller fragile.
-
-### The authenticated request is still a boundary
-
-`requireUser` verifies the bearer token with the configured signing algorithm and audience. It must then inspect the decoded payload. A successful signature check does not mean every field your application wants is present or of the right type. Reject a plain string payload, an absent subject, an empty subject, and a subject that does not follow the id contract. Only then attach the accepted id to the request.
-
-MambaScript does not need TypeScript declaration merging to put a property on an Express request. It also does not gain a proof that every later route is mounted behind the middleware. Use a `currentUser(req)` helper that rejects missing or invalid ids, and keep integration tests for both authenticated and anonymous requests. The helper is a defensive runtime check, not permission to forget the route middleware.
-
-A user id from the body is never the current user. An ownership filter takes the accepted token subject and the target resource id. The resource id may come from the URL; the owner comes from authentication. Reversing those sources turns a perfectly typed object into an authorization defect. Types describe values. They do not determine which person is allowed to choose those values.
-
-### Errors have a public boundary too
-
-Anything can be thrown in JavaScript, including a string, `nothing`, or an object that has no `message`. A boundary around a third-party operation should translate known failures into your public error contract and keep unexpected details in an appropriately protected server log. The client should receive a stable message, not a stack trace or a provider response containing credentials.
-
-Express error middleware has four parameters, even when a parameter is unused. Mount it after the routes and the ordinary 404 handler. Preserve `next(err)` behavior when headers have already been sent; attempting a second JSON response then can hide the first failure behind another exception. The [Express error guide](https://expressjs.com/en/guide/error-handling.html) describes the transport rules. Your tests establish which status and body your application exposes for each known failure.
-
-### Record the tradeoff instead of inventing completeness
-
-ADR-2 will say that the hall and capstone use MambaScript source, explicit runtime validators at external boundaries, optional internal annotations, and the Unit 7 tests as regression evidence. It will also say what that combination does not prove: every possible input, an external provider's availability, or authorization rules nobody tested. A useful decision record names those limits and a revisit condition.
-
-The alternatives are real. You could leave the program unannotated and rely entirely on tests. You could introduce an external schema-validation package. You could move parts to a different source language. The choice here favors continuity with the working MambaScript application and small boundary functions you can read. Revisit when duplicated schemas drift, a larger team needs generated contracts, or the supported type checks no longer meet a concrete requirement. A preference becomes engineering when it has a condition under which you would change it.
+Our hall already has two different 400 replies. Keep the reason with the refusal. We’ll use its existing `refuse` helper to stop the work. The error middleware sends the reply. If the parser returns normally, we have a draft we can pass along.
 
 ## The demonstration
 
-Work in the existing `hall-api` project. Stop any manually started hall process so the test harness owns its connections. Confirm the test database is disposable using the guard you wrote in Unit 7. A suffix check is one layer; also inspect the connection's host and database name before a destructive setup step. Never point the suite at the database used by actual users.
+### Start with the hall that passed
+
+**On the page**, predict the replies, run the little parser below and draft the decision for your capstone. Mark those results **modeled**. You’ll need the project to verify the real routes, database and browser.
+
+**On your laptop**, open the clean `hall-api` revision that passed [Clearing the Training Dungeon](/learn/7-4-clearing-the-training-dungeon/). Keep your capstone’s `docs/system-design.md` v1.0 from [Grand Architecture](/learn/9-5-grand-architecture/) handy in its own repository.
+
+Use the same Bash setup, Node 24, MambaScript 2.0.3, installed packages, local `mongod` and Chromium from Unit 7. Stop the practice servers. Start in a shell without exported database addresses, signing keys or Node preload scripts. Leave `.env` closed. Check `tests/settings.mamba` and `tests/setup.mamba`. Each Jest file starts a disposable replica set and checks the host, database and random set name before clearing records.
 
 ```bash
-git status
-npm test
-git switch -c strict-boundaries
-npx mamba --strict -c -p app.mamba > /dev/null
+git status --short --branch
+git rev-parse --short HEAD
+git check-ignore .env
+command -v mongod
+npm test -- --silent
 ```
 
-Write the starting commit id and test counts in your working notes. Counts are observed evidence, not a fixed number the page promises for every learner's project. If your suite already fails, fix or explicitly isolate that failure before this pass. A green result after deleting failing assertions does not establish that behavior survived.
+Stop if the tree is dirty, `.env` isn’t ignored, the executable is missing or a test fails. Keep the commit and your own counts. With the six suites from 7.4 I got this.
 
-Add `boundaries.mamba`. The helpers illustrate message and holding validation. Treat the sample 2,000-character message and 99-item limits as examples. Match the application’s established fields and bounds, and add a separate test if you intentionally change that policy. Do not silently make a message shorter because the example used a convenient number.
+![](checkpoint:baseline)
+
+```bash
+git switch -c strict-boundaries
+```
+
+Start a **Boundaries** section in `TESTING.md`. Make one row for each value you follow. Here are my first two.
+
+| Who supplies what? | What checks it now? | What would I try? |
+| --- | --- | --- |
+| Writer supplies `body` | `sendMessage` trims it and checks the length | Send a blank body **and** a bad ID. Which error wins? |
+| Sign-in supplies `sub` | `requireUser` verifies the token and checks the subject | Give it a correctly signed token with no subject. |
+
+Add the pack amount, the ID in a message URL, a database result and a setting. Name a test or write **untested**. Where does the program learn that a successful lookup found no match?
+
+### Catch the old answers before moving a line
+
+In `tests/messages.test.mamba` append this at the left margin, **outside** the block that starts with a saved letter. You’ll get Bran, Sera and an empty collection. Why does the first case need two mistakes?
+
+```mamba
+it 'keeps the reason for a refusal and writes no letter', ->
+  cases = [
+    [{recipient: 'bad', body: '  '}, 'Enter a message up to 2000 characters']
+    [{recipient: 'bad', body}, 'Choose another account by id']
+    [{recipient: bran._id.toUpperCase(), body}, 'Choose another account by id']
+  ]
+  forEvery [draft, reason] in cases
+    reply = waitForIt post(bran, 'messages', draft).expect 400
+    expect(reply.body).toEqual {error: reason}
+  expect(waitForIt Message.countDocuments()).toBe 0
+```
+
+```bash
+npm test -- --silent tests/messages.test.mamba
+```
+
+I get ten passes. The first draft has to fail on the text. The last draft tries Bran’s own ID with the letters capitalized. Look for `value.toLowerCase() isnt userId` in `otherUser`. The lowercase comparison keeps the same account from passing as somebody else.
+
+### Give the draft a shape
+
+Create `boundaries.mamba` beside `app.mamba`. Start with these two small contracts. We’ll use `PackChange` in Your turn. Watch its last field. The writer requests an **amount**. The hall stores a **quantity**.
 
 ```mamba
 struct MessageInput
   recipient :: String
   body :: String
 
-struct HoldingInput
+refuse = (status :: Int, message :: String) ->
+  err = make Error message
+  err.status = status
+  err.publicMessage = message
+  panic err
+
+validId = (value) :: Boolean ->
+  typeof value is 'string' and /^[a-f0-9]{24}$/i.test value
+
+parseMessage = (draft) :: MessageInput ->
+  raw = draft?.body
+  body = if typeof raw is 'string' then raw.trim() otherwise ''
+  if Array.isArray(draft) or not body
+    refuse 400, 'Enter a message up to 2000 characters'
+  refuse 400, 'body is at most 2000 characters' if body.length > 2000
+  recipient = draft.recipient
+  refuse 400, 'Choose another account by id' unless validId recipient
+  {recipient, body}
+
+struct PackChange
   item :: String
-  qty :: Int
+  amount :: Int
 
-isRecord = (value) -> value exists and typeof value is 'object' and not Array.isArray value
+parseChange = (item, amount) :: PackChange ->
+  refuse 400, 'Check item id' unless validId item
+  unless Number.isSafeInteger(amount) and amount > 0
+    refuse 400, 'Enter a positive whole number'
+  {item, amount}
 
-isId = (value) -> typeof value is 'string' and /^[a-f0-9]{24}$/i.test value
-
-readText = (record, key, limit) ->
-  return nothing unless isRecord record
-  value = record[key]
-  return nothing unless typeof value is 'string'
-  text = value.trim()
-  return nothing unless (text.length > 0 and text.length <= limit)
-  text
-
-parseMessage = (value) :: MessageInput? ->
-  return nothing unless (isRecord(value) and isId value.recipient)
-  text = readText value, 'body', 2000
-  return nothing unless text exists
-  recipient: value.recipient
-  body: text
-
-parseHolding = (value) :: HoldingInput? ->
-  return nothing unless (isRecord(value) and isId value.item)
-  quantity = value.qty
-  return nothing unless (typeof quantity is 'number' and Number.isSafeInteger quantity)
-  return nothing unless (quantity >= 1 and quantity <= 99)
-  item: value.item
-  qty: quantity
-
-share {isRecord, isId, readText, parseMessage, parseHolding}
+share {refuse, validId, parseMessage, parseChange}
 ```
 
-The id grammar is an application decision for this Mongo-backed hall. It is not a universal id format. A UUID-based capstone would use its own validator. The quantity guard uses `Number.isSafeInteger`, because a large floating-point value may be integral while exceeding the precision at which JavaScript numbers represent all neighboring integers. The upper domain bound makes the intended inventory range clearer still.
+`draft?.body` lets a missing draft take the same path as an empty one. `typeof` protects `trim` from a number. Whitespace comes off **before** we measure. The hall calls the limit 2,000 characters and measures it in UTF-16 code units with JavaScript string `length`. A single 😀 takes two units. Changing the counting rule would be a separate decision.
 
-Now test the boundary without a server or database. Put these assertions in the Unit 7 Jest suite, for example `tests/boundaries.test.mamba`. The transform remains `mambascript/jest`. The guards are plain functions, so these tests should be fast and independent of a network connection.
+A `MessageInput` is a plain pair of strings. The database can add an ID and timestamps and return a document with methods. We don’t ask the draft to supply any of that.
+
+> **If you already know JavaScript**, inspect `npx mamba --strict --cjs --print boundaries.mamba`. Find the `throw` from `panic err` and the `return` for the final object. Both structs and every `::` annotation disappear. The comparisons still run.
+
+### Test the parser without Jest’s database setup
+
+Save this as `check.mamba` next to `boundaries.mamba`. The [Node assertions](https://nodejs.org/api/assert.html) run in a plain process. Why pass `assert.throws` a little function starting with `->`?
 
 ```mamba
-grab {parseMessage, parseHolding} from '../boundaries'
-describe 'accepted hall inputs', ->
-  it 'builds a message from an allowlist', ->
-    value = parseMessage {recipient: '111111111111111111111111', body: ' Hello ', owner: 'forged'}
-    expect(value).toEqual {recipient: '111111111111111111111111', body: 'Hello'}
-  it 'rejects malformed messages and quantities', ->
-    forEvery value in [nothing, [], {}, {recipient: 'bad', body: 'Hello'}, {recipient: '111111111111111111111111', body: ''}]
-      expect(parseMessage value).toBe nothing
-    forEvery quantity in [0, -1, 1.5, 100, '2', NaN, Infinity]
-      expect(parseHolding {item: '222222222222222222222222', qty: quantity}).toBe nothing
-    expect(parseHolding {item: '222222222222222222222222', qty: 2}).toEqual {item: '222222222222222222222222', qty: 2}
+grab assert from 'node:assert/strict'
+grab {parseMessage, parseChange} from './boundaries.mamba'
+
+recipient = 'a'.repeat 24
+draft = {recipient, body: '  Mind the step.  ', sender: 'Sera', readAt: yes}
+letter = parseMessage draft
+assert.deepEqual letter, {recipient, body: 'Mind the step.'}
+assert.notEqual letter, draft
+assert.equal draft.body, '  Mind the step.  '
+limit = parseMessage {recipient, body: 'x'.repeat(2000)}
+assert.equal limit.body.length, 2000
+
+bad = (publicMessage) -> {status: 400, publicMessage}
+empty = bad 'Enter a message up to 2000 characters'
+forEvery value in [nothing, [], 7, {}, {recipient, body: 7}, {recipient, body: '  '}]
+  assert.throws (-> parseMessage value), empty
+long = {recipient, body: 'x'.repeat(2001)}
+assert.throws (-> parseMessage long), bad 'body is at most 2000 characters'
+wrong = {recipient: 'bad', body: 'Hello'}
+assert.throws (-> parseMessage wrong), bad 'Choose another account by id'
+present 'Letter accepted', _.keys(letter).sort().join ' '
+
+item = 'b'.repeat 24
+invalid = bad 'Enter a positive whole number'
+forEvery amount in [0, -1, 1.5, '2', NaN, Infinity, 2 ** 53]
+  assert.throws (-> parseChange item, amount), invalid
+assert.throws (-> parseChange 'bad', 2), bad 'Check item id'
+assert.deepEqual parseChange(item, 2), {item, amount: 2}
+assert.equal parseChange(item, 100).amount, 100
+present 'Change accepted', _.keys(parseChange item, 2).sort().join ' '
 ```
 
-Save the runtime authentication helper in `http-errors.mamba`. This blueprint explicitly assigns `@message` and `@name`: the prototype-based inheritance emitted here does not guarantee that calling the native Error constructor initializes the subclass instance. Test the error's message and status, not just that something was thrown. The code below is standalone enough to compile, but its role is specific: call `currentUser` only after the token-verifying middleware, and retain the middleware itself. It protects against a missing attachment and gives the rest of the application a plain accepted subject.
+```bash
+npx mamba --strict check.mamba
+```
+
+Look for `Letter accepted body recipient` and `Change accepted amount item`. The little function gives the assertion a chance to catch the throw and compare **both** properties. Calling the parser first would throw before the assertion got a turn.
+
+Why does `100` pass the last check? A hundred is a positive whole number. There’s another question waiting at the pack.
+
+### Put the same function on the route
+
+In `app.mamba` remove the old definitions of `refuse` and `validId`. Add this line with the other imports.
 
 ```mamba
-blueprint HttpError inheritsFrom Error
-  constructor: (status, message) ->
-    super message
-    @message = message
-    @name = 'HttpError'
-    @status = status
-
-currentUser = (req) :: String ->
-  id = req.userId
-  unless (typeof id is 'string' and /^[a-f0-9]{24}$/i.test id)
-    panic make HttpError 401, 'missing or invalid identity'
-  id
-
-publicError = (error, req, res, next) ->
-  return next error if res.headersSent
-  status = if error areYouA HttpError then error.status otherwise 500
-  message = if status is 500 then 'internal error' otherwise error.message
-  res.status(status).json {error: message}
-
-share {HttpError, currentUser, publicError}
+grab {refuse, validId, parseMessage, parseChange} from './boundaries.mamba'
 ```
 
-Connect the parser to one route before changing any others. Preserve the route's existing status codes and response projection. The shape below illustrates the message boundary; `User`, `Message` and `requireUser` are the established model and middleware, supplied when mounting the route. The ownership field comes from `currentUser`, not from the body returned by the parser.
+Replace only the `sendMessage` function. Keep `otherUser`, the route registration, the schema and the final error handler in place.
 
 ```mamba
-grab {parseMessage} from './boundaries'
-grab {currentUser} from './http-errors'
-mountMessageRoute = (app, User, Message, requireUser) ->
-  app.post '/api/messages', requireUser, (req, res, next) ->
-    input = parseMessage req.body
-    return res.status(400).json {error: 'recipient and body are required'} unless input exists
-    attempt
-      sender = currentUser req
-      if input.recipient.toLowerCase() is sender.toLowerCase()
-        return res.status(400).json {error: 'choose another account'}
-      recipient = waitForIt User.findById(input.recipient).select 'name'
-      return res.status(404).json {error: 'no such account'} unless recipient
-      message = waitForIt Message.create {sender, recipient: recipient._id, body: input.body}
-      res.status(201).json message
-    onFail error
-      next error
-  # Mounting changes the router; callers do not need an Express application result.
-  return
-
-share {mountMessageRoute}
+sendMessage = (req, res) ->
+  input = parseMessage req.body
+  recipient = waitForIt otherUser input.recipient, req.userId
+  letter = waitForIt Message.create {sender: req.userId, recipient, body: input.body}
+  res.status(201).json letter
 ```
 
-Do not mount that example beside an existing route with the same method and path. Apply its boundary pattern inside your existing handler, matching the established response fields. Then run the message integration tests. Send a valid message, reject a blank body, reject a malformed recipient, check the 404 for a nonexistent account and the 400 for a self-addressed message, and confirm that an extra sender field cannot impersonate another account. The pure parser tests establish shape; these request tests establish that the handler actually uses the parser.
+`otherUser` still checks the ID because `transfer` calls it too. Keep the lookup outside the parser. A missing account earns 404. A failed database operation should reach the existing error handler. Turning every failure into “No such account” would send Bran looking for a friend he spelled correctly.
 
-Repeat the process for holdings and authentication. Keep each slice small: a helper, its tests, one handler, the request evidence. Mongoose runtime validation stays in place. The unique index on `{owner, item}` stays in place. A compiler annotation cannot replace the index that prevents two racing requests from inserting duplicate holdings.
+Repeat `npm test -- --silent tests/messages.test.mamba`. Find the saved sender in the first test, the count after the long letter and the exact reply to our two-mistake draft. If all pass, review and commit this first change.
 
-The runnable checkpoint models the same allowlist and quantity boundaries without importing application files. It makes no database call and verifies no token signature. Those remain integration checks in your project. The model asserts what it claims and prints its success line only after the assertions finish.
+```bash
+git add -- app.mamba boundaries.mamba check.mamba tests/messages.test.mamba
+git diff --cached
+git commit -m "Check the letter draft before looking up its recipient"
+```
+
+### Try the smaller version here
+
+This one only answers **can I build a draft?** It can return `nothing` because we don’t need the reason on this page. The names are stand-ins. It verifies no token, looks up no account and writes no letter.
 
 ```mamba run=checkpoint-9-6
-struct HoldingInput
-  item :: String
-  qty :: Int
+struct MessageInput
+  recipient :: String
+  body :: String
 
-parseHolding = (value) :: HoldingInput? ->
-  return nothing unless (value exists and typeof value is 'object' and not Array.isArray value)
-  return nothing unless (typeof value.item is 'string' and /^[a-f0-9]{24}$/i.test value.item)
-  return nothing unless (typeof value.qty is 'number' and Number.isSafeInteger value.qty)
-  return nothing unless (value.qty >= 1 and value.qty <= 99)
-  item: value.item
-  qty: value.qty
+parseMessage = (draft) :: MessageInput? ->
+  raw = draft?.body
+  return nothing if Array.isArray(draft) or typeof raw isnt 'string'
+  body = raw.trim()
+  return nothing unless body and body.length <= 2000
+  recipient = draft.recipient
+  return nothing unless typeof recipient is 'string' and /^[a-f0-9]{24}$/i.test recipient
+  {recipient, body}
 
-check = (condition :: Boolean, message :: String) -> panic message unless condition
-item = '222222222222222222222222'
-valid = parseHolding {item, qty: 2, owner: 'forged'}
-check valid.qty is 2, 'accepted quantity retained'
-check not Object.prototype.hasOwnProperty.call(valid, 'owner'), 'caller cannot choose owner'
-forEvery qty in [0, -1, 1.5, 100, '2', NaN, Infinity]
-  check parseHolding({item, qty}) is nothing, 'invalid quantity rejected'
-
-forEvery value in [nothing, [], {}, {item: 'wrong', qty: 2}]
-  check parseHolding(value) is nothing, 'invalid shape rejected'
-
-original = {item, qty: 3}
-copy = parseHolding original
-copy.qty = 4
-check original.qty is 3, 'fresh boundary object'
+recipient = 'a'.repeat 24
+draft = {recipient, body: '  Mind the step.  ', sender: 'Sera', readAt: yes}
+input = parseMessage draft
+panic 'missing draft' unless input?
+panic 'wrong words' unless input.body is 'Mind the step.'
+fields = _.keys(input).sort().join ' '
+panic 'extra field' unless fields is 'body recipient'
+forEvery value in [nothing, [], {}, {recipient, body: ' '}, {recipient, body: 7}]
+  panic 'bad draft accepted' if parseMessage(value)?
+present 'Accepted', fields
+present 'Rejected five bad drafts'
 present 'ok: checkpoint-9-6'
 ```
 
+![](checkpoint:checkpoint-9-6)
+
+Put `sender: draft.sender` beside `body` in the returned object. Which line keeps the final message from printing? Restore the two fields and run again.
+
 ## Where it breaks
 
-### A broad refactor hides the defect
+### I got 400. Did I pass?
 
-One commit moves files, reformats handlers, adds annotations, and changes a status code. The review cannot locate the behavior change in hundreds of lines, and the failing test points at a route whose implementation has become unfamiliar. The cause is mixing independent changes. Split them. If a move is necessary, make it separately. Then take one boundary per commit and run the focused tests after each.
+Trace the first draft from the new request test. Swap the order of the ID and text checks in your head. What would change in the reply? What would stay the same?
 
-Watch early responses while restructuring handlers. A response sent inside a branch must stop that handler's work. If validation answers 400 and the code continues to `Message.create`, the database can still receive the malformed proposal. A useful test checks both the response and the absence of a write. Reading only the first status line would miss the second half of the defect.
+![](diagram:session-9-6/fig2-diagnosis)
 
-### Any becomes an excuse to stop looking
+A test that checks only the number would still pass. Look at the exact `error` string and count the letters after the refusal. If you see `Check the id or request body` for the oversized letter, revisit the two length checks in 7.4. The model may have caught a letter the route let through.
 
-The pass is called finished because strict compilation is quiet, but every difficult value remains uncertain and the route still forwards the whole body. The symptom is a clean compiler result beside a malformed-input crash. The fix is not to ban one spelling. Identify where uncertainty enters and what runtime evidence resolves it. Write a comment naming the boundary and test the rejected input.
+### The strict build let me add a sender
 
-Avoid false promises in the other direction too. A helper returning `String` from an uncertain library value may still accept something unintended unless it checks first. Converting with `String(value)` is not equivalent to accepting only strings. Normalizing text after validation is useful; coercing arbitrary objects into text before validation changes the contract.
+Try two temporary edits in `boundaries.mamba`. Keep them out of commits.
 
-### The design and the code disagree
+1. Change the last line of `parseMessage` to `{recipient}`. Run `npx mamba --strict --print boundaries.mamba > /dev/null`. Read the [MS2001](/docs/reference/errors/#ms2001) diagnostic. It points at the promised `MessageInput`. Which field did the return value lose?
+2. Now try `{recipient, body, sender: draft.sender}`. Repeat the compile. Then run `npx mamba --strict check.mamba`.
 
-The design document shows a queue between the API and the mailer, but the code calls the mailer directly in the request. Or it says all writes use owner filters while one delete route still uses only an id. Trace one real request through the document and then the code, naming every hop. Where they disagree, update the implementation or the document deliberately and record the reason.
+![](checkpoint:lost)
 
-A design that matches the branch is a tool. One that describes a future architecture without labeling it is fiction you may trust during an incident. Keep planned components in a separate paragraph with a trigger for introducing them. The same rule applies to type coverage: say which boundaries were checked, rather than describing the whole program as safe because a few functions gained annotations.
+We met the structural requirement. Both required fields were there. The exact comparison spotted the extra one. And the route still chooses `req.userId`, so even the saved-sender test can pass while the parser carries a field it promised to drop.
+
+Restore `{recipient, body}`. Run `npx mamba --strict check.mamba` again and check `git diff -- boundaries.mamba` is empty.
+
+![](checkpoint:restored)
+
+### My “quick” test starts MongoDB
+
+The Jest configuration from 7.2 gives **every** matching test file the same setup. Keep the fast check next to the parser and run it with `mamba`. Keep the HTTP checks in `tests/`. If either command is missing from your review, you’ve left a question unanswered.
 
 ## Your turn
 
-1. Run the existing Unit 7 suite on the starting branch. Record the commit and observed counts. Create `strict-boundaries` and inventory request bodies, URL parameters, decoded token payloads, database results, configuration values, and provider responses. Mark each current guard and one missing case.
-2. Add plain structs for the shapes your application owns. Keep database schemas and their validators unchanged. Explain in a comment why a plain response row differs from a hydrated document. Compile each changed file strictly with both `--parser fast` and `--parser peg`.
-3. Write the message and holding parsers with explicit accepted fields. Add tests for nulls, arrays, primitives, missing fields, extra fields, empty text, oversized text, fractions, and out-of-range quantities. Use the project's actual domain bounds and document them.
-4. Integrate one parser into one handler. Run the focused request tests and the full suite. Preserve authentication, ownership filters, unique indexes, status codes, and response projections. If you discover a genuine behavior defect, give it a separate failing test and commit before continuing.
-5. Review token verification and `currentUser`. Test an absent subject and a wrong-shaped subject as well as an invalid signature. A helper that accepts `req.userId` does not test token verification; keep those cases at the middleware boundary where they belong.
-6. Make the source and compiled execution paths explicit in the README. If you compile a distributable artifact, run it from a temporary directory containing the artifact and declared runtime dependencies, so accidental reads from the source tree cannot hide missing files. Run the same request journey against it.
-7. Write ADR-2 and update the design document's version and change log. Have another reader trace one request using only the document and the test names. Resolve any disagreement before merging the branch.
+### A hundred bottles of oil
 
-The exercise is complete when the evidence connects. A parser file with no caller is not an application boundary. A test importing a different helper from the one the route uses proves the wrong thing. A build command that omits a new source directory is not a strict build of that application. Review the connections, not just the individual green checkmarks.
+Bran’s pack is empty. The clerk sends `'2'`, then `100`, then `2`, then `98`. The last three are numbers. Write the status and the number of bottles left in the pack after each attempt.
+
+![](trace:forgeQuantity)
+
+The first request fails the safe integer check. The second passes that check but exceeds the pack limit all by itself. The third fits. The last one would fit in an **empty** pack. Who can tell the difference?
+
+![](diagram:session-9-6/fig3-evidence)
+
+Append this to `tests/pack.test.mamba`. The existing setup gives you Bran and the ID of the lamp oil. Sera’s only here to see if the clerk can give away somebody else’s pack.
+
+```mamba
+it 'distinguishes a bad amount from a full pack', ->
+  sera = waitForIt signUp 'Sera'
+  give = (amount) -> post bran, 'pack/give', {item, amount, owner: sera._id}
+  text = waitForIt give('2').expect 400
+  expect(text.body).toEqual {error: 'Enter a positive whole number'}
+  large = waitForIt give(100).expect 409
+  expect(large.body).toEqual {error: 'Pack limit is 99'}
+  empty = waitForIt get(bran, 'pack').expect 200
+  expect(empty.body).toEqual []
+  saved = waitForIt give(2).expect 201
+  expect(saved.body).toMatchObject {owner: bran._id, qty: 2}
+  over = waitForIt give(98).expect 409
+  expect(over.body).toEqual {error: 'Pack limit is 99'}
+  mine = waitForIt get(bran, 'pack').expect 200
+  other = waitForIt get(sera, 'pack').expect 200
+  expect(mine.body.map (row) -> row.qty).toEqual [2]
+  expect(other.body).toEqual []
+```
+
+Run `npm test -- --silent tests/pack.test.mamba`. Look for five passes **before** the edit. Then remove `validateChange` in `app.mamba` and replace `spend` and `give` in their original positions.
+
+```mamba
+spend = (ownerId, itemId, amount) ->
+  change = parseChange itemId, amount
+  enough = {owner: ownerId, item: change.item, qty: {$gte: change.amount}}
+  debit = {$inc: {qty: -change.amount}}
+  updated = waitForIt Holding.findOneAndUpdate enough, debit, {returnDocument: 'after'}
+  refuse 409, 'not enough' unless updated
+  updated
+```
+
+```mamba
+give = (req, res) ->
+  {item, amount} = parseChange req.body?.item, req.body?.amount
+  refuse 409, 'Pack limit is 99' if amount > 99
+  refuse 404, 'No such item' unless waitForIt Item.exists {_id: item}
+  row = waitForIt credit req.userId, item, amount
+  res.status(201).json row
+```
+
+Leave `credit`, `transfer` and `spendRoute` alone. Find `qty: {$lte: 99 - amount}` in `credit`. With a request for 98, the current quantity must be **at most one** when the database does the update. Bran has two. Even if a second clerk changes the pack while we’re talking, the database checks the condition at the write.
+
+The unique index on `{owner, item}` still guards the pair. The transaction still rolls a failed transfer back. Which of those promises could the parser possibly keep on its own?
+
+```bash
+npm test -- --silent tests/pack.test.mamba tests/history.test.mamba
+git diff -- app.mamba tests/pack.test.mamba
+```
+
+Expect eight passes, including the race for the last oil and the failed transfer. Commit just these two files when the checks pass.
+
+### Can a properly signed token still be wrong?
+
+In `tests/errors.test.mamba` find the test that signs a token with the wrong key. Reverse the experiment. Keep the right **temporary test key** and change the subject. Append this test. Never print the key or any token.
+
+```mamba
+it 'refuses a signed claim with a missing or malformed subject', ->
+  options = {algorithm: 'HS256', audience: 'guild', expiresIn: '1h'}
+  forEvery claims in [{}, {sub: 7}, {sub: ''}, {sub: 'A'.repeat(24)}]
+    token = jwt.sign claims, process.env.JWT_SECRET, options
+    reply = waitForIt get({token}, 'pack').expect 401
+    expect(reply.body).toEqual {error: 'Log in again'}
+    expect(reply.headers['www-authenticate']).toBe 'Bearer'
+  return
+```
+
+Run `npm test -- --silent tests/errors.test.mamba`. The hall already turns those subjects away. Notice the difference between the IDs. Our login writes a lowercase subject. The recipient field accepts either case. Sharing one regular expression would change a rule.
+
+Now in `accounts.mamba` put `subjectId` immediately above `requireUser` and replace the old `requireUser` with the version below. Find the first line that can call `subjectId`. What has to succeed before it runs?
+
+```mamba
+subjectId = (claims) :: String? ->
+  return nothing unless Number.isInteger claims?.exp
+  id = claims.sub
+  return nothing unless typeof id is 'string' and /^[a-f0-9]{24}$/.test id
+  id
+
+requireUser = (req, res, next) ->
+  refuse = ->
+    res.set 'WWW-Authenticate', 'Bearer'
+    res.status(401).json error: 'Log in again'
+  parts = /^Bearer +([^\s]+)$/i.exec req.get('Authorization') or ''
+  return refuse() unless parts
+  claims = missing
+  attempt
+    claims = jwt.verify parts[1], secret, {algorithms: ['HS256'], audience: 'guild'}
+  onFail err
+    return refuse() if err areYouA jwt.JsonWebTokenError
+    panic err
+  id = subjectId claims
+  return refuse() unless id?
+  req.userId = id
+  next()
+```
+
+`jwt.verify` still checks the signature and audience with the configured algorithm and handles expiration when supplied. Our helper also requires an integer expiration and the hall’s particular form of ID. The `String?` return type reminds the caller there may be no accepted ID. `return refuse() unless id?` keeps the request from reaching `next()` in that case.
+
+Run `npm test -- --silent tests/errors.test.mamba tests/auth.test.mamba`. Look for eleven passes, including a successful login followed by a real inbox read. An implementation that refuses every token would sail through the new test alone. Review and commit just the account and error-test changes.
+
+### Read the whole branch
+
+Make the commands repeatable in `TESTING.md`. Here’s my strict compile and regression run from the project root. The subshell stops at the first failure. If you added source directories, include those files too.
+
+```bash
+(
+  set -e
+  for parser in fast peg
+  do
+    npx mamba --strict --parser "$parser" --cjs --print *.mamba tests/*.mamba > /dev/null
+    npx mamba --strict --parser "$parser" check.mamba
+    MAMBA_PARSER="$parser" npm test -- --silent
+  done
+  npm run test:e2e
+)
+```
+
+I started with 30 tests and added one test in each of three files. I got **33 passes** in six suites on each parser. The separate assertions ran twice. Chromium saw Bran’s letter, one unread become zero after opening and stay zero on reload. A refused login left the form visible. Compare your run with your own starting counts. Account for every skipped or missing test.
+
+The compile prints CommonJS and discards it. `npm start` still runs `server.mamba` through `mambascript/register` with the ordinary local configuration. Jest loads `app.mamba` with `mambascript/jest`. Document those paths in your README and keep the server stopped during tests. A release built from compiled files would need its own complete artifact and a clean run of the same requests.
 
 ## The quest
 
-Deliver the strengthened hall and ADR-2 in the capstone design document. The hall includes its boundary inventory, focused malformed-input tests, request tests that prove the handlers use those guards, and the build and start commands that worked. The design record has five parts: context, alternatives, decision, consequences, and revisit condition. Use your own application's names rather than copying the example's nouns into a document that describes something else.
+### Ask another reader to trace the letter
 
-Keep the starting and ending test output, exact compiler commands, and the commit list of small slices. For each external value that remains uncertain, write why and what contains the uncertainty. A short honest list is more useful than a claim of complete safety. Include one deliberate breakage: remove an allowlist or quantity check temporarily, show the test that catches it, and restore the guard.
+Finish the inventory. Beside each guard name the operation that trusts it and the test that would notice a mistake. Include one gap. For example, an account lookup can fail while the database is down. Which test distinguishes that failure from a missing recipient?
 
-Walk the public route once as an anonymous user and once as a different authenticated user. The anonymous request should fail authentication; the other user should not gain access to someone else's resource. Those are different boundaries and deserve different evidence. Record the response status and the database observation, without putting tokens, connection strings, passwords, or real user data into the notes you publish.
+Review and commit the notes in `hall-api`. Use `git log --oneline` and `git diff` against your starting commit. Check for unrelated edits, settings, tokens and test output before sharing. Keep the detailed logs private. Follow the review route from 7.4 on your practice repository.
 
-The capstone inherits MambaScript source and this review discipline in Unit 10. It does not inherit a claim that a prototype has already passed a production security assessment. Payments, AI output, rate limits, and deployment introduce new boundaries. Each new boundary gets the same questions: who controls this value, which guard runs, which operation trusts it, and which test would notice if the guard disappeared?
+Give your reviewer the branch and the name of the saved-sender test. Ask them to trace the letter without your help, then show where Ivo gets 403 and an anonymous reader gets 401. Have them point out which check catches the extra sender. Record one question and the answer you found in the code. If you’re working alone, do the trace cold tomorrow and label it a self-review. Leave any outstanding peer or remote checks marked **unverified**.
+
+### Carry one decision into the ledger
+
+Switch to the **capstone repository**. Open `docs/system-design.md` at section 4. The tutor wants to mark Tuesday’s lesson Paid. There’s no body at all. Where should the owner come from?
+
+Keep sections 1 through 10. Change the design version to **1.1** and leave the product spec at **1.0**. Add section 11 before `## Changes`. Here’s my second architecture decision record. Adapt it to the request in your own design.
+
+```text
+## 11. ADR-2 · Who can mark a lesson Paid?
+
+Context · PUT /api/lessons/:id/paid has no body. The caller can
+choose a lesson ID. Only its owner may change the lesson.
+Options · Tests alone leave the input shape implicit. A schema
+library could share validation rules but adds a dependency for
+one path field. Neither chooses the owner for us.
+Decision · Keep MambaScript. Use strict checks on annotated
+internal values and runtime guards on outside data. Get the
+owner from requireUser. Check the 24 hex digits at the route.
+Match owner on both the conditional update and the fallback read.
+Consequences · Keep guards and annotations in sync by hand.
+Test 401 for no login, 400 for a bad ID, 404 for another tutor,
+200 for the owner and 200 on retry. Reread as the owner.
+Unit 7 tests cover the hall. Ledger tests are still planned.
+Revisit · If two routes disagree about a valid lesson ID,
+compare a shared parser with a schema library on the failing case.
+```
+
+Keep the v1.0 entry. Add your date and a line such as `2026-11-13 · v1.1 · Added ADR-2 for owner checks and request types.` Read sections 4 and 11 together. In the hall, Ivo gets 403 for an existing letter. In the ledger, another tutor gets 404 for Tuesday. Which reply would tell a stranger the record exists?
+
+Review and commit `docs/system-design.md` in the capstone. Ask the reader to follow the unsuccessful update and its second lookup. A filter on the update alone could still let the second lookup reveal Tuesday. Keep those ledger tests marked **planned** until the capstone actually runs them.
 
 ## Side quests
 
-Read [types in depth](/docs/hard-parts/types-in-depth/) for supported annotation behavior and [error-handling design](/docs/hard-parts/error-handling-design/) for translating failures at boundaries. Revisit [modules](/docs/basics/modules/) when deciding whether tests load source or compiled output. For framework behavior, use the [Express error-handling guide](https://expressjs.com/en/guide/error-handling.html) and [Mongoose validation guide](https://mongoosejs.com/docs/validation.html), then keep the application-specific policy in your own tests.
+- In [Structs and types](/docs/basics/structs-and-types/) take a field away from a menu item. In [Types in depth](/docs/hard-parts/types-in-depth/) follow the string that gets into a total. Which mistake resembles the extra sender?
+- In [Error-handling design](/docs/hard-parts/error-handling-design/) try **Can a 409 hide a successful debit?** Compare the result with the transfer test. Use [Modules](/docs/basics/modules/) to trace how `grab` finds the same parser in the test and the route.
 
-A useful optional exercise is to compare one runtime validator with a schema-library version on a separate branch. Give both the same accepted and rejected inputs. Compare error messages, maintenance cost, dependency weight, and the ease of sharing a contract with the client. Do not merge the package merely because it has more options; merge it if it solves a problem you can name and demonstrate.
+### Test a proposal before you save it
+
+Try **Will two fit in the pack?** in [Kofu server functions](https://kofu.codecomeup.com/docs/actions/#pack-preview). Open the Network panel. Press **Text 2**. Can you point to the quotes in the request body that explain the refusal?
+
+![](checkpoint:text)
+
+Press **Number 100**. The action can read this number. Which rule stops it?
+
+![](checkpoint:limit)
+
+Now press **Number 2**. Check the response status as well as the new quantity. The preview returns 200 and writes nothing. The first successful addition to the hall returns 201. Which test would tell you that the hall actually kept the item?
+
+![](checkpoint:two)
+
+Why would a preview of 98 for an empty pack tell you so little about Bran’s next request?
 
 ## Before next session
 
-Unit 10 begins with [Barrier Magic](/learn/10-1-barrier-magic/). You will scaffold the capstone from the hall's proven authentication pattern, then add validation, headers, rate limits, and configuration checks. The capstone remains MambaScript on Node with a MambaScript Kofu client. Read the updated `requireUser` and one parser once more, because those are the shapes the next session reuses.
+Leave both trees clean and the practice servers stopped. Bring the reviewed hall branch, your starting and ending results and design v1.1 to [Barrier Magic](/learn/10-1-barrier-magic/). Find the place where the gatekeeper sets `req.userId`. You’ll need it again.
 
-Stop the hall process if it is running. Leave the working tree clean, the tests green, and the design document describing the code that actually exists. You arrive with a guarded server, a repeatable check, and a decision record that names both the benefits and limits of the choice. That is a stronger artifact than an annotation count, because another person can follow its evidence without borrowing your memory.
+Back at the stairs, Sera finds a fresh chalk circle around the loose stone. She takes out a piece of chalk, draws an arrow to the safe step and signs her own name.

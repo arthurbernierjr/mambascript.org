@@ -2,40 +2,88 @@
 title: Design patterns
 section: docs
 tier: hard-parts
-description: The twenty-three classic patterns as MambaScript, each with the problem it solves, the sentence that names it, where you have already used it, and the pattern it is confused with.
-sessions: [3.4, 4.3, 4.11, 9.5]
+description: Compare two ways to count unread letters, run nine MambaScript examples and look up the 23 classic object design patterns by the decision each one helps you make.
+sessions: [3.4, 4.3, 4.11, 5.2, 8.1, 8.4, 9.5]
 go-deeper: ["Refactoring.Guru: Design Patterns — https://refactoring.guru/design-patterns", "MDN: Inheritance and the prototype chain — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Inheritance_and_the_prototype_chain", "Book: 08 Object Orientation"]
 ---
 # Design patterns
 
-A design pattern is a shape that keeps turning up when programs are built out of objects: a problem that recurs, and the arrangement of a few objects that solves it well enough that people gave it a name. The names matter because they let two people agree on a design in one sentence ("make shipping a strategy") instead of twenty. The twenty-three patterns catalogued in 1994 come in three families: *creational* (how objects get made), *structural* (how they are composed) and *behavioural* (how they talk and divide responsibility). This page is the course's twenty-three reference cards rewritten in MambaScript: for each, the intent in one line, the problem, the sentence to say, where you have already used it in Node or Kofu without knowing its name, and the pattern it is confused with. Six of them are shown as complete, runnable programs.
+Two people offer to count Sera’s unread letters. One gathers every matching letter and counts the pile. The other keeps a running tally. If you can give both the same inbox and check both answers with the same tests, what would you have to change on Sera’s screen?
 
-> **If you already know JavaScript:** nothing here is language-specific. `blueprint`/`inheritsFrom` stand in for `class`/`extends`, and because functions are values, many patterns (Strategy, Command, Decorator, Observer) collapse to a function or a closure where the classic shape used a class. The ES `Proxy` object, `EventEmitter`, Express middleware and Redux are the platform's own instances of Proxy, Observer, Chain of Responsibility and Command.
+Ideally, nothing. The choice of counting procedure can live outside the screen. **Strategy** is the name for that arrangement. A design pattern describes a recurring problem, the parts that solve it and what each part has to know. Knowing the name helps you explain a choice. Understanding what can change helps you make it.
+
+> **If you already know JavaScript**, read `blueprint` as `class` and `inheritsFrom` as `extends`. A function works well for an operation like counting. A blueprint can keep related operations and state together, as in the order example below.
 
 ## Syntax
 
-Here are the features to look for in the examples.
-
-| Feature | Used for |
-|---|---|
-| `blueprint`, `inheritsFrom`, `super` | participants with a shared interface and a varying step |
-| a function value, a closure, `=>` | a strategy, a command, a handler, a decorator around a function |
-| `do -> …`, a module file | a singleton: the factory run once |
-| `Object.assign`, `{obj...}`, `structuredClone` | mixins and prototype copies |
-| `make Proxy target, handler` | a proxy without writing the forwarding methods |
-| `@::[name] = …`, `[Symbol.iterator]` | iterator and template hooks |
+| MambaScript | What to look for |
+| --- | --- |
+| `score count` | Pass a strategy as a value. |
+| `count letters, reader` | Call it with the agreed inputs. |
+| `(fn) -> (args...) ->` | Build a wrapper around another function. |
+| `=>` | Keep the surrounding receiver for a later callback. |
+| `blueprint Order inheritsFrom Subject` | Reuse subscription methods on an order. |
+| `make Folder 'guild'` | Construct a branch that accepts files and other folders. |
 
 ## Examples
 
+Save each example in its own `pattern.mamba` in a practice project with MambaScript 2.0 installed. Run `npx mamba --strict pattern.mamba`. The examples reuse names, so start a fresh file for each.
+
+### Strategy in the inbox
+
+[Advanced Incantations](/learn/5-2-advanced-incantations/) gives us the rule. Count a letter if it belongs to the reader and has no first-open date. A letter from an older hall may have no `readAt` field at all. Calculate the answers for Sera, Ivo and Bran by hand before you run the two strategies.
+
 ```mamba
-# Strategy: plug in the algorithm; same call, different implementation, chosen at run time
+letters = [
+  {recipient: 'Sera', readAt: nothing}
+  {recipient: 'Sera'}
+  {recipient: 'Sera', readAt: 'Monday'}
+  {recipient: 'Ivo', readAt: nothing}
+]
+
+unopened = (letter, reader) ->
+  letter.recipient is reader and not (letter.readAt exists)
+
+gather = (rows, reader) ->
+  pile = rows.filter (row) -> unopened row, reader
+  pile.length
+
+tally = (rows, reader) ->
+  total = 0
+  forEvery row in rows
+    total += 1 if unopened row, reader
+  total
+
+score = (count) ->
+  forEvery reader, expected of {Sera: 2, Ivo: 1, Bran: 0}
+    actual = count letters, reader
+    panic "Check #{reader}" unless actual is expected
+    present reader, actual
+
+score gather
+score tally
+```
+
+Each run prints `Sera 2`, `Ivo 1` and `Bran 0`. Find the one function that knows Sera should get 2. Where does the choice of algorithm happen? Which version builds an extra array?
+
+**Break a shared assumption.** Remove `letter.recipient is reader and`. Both implementations agree with each other, yet both now count other people’s letters. The independent expectations in `score` expose the problem. Restore the test for the reader. Then try changing the rule to `letter.readAt is nothing`. Which older letter goes missing?
+
+These are exercises with plain records and string ids. In the hall the database can count matches with `countDocuments`. Keep the recipient condition in that query so the client never has to collect other people’s letters.
+
+### Strategy when the policy changes
+
+The inbox algorithms must agree. Shipping policies are deliberately different. This time, each strategy must accept the same order and return a fee in cents. Predict the fee for three kilograms under each policy.
+
+```mamba
 flatRate = (order) -> 500
 byWeight = (order) -> order.weightKg * 120
 free = (order) -> 0
 
 blueprint Checkout
   constructor: (@shipping = flatRate) ->
-  useShipping: (strategy) -> @shipping = strategy; @
+  useShipping: (strategy) ->
+    @shipping = strategy
+    @
   total: (order) -> order.cents + @shipping order
 
 order = {cents: 4200, weightKg: 3}
@@ -48,16 +96,82 @@ strategies = {flatRate, byWeight, free}
 chosen = 'byWeight'
 present checkout.useShipping(strategies[chosen]).total order
 ```
-Prints `4700`, `4560`, `4200` and `4560`. The `consider shippingMethod` that would otherwise be copied into every file is replaced by a value you pass in; adding a method is adding a function, not editing a switch.
+
+Look for `4700`, `4560`, `4200` and `4560`. The last call selects the weight policy by name. Try adding a fourth option without changing `total`. For a name supplied by a customer, check that it’s an allowed choice before looking up the function.
+
+### What does a blank mean?
+
+The tutor in [Listening at the Tavern](/learn/8-1-listening-at-the-tavern/) leaves the payment column blank until they’ve checked. Suppose our fictional ledger uses `yes` for paid, `no` for confirmed unpaid and `nothing` for still to check. Write down which day belongs on each list before you run this.
 
 ```mamba
-# Observer: subscribe to a subject, which pushes changes to everyone listening
+lessons = [
+  {day: 'Monday', paid: yes}
+  {day: 'Tuesday', paid: nothing}
+  {day: 'Wednesday', paid: no}
+]
+
+unpaid = (lesson) -> lesson.paid is no
+unchecked = (lesson) -> not (lesson.paid exists)
+
+matchingDays = (rows, matches) ->
+  (row.day forEvery row in rows when matches row)
+
+present matchingDays lessons, unpaid
+present matchingDays lessons, unchecked
+```
+
+Only Wednesday is confirmed unpaid. Tuesday needs checking. The strategy here takes a lesson and answers a yes-or-no question. The same loop can build either list. In a screen with one fixed list, a single filter might be all you need. The reason to pass a function here is that the reader can choose which question to ask.
+
+**Make Tuesday appear on both lists.** Change the first strategy to `unpaid = (lesson) -> not lesson.paid`. Both `no` and `nothing` count as false in that test. The code still runs and the list now makes a claim the records can’t support. Restore the exact comparison. Change Tuesday to `yes`. Which list empties? What else would you need to know before deciding whether a payment was late?
+
+### Adapter for two different blanks
+
+Read the fictional sheets in [Field Work](/learn/8-4-field-work/). Tutor A leaves a blank until they check. Tutor B only writes a row **after** checking and leaves it blank when payment is outstanding. For this exercise, suppose they both write `Y` for paid. Could the list above read both sheets without asking whose sheet each one was?
+
+An **Adapter** translates one interface into another. Give each sheet its own reader. Both readers return the three values that the previous exercise understands. The code that selects days can keep asking exactly the same question. Predict the two answers for Tuesday before you run it.
+
+```mamba
+readA = (cell) ->
+  return yes if cell is 'Y'
+  return nothing if cell is ''
+  panic 'Check the mark on sheet A'
+
+readB = (cell) ->
+  return yes if cell is 'Y'
+  return no if cell is ''
+  panic 'Check the mark on sheet B'
+
+asLesson = (row, readCell) ->
+  day: row.day
+  paid: readCell row.mark
+
+row = {day: 'Tuesday', mark: ''}
+fromA = asLesson row, readA
+fromB = asLesson row, readB
+unpaid = (lesson) -> lesson.paid is no
+
+present unpaid fromA
+present unpaid fromB
+present unpaid asLesson {day: 'Friday', mark: 'Y'}, readB
+```
+
+Expect `false`, `true`, `false`. The first answer means we can’t put A’s Tuesday on a confirmed-unpaid list. Can we put it on a paid list? Print `fromA.paid` to check. Change the blank to `'?'` and find the line that stops the program. Is a missing column the same as a deliberately empty cell? Try leaving out `mark` altogether.
+
+You saw Strategy when the caller chose which question to ask. Here we’re adapting two ways of writing the answer. The source matters. If all you have is the row, you can’t tell which convention applies. Leave it for review. The first version of the course ledger has only **Needs checking** and **Paid**. It couldn’t preserve B’s distinction between unchecked and confirmed unpaid. This exercise explores that limitation before anyone promises an import feature.
+
+### Observer and a missing unsubscribe
+
+Which listener should receive the second event? Follow the function returned by `subscribe`.
+
+```mamba
 blueprint Subject
   constructor: -> @listeners = []
   subscribe: (fn) ->
     @listeners.push fn
-    => @listeners = (l forEvery l in @listeners when l isnt fn)
-  notify: (event) -> listener event forEvery listener in @listeners; return
+    => @listeners = (listener forEvery listener in @listeners when listener isnt fn)
+  notify: (event) ->
+    listener event forEvery listener in @listeners
+    return
 
 blueprint Order inheritsFrom Subject
   constructor: (@id) ->
@@ -70,16 +184,20 @@ blueprint Order inheritsFrom Subject
 log = []
 order = make Order 'o-1'
 stopEmail = order.subscribe (e) -> log.push "email: order #{e.id} #{e.type}"
-order.subscribe (e) -> log.push "inventory: release hold on #{e.id}"
+order.subscribe (e) -> log.push "inventory: #{e.id} #{e.type}"
 order.ship()
 stopEmail()
 order.notify {type: 'refunded', id: order.id}
 present log
 ```
-The printed array contains `email: order o-1 shipped`, `inventory: release hold on o-1`, `inventory: release hold on o-1`. The order knows nothing about email or inventory; `subscribe` returns a cancellation function, as `store.subscribe` does. DOM event listeners use a separate `removeEventListener` call.
+
+The log has three entries. Shipping reaches both listeners. The refund reaches only inventory because `stopEmail()` removed the first listener. Move that call above `order.ship()` and count again. For a long-lived publisher, a screen that disappears needs to release its subscription. That’s one job for Kofu’s `komponentWillUnmount`.
+
+### Decorator and the order of the wrappers
+
+A decorator adds behavior while preserving the way you call a function. If someone orders coffee twice, should the log contain one lookup or two requests?
 
 ```mamba
-# Decorator: same interface, wrapped; stack as many layers as you like
 fetchPrice = (item) ->
   price = {coffee: 350, bagel: 275}[item]
   panic "no price for #{item}" unless price exists
@@ -111,21 +229,35 @@ present log
 flaky = do ->
   calls = 0
   (item) -> if (calls += 1) < 3 then panic 'network' otherwise fetchPrice item
-present withRetry(flaky, 3) 'bagel'
+present withRetry(flaky, 2) 'bagel'
 ```
-Prints `350 350 275`, `[ 'call coffee', 'call coffee', 'call bagel' ]` and `275`. Each wrapper takes a function and returns one with the same shape, so the order of layers is a choice made at the call site; `memoize`, `debounce` and `once` are decorators by another name.
+
+The first line gives `350 350 275`. The log records all three calls, including both coffees. Put the cache on the outside with `priced = withCache withLogging(fetchPrice, log)`. The second coffee now skips the logger. That’s useful for measuring work and misleading for counting orders.
+
+The last line prints `275` on attempt three. The argument `2` permits two retries after the original call. Change it to `1` and run the file again. The second failure escapes with `network` before the third attempt can happen. This wrapper assumes a small, nonnegative integer retry limit and handles synchronous failures. A rejected promise needs an awaited call inside the protected block. Before retrying a write, check what happens if the first request succeeded but you lost its reply.
+
+### State and the order that cannot ship yet
+
+The caller chooses a shipping strategy. Here the order’s current state decides whether shipping is allowed at all. The order changes its own state after each legal move.
 
 ```mamba
-# State: a finite state machine where each state is an object, and illegal moves cannot slip through
 blueprint Created
-  pay: (order) -> order.state = make Paid; 'paid'
+  pay: (order) ->
+    order.state = make Paid
+    'paid'
   ship: (order) -> panic 'cannot ship an unpaid order'
-  cancel: (order) -> order.state = make Cancelled; 'cancelled'
+  cancel: (order) ->
+    order.state = make Cancelled
+    'cancelled'
 
 blueprint Paid
   pay: (order) -> panic 'already paid'
-  ship: (order) -> order.state = make Shipped; 'shipped'
-  cancel: (order) -> order.state = make Cancelled; 'refunded and cancelled'
+  ship: (order) ->
+    order.state = make Shipped
+    'shipped'
+  cancel: (order) ->
+    order.state = make Cancelled
+    'refunded and cancelled'
 
 blueprint Shipped
   pay: (order) -> panic 'already paid'
@@ -154,10 +286,14 @@ forEvery step in ['ship', 'pay', 'pay', 'ship', 'cancel']
 present trail
 present order.status()
 ```
-Prints the five outcomes, `ship: refused (cannot ship an unpaid order)`, `pay: paid`, `pay: refused (already paid)`, `ship: shipped`, `cancel: refused (too late to cancel)`, and then `Shipped`. Every method of `Order` is one line, and adding a status touches one new blueprint instead of every method.
+
+Trace the five attempts. Shipping before payment fails. Payment succeeds. Paying again fails. Shipping succeeds. Cancellation after shipping fails. The last line prints `Shipped`. Move `cancel` to just after the first successful payment. Which object now answers `ship`?
+
+### Composite and the size of a folder
+
+A file has a size. A folder asks each child for its size. The caller can make the same request at any depth.
 
 ```mamba
-# Composite: a tree where every node, leaf or branch, answers the same calls
 blueprint File
   constructor: (@name, @bytes) ->
   size: -> @bytes
@@ -165,7 +301,9 @@ blueprint File
 
 blueprint Folder
   constructor: (@name, @children = []) ->
-  add: (child) -> @children.push child; @
+  add: (child) ->
+    @children.push child
+    @
   size: -> @children.reduce ((sum, child) -> sum + child.size()), 0
   find: (pattern) -> [].concat (child.find pattern forEvery child in @children)...
 
@@ -177,10 +315,14 @@ present root.size()
 present root.find /\.json$/
 present root.children[1].size()
 ```
-Prints `10780`, `[ 'sera.json', 'bran.json' ]` and `580`. The caller never asks "is this a folder"; `size` and `find` work on a file, a folder, or a folder of folders, which is how the DOM, Kofu component trees and Express routers inside routers behave.
+
+Add `1200 + 300 + 280 + 9000` to check the first result, `10780`. Both JSON names come from the nested folder. That folder alone reports `580`. Add an empty folder. Which answer should change?
+
+### Command and undo
+
+Turn an edit into a value with two operations, `execute` and `undo`. The history knows the order of the edits. Each edit knows how to reverse itself.
 
 ```mamba
-# Command, with undo: a method call turned into a value that can be stored, replayed and reversed
 blueprint Editor
   constructor: -> @text = ''
 
@@ -197,8 +339,13 @@ erase = (editor, count) ->
 
 blueprint History
   constructor: -> @done = []
-  run: (command) -> command.execute(); @done.push command; @
-  undo: -> @done.pop()?.undo(); @
+  run: (command) ->
+    command.execute()
+    @done.push command
+    @
+  undo: ->
+    @done.pop()?.undo()
+    @
 
 editor = make Editor
 history = make History
@@ -209,91 +356,88 @@ present editor.text
 history.undo()
 present editor.text
 ```
-Prints `hello wo`, `hello world` and `hello`. A command is just an object with `execute` and `undo`; the history is a stack of them. Redux actions, job queues and migrations with `up`/`down` are this shape.
+
+You’ll see `hello wo`, `hello world` and `hello`. Which command remembers the missing `rld`? Try one more undo. This example assumes edits happen only through the history and the erase count is positive and fits the text.
 
 ## The catalogue
 
-### Creational: how objects get made
+Use the question in the middle column to narrow the choice. The last column helps when two names seem to fit.
 
-**Singleton.** One instance, one access point. *Problem:* config, a connection pool, a logger, where constructing twice is wasteful or wrong. *Say:* "one instance; in this language the module cache already gives it to you." *Seen in:* `share logger` from a module (its body runs once per process), the `process` object, a Redux store, a database client held at module scope. *Confused with:* Flyweight (one instance *per key*). In MambaScript, a singleton is `Registry = do -> …` or simply a module file; a `blueprint` with a `@instance` static is the classic shape, and harder to reset in tests.
+### Creational patterns
 
-**Factory Method.** One product, created by an overridable hook. *Problem:* a base algorithm must create something but should not know the concrete blueprint; the `make ConcreteThing` is the only line that varies. *Say:* "the `make` is the hook; a subclass or a keyed function picks the blueprint." *Seen in:* `document.createElement tag`, `http.createServer`, `express.Router()`, `Array.from`, `Promise.resolve`. *Confused with:* Abstract Factory (a family, not one product). In MambaScript: `createNotification: -> make EmailNotification` in a parent, overridden in a child; or a plain `factories[kind]()`.
+| Pattern | What decision moves? | A useful distinction |
+| --- | --- | --- |
+| Singleton | How can callers reach one shared instance? | A module can share a logger within a process. Flyweight can share many values by key. |
+| Factory Method | Which concrete product should a subclass construct? | A report lets a subclass choose the writer. Abstract Factory groups several product choices. |
+| Abstract Factory | Which related products belong together? | A theme supplies matching controls and icons. Builder assembles one result in stages. |
+| Builder | How can a caller assemble a complex result in steps? | Choose columns and filters before building a report. Chained methods alone can simply edit an existing object. |
+| Prototype | Can a configured object produce a new one by copying itself? | A copied template starts another character. Memento restores the original character’s state. |
 
-**Abstract Factory.** A family of related products from one factory object. *Problem:* products must be used together (a payment provider's charge, refund and webhook verifier) and mixing families is a bug the type checker cannot see. *Say:* "swap the factory, swap the whole kit." *Seen in:* database dialect clients, provider kits (one object yields bucket, queue and secrets), per-framework testing packages. *Confused with:* Factory Method (one product) and Builder (one complex product, many steps).
+### Structural patterns
 
-**Builder.** Fluent steps, then `build()`. *Problem:* a constructor with eight optional arguments, or an object that must be assembled and validated before use. *Say:* "many calls, then one product." *Seen in:* query builders (`.select().where().orderBy()`), schema libraries (`z.string().min(3)`), `supertest` request chains, `make URL` with `searchParams.append`. *Confused with:* a fluent interface that returns `this` but produces no distinct product. In MambaScript every `add: -> …; this` method is a builder step; `build: -> make Order @parts` ends it.
+| Pattern | What needs connecting? | A useful distinction |
+| --- | --- | --- |
+| Adapter | A caller and a service with different interfaces | Convert cents to the provider’s required format. Decorator preserves the caller’s interface. |
+| Bridge | Two dimensions that vary independently | Pair different message types with different delivery channels. Strategy can vary a single procedure. |
+| Composite | A tree of parts with a common interface | A folder delegates to many children. Decorator usually wraps one participant. |
+| Decorator | A component and optional layers of behavior | Add logging or caching. A proxy can control access to the underlying component. |
+| Facade | A client and several steps in a subsystem | One checkout operation coordinates pricing, inventory and billing. An adapter matches a particular expected interface. |
+| Flyweight | Many objects with identical reusable parts | Share glyph outlines while keeping positions separate. An object pool instead lends out reusable instances. |
+| Proxy | A caller and a guarded, remote or expensive target | A stand-in can decide when to load an image. A facade can simplify several operations at once. |
 
-**Prototype.** Create by copying a configured instance. *Problem:* building from scratch is expensive or needs run-time configuration; copying a template and tweaking is cheaper. *Say:* "copy an instance instead of constructing one." *Seen in:* the language itself (`Object.create proto`), `structuredClone`, `{obj...}` copies in reducers, `make Map existing`, `Request.clone()`. *Confused with:* Memento (a snapshot to restore the *same* object) and Factory Method (fresh via `make`). See [Prototypes](/docs/hard-parts/prototypes/).
+### Behavioral patterns
 
-### Structural: how objects are composed
+| Pattern | Who decides what happens next? | A useful distinction |
+| --- | --- | --- |
+| Chain of Responsibility | Each handler responds or passes the request along. | Express authentication can end a request before the route runs. Observer can notify many subscribers. |
+| Command | A stored operation can run later. | An edit can carry its own undo. Memento stores a snapshot. |
+| Interpreter | Grammar elements evaluate a small language. | Each expression knows how to evaluate itself. Visitor can keep evaluation outside the nodes. |
+| Iterator | A traversal supplies the next element. | Consumers pull values as needed. Observers receive notifications. |
+| Mediator | A coordinator owns the rules between participants. | A form decides which controls to enable. An observer can simply relay an event. |
+| Memento | The owner captures state and later restores it. | Restore the prior document. A command may instead record the inverse edit. |
+| Observer | A publisher tells subscribers what changed. | Each listener decides how to respond. A mediator can decide how their actions interact. |
+| State | The current state handles an event and may change the state. | A paid order allows shipping. A caller can select a strategy separately. |
+| Strategy | A caller supplies an algorithm with an agreed interface. | Swap the counting function. Template Method varies steps through inheritance. |
+| Template Method | A parent defines a sequence and subclasses supply steps. | A report always fetches, formats and stores. Factory Method can supply a construction step. |
+| Visitor | An operation handles different kinds of nodes in a stable structure. | A heading calls `visitor.visitHeading`. An iterator can just yield the heading to its caller. |
 
-**Adapter.** Convert the interface you have into the one you want. *Problem:* your code says `gateway.charge {cents, token}`; the vendor says `sale dollarsString, nonce, callback`. *Say:* "a plug converter: same electricity, new shape." *Seen in:* `util.promisify`, HTTP client adapters over different transports, stream conversions, your own wrapper around a payment SDK. *Confused with:* Decorator (keeps the interface, adds behaviour), Facade (invents a new, simpler interface over several objects), Proxy (same interface, controls access).
+### Did Tuesday actually change?
 
-**Bridge.** Two hierarchies composed, not multiplied. *Problem:* N kinds of notification times M delivery channels gives N times M blueprints. *Say:* "N plus M instead of N times M." *Seen in:* loggers with transports, a renderer abstraction over several hosts, an ORM's query API over dialect drivers. *Confused with:* Adapter (retrofitted after the fact; a bridge is designed up front) and Strategy (one algorithm, not a whole implementation hierarchy).
+A tutor marks Tuesday’s lesson Paid. The save finishes, but the reply gets lost. What should a second click mean? Compare two commands. “Flip the status” could undo the work. “Mark paid” names the state the tutor wants to reach.
 
-**Composite.** A tree whose leaves and branches share one interface (shown above). *Seen in:* the DOM, nested Kofu components, abstract syntax trees, routers mounted in routers, menu trees. *Confused with:* Decorator (one child, adds behaviour) and Chain of Responsibility (a line, not a tree).
+```mamba
+markPaid = (status :: String) :: String ->
+  if status is 'Needs checking' then 'Paid' otherwise status
 
-**Decorator.** Same interface, wrapped (shown above). *Seen in:* `memoize`, `debounce`, `once`, `withRetry`, Express's `asyncHandler fn`. *Confused with:* Adapter (changes the interface), Proxy (controls access, usually one layer, owns the subject's lifecycle), Composite (many children).
+first = markPaid 'Needs checking'
+again = markPaid first
+present first, again
+```
 
-**Facade.** One door in front of a messy building. *Problem:* placing an order means inventory, payment, shipping and email in the right order with rollback, and three controllers each re-implement the dance. *Say:* "a unified, higher-level interface to a subsystem." *Seen in:* `fs.readFile` (open, stat, read, close), `fetch`, `express()`, a service-layer `placeOrder` function. *Confused with:* Adapter (matches an *existing* interface) and Mediator (two-way; subsystems talk back).
-
-**Flyweight.** Share the intrinsic part, pass the varying part in. *Problem:* a million characters each with a style object, when only twenty styles exist. *Say:* "intern the shared part." *Seen in:* `Symbol.for key`, string interning, cached `Intl.NumberFormat` instances per locale, structural sharing in immutable libraries, identity maps in ORMs. *Confused with:* Singleton (exactly one) and an object pool (recycles *mutable* objects; flyweights are immutable). In MambaScript: `styles.get(key) ? styles.set(key, make Style key).get key`.
-
-**Proxy.** A stand-in with the same interface that controls access. *Problem:* the real object is expensive (lazy proxy), remote (remote proxy), guarded (protection proxy) or cacheable (caching proxy). *Say:* "same interface; it decides when and whether to forward." *Seen in:* the `Proxy` object (reactivity systems, immutable drafts), lazy relations in an ORM, `import()` as a lazy module, service-worker caches, API client stubs. *Confused with:* Decorator (adds behaviour, stacks freely). In MambaScript the built-in is `make Proxy target, {get: (t, k) -> …, set: (t, k, v) -> …}`.
-
-### Behavioural: how objects talk and divide responsibility
-
-**Chain of Responsibility.** Each link handles, passes along, or stops. *Problem:* rate limiting, authentication, validation and logging as self-contained steps, without one giant `if` in the route. *Say:* "a pipeline where each link decides." *Seen in:* Express and Koa middleware (`(req, res, next) ->`), fetch interceptors, Redux middleware, DOM event bubbling with `stopPropagation`, exceptions unwinding the call stack. *Confused with:* Decorator (always forwards) and Composite (fans out). In MambaScript, a chain is a list of functions and `next = -> handlers[i++]? req, next`.
-
-**Command.** A request as a value (shown above). *Seen in:* Redux actions, job queues, editor undo stacks, migrations with `up`/`down`, CLI command objects, every callback handed to `setTimeout`. *Confused with:* Strategy (*how* to do one thing, no history) and Memento (stores *state*, not the operation).
-
-**Interpreter.** Grammar rules become node blueprints; evaluating is walking the tree. *Problem:* users or operators need to express rules ("price times qty minus discount") as data. *Say:* "a tiny language, a tree for it, an evaluator over a context." *Seen in:* regular expressions, template engines, query objects in a database driver, JSON Logic, `JSON.parse`, selector matching. *Confused with:* Visitor (operations live outside the nodes) and Composite (the structure without the evaluating job). In MambaScript, `evaluate: (context) -> @left.evaluate(context) + @right.evaluate(context)` on an `Add` blueprint, `context[@name]` on a `Variable`.
-
-**Iterator.** `next()` and `done`, so any collection works with `forEvery … from`, spread and destructuring. *Seen in:* every `forEvery x from`, `Array.from`, Maps, Sets, generators, `for waitForIt` over streams, database cursors, paginated SDK iterators. *Confused with:* Visitor (pushes an operation in; an iterator pulls elements out) and Observer (pushes items to you; an iterator is pulled). See [Iterators and generators](/docs/hard-parts/iterators-and-generators/).
-
-**Mediator.** Hub and spoke: peers never reference each other. *Problem:* a checkout form where the country select resets the region, the postcode validates against the country, and submit enables only when all are valid. *Say:* "all traffic goes through the coordinator, which owns the rules." *Seen in:* moving shared state into a parent Kofu component, a Flux dispatcher, a chat server and its rooms, a form library's `control` object. *Confused with:* Observer (one subject broadcasting; a mediator holds the *logic* between many) and Facade (one-way).
-
-**Memento.** A sealed snapshot now, handed back later to roll back. *Problem:* undo, rollback, "restore draft", without callers poking at private fields. *Say:* "the originator makes and restores snapshots; the caretaker stores them and never looks inside." *Seen in:* time-travel debugging, `history.pushState state`, database savepoints, Git commits and stashes, form drafts in local storage. *Confused with:* Command (stores the operation and its inverse; small but every operation needs an undo) and Prototype (copies to make a *new* object). In MambaScript: `snapshot: -> structuredClone {@items, @total}` and `restore: (m) -> {@items, @total} = m`.
-
-**Observer.** Subscribe, get pushed changes, unsubscribe (shown above). *Seen in:* `EventEmitter`, `addEventListener`, `AbortSignal`, `store.subscribe`, `ResizeObserver`, `MutationObserver`, WebSocket `onmessage`. *Confused with:* publish/subscribe (a broker in between; publisher and subscribers never meet) and Mediator (centralises logic).
-
-**State.** An object that appears to change its blueprint (shown above). *Seen in:* statechart libraries, a promise's `pending → fulfilled | rejected`, `readyState` fields, stream modes, a checkout wizard, reducers that switch on `state.status`. *Confused with:* Strategy (the *client* picks; strategies do not know each other; states switch themselves).
-
-**Strategy.** Plug in the algorithm (shown above). *Seen in:* `sort comparator`, authentication strategies, provider maps (`providers[name].charge`), storage engines, view engines, retry policies. *Confused with:* State (self-switching), Template Method (varies steps via inheritance; a strategy varies the whole algorithm via composition), Command (a request, often undoable).
-
-**Template Method.** The parent owns the order of the steps; children fill in the blanks. *Problem:* CSV, JSON and spreadsheet exports all do fetch, filter, transform, serialise, store, notify, and each copy has drifted. *Say:* "the skeleton is fixed in one place; only the varying steps are open." *Seen in:* stream classes where you override `_transform` or `_write`, framework lifecycles that call your `render`, `JSON.stringify` calling your `toJSON`, test hooks around each test, model hooks before and after save. *Confused with:* Strategy (an object swaps the whole algorithm) and Factory Method (a template method whose varying step is "create the product"). In MambaScript: `export: -> @store @serialise @transform @fetch()` on the parent, with the four steps as methods a child `inheritsFrom` and overrides; or a plain function taking an options object of callbacks.
-
-**Visitor.** New operations over a stable set of node types, without touching the nodes. *Problem:* a document tree needs render-to-HTML, render-to-Markdown, word count and link extraction, and adding each as a method on every node bloats the nodes. *Say:* "double dispatch: the node calls `visitor.visitHeading this`." *Seen in:* compiler traversals keyed by node type, lint rules, GraphQL's `visit`, CSS walkers, `JSON.parse` with a reviver. *Confused with:* Iterator (yields elements; the work is outside) and Interpreter (one operation lives on the nodes). In MambaScript, `accept: (visitor) -> visitor["visit#{@constructor.name}"] this` on every node is the whole mechanism.
+Both results say `Paid`. Applying this command again leaves the same status. That property is called **idempotence**. The example models just two states. It can’t settle a race between two servers. In [Grand Architecture](/learn/9-5-grand-architecture/), put the owner, lesson ID and old status in the database update itself. When no row changes, check which row that owner can still read. What should the page show while the tutor waits?
 
 ## Where it breaks
 
-**Reaching for a class where a function will do.** Strategy, Command, Decorator and Observer are, in a language with first-class functions, usually a function, a closure or a list of functions. The blueprint form is right when the participant has several methods or state of its own; otherwise it is ceremony.
+**Both strategies agree and both fail.** Keep at least one expected answer independent of the helper they share. Use a case where your reader and another reader should get different counts.
 
-**Singletons that hide state.** A module-level `make Map` is shared by every test in the process. Share a factory, or share a `reset`, as the [modules page](/docs/hard-parts/modules-in-depth/) and the [testing page](/docs/hard-parts/testing-with-jest/) say.
+**The subscriber keeps running.** Count notifications after leaving and reopening a screen. If one change produces two calls, inspect which subscription each cleanup actually removes.
 
-**Observers that are never removed.** A long-lived publisher can keep subscribers alive after their screens close. Return the unsubscribe function from `subscribe`, as the example does, and call it in cleanup.
+**A shared object leaks state between tests.** A module-level map can outlive a single test. Give each test a fresh instance from a factory. See [Modules in depth](/docs/hard-parts/modules-in-depth/).
 
-**Decorator order.** `withCache withLogging(fn, log)` logs only cache misses. The example uses `withLogging withCache(fn), log` to log every call, including both coffee requests.
-
-**State objects that hold state.** The state objects in the State pattern are usually stateless and shared (`Paid` can be one instance); per-order data belongs on the context. If a state object starts accumulating fields, it is becoming a second context.
-
-**Mediator becomes a god object.** When every rule in the system lives in one coordinator, the hub is the hairball you were avoiding. Split by screen or by use case.
-
-**Memento of a shallow copy.** `{items: @items}` stores the array reference, not its contents, so a later `push` changes the "snapshot". Use `structuredClone` or copy each level you intend to restore.
-
-**Confusing look-alikes.** Adapter, Decorator, Proxy and Facade all wrap something; State and Strategy have the same structure; Command and Memento both support undo. The *Confused with* lines above are the test: what is varied (the interface, the behaviour, the access, the algorithm, the state, the operation) names the pattern.
+**Undo restores the wrong version.** If a snapshot holds the original array, a later push changes both views. Make a copy deep enough to isolate the values you need to restore.
 
 ## In the course
 
-- 3.4 Objects and Orcs (Object-Oriented Programming): one blueprint, five hundred knights; the first place Strategy and State are a better answer than a growing `consider` — /learn/3-4-objects-and-orcs/
-- 4.3 The Listening Door (Create a server with Express): middleware is Chain of Responsibility, the router is a Composite, the error handler is a boundary — /learn/4-3-the-listening-door/
-- 4.11 The Second Circle (Kofu lifecycle, forms and shared state): a shared owner coordinates updates to the list and tally. A component cleans up its timer when it unmounts — /learn/4-11-the-second-circle/
-- 9.5 Grand Architecture (System Design Fundamentals): the design document names its patterns so that a reviewer can argue with the boxes — /learn/9-5-grand-architecture/
+- [3.4 Objects and Orcs](/learn/3-4-objects-and-orcs/) gives characters different behavior.
+- [4.3 The Listening Door](/learn/4-3-the-listening-door/) lets one middleware stop a request.
+- [4.11 The Second Circle](/learn/4-11-the-second-circle/) gives the list and tally a shared owner.
+- [5.2 Advanced Incantations](/learn/5-2-advanced-incantations/) checks the same cases after a change in implementation.
+- [8.1 Listening at the Tavern](/learn/8-1-listening-at-the-tavern/) asks what a tutor can conclude from a blank.
+- [8.4 Field Work](/learn/8-4-field-work/) tests a decision against two tutors who keep different records.
+- [9.5 Grand Architecture](/learn/9-5-grand-architecture/) asks you to explain a design choice to a reviewer.
 
 ## Go deeper
 
-- Refactoring.Guru's catalogue of the twenty-three patterns, with structure diagrams — https://refactoring.guru/design-patterns
-- MDN: Inheritance and the prototype chain, for the mechanism under every `blueprint` here — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Inheritance_and_the_prototype_chain
-- Smooth MambaScript, chapter 8, Object Orientation — /book/08-object-orientation/
-- Reference: `blueprint` → `class`, `inheritsFrom` → `extends`, `super` — /docs/reference/#blueprint--class, /docs/reference/#inheritsfrom--extends-super
-- Related pages: /docs/basics/blueprints/, /docs/hard-parts/prototypes/, /docs/hard-parts/this/, /docs/hard-parts/iterators-and-generators/, /docs/hard-parts/data-structures-and-algorithms/
+- Compare your sketch with [Refactoring.Guru’s design pattern catalogue](https://refactoring.guru/design-patterns).
+- Follow the lookup behind `inheritsFrom` in [MDN’s prototype chain guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Inheritance_and_the_prototype_chain).
+- Continue with [Object Orientation](/book/08-object-orientation/), [Blueprints](/docs/basics/blueprints/), [Prototypes](/docs/hard-parts/prototypes/) and [Iterators and generators](/docs/hard-parts/iterators-and-generators/).

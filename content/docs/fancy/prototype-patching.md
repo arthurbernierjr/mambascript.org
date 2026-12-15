@@ -2,148 +2,102 @@
 title: Prototype patching
 section: docs
 tier: fancy
-description: Add or replace a method on a blueprint after it is defined with the double colon, so every instance, old and new, picks it up at once.
+description: Add a method to a blueprint after creating an instance. Trace which objects see the change and which keep their own version.
 sessions: [3.4, 3.10, 3.14]
 go-deeper: ["YDKJS: this & Object Prototypes ch5 — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/this%20%26%20object%20prototypes/ch5.md", "MDN: Object.prototype — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/prototype", "Book: 08 Object Orientation", "Reference: @ → this"]
 ---
 # Prototype patching
 
-Every blueprint keeps its methods in one shared place called the *prototype*. An instance does not own a
-copy of `speak`; when you call `dog.speak()`, the instance looks in its blueprint's prototype and finds the
-method there. The double colon `::` is a shortcut to that shared place: `Dog::speak` is the `speak` every
-`Dog` uses. Assigning to it *patches* the blueprint after the fact, which lets you extend a blueprint you did
-not write, or even a built-in like `String`. It is powerful and invisible, which is why the style guide asks
-for `blueprint` with `@` first and `::` only where this page says.
+Imagine adding a way to count cards after several decks already exist. Each deck has its own cards. The decks can share a method through the blueprint’s **prototype**, an object that supplies properties when an instance has no matching property of its own. Assigning a method there after the blueprint is defined is called **prototype patching**.
 
-> **If you already know JavaScript:** `Dog::speak` is `Dog.prototype.speak`, exactly, and
-> `Dog::speak = -> …` is `Dog.prototype.speak = function () { … }`. Nothing else is generated.
+> **If you already know JavaScript:** `Deck::size` reads `Deck.prototype.size`. A method added with ordinary assignment to a fresh property is enumerable. An instance’s own property with the same name wins during lookup.
 
 ## Syntax
 
 | Form | Meaning |
 |---|---|
-| `Blueprint::name` | read the method or value `name` on the prototype |
-| `Blueprint::name = value` | add or replace it for every instance, existing ones included |
-| `Blueprint::[expr] = value` | a computed member, for example `Deck::[Symbol.iterator]` |
-| `Parent::method.call this, args` | run the parent's version of a method on the current instance |
-| `@::name` inside a blueprint body | the blueprint's own prototype (`this` is the blueprint there) |
+| `Deck::size` | Read the shared property |
+| `Deck::size = -> @cards.length` | Install a method that counts the receiving deck’s cards |
+| `Deck::[Symbol.iterator]` | Access a property whose key is a symbol |
+| `Deck::size.call(other)` | Run the shared method with `other` as its receiver |
+| `Deck.prototype` | Refer to the prototype object itself |
 
-`::` must be followed by a member: `x = A::` is a syntax error (`expected a property name after the dot`).
-With spaces, `a :: B` is a type annotation, not a prototype access; the characters are the same, the
-spacing decides.
+Use a patch when a separate setup step must extend a blueprint you control, such as adding iteration support after loading it. Run that step before anyone calls the new method. Avoid changing shared built-ins like `Array`. Code elsewhere in the program can see the change, and another library could use the same name.
 
 ## Readable alternative
 
-The plain form is to put the method in the blueprint body. The patch form is for the cases where the body is
-not yours: a built-in, a blueprint from a library, or a method that must be installed from data.
-
-```mamba
-# fancy: prototype-patching: String::shout adds a method to every string in the program (https://mambascript.org/docs/fancy/prototype-patching)
-String::shout = -> @toUpperCase() + '!'
-present 'hi'.shout()
-
-# the plain form, when the blueprint is yours
-blueprint Greeting
-  constructor: (@text) ->
-  shout: -> @text.toUpperCase() + '!'
-present (make Greeting 'hi').shout()
-```
-It prints `HI!` twice.
-
-## Examples
-
-```mamba
-blueprint Stack
-  constructor: -> @items = []
-Stack::push = (x) -> @items.push x; @
-Stack::peek = -> @items[@items.length - 1]
-s = (make Stack).push(1).push 2
-present s.peek()
-present Stack::push is Stack.prototype.push
-```
-It prints `2` and then `true`: the methods behave as if they had been written in the body, and `::` is
-nothing more than the prototype.
-
-```mamba
-blueprint Stack
-  constructor: -> @items = []
-  push: (x) -> @items.push x; @
-s = make Stack
-Stack::size = -> @items.length
-present s.push(1).size()
-Stack::push = (x) -> @items.unshift x; @
-present s.push(2).items
-```
-It prints `1` and then `[ 2, 1 ]`. The instance `s` existed before either patch, and it still sees them,
-because it looks the method up at call time instead of keeping a copy.
+When the method belongs on every deck from the beginning, put it in the blueprint. A reader can then find it next to the constructor that creates the data it uses.
 
 ```mamba
 blueprint Deck
   constructor: (@cards) ->
-Deck::[Symbol.iterator] = -> @cards.values()
-present Array.from make Deck ['A', 'K']
-present (card forEvery card from make Deck ['Q', 'J'])
+  size: -> @cards.length
+
+deck = make Deck ["A", "K"]
+present deck.size()
 ```
-It prints `[ 'A', 'K' ]` and `[ 'Q', 'J' ]`. A computed member in brackets lets you install a method whose
-name is a symbol, which is how a blueprint becomes iterable so `forEvery … from` and `Array.from` can walk
-it.
+
+This prints `2`. The call supplies the receiver, so `@cards` reads the cards on `deck`.
+
+## Examples
+
+### Compare old, new and customised instances
 
 ```mamba
-blueprint Animal
-  constructor: (@name) ->
-  speak: -> "#{@name} makes a sound"
-blueprint Dog inheritsFrom Animal
-  speak: -> Animal::speak.call(@) + ' (woof)'
-present (make Dog 'Rex').speak()
+blueprint Deck
+  constructor: (@cards) ->
+
+first = make Deck ["A", "K"]
+special = make Deck ["Q"]
+special.size = -> "hidden"
+
+Deck::size = -> @cards.length
+second = make Deck ["J"]
+present first.size(), second.size(), special.size()
+
+Deck::size = -> "#{@cards.length} left"
+present first.size(), second.size(), special.size()
 ```
-It prints `Rex makes a sound (woof)`. `super()` does the same job and reads better inside a method; the
-`Parent::method.call this` form is for the moment you need a *different* ancestor's version, or a method
-borrowed from a blueprint you do not inherit from.
+
+The first line prints `2 1 hidden`. Both ordinary decks find the shared method, including the deck created before the patch. The next line prints `2 left 1 left hidden`. The replacement affects both ordinary decks. The `special` deck has its own `size`, so the lookup stops there each time.
+
+### Let a loop read a deck
+
+```mamba
+blueprint Deck
+  constructor: (@cards) ->
+
+deck = make Deck ["A", "K"]
+Deck::[Symbol.iterator] = -> @cards.values()
+
+present Array.from deck
+forEvery card from deck
+  present card
+```
+
+This prints `[ 'A', 'K' ]`, then `A` and `K` on separate lines. The symbol names the method that supplies an iterator. Each request gets a fresh iterator from the cards, so the loop can still read both values after `Array.from` has finished.
 
 ## Where it breaks
 
-**A patched method on a built-in shows up in key loops.** A method assigned with `::` is an ordinary,
-enumerable property, so `forEvery key of someArray` lists it next to the indexes. `own` filters it out, and
-`Object.defineProperty` with `enumerable: no` installs it the way the built-ins install theirs.
+**A key loop can pick up the new method.** After the first patch, `forEvery key of first` includes both `cards` and the inherited `size`. Use `forEvery own key of first` for the instance’s own keys. On `special`, even an own-key loop includes `size` because that deck defines it directly.
 
-```mamba
-Array::last = -> @[@length - 1]
-present [1, 2, 3].last()
-forEvery key of [9]
-  present key
-forEvery own key of [9]
-  present key
-```
-It prints `3`, then `0` and `last`, then only `0`. Patch built-ins rarely, and when you do, loop with `own`
-or with `forEvery item in list`.
+**A detached method loses its receiver.** Saving `count = Deck::size` gives you the function. Calling `count()` gives it no deck to read. Use `first.size()` or `count.call(first)` when you intend to count the first deck’s cards. Write the method with `->` so the call supplies `@`.
 
-**The spacing decides between a patch and a type.** `a::b` reads the prototype; `a :: B` declares that `a`
-has type `B`. Written in the wrong place, one turns into the other and the error message will be about the
-construct you did not mean.
+**Watch the spaces.** The two colons in `count :: Int = 3` introduce a type annotation. Write `Deck::size` without spaces for prototype access. The shorthand needs a member, so use `Deck.prototype` instead of ending a line with `Deck::`.
 
-```mamba
-blueprint A
-  m: -> 1
-patched = A::m
-present patched()
-count :: Int = 3
-present count
-```
-It prints `1` and `3`.
+**A patch uses the scope where it was defined.** If a separate module installs the patch, pass in or import any helper functions the method needs. See [blueprint bodies](/docs/fancy/blueprint-bodies/).
 
-**`::` needs a member.** `x = A::` stops the compiler (`expected a property name after the dot`). To hand
-the prototype itself to someone, write `A.prototype`.
+## Your turn
 
-**A patched method uses the scope where you define it.** The helpers in [blueprint bodies](/docs/fancy/blueprint-bodies/) can be visible in the surrounding module. A patch in a different module needs those helpers passed in or exported.
+In the first patch example, add `first.cards.push "Q"` just before the second print. Predict which results will change. Then remove the line that assigns `special.size` and run the example again.
+
+**Check your answer.** The extra card changes only `first`, so the second print becomes `3 left 1 left hidden`. Without its own method, `special` now reports `1` on the first print and `1 left` on the second. The decks share a method while keeping separate card lists.
 
 ## In the course
 
-- 3.4 Objects and Orcs ([/learn/3-4-objects-and-orcs/](/learn/3-4-objects-and-orcs/)): one blueprint, five
-  hundred knights, and where the methods actually live.
-- 3.10 Blueprints and `@` ([/learn/3-10-blueprints-and/](/learn/3-10-blueprints-and/)): the body form
-  this page is the alternative to.
-- 3.14 The `@` rules ([/learn/3-14-the-rules/](/learn/3-14-the-rules/)): why `Animal::speak.call this`
-  needs the `call`.
+- [3.4 Objects and Orcs](/learn/3-4-objects-and-orcs/) asks how two wolves could accidentally share their health.
+- [3.10 Blueprints and @](/learn/3-10-blueprints-and/) shows how a shared method can change just one knight.
+- [3.14 The @ Rules](/learn/3-14-the-rules/) follows the receiver when a method is called separately.
 
 ## Go deeper
 

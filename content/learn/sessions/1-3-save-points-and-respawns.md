@@ -22,13 +22,15 @@ say:
 
 ## The hook
 
+Plan a half hour for the Branch Quest and another 90 minutes to two hours for the Quest Log, in addition to the reading and your first journal commit. Each finished repository makes a good stopping point.
+
 Here is the nightmare. You spend three hours on something. It works. You feel incredible. Then you make one small change and everything breaks, and when you try to undo it you cannot remember what you changed, so you undo a bit more, and now it is worse. The work is gone. Rage quit.
 
 In a game that scenario does not exist. Why? Save points. You save before the boss fight. You die, you respawn at the save, you try again with what you learned. Nobody loses three hours in a game with a save system, and nobody should lose three hours of code.
 
 > *The adventurer had learned this the hard way. One wrong turn in the catacombs, one trap, and a whole evening of mapping vanished with him. The second time he found a save crystal he pressed his palm to it before every door. He died just as often after that. It stopped mattering.*
 
-Git gives you save points for your code. A team can use the same history to see how a project grew and why a particular line changed. It is also, for most beginners, the first tool that feels genuinely alien: a vocabulary of commits and branches and heads, output that seems to shout at you, a conflict that looks like the file has been vandalised. By the end of this session all of it will be ordinary. You will have made a repository from nothing, saved into it a dozen times, split off a parallel timeline, merged it back, broken the merge on purpose and repaired it with your own hands.
+Git gives you save points for your code. A team can use the same history to see how a project grew and why a particular line changed. It is also, for most beginners, the first tool that feels genuinely alien: a vocabulary of commits and branches and heads, output that seems to shout at you, a conflict that looks like the file has been vandalised. By the end of this session all of it will be ordinary. You’ll save your journal, recover a broken edit in the simulator, resolve a conflict on a character sheet and explain how the Quest Log joined two branches.
 
 We are covering a lot: initialising a repo, staging, committing, the log, ignoring files, branching, merging, and resolving a conflict. Every one of those maps onto something you already understand. A commit is a save. A branch is an alternate timeline. A merge is combining timelines. A conflict is the game asking which version you want to keep. Hold on to those four sentences and the rest is spelling.
 
@@ -66,19 +68,13 @@ Commits A, B and C are on `main`. You branched at C, made D and E on `feature`, 
 
 Two more misconceptions to retire now. Deleting a branch after you merge it does not delete the commits: they are part of `main`'s history, and the branch was only a label. And you do not need to commit everything at once; you should not. Small, focused saves with clear messages are what make the log worth reading.
 
-**Set up your identity, once.** Every commit carries a name and an email, so before your first save Git needs to know yours. Use `main` as the initial branch for these exercises. Replace the sample name and email with a public display name and a no-reply address before your first commit. Three commands, run once per machine, kept in a file called `~/.gitconfig` that you can `cat` like any other:
-
-```bash
-git config --global user.name "Your Name"
-git config --global user.email "youremail@example.com"
-git config --global init.defaultBranch main
-```
+**Pick the name on your save.** A commit carries a name and email. The terminals below are disposable browser simulations. Their fictional settings belong there. On your own machine, check your existing identity inside the practice repository with `git config user.name` and `git config user.email`. Check what both commands print before making your first save. Already have a public name and a GitHub no-reply address? Set them inside the new repository with `git config --local user.name "Your public name"` and `git config --local user.email "your-no-reply-address"`, replacing both examples. Still waiting to meet GitHub in Session 1.4? Use `git config --local user.name "Aria"` and `git config --local user.email "aria@example.com"` for practice. These settings apply only here. Those practice commits will still say Aria if you share them later.
 
 > **Say:** "A commit is a save point: a snapshot of the tracked files, named by its hash. Modified, staged, committed: add moves a file into the waiting room, commit locks it in. A branch is a label on a commit; checkout moves you and rewrites the folder to match. Merge joins two timelines; a conflict is Git asking which lines you want. Commit often and back up your repository."
 
 ## The demonstration
 
-Six terminals. Each box simulates Git, keeps its own repository and resets when you press Run again. Each box starts from a clean home, so the later ones rebuild the previous save in a line or two before continuing. Run each, read every line of output, then redo the parts that surprised you at the prompt.
+Use the simulator buttons for the walkthroughs. Leave the setup scripts in these boxes, especially the fictional identity commands. The real exercises begin under **Your turn**. Each box simulates Git, keeps its own repository and resets when you press Run again. Each box starts from a clean home, so the later ones rebuild the previous save in a line or two before continuing. Run each, read every line of output, then redo the parts that surprised you at the prompt.
 
 **Walkthrough 0: who are you.** Identity first, because the first commit will refuse without it. `--global` means "for this user’s repositories unless a local setting overrides it"; the settings land in `~/.gitconfig`.
 
@@ -91,7 +87,7 @@ git config --global --list
 cat ~/.gitconfig
 ```
 
-The terminal box uses a fictional identity. On your machine, choose the public name and GitHub no-reply email you want attached to commits; do not copy a personal email into a public tutorial screenshot. Git records the configured author in each commit. Changing the setting later affects new commits, not history.
+Keep the `--global` commands in the simulator. For a screenshot of your own work, check that only details you want to share are visible. Git records the configured author in each commit. Changing the setting later affects new commits, not history.
 
 **Walkthrough 1: your first repo.** Make a folder, turn it into a repository, and watch two files travel through the three states one door at a time. Read every `git status` out loud; by the end of the box you should be able to predict each one before it prints.
 
@@ -101,7 +97,7 @@ git config --global user.name "Aria the Adventurer" && git config --global user.
 cd ~
 mkdir git-quest
 cd git-quest
-git init
+git init -b main
 ls -la
 git status
 echo "# Git Quest" > README.md
@@ -120,6 +116,13 @@ git log
 ```
 
 Four things to take from that box. `git init` made exactly one thing, a hidden `.git` folder, and that folder *is* the repository: every save you ever make lives inside it, and deleting it turns the project back into a plain folder. The first `git status` after you create files says *Untracked*, meaning Git can see them but has never been asked to care. After `git add README.md` the status splits into two sections, *Changes to be committed* for the file in the waiting room and *Untracked* for the one still outside; that is the three-states picture in text. And after the commit, `git status` says *nothing to commit, working tree clean*, which is the sentence you want to see before you stop work for the night. `git log` shows the save: the full hash, `(HEAD -> main)` saying this is where you stand, your name, the date, and the message indented underneath.
+
+**Recover a single file in the first repo simulator.** Stay at the prompt in Walkthrough 1. Pressing Run again resets this box. Keep this experiment in the simulator because restoring a file discards its unstaged edits.
+
+1. Run `git status`. Start only when it says the tree is clean. Run `git show HEAD` and find the three inventory lines in the first commit. Check them against `cat inventory.txt`.
+2. Create an unrelated draft with `echo "Keep this note" >> README.md`. Then make one bad edit with `echo "wrong item" >> inventory.txt`. Leave both edits unstaged.
+3. Run `git diff`. Locate both added lines. Predict which one will survive `git restore inventory.txt`, then run that command in the box.
+4. Check `cat inventory.txt`, `git diff` and `git status`. The inventory should match the first save, and the README should still contain your note. Restore copied the staged version back into that one file. Since you staged nothing new, that version matched the commit.
 
 **Walkthrough 2: more saves, and the diff.** Now change a file that is already tracked. Its state is *modified*, not untracked, and before you stage it you can ask Git exactly what changed. `git diff` compares your folder with the waiting room; `git diff --staged` compares the waiting room with the last save. After `git add`, the first goes quiet and the second lights up, because the change moved rooms.
 
@@ -146,6 +149,10 @@ git commit -m "Add quest tracker"
 git log --oneline
 git log
 ```
+
+![](trace:staging)
+
+Think back to the first time you wrote `inventory.txt`. At that point `git status` could name the untracked file, but ordinary `git diff` had no staged copy to compare it with. For a new file, read it with `cat inventory.txt` first. Once you run `git add inventory.txt`, use `git diff --staged` to inspect what will enter the commit. Press `q` if a real terminal pauses in a paged diff or log.
 
 Read the diff slowly once. `--- a/inventory.txt` and `+++ b/inventory.txt` are the before and after. `@@ -1,3 +1,5 @@` says the old version had lines one to three here and the new has one to five. Lines starting with a space are unchanged context; lines starting with `+` were added; a `-` would mean removed. Every code review you ever do will be in this format. Then look at the two logs: `--oneline` gives one line per save, short hash and message, newest at the top, and is the form you will type fifty times a week. The full form adds author and date. Three commits, three save points, each one a whole snapshot you can go back to.
 
@@ -176,7 +183,7 @@ git add secrets.txt
 ls
 ```
 
-Before the `.gitignore` exists, `git status` lists all three intruders as untracked, with the folder shown as `node_modules/` rather than every file inside it. After, they are gone from the list and only `.gitignore` itself shows up, and yes, you commit that: the ignore rules are part of the project, so everyone who gets the repo gets them. The last two lines are the proof. `git add secrets.txt` refuses and says the file is ignored (`git check-ignore -v secrets.txt` names the rule responsible), and `ls` shows the file is still right there on disk. Ignored is not deleted. Ignore rules apply to untracked files. They cannot erase a previous commit, and forcing an add can bypass them.
+Before the `.gitignore` exists, `git status` lists all three intruders as untracked, with the folder shown as `node_modules/` rather than every file inside it. After, they are gone from the list and only `.gitignore` itself shows up, and yes, you commit that: the ignore rules are part of the project, so everyone who gets the repo gets them. The last two lines are the proof. `git add secrets.txt` refuses and says the file is ignored, and `ls` shows the file is still right there on disk. Curious which rule caught it? In a **real repository** with the same practice files, run `git check-ignore -v secrets.txt`. Look for the matching line in `.gitignore`. The simulator doesn’t implement that extra command. Ignore rules apply to untracked files. They cannot erase a previous commit, and forcing an add can bypass them.
 
 **Walkthrough 4: the side quest, a branch and a fast-forward.** A new timeline, a save on it, a look back at `main` to see that nothing there moved, and then the merge. Watch the folder change when you check out.
 
@@ -246,9 +253,24 @@ git log --oneline --graph
 git branch -d dragon-slayer
 ```
 
+![](checkpoint:conflict)
+
 Read the conflict with the picture. `git merge` printed three lines: `Auto-merging quests.txt`, meaning it tried; `CONFLICT (content): Merge conflict in quests.txt`, naming the file; and `Automatic merge failed; fix conflicts and then commit the result.`, telling you exactly what to do next. `git status` lists the file under *Unmerged paths* as *both modified* and repeats the instructions. Then `cat quests.txt`: everything between `<<<<<<< HEAD` and `=======` is yours, the branch you are standing on, `main`; everything between `=======` and `>>>>>>> dragon-slayer` is theirs, the branch coming in. Git kept both and drew fences so you could decide.
 
 You decided to keep the completed first quest, add the dragon as a second, and set a fresh status. Once the file holds only that, with no markers left anywhere, `git add quests.txt` tells Git the fight is over, `git status` confirms *All conflicts fixed but you are still merging*, and `git commit` makes the merge commit, the save with two parents. `git log --oneline --graph` draws the result: two lanes that split at the shared save and join again at the top. If you ever want out instead, `git merge --abort` tries to restore the state before the merge. Commit or stash local changes before merging so you have a reliable save point.
+
+Trace the two paths down from the merge. The stars stand for commits. The lines lead from each commit to its parents.
+
+```text
+*   Merge the quests          ← main now points here
+|\
+| * Choose the dragon         ← second parent, from dragon-slayer
+* | Finish the Git quest      ← first parent, from main
+|/
+*   Add side quest and staff  ← shared starting point
+```
+
+Which two commits would you compare to understand the disagreement? Follow each edge from the top star one step. The two edits survive in history even after you delete the branch label.
 
 Merge conflicts look scary the first time. They are the computer saying "two people changed the same thing, which do you want?" You pick, you save, you move on. After today you have done it once; by the end of the programme you will have done it fifty times and stopped noticing.
 
@@ -284,9 +306,9 @@ git log --oneline --graph --all
 
 **`fatal: not a git repository`.** You ran a Git command in a folder that is not inside a repository. Either you are in the wrong folder, in which case `pwd` and `cd`, or you have not run `git init` yet. Git normally checks the current folder and its parents for repository metadata. Its search can stop at a filesystem boundary.
 
-**The `hint: Using 'master' as the name for the initial branch` wall.** Ten lines of advice because `init.defaultBranch` was never set on this machine. Harmless, but it means your first branch is called `master`, not `main`, and every tutorial will disagree with you. The fix for this repository is `git branch -m main`; the fix forever is the third config line from Walkthrough 0. You ran that line on your machine already, so your own `git init` will not print this wall; the box prints it because its config starts empty.
+**The initial branch hint.** This box starts with an empty configuration, so Git chooses `master` here. The walkthrough uses `git branch -m main` to rename that branch. In a new practice folder on your own machine, `git init -b main` chooses the name just for that repository. You can leave your machine’s defaults alone.
 
-**`Author identity unknown` and `*** Please tell me who you are.`** The commit refused because there is no name and email. Git prints the two `git config --global` lines you need; run them with your chosen public name and commit email, then commit again. The box did exactly that.
+**`Author identity unknown` and `*** Please tell me who you are.`** The commit refused because there is no name and email. Check the local settings above in your practice repository, then try the commit again.
 
 **A commit that prints a status report instead of a save.** You committed with nothing in the waiting room. Git shows you the untracked or modified files and ends with *nothing added to commit*. You forgot `git add`. This one is daily, forever.
 
@@ -300,7 +322,13 @@ Two more that the box cannot show, because they are mistakes of place rather tha
 
 ## Your turn
 
-First, keep last session's promise. On your own machine, in your real terminal, `cd ~/explorers-journal`, run `git status` and read the *not a git repository* message once more, then `git init` and `git status`. Check `day-02/discoveries.txt` and your notes for private information. Remove anything you don’t want to share before running `git add .`, `git diff --staged` and `git commit -m "Initial commit: explorer's journal from session 1.2"`. `git log` should show one save with your name on it. The journal now has a save point, and you can keep it local. Next session’s GitHub exercise uses the Quest Log.
+**Save your journal.** Run these checks one at a time on your machine. Stop if a command fails unexpectedly. An unsuccessful `cd` leaves you in the previous directory.
+
+1. Run `cd ~/explorers-journal && pwd`. Confirm that the path ends in `/explorers-journal` and that `ls` shows your day folders and scripts.
+2. Run `git status`. In a fresh journal you expect *not a git repository*. If Git finds a repository, stop and check its location with `git rev-parse --show-toplevel` before making any changes. Avoid creating a repository inside another one.
+3. In the fresh journal run `git init -b main`. Check your identity as described above. Repeat that identity check in each new practice repository.
+4. Run `git status --short --untracked-files=all`. Open each file you intend to save. Look for personal details in your notes and discoveries. Stage only the reviewed paths with `git add`, for example `git add day-02/discoveries.txt`. Repeat for each intended file.
+5. Read `git diff --staged` and `git status`. If anything unexpected is staged, pause before committing. Once the selection is right, run `git commit -m "Initial commit: explorer's journal from session 1.2"`. Check that `git log` shows one save with your chosen name. You can keep this journal local. The next session uses the Quest Log.
 
 **Guided lab: The Branch Quest (30 minutes).** A fresh repository, a conflict you create yourself, and a resolution in your own editor. Rehearse in the box, which sets up the character sheet and stops at `git status`; do it for real on your machine, where `code character.txt` opens the conflict in VS Code.
 
@@ -313,8 +341,8 @@ git status
 # your move: add, commit, branch level-up, and finish the quest at this prompt
 ```
 
-1. Run `mkdir -p ~/branch-quest && cd ~/branch-quest && git init` in your real terminal. Create `character.txt` with your own name, `Class: Beginner`, `Level: 1`, `HP: 100`, `Weapon: Wooden Sword`, one per line, and a `.gitignore` that ignores `*.log` files and a folder called `temp/`.
-2. Stage and commit everything with the message `Create character sheet and gitignore`. Checkpoint: `git log --oneline` shows exactly one commit.
+1. Run `cd ~ && mkdir branch-quest && cd branch-quest && git init -b main` in your real terminal. If the folder exists or a command fails, stop and inspect the location. Confirm the new repository with `pwd` and `git status`, then check your identity. Create `character.txt` with a character name, `Class: Beginner`, `Level: 1`, `HP: 100`, `Weapon: Wooden Sword`, one per line, and a `.gitignore` that ignores `*.log` files and a folder called `temp/`.
+2. Read both files, run `git add character.txt .gitignore` and check `git diff --staged`. Commit with the message `Create character sheet and gitignore`. Checkpoint: `git log --oneline` shows exactly one commit.
 3. `git checkout -b level-up`. On this branch change the class to `Warrior`, the level to `5`, HP to `250` and the weapon to `Steel Sword`; add a `skills.txt` with at least three skills (make them up, have fun). Commit: `Level up character to warrior level 5`. Checkpoint: two commits in the log.
 4. `git checkout main`. Watch `skills.txt` vanish and `cat character.txt` go back to Beginner. On `main`, change the class to `Mage`, the level to `3` and the weapon to `Magic Staff`. Commit: `Reclass character to mage`.
 5. `git merge level-up`. You will get a conflict in `character.txt`, because both timelines changed the same lines. `git status`, then `cat character.txt` and find the fences.
@@ -324,6 +352,8 @@ git status
 Success looks like: at least four commits, a conflict you created and resolved, `skills.txt` present on `main` (it came across in the merge with no conflict, because only one side touched it), and one branch left.
 
 **Independent lab: The Quest Log.** No step-by-step. The box builds the first save for rehearsal; build the real one on your machine, because next session this exact repository is the one you push to GitHub.
+
+**On your machine**, start with `cd ~ && mkdir quest-log && cd quest-log && git init -b main`. The chain stops if a step fails. If the folder already exists, stop and inspect it before writing anything. Run `pwd` and `git status` to confirm where you are, then check your local identity. Before staging, use `git status --short --untracked-files=all` and open each new file. Stage the intended paths by name and check `git diff --staged` before each commit. An untracked file won’t appear in a plain `git diff`. Press `q` to leave a paged diff or log. When you merge on your machine, use `git merge --no-edit branch-name` with the branch you chose to accept Git’s suggested message.
 
 ```bash term=quest-log
 git config --global user.name "Aria the Adventurer" && git config --global user.email "aria@example.com" && git config --global init.defaultBranch main
@@ -358,15 +388,17 @@ Budget ninety minutes to two hours for the Quest Log if you did not finish it he
 
 ## Side quests
 
-Open the project templates reference. Pick a starter, identify the files you’d include in its first commit, and explain which generated files you’d ignore.
+Open the project templates reference and find the static starter. No install needed. Suppose you edit `pages/Index.mamba`, `client/app.mamba` and `public/styles.css`. A build writes `public/index.html` and `public/app.js`. Which changes would you want a teammate to receive in a fresh clone? Decide before reading on.
+
+Track both `.mamba` files and the stylesheet. Keep `build.mamba`, the package manifest, lockfile and `.gitignore` alongside them so your teammate can reproduce the build. The starter ignores `public/index.html`, `public/app.js`, `public/js/`, `node_modules/`, `.env` and `coverage/`. Notice why ignoring the whole `public/` folder would lose your design.
 
 ## Before next session
 
-Make the save a reflex. When a change is ready, run `git status`, stage the intended files with `git add` and review `git diff --staged`. Commit with `git commit -m` and a message that says what you did. Then `git log --oneline` and look at the stack growing. By Session 1.4 you should have a dozen commits across your three repositories and the habit should feel slightly compulsive. That is correct.
+Make the save a reflex. When a change is ready, run `git status`, stage the intended files with `git add` and review `git diff --staged`. Commit with `git commit -m` and a message that says what you did. Then `git log --oneline` and look at the stack growing. Check your three histories. On the suggested route you’ll see one save in the journal, four in Branch Quest and five in Quest Log. If you made extra saves, trace the merges instead of chasing a count. Can you find the two parents of the Battle-Mage merge and explain why the first Quest Log merge needed no new commit?
 
-Spend twenty minutes on [Learn Git Branching](https://learngitbranching.js.org), the first four levels of the introduction sequence. It draws the commit graph live as you type, and watching `main` and `HEAD` move will fix the picture from Fig 2 permanently. If you prefer a game, [Oh My Git!](https://ohmygit.org) covers the same ground as cards.
+Spend twenty minutes on [Learn Git Branching](https://learngitbranching.js.org), the first four levels of the introduction sequence. It draws the commit graph live as you type, and watching `main` and `HEAD` move will fix the picture from “Commit chain” permanently. If you prefer a game, [Oh My Git!](https://ohmygit.org) covers the same ground as cards.
 
-Next time: Guild Sync. Your repositories leave your machine. You will make a GitHub account, prove who you are with an SSH key, push `quest-log` to a remote, clone it back down, open your first pull request, and build the project every developer eventually builds: a dotfiles repository that can set up a new machine in one command. The save system goes online, and your code becomes something other people can see.
+Next time in Guild Sync, you’ll connect to GitHub, push `quest-log`, clone it back down and open your first pull request. Start with a practice script there. In [The Scribe’s Hand](/learn/1-5-the-scribe-s-hand/) you’ll build and test the setup you can use again.
 
 > **Say:** "A commit is a save point: a snapshot of the tracked files, named by its hash. Modified, staged, committed: add moves a file into the waiting room, commit locks it in. A branch is a label on a commit; checkout moves you and rewrites the folder to match. Merge joins two timelines; a conflict is Git asking which lines you want. Commit often and back up your repository; git status before and after everything."
 

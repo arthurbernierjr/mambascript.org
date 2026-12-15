@@ -18,14 +18,14 @@ The static and full-stack starters are minimal shells with MambaScript branding,
 Use Node.js 22.11 or newer and choose one:
 
 ```bash
-npx @codecomeup/create-mamba-app@2.0.2 --template static --yes my-site
-npx @codecomeup/create-mamba-app@2.0.2 --template fullstack --yes my-app
-npx @codecomeup/create-mamba-app@2.0.2 --template api --yes --resources notes,tags my-api
+npx @codecomeup/create-mamba-app@2.0.3 --template static --yes my-site
+npx @codecomeup/create-mamba-app@2.0.3 --template fullstack --yes my-app
+npx @codecomeup/create-mamba-app@2.0.3 --template api --yes --resources notes,tags my-api
 ```
 
 Enter the generated directory and run `npm run dev`. See [project templates](/docs/basics/project-templates/) for commands, file structure and API options.
 
-Looking for the [Kofu starter](/ecosystem/kofujs/)? Use `npx @codecomeup/create-kofu-app@2.0.2 my-app --template fullstack` in a new directory for that framework.
+Looking for the [Kofu starter](/ecosystem/kofujs/)? Use `npx @codecomeup/create-kofu-app@2.0.3 my-app --template fullstack` in a new directory for that framework.
 
 ## Learn the pieces
 

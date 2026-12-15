@@ -343,23 +343,20 @@ rebuild = ->
       ['app.mamba', "grab {receipt} from './order'\npresent receipt 3"]
       ['hours.mamba', 'present 8']
     ]
-    # Use the 2.0.2 trace while the site still builds with the older compiler.
-    # Once the project API is present, verify every filename against the live run.
+    # Compare the diagram with the files the installed compiler actually emits.
     traces =
       initial: Array.from files.keys()
       body: ['price.mamba']
       contract: ['price.mamba', 'order.mamba']
     expected = traces[edit]
-    changed = expected
-    if MambaScript.VERSION isnt '2.0.1'
-      session = MambaScript.createProject()
+    session = MambaScript.createProject()
+    changed = session.build(files).emitted
+    if edit isnt 'initial'
+      next = if edit is 'body' then 'cost = (n :: Int) :: Int -> n * 5' otherwise 'cost = (n :: Int) :: String -> String n'
+      files.set 'price.mamba', next + '\nshare {cost}'
       changed = session.build(files).emitted
-      if edit isnt 'initial'
-        next = if edit is 'body' then 'cost = (n :: Int) :: Int -> n * 5' otherwise 'cost = (n :: Int) :: String -> String n'
-        files.set 'price.mamba', next + '\nshare {cost}'
-        changed = session.build(files).emitted
-      unless changed.length is expected.length and expected.every((name) -> changed.includes name)
-        panic make Error "Expected #{expected.join ', '} in compilation diagram, got #{changed.join ', '}"
+    unless changed.length is expected.length and expected.every((name) -> changed.includes name)
+      panic make Error "Expected #{expected.join ', '} in compilation diagram, got #{changed.join ', '}"
     # Function · box
     # Distinguish emitted code from cached output with both color and words.
     # Example    box 'app', 180, 310 highlights the entry when emitted.

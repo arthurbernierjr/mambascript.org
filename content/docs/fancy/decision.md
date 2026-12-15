@@ -2,186 +2,177 @@
 title: Decision
 section: docs
 tier: fancy
-description: Build React elements without JSX, using the same nested tag functions MambaView uses for HTML, with a library that provides createElement and isValidElement.
-sessions: [4.10, 4.11]
+description: Supply an element library to Decision, inspect the tree its tag functions build and see when a button handler actually runs.
+sessions: [3.17, 4.10, 4.11]
 go-deeper: ["MDN: Document.createElement — https://developer.mozilla.org/en-US/docs/Web/API/Document/createElement", "React: createElement — https://react.dev/reference/react/createElement", "Reference: Decision"]
 ---
 # Decision
 
-React and its relatives describe a screen as a tree of *elements*: an element is a plain object that says
-"a `main` with this class containing an `h1` and a `button`". Most people write that tree in JSX, a mix of
-HTML and JavaScript that MambaScript does not have. *Decision* builds the same tree with function calls:
-`$ 'h1', "#{count}"` or `tags.div '#card.shadow', -> …`, the shape MambaView uses for HTML. You hand Decision
-a *pragma*, any object with `createElement` and `isValidElement` (React, Preact, or a fake one for tests),
-and it hands back tag functions bound to it. It is in the Fancy tier because a function tree is less
-familiar than JSX to React readers, and because the bits that matter (keys, hooks, event handlers) live in
-ordinary MambaScript around the calls.
+An existing application expects a React element from your score panel. Your panel is written in MambaScript. **Decision** lets you describe the element with nested function calls and hand it back to that application. The host still has to render it. This is optional interoperability work. The course client uses [Kofu](#in-the-course) directly.
 
-> **If you already know JavaScript:** `$ 'div', {className: 'a'}, -> $ 'span', 'hi'` calls
-> `Pragma.createElement('div', {className: 'a'}, Pragma.createElement('span', null, 'hi'))`. With React,
-> `$ = Decision(React).$` and the component functions you write are ordinary React function components.
+The caller supplies a **pragma**, the object Decision asks to make and recognize elements. Its `createElement` function builds an element from a type, attributes and children. Its `isValidElement` function helps Decision distinguish an existing element from a plain attributes record. You can supply a compatible library or a tiny substitute that records exactly what Decision asked for.
+
+> **If you already know JavaScript** — `Decision(React)` returns tag functions bound to one builder. They produce React elements without a JSX transform. A function used as a tag body runs while building the tree. A function in the `onClick` property waits for the host to call it.
 
 ## Syntax
 
-| Form | Meaning |
+| Form | What it does |
 |---|---|
-| `tags = Decision Pragma` | bind the tag functions to a pragma; `{$} = tags` for the general builder |
-| `$ type, attrs, children` | `type` is a tag name or a component; `attrs` an object or nothing; children a string, a number, an element or a function body |
-| `tags.div`, `tags.h1`, `tags.ul`, … | `$ 'div', …` for each supported tag |
-| `tags.div '#id.one.two', …` | selector shorthand: sets `id` and merges `className` |
-| `attrs: {data: {k: v}}` | expands to `data-k` attributes |
-| `tags.text str` | push a string child from inside a function body |
-| `tags.pureComponent fn` | a component whose children are collected apart from the surrounding tree |
-| `tags.use plugin` | run `plugin decision` to extend the builder |
-
-A function argument is a *body*: every tag called inside it becomes a child of the enclosing element.
+| `tags = Decision Pragma` | Create tag functions for this element library |
+| `{$} = tags` | Take the general builder from the same set |
+| `$ 'h1', 'East'` | Describe a heading containing text |
+| `$ Card, {title: 'East'}` | Hand a component and its properties to the library |
+| `tags.div '#east.board', …` | Supply an ID and a class using a selector |
+| `tags.article {data: {gate: 2}}` | Supply a `data-gate` attribute |
+| `tags.text 'East'` | Add a text child inside a body |
+| `tags.pureComponent fn` | Give a component its own child collection while it runs |
+| `tags.use plugin` | Call a plugin with this builder and return its result |
 
 ## Readable alternative
 
-The plain form is a component that returns elements built with the pragma's `createElement` directly, or a
-`.jsx` file compiled by a separate tool. Decision is the readable choice when the whole project is
-MambaScript and the markup is small enough to read as nested calls.
+For one heading you can call `createElement` yourself. Compare the two ways to build a panel with a heading inside. Save this as `compare.mamba` in a project with MambaScript installed locally. Run `npx mamba --strict compare.mamba`. This example needs no browser or extra element library.
 
 ```mamba
-grab Decision from 'mambascript/decision'
+grab Decision from 'mambascript/decision.js'
+
 Pragma =
-  createElement: (type, props, children...) -> {type, props: (props orElse {}), children}
-  isValidElement: (x) -> x exists and x.type exists
-{$} = Decision Pragma
+  createElement: (type, props, children...) -> {type, props, children}
+  isValidElement: (value) -> value exists and value.type exists
 
-# fancy: decision: nested tag calls build the element tree instead of JSX (https://mambascript.org/docs/fancy/decision)
-fancy = $ 'main', {className: 'app'}, ->
-  $ 'h1', 'Hello'
+heading = Pragma.createElement 'h1', {}, 'East'
+direct = Pragma.createElement 'main', {className: 'board'}, heading
 
-# the plain form: call the pragma yourself
-plain = Pragma.createElement 'main', {className: 'app'}, Pragma.createElement('h1', nothing, 'Hello')
-present JSON.stringify(fancy) is JSON.stringify(plain)
+tags = Decision Pragma
+nested = tags.main {className: 'board'}, ->
+  tags.h1 'East'
+
+present JSON.stringify(direct) is JSON.stringify(nested)
+present nested.children[0].children[0]
 ```
-It prints `true`.
 
-The programs on this page use a tiny fake pragma so they run anywhere; with React the setup is:
-
-```mamba fragment
-grab Decision from 'mambascript/decision'
-grab React from 'react'
-{useState} = React
-$ = Decision(React).$
-
-Counter = (props) ->
-  [count, setCount] = useState 0
-  $ 'main', {className: 'counter'}, ->
-    $ 'h1', "#{count}"
-    $ 'button', {onClick: -> setCount count + 1}, -> $.text 'more'
-share Counter
-```
+You get `true` and `East`. The direct calls start at the heading and work outwards. The nested calls start at the panel and work inwards. Both end up asking this little library for the same records. The `children...` parameter gathers the extra arguments into an array. That array belongs to our test helper. A real library chooses its own representation for children.
 
 ## Examples
 
-```mamba
-grab Decision from 'mambascript/decision'
-Pragma =
-  createElement: (type, props, children...) -> {type, props: (props orElse {}), children}
-  isValidElement: (x) -> x exists and x.type exists
-tags = Decision Pragma
-{$} = tags
-count = 3
-el = $ 'main', {className: 'counter'}, ->
-  $ 'h1', "#{count}"
-  $ 'button', {onClick: -> count += 1}, -> $.text 'more'
-present el.type
-present el.children[0]
-present el.children[1].children
-present typeof el.children[1].props.onClick
-```
-It prints `main`, `{ type: 'h1', props: {}, children: [ '3' ] }`, `[ 'more' ]` and `function`. The body
-function collected two children; the handler is passed through untouched for the pragma to attach.
+### Read a button before and after the click
+
+Save each example in its own file. Here our substitute for the host calls the button handler by hand. Predict what the heading on the original panel will say afterwards.
 
 ```mamba
-grab Decision from 'mambascript/decision'
+grab Decision from 'mambascript/decision.js'
 Pragma =
-  createElement: (type, props, children...) -> {type, props: (props orElse {}), children}
-  isValidElement: (x) -> x exists and x.type exists
-tags = Decision Pragma
-present tags.div('#card.shadow').props
-present tags.div('#a.b.c', {className: 'd'}).props
-present tags.article(className: 'a', data: {kind: 'x', n: 2}).props
-```
-It prints `{ id: 'card', className: 'shadow' }`, `{ className: 'b c d', id: 'a' }` and
-`{ className: 'a', 'data-kind': 'x', 'data-n': 2 }`. The selector's classes merge with an explicit
-`className`, and `data:` fans out into `data-` attributes.
-
-```mamba
-grab Decision from 'mambascript/decision'
-Pragma =
-  createElement: (type, props, children...) -> {type, props: (props orElse {}), children}
-  isValidElement: (x) -> x exists and x.type exists
+  createElement: (type, props, children...) -> {type, props, children}
+  isValidElement: (value) -> value exists and value.type exists
 tags = Decision Pragma
 {$} = tags
+
+points = 3
+panel = ->
+  $ 'main', {className: 'board'}, ->
+    $ 'h1', "#{points}"
+    $ 'button', {onClick: -> points += 1}, ->
+      tags.text 'Add a point'
+
+first = panel()
+[title, button] = first.children
+present title.children[0], button.children[0]
+button.props.onClick()
+present points, title.children[0]
+second = panel()
+present second.children[0].children[0]
+```
+
+The lines are `3 Add a point`, `4 3` and `4`. The body of `main` ran while the panel was being built. The handler changed the variable later. The first heading already contained the string `'3'`. Calling `panel()` again built a fresh tree with the new score. This substitute has no renderer to update a screen for us.
+
+### Pass a component through the tree
+
+```mamba
+grab Decision from 'mambascript/decision.js'
+Pragma =
+  createElement: (type, props, children...) -> {type, props, children}
+  isValidElement: (value) -> value exists and value.type exists
+tags = Decision Pragma
+{$} = tags
+
 Card = tags.pureComponent (props) ->
-  tags.div '#card.shadow', ->
+  tags.article '#seat.pass', {className: 'paid', data: {gate: 2}}, ->
     tags.h2 props.title
-    tags.p props.body
-page = tags.main className: 'app', ->
-  $ Card, title: 'Hello', body: 'from Decision'
+
+names = ['East', '', 'West']
+page = tags.main ->
+  $ Card, {title: 'Admit one'}
   tags.ul ->
-    tags.li item forEvery item in ['one', 'two']
-present page.children[0].props
-present (li.children[0] forEvery li in page.children[1].children)
-present Card({title: 'Hi', body: 'there'}).children[0]
+    forEvery name in names when name isnt ''
+      tags.li name
+
+[entry, list] = page.children
+present entry.type is Card, list.children.length
+card = entry.type entry.props
+present card.props.id, card.props.className, card.props['data-gate']
+present card.children[0].children[0]
 ```
-It prints `{ title: 'Hello', body: 'from Decision' }`, `[ 'one', 'two' ]` and
-`{ type: 'h2', props: {}, children: [ 'Hi' ] }`. A component is passed to `$` like a tag name; a loop in a
-body adds one child per item; and a `pureComponent` renders its own subtree when the pragma calls it.
+
+You get `true 2`, `seat pass paid 2` and `Admit one`. The first child holds the component function and the properties it will receive. The test helper simply records them. We call the component ourselves so we can inspect the resulting article. The class from the selector comes first, followed by the explicit class. The loop adds just two items to the list because it skips the empty name.
+
+### In an existing React application
+
+If the host already uses React, supply that library in place of the substitute. Save this as `Counter.mamba` and let the host render the exported component. The component uses the host’s state hook. Let the renderer call it so the hook has a component to associate with its state.
+
+```mamba fragment
+grab Decision from 'mambascript/decision.js'
+grab React from 'react'
+{useState} = React
+tags = Decision React
+
+Counter = ->
+  [count, setCount] = useState 0
+  add = -> setCount (previous) -> previous + 1
+  tags.section {className: 'counter'}, ->
+    tags.h1 "#{count}"
+    tags.button {type: 'button', onClick: add}, 'Add a point'
+
+share Counter
+```
+
+The first render shows zero. Press **Add a point** twice in a mounted component and the heading should show two. The update function receives the previous count. The host manages the state between renders. Decision supplies the elements on each render.
 
 ## Where it breaks
 
-**Void elements refuse children.** `img`, `br`, `input` and the other self-closing tags throw when given
-content, with a message that names the tag.
+**A label vanished.** A direct string argument such as `tags.p 'East'` supplies content. Inside a function body a bare string expression has no effect on the collection. Use `tags.text` there. This also lets you print a label beginning with `#` or `.` that the first argument might otherwise treat as a selector.
+
+**A tag refuses a child.** A void element such as an image takes attributes only. Run this file to see both cases and check that the builder still works after an error.
 
 ```mamba
-grab Decision from 'mambascript/decision'
+grab Decision from 'mambascript/decision.js'
 Pragma =
-  createElement: (type, props, children...) -> {type, props: (props orElse {}), children}
-  isValidElement: (x) -> x exists and x.type exists
+  createElement: (type, props, children...) -> {type, props, children}
+  isValidElement: (value) -> value exists and value.type exists
 tags = Decision Pragma
-present tags.img(src: 'x.png').props
+
 attempt
-  tags.img src: 'x.png', -> tags.span 'no'
-onFail e
-  present e.message.split('\n')[0]
+  tags.img {src: 'badge.png', alt: 'East'}, ->
+    tags.span 'East'
+onFail error
+  present error.message
+
+empty = tags.p -> 'East'
+label = tags.p ->
+  tags.text '#1'
+  tags.text ' East'
+present empty.children.length, label.children.join('')
 ```
-It prints `{ src: 'x.png' }` and then
-`Decision: <img/> cannot contain children. Pass attributes only.` in version 2.0.2. Earlier releases use a longer message for the same error.
 
-**A string in a body is not a child; `tags.text` is.** Inside a function body only tag calls and
-`tags.text` add children; a bare string expression is evaluated and dropped.
+In MambaScript 2.0.3 the first line reads `Decision: <img/> cannot contain children. Pass attributes only.` The second reads `0 #1 East`. Move the caption into a sibling element and leave the image’s `alt` text in its attributes.
 
-```mamba
-grab Decision from 'mambascript/decision'
-Pragma =
-  createElement: (type, props, children...) -> {type, props: (props orElse {}), children}
-  isValidElement: (x) -> x exists and x.type exists
-tags = Decision Pragma
-present tags.p('plain text').children
-present tags.p(-> tags.text 'one'; tags.text 'two').children
-```
-It prints `[ 'plain text' ]` and `[ 'one', 'two' ]`.
+**A condition hides only one attribute.** With [postfix forms](/docs/fancy/postfix-forms/), put braces around the attributes to make the whole tag conditional, as in `tags.p {className: 'ready'} if ready`. For a longer body put the `if` on its own line and indent the tag beneath it.
 
-**Tag helpers vary by release.** Version 2.0.2 provides `tags.section`. Use `$ 'section', …` if your installed version lacks that helper.
-
-**Brace-less attributes followed by a postfix `if` bind to the last attribute.** `$ 'p', className: 'x' if
-c` puts the condition inside the object (see [postfix forms](/docs/fancy/postfix-forms/)); write
-`$ 'p', {className: 'x'} if c`.
+**The module can’t be found.** Install MambaScript in the project running the example. The explicit `.js` in `'mambascript/decision.js'` lets Node’s ES module resolver find the package file too. If the installed release lacks a particular tag helper such as `tags.section`, try `$ 'section', …` after taking `{$}` from that builder.
 
 ## In the course
 
-The course builds the interface with Kofu. Start with [components and state](/learn/4-10-the-illusionist-s-primer/), then try [shared state and forms](/learn/4-11-the-second-circle/). Use Decision when you need to produce elements for a library such as React or Preact. Kofu has its own tag functions in `@codecomeup/kofu/view`.
+In [3.17 Modules](/learn/3-17-modules/), find the value passed into `Decision` and the functions it returns. For the course client, use the tag functions in `@codecomeup/kofu/view`. Start with [components and state](/learn/4-10-the-illusionist-s-primer/), then try [shared state and forms](/learn/4-11-the-second-circle/).
 
 ## Go deeper
 
-- Reference: [Decision](/docs/reference/#decision), the full table; the ecosystem page
-  [Decision](/ecosystem/decision/); [MambaView](/docs/basics/mambaview/) for the same tag-function shape
-  producing HTML strings.
-- React: [createElement](https://react.dev/reference/react/createElement), the call every `$` becomes.
-- MDN: [Document.createElement](https://developer.mozilla.org/en-US/docs/Web/API/Document/createElement),
-  what the browser eventually does with the tree.
+- Check the [Decision reference](/docs/reference/#decision) and [ecosystem guide](/ecosystem/decision/). [MambaView](/docs/basics/mambaview/) uses similar calls to produce HTML strings.
+- Compare React’s [createElement](https://react.dev/reference/react/createElement) for element descriptions with the browser’s [Document.createElement](https://developer.mozilla.org/en-US/docs/Web/API/Document/createElement) for DOM elements.

@@ -1424,6 +1424,6 @@
   HELP.pbcopy = 'pbcopy < file · command | pbcopy\n  Copy standard input to the clipboard (macOS). pbpaste prints it back.';
   MAN.ssh = 'SSH(1)\n\nNAME\n    ssh - OpenSSH remote login client\n\nSYNOPSIS\n    ssh [-T] destination\n\nDESCRIPTION\n    On this page the only destination that answers is git@github.com, and only\n    with -T, which is how you test that GitHub recognises your key.\n\n(short form: the real page is longer; on your machine press q to leave it)';
   window.__mambaGit = { git, gh, GitHub, merge3, unified, lcs };
-  // every Run in terminal resets the shell; the in-memory GitHub resets with it so pushes are repeatable
+  // every Run in simulator resets the shell; the in-memory GitHub resets with it so pushes are repeatable
   if (T.onReset) T.onReset((sh) => GitHub.reset(sh));
 })();

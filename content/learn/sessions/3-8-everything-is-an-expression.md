@@ -15,23 +15,34 @@ say:
 
 ## The hook
 
-Your gatekeeper currently assigns an answer inside several branches. Nothing is wrong with that, but the answer is spread across the room. Today you make the branch itself the answer. The reward board becomes a small set of functions that describe values: a badge, a category, a recovery result and a list of messages. The danger is just as concrete. When the last line changes, the returned value can change too. You will make that rule visible before a harmless logging line turns a working function into a machine that returns missing.
+A player earns a gold badge. The console says “gold”, but the reward board says “undefined”. Both can be true. Try to spot the line that changed what the caller gets back.
+
+```mamba
+badgeFor = (wins) ->
+  badge = if wins > 1 then "gold" otherwise "bronze"
+  present badge
+
+received = badgeFor 3
+present "board received", received
+```
+
+The function prints `gold`. Its caller receives `missing`, displayed as `undefined`. Add an indented line containing just `badge` after `present badge` and run it again. This time the caller receives the badge. Keep that distinction in mind when you adapt your gatekeeper and build the reward board.
 
 ## The idea
 
-Read a function from the bottom upward once. What does its last expression produce? If it is an if, examine both branches. If it is a loop, ask which values are collected. If it is a call, inspect what the called function returns rather than what it prints. Now read the function forward and identify its side effects. Result and side effect are separate columns. A function can update a record and return a list; a function can print a reward and return missing. Concise source is useful only when both columns are intentional.
+Read a function from the bottom upward once. What does its last expression produce? If it's an `if`, examine both branches. If it's a loop, ask which values are collected. Then read forward, looking for early returns and **side effects** such as printing a line or changing a record. Keep separate notes for what the function does and what it returns.
 
-Before opening the reference laboratory, make the prediction below in your own notes. Keep the prediction when it is wrong and add the correction beside it. A corrected prediction is evidence of a changed model; replacing it with the answer hides the part you need to practice.
+For the reward checkpoint, assume completed quest counts start at zero. Zero earns “none”, one earns “bronze” and two or more earn “gold”. Predict the results of `reward(0)`, `reward(1)` and `reward(3)`.
 
-Before running the lab, draw a table for reward(0), reward(1) and reward(3). Then trace a function whose last expression is a loop over three names. Predict both the three strings and the outer array. Finally add a bare return after the loop on paper and predict the new result. Nothing about the loop body changed; only the position of its value changed. That is the entire experiment.
+Now imagine a function ending in a loop over `["Aria", "Bron", "Cy"]`. Its body makes the string `"reward: #{name}"` each time. Write down the entire list the caller receives. What changes if you add a bare `return` after the loop, indented to line up with `forEvery`?
 
 ## The demonstration
 
-The following reading laboratory brings the relevant language rules and complete examples into one place. Work through one example at a time. For each, identify its inputs, the value it returns and any state it changes. The linked reference pages in Side quests remain available when you need a shorter lookup later.
+For each example, predict the result before you read the output. Start with the final expression of each function. The next example uses three different ways to choose a result.
 
 ### Reading laboratory: everything is an expression
 
-In many languages a program is made of two kinds of thing: *statements*, which do something (an `if`, a loop, a `try`), and *expressions*, which are worth something (`2 + 2`, a function call). MambaScript lets you use many control structures as expressions. An `if` is worth the branch that ran; a `consider` is worth its matching `when`; an `attempt` is worth whichever of its blocks finished; a loop is worth the list of its body's values; and a function is worth its last line, so `return` is rarely written. This removes a whole category of temporary variables and makes a function read as a description of its answer. It also has a few consequences you must know, because a loop that quietly builds a list, or a `return` that is quietly missing, will surprise you until you do.
+An **expression** produces a value you can use. In `label = if won then "winner" otherwise "try again"`, the whole conditional produces one string. You can use `consider`, `attempt` and even loops in that same position. When the last expression in a function supplies the answer without a written `return`, that's an **implicit return**.
 
 > **If you already know JavaScript:** JavaScript does not allow an `if` statement on the right of an assignment. MambaScript compiles `x = if c then a otherwise b` to an `if` that assigns in each branch (or a ternary), `x = consider …` to a `switch` inside an immediately-called function, and a loop in value position to a collecting function with an `accum$` array. A function implicitly returns its final expression. Finish with an explicit `return` when a trailing loop should run only for its side effects.
 
@@ -41,11 +52,11 @@ In many languages a program is made of two kinds of thing: *statements*, which d
 |---|---|
 | `x = if c then a otherwise b` | the value of the branch that ran; `if` with no `otherwise` is `missing` when false |
 | `x = consider v` + `when` lines | the value of the matching `when` body (or `otherwise`) |
-| `x = attempt … onFail e …` | the last expression of the block that finished |
+| `x = attempt … onFail e …` | the value of the successful branch or the recovery branch |
 | `x = (expr forEvery item in list when cond)` | a comprehension: the collected values |
 | `x = (body while cond)`, loops in tail position | the collected body values |
 | `f = -> … last` | a function returns its last expression |
-| `return` on its own line | return `missing` and stop collecting |
+| `return` on its own line | leave the function immediately with `missing` |
 | `a = (b = 4) + 1` | assignment is an expression worth the assigned value |
 | `do -> …` | run a block as a value |
 
@@ -89,7 +100,7 @@ countdown = (n :: Int) :: Int[] ->
     n -= 1
 present countdown 3
 ```
-Prints `[ 2, 4, 6 ]`, `[ 10, 20 ]` and `[ 2, 1, 0 ]`. The second function has no comprehension syntax at all; the loop is simply its last line, so its values are returned. The third shows that `while` collects too, and that the collected value is the body's last expression (`n -= 1` is worth the new `n`).
+Prints `[ 2, 4, 6 ]`, `[ 10, 20 ]` and `[ 2, 1, 0 ]`. In `tens`, the indented loop is the final expression, so the caller receives its results as a list. The third shows that `while` collects too, and that the collected value is the body's last expression (`n -= 1` is worth the new `n`).
 
 ```mamba
 # an explicit return turns collecting off; an if that is not taken is worth missing
@@ -102,7 +113,7 @@ present quiet [1, 2]
 maybe = (flag :: Boolean) :: String? -> if flag then 'taken'
 present maybe(yes), maybe no
 ```
-Prints `undefined` and `taken undefined`.
+Prints `undefined` and `taken undefined`. In `quiet`, the loop still runs but nobody uses its products. The `:: ()` annotation says the function has no useful result. The bare `return` is what makes that happen.
 
 ```mamba
 # assignment is an expression and side effects happen in reading order
@@ -146,7 +157,7 @@ present board.join '\n'
 cheapest = _.min menu, (item :: Item) -> item.price
 present cheapest.name
 ```
-Prints `coffee: in stock`, `bagel: sold out`, `soup*: only 2 left` and `bagel`. Every variable in `describe` is assigned from a construct that would be a statement elsewhere; `_.min` uses the supplied callback to compare prices.
+Prints `coffee: in stock`, `bagel: sold out`, `soup*: only 2 left` and `bagel`. Why is the sold-out bagel on the board? Its price is below 3, so it passes the filter. It also matches both stock tests. The first match wins, so it says “sold out”. The `_.min` callback compares prices and returns the cheapest item to the caller.
 
 ### What a construct is worth
 
@@ -154,11 +165,11 @@ Prints `coffee: in stock`, `bagel: sold out`, `soup*: only 2 left` and `bagel`. 
 
 **`consider`.** The last expression of the `when` body that matched, or of `otherwise`. With no match and no `otherwise`, `missing`. Without a subject, each `when` is a boolean test and the first true one wins.
 
-**`attempt`.** The last expression of the attempt block if it finished, otherwise of the `onFail` block. `regardless` runs but is never the value.
+**`attempt`.** A successful `attempt` supplies its last expression. If it fails and `onFail` recovers, the handler supplies the result. The final expression of `regardless` is ignored. An explicit `return` or `panic` inside cleanup can still override the pending result.
 
 **Loops.** `forEvery`, `while`, `until` and `loop` in value position collect the last expression of each iteration into a new array, skipping iterations that `keepGoing` past the end. A comprehension `(expr forEvery x in xs when c)` is this with the body written first. A loop in *statement* position (not the last line, not on the right of `=`) skips building an array, although the loop body still runs.
 
-**Functions.** The last expression of the body. If the last line is an `if`, the return is pushed into each branch; if it is a loop, the loop is collected; if it is an assignment, the assigned value is returned; if it is a call to something that returns nothing, so does the function. `return` on its own line returns `missing`.
+**Functions.** The last expression of the body. If the last line is an `if`, the return is pushed into each branch; if it is a loop, the loop is collected; if it is an assignment, the assigned value is returned; a final call passes its return value to the caller, even if that value is `missing`. `return` on its own line returns `missing`.
 
 **Assignment.** The value assigned, which is why `a = b = 0` and `a = (b = 4) + 1` work. `x ?= v` and `x or= v` are expressions too.
 
@@ -166,11 +177,11 @@ Prints `coffee: in stock`, `bagel: sold out`, `soup*: only 2 left` and `bagel`. 
 
 ### What it compiles to
 
-Reading the output of `mamba -c -p` makes the rules concrete. A function ending in `if` becomes an `if` with a `return` in each branch. A `consider` on the right of `=` becomes a `switch` inside a function that is called immediately, with `return` in each case. A collected loop becomes a function taking an `accum$` array, pushing each body value and returning the array; the comprehension and the tail-position loop produce the same code. An `attempt` as a value becomes `try`/`catch` with the assignment duplicated in both blocks. None of this costs anything you would not have written by hand, and when a `waitForIt` is inside, the wrapping function becomes `async` and is awaited. See [Reading the compiled JavaScript](/docs/hard-parts/reading-the-compiled-javascript/) for the helpers' names.
+Save the menu example as `menu.mamba` and run `mamba -c -p menu.mamba` to inspect the output. Look for the `switch` that selects availability and the array named something like `accum$` that collects each description. In the first example, `safeParse` returns directly from the `try` or the `catch` block. Compare the generated code with the caller's result. See [Reading the compiled JavaScript](/docs/hard-parts/reading-the-compiled-javascript/) for more on the helpers.
 
-### Check the concise forms, not just their spelling
+### Check values and side effects separately
 
-A conditional expression selects a value; it does not print a bare string. This checkpoint exercises both boolean inputs. The filtered action loop uses a named function so the work and the selection rule each have one job. Its assertions cover one matching item, one excluded item and no input. The function ends with a bare `return` because its contract is to perform actions, not expose the loop’s collected results.
+Compare `selectMessage` and `recordMessage`. Which function gives the caller a string? Which changes a list? Then predict how many foods will be served across all three calls to `serveMenu`. Look for `soup`, two welcomes and the final check.
 
 ```mamba run=native-control
 selectMessage = (cool :: Boolean) :: String -> if cool then 'welcome' otherwise 'wait'
@@ -189,7 +200,7 @@ serveFood = (food :: String) :: () ->
 serveMenu = (foods :: String[]) :: () ->
   serveFood food forEvery food in foods when food isnt 'lettuce'
   return
-serveMenu ['lettuce', 'soup']
+panic 'expected no return value' unless serveMenu(['lettuce', 'soup']) is missing
 serveMenu []
 serveMenu ['lettuce']
 panic 'filtered action changed' unless _.isEqual served, ['soup']
@@ -200,9 +211,11 @@ unless yes then present 'wait' otherwise present 'welcome'
 present 'ok: native-control'
 ```
 
+![](checkpoint:native-control)
+
 ### Where it breaks
 
-**A function that ends in a loop returns a list you did not ask for.** Event handlers, setup functions and test bodies often end with a loop; each one builds and returns an array. The extra array takes memory and some test runners reject unexpected return values. A generator can expose that array in its final `done: true` result, separate from the items it yields. End the function with `return` when the loop's values are not the answer.
+**A final loop can return a surprise.** Suppose you want a registry that tells you which names have signed up. Each assignment below produces `yes`. When the loop ends the function, those answers become a list. Compare what the caller receives when you move `registry` to the last line.
 
 ```mamba
 setup = (names :: String[]) ->
@@ -211,18 +224,18 @@ setup = (names :: String[]) ->
     registry[name] = yes
 present setup ['a', 'b']
 
-setupQuiet = (names :: String[]) ->
+setupRegistry = (names :: String[]) ->
   registry = {}
   forEvery name in names
     registry[name] = yes
   registry
-present setupQuiet ['a', 'b']
+present setupRegistry ['a', 'b']
 ```
 Prints `[ true, true ]` and `{ a: true, b: true }`. The first version returns the collected `yes` values; the second says what it means.
 
-**A function whose last line prints returns `missing`.** `present` returns nothing, so a helper that ends with `present …` returns `missing`, and so does a function ending in `return`. If a caller uses the value, put the value on the last line.
+**A function ending in `present` returns `missing`.** Printing is a side effect, so a helper that ends with `present …` returns `missing`, and so does a function ending in `return`. If a caller uses the value, put the value on the last line.
 
-**`if` without `otherwise` is a legitimate value.** `x = if no then 1` leaves `x` as `missing`. Give the default branch a value, or use `x = (if c then 1) ? fallback` when `missing` is the signal you want.
+**`if` without `otherwise` is a legitimate value.** `x = if no then 1` leaves `x` as `missing`. Give the default branch a value, or use `x = (if c then 1) orElse fallback` when `missing` is the signal you want.
 
 **Side effects run in reading order, including inside one expression.** `note(1) + note(2) * note(3)` reads the three calls left to right even though `*` is applied first. Chained comparisons read each operand once, in order. A default parameter expression runs only when the argument is `nothing` or `missing`.
 
@@ -232,7 +245,7 @@ Prints `[ true, true ]` and `{ a: true, b: true }`. The first version returns th
 
 **The value of a `consider` with no match is `missing`, not an error.** Add an `otherwise` that panics when every case should be covered: `otherwise panic "unknown kind #{kind}"`.
 
-**Postfix forms bind to the nearest value, not the whole statement, after an implicit object.** `save name: n if ok` makes the `if` part of the value of `name`. Use an indented `if ok` block to guard the whole call. For a short inline record, `save {name: n} if ok` works too.
+**Watch for an unbraced record.** In `save name: n if ok`, the condition applies to the field value. MambaScript 2.0.3 reports MS2011 and a strict build stops. Use an indented `if ok` block to guard the whole call. For a short inline record, `save {name: n} if ok` works too.
 
 ### Reading laboratory: postfix forms
 
@@ -268,7 +281,7 @@ when the condition has an `and` or an `or` in it, or when a second reader will h
 
 ```mamba
 total = 120
-# fancy: postfix-forms: the if trails the statement it guards (https://mambascript.org/docs/fancy/postfix-forms)
+# Read the condition at the end of the line.
 present 'free shipping' if total > 100
 
 # the plain form says the same thing
@@ -276,8 +289,7 @@ if total > 100
   present 'free shipping'
 ```
 
-The agent skill writes the comment above exactly as shown whenever it uses a trailing form that is not a
-single short `if` or `unless`.
+Change `total` to 100. Both messages should disappear. For a longer rule, an indented block makes it easier to see what the condition guards.
 
 ### Examples
 
@@ -343,11 +355,7 @@ present out
 ```
 It prints `[ 'a', 'c' ]`. The third push combines two tests with `and`. Its condition succeeds, while the second push is skipped.
 
-**A trailing `if` after a brace-less object binds to the last value, not to the call.** This is the trap
-that bites Express code: `res.json msg: 'nope' unless ok` always responds. The object `msg: 'nope'` has no
-braces, so the compiler reads `'nope' unless ok` as the value of `msg`, and the call runs every time with
-either `'nope'` or `missing` inside. Braces make the object one unit, and then the condition guards the
-whole statement.
+**A trailing condition can change just one field.** Do you want to save a record every time, leaving its name blank when the player isn't ready? Or should you skip the whole call? The first example below makes the condition part of the name. The second guards the call.
 
 ```mamba
 save = (record) -> present record
@@ -357,7 +365,7 @@ if ready
   save name: 'y'
 present 'done'
 ```
-It prints `{ name: undefined }` and then `done`. The parentheses make the first call intentional. The second call runs only when `ready` is true. Take the parentheses off the first field and version 2.0.2 reports MS2011. A strict build stops so you can decide which behavior you meant.
+It prints `{ name: undefined }` and then `done`. The parentheses make the first call intentional. The second call runs only when `ready` is true. Take the parentheses off the first field and version 2.0.3 reports MS2011. A strict build stops so you can decide which behavior you meant.
 
 **A trailing `if` has no `otherwise`.** `present 'x' if yes otherwise 'y'` is a syntax error (`otherwise cannot be
 used here`). Either the prefix form with `then`, or two lines.
@@ -382,13 +390,12 @@ present w
 ```
 It prints `undefined` and then `not big`.
 
-**A trailing `of` loop is a statement, never a value.** `(key forEvery key, value of inventory)` is
-rejected (MS1121), because a trailing key-value loop would be ambiguous with a comprehension over values.
+**Use a block for a key-value loop.** Both parsers reject `(key forEvery key, value of inventory)` (MS1121 with the fast parser, MS1900 with PEG), because a trailing key-value loop would be ambiguous with a comprehension over values.
 Write the loop as a block when you walk an object's keys and want to collect them.
 
 ### Checkpoint: expression-rewards
 
-This checkpoint makes a small part of the lesson executable. Read every assertion before pressing Run. The final ok line is reached only after those assertions pass; it is not a substitute for the independent quest below.
+Check your three reward predictions and the list of names from the start of the lesson. Then follow two calls to `safe`. Will an empty list and a malformed string take the same branch? Count how many cleanup markers you expect.
 
 ```mamba run=expression-rewards
 reward = (count :: Int) :: String ->
@@ -396,33 +403,69 @@ reward = (count :: Int) :: String ->
     when 0 then 'none'
     when 1 then 'bronze'
     otherwise 'gold'
-panic 'wrong branches' unless [reward(0), reward(1), reward 3].join(',') is 'none,bronze,gold'
+tiers = [reward(0), reward(1), reward 3]
+present tiers.join ', '
+panic 'wrong branches' unless _.isEqual tiers, ['none', 'bronze', 'gold']
 lines = (names :: String[]) :: String[] ->
   forEvery name in names
     "reward: #{name}"
-panic 'loop did not collect' unless lines(['Aria', 'Bron']).join('|') is 'reward: Aria|reward: Bron'
+roster = lines ['Aria', 'Bron', 'Cy']
+present roster.join ' | '
+panic 'loop did not collect' unless _.isEqual roster, ['reward: Aria', 'reward: Bron', 'reward: Cy']
+cleanup = []
 safe = (text :: String) ->
   attempt
     {ok: yes, value: JSON.parse text}
   onFail error
     {ok: no, message: error.message}
-panic 'failure disguised' unless safe('{bad').ok is no
+  regardless
+    cleanup.push 'checked'
+empty = safe '[]'
+invalid = safe '{bad'
+panic 'empty list rejected' unless empty.ok and _.isEqual empty.value, []
+panic 'failure disguised' unless invalid.ok is no and invalid.message.length > 0
+panic 'cleanup count' unless _.isEqual cleanup, ['checked', 'checked']
+present empty.ok, invalid.ok, cleanup
 present 'ok: expression-rewards'
 ```
 
+![](checkpoint:expression-rewards)
+
 ## Where it breaks
 
-An `if` expression without `otherwise` yields `missing` when its condition fails. A recovery function can return an Error object as data by accident when the intended behavior was to throw it. A trailing loop can allocate an array of results even when the caller only wanted side effects. And regardless is cleanup, not a replacement result. When debugging, inspect typeof, Array.isArray and the actual returned value at the caller. Avoid adding fallback strings until you know which branch stopped producing the intended result.
+The checkpoint checks JSON syntax. Try `safe('{}')`. Parsing succeeds because an empty record is valid JSON. A board needs a **list** of quests, so test `Array.isArray` on the parsed value before declaring success. A second trap is an empty list. It is valid input even though it has no quests. Don't let a fallback turn a failed parse into a successful empty board.
 
 ## Your turn
 
-Refactor the gatekeeper explanation into an if expression and compare every existing test result before and after. Then write a category function with consider, including a fallback for an unknown category. Finally write a guarded JSON parser returning a tagged success or failure record. Do not let malformed text masquerade as an empty successful record. The caller should be able to distinguish these outcomes by one explicit field.
+Create `reward-board.mamba`. Try three small changes before you build the board.
 
-Work in a new `.mamba` file. Keep the first implementation small enough to trace by hand, then run it with `mamba --strict` and the file name. After it works, change one boundary input and predict the new output before running again. For browser behavior, compile the source to the JavaScript file loaded by your HTML; do not paste raw MambaScript into DevTools and mistake a syntax error for a failed language rule.
+1. Copy your gatekeeper tests from 3.7. Use an `if` expression to choose an explanation from a decision's `allowed` and `reason` fields. Replay the same cases and compare every explanation.
+2. Write `badge difficulty` using `consider`. Let `"easy"` earn `"bronze"`, `"hard"` earn `"gold"` and any other label earn `"unknown"`.
+3. Adapt `safe` to accept only lists. Use `panic "expected a list" unless Array.isArray quests` inside `attempt`. Return `{ok: yes, value: quests}` or `{ok: no, message: error.message}`. The caller can check `ok` before using the result.
+
+Run `mamba --strict reward-board.mamba` after each change. If you're using a local install, prefix the command with `npx`. Test `'[]'`, `'{}'` and `'['`. Only the first should succeed.
 
 ## The quest
 
-Build a reward board from a mix of finished and unfinished quests. Each record has `title`, `difficulty` and `completed` fields. A badge function returns a string for every accepted difficulty; an unknown difficulty returns a clearly named fallback. A comprehension keeps completed quests and collects their display lines. A parser accepts a JSON representation and returns either a usable list or a failure record with a message. Keep parsing failure distinct from a valid empty list. In a second version, replace the comprehension with a tail-position forEvery loop and prove the collected values are identical. In a third version, print each line and deliberately return missing. Document why that third function has a different contract even though its visible output looks similar. Your evidence must include the empty input, one completed quest, mixed completion states, an unknown difficulty and malformed JSON. End with a before-and-after diff of one arena helper; review every final expression before accepting it.
+Start with these quests and use `JSON.stringify quests` to make input for the parser.
+
+```mamba
+quests = [
+  {title: "Map", difficulty: "easy", completed: yes}
+  {title: "Bridge", difficulty: "hard", completed: no}
+  {title: "Cave", difficulty: "legendary", completed: yes}
+]
+```
+
+Check that each item is a record with a string `title`, a string `difficulty` and a boolean `completed`. Reject a missing field with a helpful message. A new difficulty is valid text, so it goes to your fallback badge.
+
+Build three versions. Use the same `line quest` helper in all of them.
+
+1. In `board quests`, collect one line per completed quest with a filtered comprehension. Expect `["Map: bronze", "Cave: unknown"]`. Where did Bridge go?
+2. In `boardLoop quests`, end with an indented `forEvery` loop. Try `keepGoing unless quest.completed` before making each line. Check `_.isEqual board(quests), boardLoop(quests)` for the sample, an empty list and just the first quest.
+3. In `printBoard quests`, print each selected line. End the function with a bare `return` aligned with the loop. Check `printBoard(quests) is missing` and explain why a caller can't use that result as a list.
+
+Keep the malformed input and wrong-shape checks alongside those examples. Finish by comparing one Arena helper before and after a refactor. For a renderer, check the screen as well as what the function returns. Rebuild the game before you replay it.
 
 ## Side quests
 
@@ -430,7 +473,7 @@ Read [Everything is an expression](/docs/hard-parts/everything-is-an-expression/
 
 ### Recover from a failure without disguising it
 
-Read [attempt, onFail, regardless and panic](/docs/basics/attempt-onfail/), then extend your guarded JSON parser with a cleanup trace. Test three inputs: a valid empty list, malformed JSON and valid JSON with the wrong shape. Use `panic` to reject the wrong shape after parsing succeeds; let `onFail` produce a failure record with a message. The empty list must remain a successful value. Append one cleanup marker inside `regardless` and assert that it appears exactly once for every invocation, whichever branch ran.
+Read [attempt, onFail, regardless and panic](/docs/basics/attempt-onfail/). Add a cleanup trace to your board parser. Test a valid empty list, malformed JSON, an empty record and a list containing a bad item. Assert that the trace gains one entry after each call, even on failure.
 
 Predict both the returned record and the trace before running each case. Do not place a `return` or another `panic` inside cleanup: that can replace the value or failure you meant the caller to receive. As an extension, write a caller that deliberately re-raises the failure instead of converting it to data, and explain which boundary owns recovery. Keep this experiment separate from the accepted parser so its expected failure does not stop the normal checkpoint.
 

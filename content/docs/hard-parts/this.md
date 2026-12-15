@@ -2,226 +2,230 @@
 title: The @ rules (this)
 section: docs
 tier: hard-parts
-description: What @ points at inside a function, decided by how the function is called and not by where it was written, and the four rules that settle it every time.
-sessions: [3.4, 3.5, 4.11]
+description: Predict which object @ refers to in ordinary methods, detached callbacks, event listeners and bound arrows.
+sessions: [3.4, 3.5, 3.14, 4.11]
 go-deeper: ["YDKJS: this & Object Prototypes (1st ed.) ch1–ch2 — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/this%20%26%20object%20prototypes/README.md", "YDKJS: Objects & Classes (2nd ed.) ch4 This Works — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/objects-classes/ch4.md", "MDN: this — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this", "Book: 08 Object Orientation"]
 ---
 # The @ rules (this)
 
-Inside a function, `@` (spoken "this") is a name for *the object the function is currently working for*. It lets one method body serve a thousand objects: `greet: -> "hi #{@name}"` reads the name of whichever object it was called on. The hard part is that `@` is not decided by where the function was written, the way every other name is. It is decided fresh on every call, by the shape of the call itself. Four rules cover every case, and once you can name the rule at a call site you can predict `@` without running the program.
+In `hero.introduce()`, `@name` reads the hero’s name. Save that same method in `introduce` and call `introduce()`, and the hero is gone from the call. The function still exists. The **receiver** is the value it gets as `@` when it runs. A quick way to diagnose a surprising result is to return `@` and compare it with the object you expected. That works even when reading `@name` would throw.
 
-> **If you already know JavaScript:** `@` is `this`, `@x` is `this.x`, and the four binding rules (default, implicit, explicit, `new`) are JavaScript's. Two differences: these examples assume non-strict CommonJS, where an ordinary plain call gives `this` the global object. In ES modules it gives `undefined`. Also, `=>` compiles to a regular function with the outer `this` captured, not to an arrow, so `arguments` inside it is its own.
+## When to use @
+
+Use `@` when a method needs to read or change the object receiving the call. Use `->` for an ordinary method and check **how it is called**. Use `=>` for a callback that needs to keep the surrounding receiver. A callback that only uses a named variable such as `card` can use `->` and remember the variable through a [closure](/docs/hard-parts/scope-and-closures/).
+
+> **Coming from JavaScript?** `@` means `this`. MambaScript’s `--strict` flag enforces type checks at compile time. JavaScript strict mode controls what a bare call supplies at runtime. You can pass the type check and still lose a receiver.
 
 ## Syntax
 
-| Form | Meaning |
+| Form | Receiver |
 |---|---|
-| `@`, `this` | the receiver of the current call |
-| `@name`, `@name = v`, `@method()` | read, write and call through the receiver |
-| `constructor: (@name) ->` | a parameter written with `@` is assigned to the receiver on entry |
-| `-> …` | a plain function: `@` is decided by the call site |
-| `=> …` | a bound function: `@` is fixed to the `@` of the place where it was written |
-| `f.call obj, a, b`, `f.apply obj, [a, b]` | call `f` with `@` set to `obj` |
-| `f.bind obj` | a new function whose `@` is `obj` for ordinary calls |
-| `make Blueprint args` | a constructor call: `@` is the newly created object |
+| `@name`, `@name = value`, `@report()` | Read, write or call through the current receiver |
+| `obj.read()`, `obj[key]()` | `obj` for an ordinary method, even if you looked up its name in `key` |
+| `read()` | No explicit receiver |
+| `read.call obj, a, b` | `obj` for this call, with individual arguments |
+| `read.apply obj, [a, b]` | `obj` for this call, with an argument list |
+| `bound = read.bind obj` | A new function that keeps `obj` for ordinary calls |
+| `make Player "Ava"` | A new player during construction |
+| `constructor: (@name) ->` | Assign the parameter to the new player’s `name` |
+| `=> @name` inside a method | The receiver captured when the callback is created |
 
 ## Examples
 
-```mamba
-# one function body, many owners: @ is whoever is before the dot
-whoAmI = -> @name
-alice = {name: 'alice', whoAmI}
-bob = {name: 'bob', whoAmI}
-present alice.whoAmI()
-present bob.whoAmI()
-present alice.whoAmI is bob.whoAmI
-```
-Prints `alice`, `bob` and `true`: the same function, two receivers.
+### Give one function two receivers
 
 ```mamba
-# @ in reads, writes and calls inside an object's methods
-counter =
-  n: 0
-  bump: ->
-    @n += 1
-    @report()
-  report: -> "n is #{@n}"
-present counter.bump()
-present counter.bump()
+introduce = -> "I am #{@name}"
+hero = {name: "Aria", introduce}
+guest = {name: "Bo", introduce}
+
+present hero.introduce()
+present guest.introduce()
+present hero.introduce is guest.introduce
 ```
-Prints `n is 1` and then `n is 2`.
+
+This prints `I am Aria`, `I am Bo` and `true`. The function is shared. The object before the final dot determines which name it reads. In `guest.introduce` there’s no call yet. The parentheses in `guest.introduce()` are where the receiver matters.
+
+### Change one player and keep the other
 
 ```mamba
-# the detached method: the classic loss and the => fix
+blueprint Player
+  constructor: (@name) ->
+  rename: (name) ->
+    @name = name
+    @
+  read: -> @name
+
+aria = make Player 'Aria'
+bron = make Player 'Bron'
+present aria.rename('Ari').read(), bron.read()
+present aria.read is bron.read
+```
+
+The output is `Ari Bron` and `true`. In `@name = name`, the left side writes a field on Aria. The right side reads the incoming argument. The last line of `rename` hands Aria back, so the next dot still has a player to work with. If you remove that final `@`, the method returns the new name. Does the string `'Ari'` have a `read` method?
+
+### See a detached call without crashing
+
+```mamba
+hero =
+  name: "Aria"
+  receiver: -> @
+
+loose = hero.receiver
+fixed = loose.bind hero
+present hero.receiver() is hero
+present loose() is hero
+present fixed() is hero
+present loose() is globalThis, loose() is missing
+```
+
+The first three lines print `true`, `false` and `true`. For the middle call, the last line identifies the value you actually received.
+
+| Where `receiver` was defined | Last line | What if you tried `@name`? |
+|---|---|---|
+| CommonJS without a strict directive | `true false` | You might read a global name |
+| Strict JavaScript, including an ES module | `false true` | You’d get a `TypeError` |
+
+The mode of the function itself matters. Calling a function from an ES module doesn’t make a function defined elsewhere strict.
+
+### Keep the party’s rallying cry
+
+```mamba
+blueprint Party
+  constructor: (@members, @shout) ->
+  rally: ->
+    _.map @members, (member) => "#{member} says #{@shout}"
+
+party = make Party ["Conan", "Merlin"], "Onward!"
+present party.rally().join " / "
+```
+
+This prints `Conan says Onward! / Merlin says Onward!`. The call `party.rally()` supplies the party. The inner `=>` keeps that party as `@` when `_.map` supplies a member’s name. The name and the shout arrive by two different routes.
+
+Native array methods such as `map` and `forEach` can supply an ordinary callback with a receiver through a second argument. Try this when you specifically want the caller to choose the context.
+
+```mamba
+members = ['Aria', 'Bron']
+party = {shout: 'Together!'}
+speak = (member) -> "#{member} says #{@shout}"
+present members.map(speak, party).join ' / '
+```
+
+You’ll see `Aria says Together! / Bron says Together!`. The native `map` passes each member as an argument and uses `party` for `@`. To change the shout for one run, pass a different party in the second slot.
+
+### Handle a quest event without losing the board
+
+An ordinary function passed to `addEventListener` runs with the listener’s target as its receiver. A bound method keeps its instance. This example uses `EventTarget` in a browser or Node 18+ so you can try both handlers without an HTML page.
+
+```mamba
+blueprint Board
+  constructor: ->
+    @completed = 0
+  onComplete: (event) =>
+    @completed += 1
+    present @completed, @ is event.currentTarget
+
+board = make Board
+list = make EventTarget
+list.addEventListener "complete", (event) ->
+  present @ is event.currentTarget
+list.addEventListener "complete", board.onComplete
+list.dispatchEvent make Event "complete"
+list.removeEventListener "complete", board.onComplete
+list.dispatchEvent make Event "complete"
+present board.completed
+```
+
+The first dispatch prints `true` and `1 false`. The ordinary listener sees `list` as `@`. The bound method sees `board`, so the count lands on the board. During these calls both see the same `event.currentTarget`.
+
+The second dispatch prints just `true`. The final count is `1`. The board supplied the same function for registration and removal. If you choose `bind` instead, save its result. Calling `bind` twice creates two different functions.
+
+For a delegated click in the Quest Log, `event.currentTarget` is the container with the listener. `event.target` can be a button or an element inside it. Use the event to locate the clicked card. If the handler only needs the event and a named `quests` array, an ordinary `(event) ->` works.
+
+## The four rules for ordinary functions
+
+Start with the call expression. Use the first rule that fits.
+
+1. **Construction.** `make Player "Ava"` creates a new receiver linked to `Player.prototype` and runs the constructor on it.
+2. **Explicit binding.** `call` and `apply` supply the receiver for one call. `bind` fixes it for future ordinary calls. A later `call` cannot replace a bound receiver.
+3. **Method call.** In `party.leader.introduce()` the receiver is `party.leader`. This holds even when the method is found on a prototype.
+4. **Bare call.** In `introduce()` a strict function receives `missing`, displayed as `undefined`. A non-strict function receives the global object. Functions defined in ES modules are strict. A callback API can also supply an explicit receiver, as the event example shows.
+
+### Choose between call, apply and bind
+
+```mamba
+score = (base, bonus) -> @level + base + bonus
+hero = {level: 10}
+other = {level: 50}
+
+present score.call hero, 2, 3
+present score.apply other, [2, 3]
+heroScore = score.bind hero
+present heroScore.call other, 2, 3
+```
+
+This prints `15`, `55` and `15`. The last call still uses the hero. `bind` returns a new function, leaving `score` available for other receivers. With an ordinary constructible function, `make` takes precedence over a receiver supplied by `bind`.
+
+One wrinkle with `call` and `apply` is what happens if you pass `nothing` or `missing` as the receiver. A non-strict ordinary function substitutes the global object. A strict ordinary function receives that exact value. To give the formatter a safe receiver in either mode, pass a record with the fields it reads.
+
+## How => keeps the receiver
+
+An inner `=>` captures the surrounding `@` when the function is created. Changing the call later with `call`, `apply` or `bind` cannot change what it captured. A bound arrow written directly in an object literal captures the surrounding receiver too. Use `->` there when you want the object before the dot.
+
+A blueprint method written with `=>` gets a wrapper on each instance. The wrapper calls the shared implementation on the prototype with that instance as receiver. This makes a method safe to hand to another function and costs one wrapper per instance.
+
+```mamba
 blueprint Button
   constructor: (@label) ->
-  plain: -> @label
-  bound: => @label
+  read: -> @label
+  onPress: => @label
 
-b = make Button 'ok'
-plainDetached = b.plain
-boundDetached = b.bound
-present plainDetached()
-present boundDetached()
-present [1].map b.bound
+save = make Button "Save"
+cancel = make Button "Cancel"
+press = save.onPress
+present save.read is cancel.read
+present save.onPress is cancel.onPress
+present press.call cancel
+save.label = "Save draft"
+present press()
 ```
-Prints `undefined`, `ok` and `[ 'ok' ]`. Handing `b.plain` to someone else loses the receiver; `b.bound` carries it along.
 
-```mamba
-# explicit binding: call and apply name the receiver, bind fixes it for good
-sum = (a, b) -> @base + a + b
-ctx = {base: 100}
-present sum.call ctx, 1, 2
-present sum.apply ctx, [3, 4]
+This prints `true`, `false`, `Save` and `Save draft`. Each callback stays with one button and reads its current label. Keep ordinary methods shared when you only call them through the object.
 
-read = -> @label
-hard = read.bind {label: 'hard'}
-other = {label: 'other', hard}
-present other.hard()
-present hard.call {label: 'ignored'}
-```
-Prints `103`, `107`, `hard` and `hard`. Once bound, a function ignores the object before the dot and even an explicit `call`.
-
-```mamba
-# a realistic one: a guild roster whose event handlers must keep their receiver
-blueprint Roster
-  constructor: (@guild) ->
-    @members = []
-    @log = []
-  add: (hero) ->
-    @members.push hero
-    @log.push "#{hero} joined #{@guild}"
-    @
-  onJoin: (hero) => @add hero
-  report: -> @log.join '\n'
-
-roster = make Roster 'Ravens'
-roster.add('Sera').add 'Bran'
-dispatch = (handler, payload) -> handler payload
-dispatch roster.onJoin, 'Kestrel'
-present roster.report()
-```
-Prints three lines, `Sera joined Ravens`, `Bran joined Ravens`, `Kestrel joined Ravens`. `dispatch` calls `handler` bare, which would lose `@` for a plain method; `onJoin` is written with `=>` so the dispatcher cannot lose it. `add` returns `this`, which is what makes the chained `roster.add('Sera').add 'Bran'` work.
-
-## What @ is not
-
-Two wrong models are worth clearing away first, because both are natural guesses.
-
-**`@` is not the function itself.** A function that writes `@calls += 1` to count its own calls is writing to whatever object the call site provided, not to the function object. In a non-strict bare call that is the global object (see the default rule below). To count on the function, use a closure, or bind the call to the function: `tally.call tally`.
-
-**`@` is not the lexical scope.** A method cannot reach its caller's local variables through `@`. Scope is decided where the function is written (see [Scope and closures](/docs/hard-parts/scope-and-closures/)); `@` is decided where it is called. The two systems never meet.
-
-```mamba
-show = -> @secret
-caller = ->
-  secret = 'local to caller'
-  show()
-present caller()
-```
-Prints `undefined`. The `secret` inside `caller` is a scope variable, invisible to `@`.
-
-## The four rules
-
-To find `@` inside a function, look at the call site, the place in the code where the function is called, and apply the first rule that matches, from the most specific to the least.
-
-**1. `make` binding.** `make Blueprint args` creates a brand-new object, links it to the blueprint's prototype, and calls the constructor with `@` set to that object. If the constructor returns an object of its own, that object is handed back instead; otherwise the new object is.
-
-```mamba
-Point = (x, y) ->
-  @x = x
-  @y = y
-  return
-p = make Point 1, 2
-present [p.x, p.y]
-present p areYouA Point
-```
-Prints `[ 1, 2 ]` and `true`.
-
-**2. Explicit binding.** `f.call obj, …` and `f.apply obj, […]` set `@` to `obj` for that one call. `f.bind obj` makes a *hard-bound* copy whose `@` is `obj` on every call, and nothing short of `make` can override it. Library functions that accept a context argument, such as `forEach` and `map`, apply this rule for you:
-
-```mamba
-out = []
-prefixer = {prefix: '> '}
-['a', 'b'].forEach ((item) -> out.push @prefix + item), prefixer
-present out
-```
-Prints `[ '> a', '> b' ]`.
-
-**3. Implicit binding.** `obj.method()`: the object directly before the dot is `@`. Only the *last* object in a chain counts: `outer.inner.read()` binds `@` to `inner`.
-
-**4. Default binding.** A bare call, `f()`, with nothing before the dot and no explicit context. For an ordinary non-strict function, `@` then refers to the global object. For a strict function, including one defined in an ES module, it is `missing`. This distinction matters because a detached method (`detached = widget.read` then `detached()`), a method handed to a callback-taking API (`run widget.read`) and an assignment used as the callee (`(b.read = a.read)()`) all fall through to it.
-
-Precedence, when two rules seem to apply: `make` beats explicit (`make boundFn` ignores the bound object), explicit beats implicit (`a.read.call b` uses `b`), implicit beats default. When you pass `nothing` or `missing` as the receiver to `call` or `apply`, an ordinary non-strict function substitutes the global object. A strict function receives either value unchanged.
-
-## The bound function: =>
-
-`=>` opts out of the four rules. A function written with the fat arrow captures the `@` of the function around it at the moment it is created, and keeps it. `call`, `apply` and `bind` cannot change that receiver. Even a call with `make` leaves the captured receiver in place. Use a blueprint when you want to construct a new object. This is what you want for callbacks that must reach the object they were written in:
-
-```mamba
-holder =
-  label: 'holder'
-  plain: -> [1].map (-> @label)
-  bound: -> [1].map (=> @label)
-present holder.plain()
-present holder.bound()
-```
-Prints `[ undefined ]` and `[ 'holder' ]`. The plain inner function is called bare by `map`; the bound one remembers `holder`.
-
-In a blueprint, a method written with `=>` is attached to each instance in the constructor instead of being shared on the prototype, which is how `b.bound` survives being detached above. The cost is one function object per instance; the benefit is that the method can be passed anywhere. Reserve `=>` for the methods that are handed out as callbacks, and keep the rest as plain `->` methods.
-
-Before `=>` existed, the idiom was `self = this` at the top of the outer function and `self.label` inside the callback. It still works and you will meet it in older code.
+A wrapper like `-> save.read()` looks up `save` each time it runs. A function made with `save.read.bind save` keeps the object you supplied when you called `bind`. Reassigning `save` to another button will make those two approaches behave differently.
 
 ## Where it breaks
 
-**A bare call depends on strict mode.** In non-strict CommonJS code, a function that assigns `@calls` can create `globalThis.calls`. In an ES module the same assignment throws because the receiver is `missing`. Use a closure for a private count.
+**A local variable and a property can have the same name.** A closure can remember a local variable while the call supplies a different receiver.
 
 ```mamba
-tally = -> @calls = (@calls or 0) + 1
-tally()
-tally()
-present tally.calls
-present globalThis.calls
-thanos globalThis.calls
+makeReader = (name) ->
+  -> "#{name} sees #{@name}"
 
-count = 0
-counted = -> count += 1
-counted(); counted()
-present count
+reader = makeReader "Aria"
+present reader.call {name: "Bo"}
 ```
-Prints `undefined`, `2` and `2`.
 
-**Handing a method to a callback loses `@`.** `setTimeout obj.tick, 100`, `button.on 'click', view.render` and `list.forEach model.save` all pass a detached function. Some APIs supply a different receiver, while others call the function bare. Fix it at the definition with `=>`, or at the call site with a wrapper (`-> view.render()`) or `bind`.
+This prints `Aria sees Bo`. The parameter `name` comes from the enclosing call. The property `@name` comes from the receiver. Likewise, writing `@calls` changes a property on the receiver. Use a variable in a closure to keep a private count.
 
-```mamba
-widget = {label: 'widget', read: -> @label}
-run = (fn) -> fn()
-present run widget.read
-present run -> widget.read()
-present run widget.read.bind widget
-```
-Prints `undefined`, `widget`, `widget`.
+**A static method has its own call site.** In `Mage.reset()` an ordinary static method sees `Mage` as `@`, even if the method was copied from `Character`. Use the parent’s name explicitly when every child must change the parent’s counter.
 
-**`arguments` inside `=>` is the bound function's own.** `=>` compiles to a regular function with the outer `this` captured, so `arguments` refers to the arrow's own arguments, not the enclosing function's. Use a splat parameter instead: `(args...) => args.length`.
+**Bound arrows have their own arguments.** MambaScript compiles `=>` to a function that preserves the surrounding receiver and receives its own arguments. Use `(args...) => args.length` to count them.
 
-**A static called through a child binds `@` to the child.** `@count = 0` in a blueprint body is a property of the constructor; a static method called as `Square.reset()` has `@` equal to `Square`, so writing `@count = 0` creates `Square.count` and leaves `Shape.count` alone. Name the blueprint explicitly (`Shape.count = 0`) when a static must always touch the parent.
+**A constructor can replace its instance.** Returning another object from a constructor gives that object back to the caller. Blueprint constructors suppress implicit returns. An ordinary constructor function can implicitly return the object from its final expression, so end it with a bare `return` when needed.
 
-**Methods found up the prototype chain still bind `@` to the receiver.** When `child.bump()` finds `bump` on a prototype object, `@` is `child`, so `@n = (@n or 0) + 1` creates `child.n` and never touches the prototype's `n`. This is the whole basis of sharing one method among many objects, and it is why state written through `@` lands on the instance. See [Prototypes](/docs/hard-parts/prototypes/).
-
-**`@` at the top of a file is not the global object.** In CommonJS, top-level `this` starts as the module’s exports object. In an ES module it is `missing`. Use `globalThis` when you mean the global object.
-
-**A constructor that returns an object replaces the instance.** `make Replacer` where `Replacer` ends with `{replaced: yes}` gives you that literal, not the object `make` created. End an ordinary constructor function with `return` to keep the instance. Even an assignment can return an object. A blueprint’s `constructor:` suppresses implicit returns.
+**Top-level `@` depends on the module.** In a CommonJS file it normally starts as the exports object. In an ES module it is `missing`. Use `globalThis` when you specifically need the global object.
 
 ## In the course
 
-- 3.4 Objects and Orcs (Object-Oriented Programming): one blueprint, five hundred knights, and the word that keeps losing its character — /learn/3-4-objects-and-orcs/
-- 3.5 Casting on the World (The DOM, Events, and Dynamic Interfaces): event handlers are the first place a method gets detached — /learn/3-5-casting-on-the-world/
-- 4.11 The Second Circle (Kofu lifecycle, forms and shared state): callbacks passed down to children — /learn/4-11-the-second-circle/
-- Unit 3 addition, "The `@` rules" (the four call-site rules, detached methods, `=>`): this page is its reading.
+- [3.4 Objects and Orcs](/learn/3-4-objects-and-orcs/) detaches a hero’s method and fixes the party callback.
+- [3.5 Casting on the World](/learn/3-5-casting-on-the-world/) uses closures and delegated events.
+- [3.14 The @ Rules](/learn/3-14-the-rules/) tests the four rules in a receiver lab.
+- [4.11 The Second Circle](/learn/4-11-the-second-circle/) passes callbacks to children.
 
 ## Go deeper
 
-- You Don't Know JS: this & Object Prototypes, 1st edition, chapters 1 and 2 (this or that; the four binding rules); Objects & Classes, 2nd edition, chapter 4 "This Works" — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/this%20%26%20object%20prototypes/README.md and https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/objects-classes/ch4.md — You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0. The topics follow its chapters; the explanations and code here are original.
-- MDN: this — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this
-- Smooth MambaScript, chapter 8, Object Orientation — /book/08-object-orientation/
-- Reference: `@` → `this`, and `blueprint` → `class` — /docs/reference/#--this, /docs/reference/#blueprint--class
-- Related pages: /docs/basics/blueprints/, /docs/basics/inheritsfrom-and-super/, /docs/hard-parts/prototypes/, /docs/hard-parts/scope-and-closures/
+- [Blueprints](/docs/basics/blueprints/), [inheritsFrom and super](/docs/basics/inheritsfrom-and-super/), [Prototypes](/docs/hard-parts/prototypes/) and the [receiver reference](/docs/reference/#this)
+- [Smooth MambaScript, chapter 8, Object orientation](/book/08-object-orientation/)
+- Kyle Simpson, You Don’t Know JS, [this & Object Prototypes, chapters 1 and 2](https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/this%20%26%20object%20prototypes/README.md) and [Objects & Classes, chapter 4](https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/objects-classes/ch4.md) (CC BY-NC-ND 4.0)
+- [MDN on this](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this)

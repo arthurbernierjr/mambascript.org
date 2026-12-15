@@ -1,9 +1,9 @@
 ---
 title: Trial of Blades
 subtitle: Arrays, objects, Big O, and core data structures
-hook: "A batch of a thousand lookups can take a millisecond. A hundred thousand lookups against a hundred thousand rows can take seconds. Today you measure that on your own machine, learn to say why, and build the three structures that make the shape of the growth a choice instead of a surprise."
+hook: "Bran’s job leaves the printer. Why should everyone else in line have to move? Build two queues that give the same answers, then count the work each one does."
 read: 60
-artifact: "A Stack, Queue, and LinkedList in mambascript-practice with sequence tests, a benchmark you ran, and a complexity table whose claims match the code"
+artifact: "A stack, queue and linked list in mambascript-practice, with sequence tests, checked timings and a complexity table tied to the code"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -11,63 +11,120 @@ diagrams:
 docs:
   - /docs/basics/structs-and-types/
   - /docs/hard-parts/data-structures-and-algorithms/
+  - /docs/hard-parts/performance-and-big-o/
 say:
-  - "Big O is the shape of growth, not a stopwatch; measure the stopwatch too."
-  - "Name the operation first, then pick the structure that makes it cheap."
-  - "Every claim in the complexity table points at a line in the code."
+  - "Which operation will we repeat, and how often?"
+  - "A queue promises who goes next. The code tells us what that costs."
+  - "When you change the tail, test the next append."
 ---
 
 ## The hook
 
-The guild hall's inbox is a `find` on an indexed field, and it is fast because MongoDB keeps a tree beside the collection. In memory you have no such help. `names.includes(name)` stops at the first match. A miss scans the entire array. Repeat that search once per name with mostly misses and you can go from milliseconds to seconds as the list grows. Nothing broke. The shape of the work grew faster than the input.
+Bran, Sera and Ivo have jobs waiting at the guild printer. Bran collects his pages. Nia sends hers in. Who prints next?
 
-Today you learn to see that shape before you run the code, and to measure it after. The vocabulary is Big O, which describes how work grows with input size and deliberately ignores everything else. The tools are the structures you already use without naming them, arrays and `Map` and `Set`, plus three you build yourself in `~/projects/mambascript-practice`: a stack, a queue, and a linked list. Each comes with a test that pushes it through a sequence, a line in a table that says how it grows, and a benchmark that shows the table was telling the truth.
+If you said Sera, you can already write the first test. Now imagine the clerk has written the jobs on a long strip of paper. Every time someone collects a job, the clerk copies the remaining names up one line. The printer whirs, the clerk scribbles and the line gets longer.
 
-> *A blade is not good or bad. It is good for one cut and wrong for another. Learn which cut you are making.*
+Give the clerk a pencil. Mark the front of the line. When Bran leaves, move the mark down to Sera and leave the names alone.
+
+Both clerks call Sera next. A test that checks the order will pass for both of them. How would you convince the guild to change the way it handles a busy afternoon?
+
+In [Ancient Runes](/learn/9-1-ancient-runes/) you wrote down what belongs in a record. Today you’ll decide how to keep a collection of those records. We’ll work through the queue together. You’ll adapt it to support Undo, then build a list where a missing link can make an entire job disappear. Keep `mambascript-practice` open. You’ll want a pencil too.
 
 ## The idea
 
-Start from the operation, not the structure. Before you choose an array or a map, write down what the program does most often to the data: look up by key, scan everything in order, add at the end, remove from the front, find the most recent. Each structure makes some of those cheap and others expensive, and the trade is the whole decision. An array gives you order and index access and makes removal from the front expensive. A `Map` preserves insertion order and supports lookup by key. To get the fifth entry, you have to iterate. A stack gives you the most recent item and nothing else. Naming a structure before naming the operation is how you end up with a queue built on `shift()`.
+### One pile of jobs, four different questions
 
-Big O is the language for the trade. It describes how the amount of work grows as the input grows, and it throws away constants and small terms on purpose. Reading `items[3]` takes constant time, O(1), on an ordinary dense array. For a hash map lookup that cost is expected, and for `array.push` it is amortized over many calls. O(n) means the work grows in step with the size: `includes`, `find`, a loop over everything. O(n²) means a loop inside a loop over the same data, so ten times the input is a hundred times the work. O(log n) means each step halves what is left, which is why binary search over a million sorted numbers takes about twenty comparisons. Efficient comparison sorts can achieve O(n log n) in the worst case. No general comparison sort can improve on that worst-case growth.
+Take three job tickets. This time Bran has sent two jobs. Before you read the last line, predict the name at the front, whether Ivo has anything waiting and how many pages belong to Bran.
 
-What Big O does not say matters as much. It does not say how long anything takes. A linear scan of fifty items can beat a hash lookup that first has to build the hash. It does not say what `n` is unless you do: for the inbox, `n` is messages to one recipient, not messages in the collection. And it describes the dominant term only, so two algorithms that are both O(n) can differ by a factor of fifty. The claim "this is O(1)" is a claim about shape. The claim "this is fast" needs a measurement with a number and a size attached.
+```mamba
+struct Job
+  name :: String
+  pages :: Int
 
-Space has the same vocabulary. A function that keeps one counter is O(1) space. A function that copies the array is O(n) space. A recursive function that goes `n` levels deep uses O(n) stack, which is a kind of memory you do not see until it overflows. Trading space for time is the most common optimization there is: `hasDuplicates` with a `Set` is O(n) time and O(n) space; the nested loop is O(n²) time and O(1) space. Neither is right in general. The one with the memory is right when `n` is large enough that the square hurts, which is the number you measure.
+jobs :: Job[] = [
+  {name: 'Bran', pages: 3}
+  {name: 'Sera', pages: 2}
+  {name: 'Bran', pages: 4}
+]
+names = _.map jobs, (job) -> job.name
+waiting = make Set names
+totals = make Map()
+forEvery job in jobs
+  pages = totals.get(job.name) ? 0
+  totals.set job.name, pages + job.pages
+present jobs[0].name, waiting.has('Ivo'), totals.get('Bran')
+```
 
-What you should be able to draw on a napkin: a column of operations the program performs most, a structure chosen to make the top one cheap, and one line per operation saying how its cost grows. Then one measurement at three sizes that confirms the shape. The table and the benchmark are two views of the same claim.
+You get `Bran false 7`. The **object** holds the fields for one job. An **array** holds the jobs in order, including both of Bran’s. A **Set** keeps each name once, which is handy for “Are you already waiting?” A **Map** associates a key with a value. Our map keeps a running total of pages. On a first visit, `get` gives us `missing` and `? 0` starts the sum at zero.
+
+Cover the example. How would you count **jobs** per person? Change the amount added on each visit to `1`. Bran’s result should drop from seven to two. Keep the array for the printer. Sending only the map to the printer loses the fact that Sera’s job belongs between Bran’s two jobs.
+
+Use an object for a record with known fields. Reach for a `Map` when keys arrive as data or when you need `.size`, frequent additions and deletions, or keys like objects. A map iterates in insertion order, but getting the fifth entry takes a walk. An array takes you straight to index 4.
+
+### How much work did you ask for?
+
+Suppose the clerk checks a list of `n` approved names before accepting a job. If the first name matches, `names.includes(name)` can stop after one check. If nobody matches, the clerk reads all `n` names. Ask about `m` people who aren’t on the list and you’ve asked for `n × m` checks. When both lists have length `n`, that’s `n²`.
+
+**Big O** gives an upper bound on how work grows. Here we aim for a close bound and give worst-case costs unless we say otherwise. A count of `3n + 40` is linear, O(n). We drop the fixed cost and the multiplier to concentrate on what happens as the input grows. We still pay for both on the clock.
+
+| Work | Example | If the input grows fivefold |
+|---|---|---|
+| O(1), constant | Read `jobs[0]` on a dense array | Same number of reads |
+| O(log n), logarithmic | Halve a sorted search interval at each step | About two or three more halvings |
+| O(n), linear | Read every ticket once | Five times the visits |
+| O(n log n) | Merge sort | A little over five times the work for large inputs |
+| O(n²), quadratic | Scan all n names for each of n misses | Twenty-five times the checks |
+
+A million sorted numbers take about twenty halvings to narrow down to one. A binary search tree can make a similar bargain. Follow smaller keys left and larger keys right. A balanced tree keeps that path short. Insert increasing keys into a simple unbalanced tree and you can end up walking a chain of a million nodes. Database indexes often use related trees with many branches. An in-memory array gets no such index for free.
+
+### What do you pay for a faster answer?
+
+A scan needs only a cursor, O(1) extra space. Build a set of approved names once and the membership tests become cheap. With ordinary fixed-size keys and a typical hash table, allow expected O(n) time to build it, O(n) space and expected O(1) time per question. Across `m` questions that’s expected O(n + m) time. If you only need one answer, building the set can cost more than scanning once.
+
+The same trade appears in a duplicate check. You could compare each ticket number with all the later numbers. Or keep a set of numbers already seen and stop at the first repeat. Sketch the worst case with four **different** numbers. The first plan makes `3 + 2 + 1` comparisons. The second makes four membership checks and stores four numbers.
+
+Count memory you cannot see too. An array slice copies references. A recursive walk may keep one call frame per node until it returns. When you write a space bound, say whether you’re counting the structure itself, temporary storage, or the result you hand back.
+
+### Where is the next item?
+
+**A stack takes the newest item first.** For Undo, push an edit onto the end of an array. `peek` reads the top and `pop` removes it. That’s last in, first out, or LIFO. The same rule closes nested brackets and keeps track of unfinished calls.
+
+**A queue takes the oldest item first.** Enqueue at the back and dequeue at the front. That’s first in, first out, or FIFO. Printers and breadth-first searches both need it. Follow the pencil mark through these arrivals.
 
 ![](diagram:session-9-2/fig1-model)
 
-### What an array actually costs
+![](trace:bladesQueue)
 
-An array is an indexed collection. Engines often use dense backing storage for simple arrays, but the language also permits sparse arrays; the following complexity model assumes ordinary dense arrays. `items[i]` is O(1). `push` and `pop` at the end are O(1), amortized, because the engine keeps spare room and occasionally copies into a bigger block. `includes`, `indexOf`, and `find` are O(n), because they may look at every element before giving up. `unshift` and `shift` are O(n), because `unshift` moves existing elements to higher indexes and `shift` moves them toward zero; the [shift page](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/shift) describes that behavior. `splice` in the middle is O(n) for the same reason. For a typical comparison sort, plan for O(n log n); the language does not specify an implementation complexity bound.
+| After this action | Array on the clerk’s desk | Head | Live jobs |
+|---|---|---|---|
+| Add three jobs | Bran, Sera, Ivo | 0 | 3 |
+| Serve Bran | Bran, Sera, Ivo | 1 | 2 |
+| Add Nia | Bran, Sera, Ivo, Nia | 1 | 3 |
+| Serve Sera, before copying | Bran, Sera, Ivo, Nia | 2 | 2 |
+| Copy the live part | Ivo, Nia | 0 | 2 |
 
-The trap is the method whose name sounds cheap. `shift()` is one word and one call, and the bill is proportional to what is left. A queue built on `shift()` pays that bill on every dequeue, so draining a queue of `n` items costs O(n²). At a hundred items it is invisible. At a hundred thousand it is half a second, measured below. Read the method's cost, not its length.
+The row just before copying matters. You can still read Bran’s name even though he left. The rule that stays true, our **invariant**, is that the live jobs start at `head` and run to the end. So `size()` is always `items.length - head`, and `head` lies between zero and `items.length` inclusive. Copy when the consumed prefix reaches at least half the array. The copy reclaims those slots and resets the mark to zero.
 
-`Set` and `Map` are the structures for membership and lookup by key. For a typical hash table, `set.has(value)` and `map.get(key)` are expected O(1). The engine hashes the key and jumps to a bucket. "Expected" is the honest word, because a hash can collide and a bucket can hold more than one entry; for ordinary keys the average is constant, and that is what you cite. The [Map page](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map) and [Set page](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set) are the reference. Prefer `Map` to a plain object when keys are not strings, when you need `.size`, or when you will add and delete a lot; use an object when the shape is fixed and you want JSON.
+**A linked list follows a chain.** Each node holds a value and a reference to the next node. The list remembers its first node, the head, and its last, the tail. To insert after a known node you only need to change links. To reach the fifth node you have to follow four links. Removing the last node in a singly linked list still takes a search for its predecessor, even if you know the tail.
 
-### Stack, queue, list: the operation each one is for
+### Read the bill for an array method
 
-A stack is last-in, first-out. `push` adds to the top, `pop` removes the top, `peek` reads it. All three are O(1) amortized when the top is the end of the array. Undo history, a call stack, matching brackets, and evaluating reverse Polish notation are stacks: the most recent thing is the next thing you need.
+We’ll use an ordinary dense array as our model. Engines can optimize particular cases. The following costs help you reason about code without relying on one engine’s shortcuts.
 
-A queue is first-in, first-out. `enqueue` adds to the back, `dequeue` removes the front. On a plain array the front is index zero, and removing it is the `shift()` trap. The fix is to keep a `head` index: `dequeue` reads `items[head]`, advances `head`, and never moves anything. The consumed slots stay behind the head until a compaction step copies the live part forward, which you do only when the dead prefix is at least half the array, so the copying is paid at most once per item on average. That is still O(1) amortized, and it comes with an invariant you have to state: live items are `items[head]` through the end, and `size` is `items.length - head`. Work queues, breadth-first search, and the print spool are queues.
+- `push` and `pop` at the end are amortized O(1). A growing array can occasionally need a larger backing store. Spread the cost across many pushes.
+- `includes`, `indexOf` and `find` may visit every entry. Allow O(n) for a miss with a constant-time comparison.
+- `shift`, `unshift` and a length-changing `splice` in the middle can reposition O(n) entries. [Read what shift does to the indexes](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/shift).
+- For a typical efficient comparison sort, budget O(n log n). General comparison sorting needs at least that order of work in the worst case. JavaScript leaves the exact algorithm and complexity of `sort` to the engine.
 
-A linked list is nodes that point to the next node. `prepend` is O(1). `append` is O(1) if you keep a `tail` pointer and O(n) if you walk from the head each time. `find` and `remove` by value are O(n), because you walk. Inserting or removing the node after a known node takes O(1) time, which is the list's one real advantage over an array and the reason it is worth building once. Reversal in place is O(n) time and O(1) space with three pointers. You will rarely ship a linked list in application code. You will constantly read code that assumes you know what one is.
-
-A binary search tree keeps smaller keys in the left subtree and larger keys in the right. Search takes O(log n) when balanced and can take O(n) after sorted insertions into a naive tree. Many database indexes use related trees with more than two children per node. This session names it so you recognize it; building one is a side exercise, not the quest.
-
-### Tests check sequences, not single calls
-
-A stack that passes "push one, pop one" can still be wrong. Push three, pop one, push one, drain, and check the order. A queue that passes "enqueue one, dequeue one" can still return items out of order after an interleave. A linked list that removes a middle node fine can lose its tail pointer when you remove the last node, and the bug appears on the next append. The tests that matter are sequences that cross the boundaries: empty, one, the head, the tail, the only node, and remove-then-add. Include the empty case and decide what it returns; this lesson uses `missing`, which compiles to JavaScript `undefined`, so every caller must handle it.
-
-Node's test runner from last session is enough. One file per structure, one `test` per sequence, `assert.deepEqual` on the array form of the structure after the sequence. If a test needs a dozen steps to reach the boundary, that is the test.
+Try a four-item drain on paper. Closing up the gap after each removal changes `3 + 2 + 1 + 0 = 6` positions. For `n` items the sum is `n(n - 1)/2`. A single visible loop calling `shift()` can therefore do quadratic work. We’ll count positions in this model separately from measuring how an engine actually runs it.
 
 ## The demonstration
 
-One worked example end to end: a queue, measured, in `~/projects/mambascript-practice`. The project exists from last session; nothing new is installed.
+### Make the simplest queue pass first
 
-First the naive version, in `src/queue.mamba`, so you can watch it fail.
+From the practice project you created in 9.1, run `npm test`. Keep that baseline. We’ll use the existing CommonJS setup, compiler and Node test runner. No new dependency is needed.
+
+Put this first version in `src/queue.mamba`.
 
 ```mamba
 blueprint Queue
@@ -75,63 +132,108 @@ blueprint Queue
     @items = []
   enqueue: (item) -> @items.push item
   dequeue: -> @items.shift()
+  peek: -> @items[0]
   size: -> @items.length
 
 share {Queue}
 ```
 
-This version preserves insertion order. Commit it alongside the benchmark below before replacing the implementation. `src/bench.mamba` times four jobs at three sizes with `performance.now()`, which Node provides as a global, documented on the [Performance page](https://developer.mozilla.org/en-US/docs/Web/API/Performance/now). The first pair is `includes` against `Set.has`; the second pair is this queue against the one you are about to write.
+Write `tests/queue.test.mamba`. We reserve `missing`, JavaScript’s `undefined`, for “no item.” The exercise accepts values like `0` and `no` and assumes callers never enqueue `missing`. A caller that needs to store it would need a separate way to signal an empty queue.
 
 ```mamba
-grab {Queue} from "./queue"
+grab {test} from 'node:test'
+grab assert from 'node:assert/strict'
+grab {Queue} from '../src/queue'
 
-time = (label, work) ->
-  start = performance.now()
-  work()
-  ms = performance.now() - start
-  present "#{label.padEnd(34)}#{ms.toFixed(1).padStart(9)} ms"
-
-forEvery n from [1000, 10000, 100000]
-  numbers = Array.from {
-    length: n
-  }, (unusedItem, i) -> i
-  wanted = _.map numbers, (x) -> x * 7 + 3
-  present "n = #{n}"
-  time "  array.includes, n lookups", ->
-    hits = 0
-    forEvery w from wanted
-      if numbers.includes w
-        hits += 1
-    return
-
-  time "  Set.has, n lookups", ->
-    set = make Set numbers
-    hits = 0
-    forEvery w from wanted
-      if set.has w
-        hits += 1
-    return
-
-  time "  shift() queue, n in n out", ->
-    arr = []
-    forEvery x from numbers
-      arr.push x
-    while arr.length > 0
-      arr.shift()
-    return
-
-  time "  head-index Queue, n in n out", ->
-    q = make Queue()
-    forEvery x from numbers
-      q.enqueue x
-    while q.size() > 0
-      q.dequeue()
-    return
+test 'the front survives a late arrival and a copy', ->
+  q = make Queue()
+  assert.equal q.dequeue(), missing
+  assert.equal q.peek(), missing
+  q.enqueue name forEvery name in ['Bran', 'Sera', 'Ivo']
+  assert.equal q.dequeue(), 'Bran'
+  assert.equal q.peek(), 'Sera'
+  assert.equal q.enqueue('Nia'), 3
+  assert.equal q.dequeue(), 'Sera'
+  assert.equal q.size(), 2
+  assert.equal q.peek(), 'Ivo'
+  assert.deepEqual [q.dequeue(), q.dequeue()], ['Ivo', 'Nia']
+  assert.equal q.dequeue(), missing
+  assert.equal q.size(), 0
+  q.enqueue 0
+  assert.equal q.dequeue(), 0
 ```
 
-The benchmark callbacks deliberately end with a bare `return`: their job is timing work, so collecting the values of a final loop would add allocations unrelated to the queue. `wanted` is built so most lookups miss, which is the expensive case for `includes`. Run it with `npx mamba --strict src/bench.mamba`. With the naive queue still in place, the last two lines of each block time the same strategy, so expect similar timings. One sample took 469 milliseconds at a hundred thousand. The first block's numbers are noisy, since the engine is still warming up; read the second and third.
+Run `npm test`. If your runner prints only filenames, use `npx mamba --strict tests/queue.test.mamba` for the named test and assertion details. It should already pass. Notice what the last two lines do. They ask the queue to work again after it was completely drained, with a value that would fail a simple truth check.
 
-Now the real queue. Replace `src/queue.mamba`:
+### Predict a batch, then time it
+
+In `src/bench.mamba` we’ll ask two questions. How long does it take to check `n` requests against `n` IDs? How long to put `n` jobs in and take `n` jobs out? We’ll use the integers from zero up to, but excluding, `n`. Multiply each by four to get the requested IDs. At `n = 8` the requests would be `0, 4, 8, 12, 16, 20, 24, 28`. Only `0` and `4` match.
+
+Write down your prediction for 1,000 IDs. Then predict what happens to the scan work when both inputs grow fivefold. Keep that prediction for comparison.
+
+```mamba
+grab {Queue} from './queue'
+
+time = (label :: String, work, expected :: Int) ->
+  start = performance.now()
+  result = work()
+  ms = performance.now() - start
+  panic "Wrong answer for #{label}" unless result is expected
+  present "#{label}  #{ms.toFixed(2)} ms  checked #{result}"
+
+forEvery n in [1000, 5000, 25000]
+  numbers = [0...n]
+  wanted = _.map numbers, (x) -> 4 * x
+  present "n = #{n}"
+
+  scan = ->
+    hits = 0
+    hits += 1 forEvery x in wanted when numbers.includes x
+    hits
+
+  indexed = ->
+    members = make Set numbers
+    hits = 0
+    hits += 1 forEvery x in wanted when members.has x
+    hits
+
+  shiftJobs = ->
+    items = []
+    items.push x forEvery x in numbers
+    correct = 0
+    correct += 1 forEvery x in numbers when items.shift() is x
+    correct
+
+  queueJobs = ->
+    queue = make Queue()
+    queue.enqueue x forEvery x in numbers
+    correct = 0
+    correct += 1 forEvery x in numbers when queue.dequeue() is x
+    correct
+
+  time 'includes', scan, n / 4
+  time 'build Set + has', indexed, n / 4
+  time 'push + shift', shiftJobs, n
+  time 'enqueue + dequeue', queueJobs, n
+```
+
+The four functions finish with counts, so the timer can check each return value. A final loop used as an expression in MambaScript can collect an array of results. Returning a counter keeps that extra allocation out of our measurements. `when` filters which visits increment the count. Each queue must deliver every number in the right position. All three sizes are multiples of four, so the two lookup counts must equal `n / 4`.
+
+The set is **built inside** its timed function. It pays the setup cost once per batch. Creating the common inputs, checking the result and printing happen outside the timed interval. Subtract two readings of [performance.now()](https://developer.mozilla.org/en-US/docs/Web/API/Performance/now) to get elapsed milliseconds.
+
+```bash
+npx mamba --strict src/bench.mamba
+git add src/queue.mamba tests/queue.test.mamba src/bench.mamba
+git commit -m "Measure the shift queue and check FIFO order"
+```
+
+Look at the last two lines for 25,000 jobs. My first run took 29.32 ms for the plain array and 28.88 ms through the blueprint. Both paths still call `shift`. A difference that small on one run gives me little reason to pick either one.
+
+![](checkpoint:before)
+
+### Move the mark
+
+Replace `src/queue.mamba` with the next version. Keep the test and the benchmark exactly as they were.
 
 ```mamba
 blueprint Queue
@@ -142,12 +244,12 @@ blueprint Queue
     @items.push item
     @size()
   dequeue: ->
-    if @head is @items.length
-      return missing
+    return missing if @size() is 0
     item = @items[@head]
     @head += 1
+    # Live items start at head. Copy only when at least half is spent.
     if @head * 2 >= @items.length
-      @items = @items.slice @head
+      @items = @items[@head..]
       @head = 0
     item
   peek: -> @items[@head]
@@ -156,59 +258,53 @@ blueprint Queue
 share {Queue}
 ```
 
-Read the final `item` as the return value: MambaScript returns a function's last expression. The empty-queue guard still needs `return missing` because it exits before the dequeue work. `->` methods use their receiver as `@`; a bound `=>` would be appropriate only when a callback must retain that receiver.
+Start with the last method. When Bran leaves, `@items.length` stays at three and `@head` becomes one. Subtract and you get two. When Sera leaves after Nia arrives, `@head * 2` reaches four. The slice `@items[@head..]` makes a fresh array beginning at Ivo. The old head would now point **past** both jobs. That’s why we reset it.
 
-The invariant, written where the next reader will see it: live items are `items[head]` through the end; `head` never passes `items.length`; when the dead prefix reaches half the array, the live half is copied to a fresh array and `head` returns to zero. The copy is O(k) for `k` live items, and it happens only after at least `k` dequeues, so the total copying costs at most one item per dequeue on average. A particular item can move several times. Run the benchmark again:
+The early `return missing` protects the empty case. The final `item` returns the saved job even when we’ve replaced its array. These `->` methods use the queue that received the call as `@`. You’ll see `=>` elsewhere for a callback that must retain its original receiver.
+
+Here’s the argument for **amortized** constant time. Suppose a copy moves `k` live jobs. At least `k` jobs have left since the last copy, because the consumed prefix is at least as long as the live part. Charge one copied slot to each of those departures. Resetting the head starts the count over. No departure gets charged twice, even though one long-waiting job can move several times. A single dequeue can cost O(n). A sequence of `n` dequeues starting from a freshly filled queue costs O(n) in total.
+
+```bash
+npm test
+npx mamba --strict src/bench.mamba
+git add src/queue.mamba
+git commit -m "Advance the queue head and compact at half"
+```
+
+Here’s one run after the change.
 
 ```text
 n = 1000
-  array.includes, n lookups             0.6 ms
-  Set.has, n lookups                    0.1 ms
-  shift() queue, n in n out             0.1 ms
-  head-index Queue, n in n out          0.2 ms
-n = 10000
-  array.includes, n lookups            58.2 ms
-  Set.has, n lookups                    1.1 ms
-  shift() queue, n in n out             1.3 ms
-  head-index Queue, n in n out          0.6 ms
-n = 100000
-  array.includes, n lookups          5784.1 ms
-  Set.has, n lookups                    8.2 ms
-  shift() queue, n in n out           467.5 ms
-  head-index Queue, n in n out          3.8 ms
+includes  0.61 ms  checked 250
+build Set + has  0.07 ms  checked 250
+push + shift  0.10 ms  checked 1000
+enqueue + dequeue  0.22 ms  checked 1000
+n = 5000
+includes  16.38 ms  checked 1250
+build Set + has  0.44 ms  checked 1250
+push + shift  0.44 ms  checked 5000
+enqueue + dequeue  0.37 ms  checked 5000
+n = 25000
+includes  349.00 ms  checked 6250
+build Set + has  1.36 ms  checked 6250
+push + shift  29.69 ms  checked 25000
+enqueue + dequeue  0.41 ms  checked 25000
 ```
 
-These numbers illustrate one run, not a promise about a JavaScript engine. Your numbers and ratios can differ; repeat measurements and compare the growth trend. `includes` went from 0.6 to 58 to 5784 milliseconds as `n` went up by ten each time: a hundredfold per step, which is the signature of n². `Set.has` went 0.1, 1.1, 8.2: roughly tenfold per step, which is linear in the number of lookups, each one constant. The `shift()` queue is quiet at a thousand and ten thousand, which is why nobody notices it, and then costs half a second at a hundred thousand, another n² curve. The head-index queue drains the same hundred thousand in under four milliseconds, more than a hundred times faster, though three measurements alone cannot prove the complexity bound.
+The first lookup count was 250. Going from 5,000 to 25,000, the scan took about 21 times as long. We expected about 25 times the work. The set took about three times as long. Look at the two biggest queue rows too. The time for `enqueue + dequeue` barely changed in this run. Did we just discover how to do 25,000 operations in constant time?
 
-These loops implement the data structure being studied, so they intentionally expose each operation. For everyday collection work, prefer the standard library; the challenge below shows `_.intersection` beside the manual membership algorithm.
+Count the calls. Both queues do 25,000 additions and 25,000 removals in the last round. A full drain still takes at least one step per item. Tiny times, engine warm-up and other work on the machine all affect the ratios. Run it again. Trust a count for the growth argument and use the timings to judge whether the change helps at the size you care about.
 
-The test, `tests/queue.test.mamba`, checks a sequence that crosses the compaction boundary and the empty case:
+![](checkpoint:after)
 
-```mamba
-grab {test} from "node:test"
-grab assert from "node:assert/strict"
-grab {Queue} from "../src/queue"
-test "a queue returns items in insertion order", ->
-  q = make Queue()
-  q.enqueue "Bran"
-  q.enqueue "Sera"
-  assert.equal q.dequeue(), "Bran"
-  q.enqueue "Ivo"
-  assert.equal q.dequeue(), "Sera"
-  assert.equal q.dequeue(), "Ivo"
-  assert.equal q.dequeue(), missing
-  assert.equal q.size(), 0
-```
+### Check the pencil mark here
 
-`npm test` reports one more passing test than before, and `npx mamba --strict --cjs -c -p src/*.mamba > /dev/null` stays silent. Commit the queue, the bench, and the test. The naive version is in the commit before it, which is the comparison you want in the history.
-
-Here is a small model you can run here: the head-index queue in MambaScript 2.0, plus a count of how many element moves `shift()` would make to drain a queue of `n`. It proves the order and the shape of the growth. It does not measure anything; the timings are only true on your machine, from `npx mamba --strict src/bench.mamba`.
+Predict which dequeue triggers the first copy. This check deliberately looks inside the queue so you can see the exact moment. The project test only needs the public methods.
 
 ```mamba run=checkpoint-9-2
 check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic message
-  present "PASS:", message
+  panic "FAIL: #{message}" unless condition
+  present 'PASS:', message
 
 blueprint Queue
   constructor: ->
@@ -218,164 +314,388 @@ blueprint Queue
     @items.push item
     @size()
   dequeue: ->
-    if @head is @items.length
-      return missing
+    return missing if @size() is 0
     item = @items[@head]
     @head += 1
+    # Live items start at head. Copy only when at least half is spent.
     if @head * 2 >= @items.length
-      @items = @items.slice @head
+      @items = @items[@head..]
       @head = 0
     item
+  peek: -> @items[@head]
   size: -> @items.length - @head
 
 q = make Queue()
-q.enqueue "Bran"
-q.enqueue "Sera"
-check q.dequeue() is "Bran", "FIFO first"
-q.enqueue "Ivo"
-check q.dequeue() is "Sera" and q.dequeue() is "Ivo", "Interleaved order"
-check q.dequeue() is missing and q.size() is 0, "Empty queue"
+q.enqueue name forEvery name in ['Bran', 'Sera', 'Ivo']
+check q.dequeue() is 'Bran', 'oldest first'
+check q.head is 1 and q.size() is 2, 'skip one slot'
+q.enqueue 'Nia'
+check q.dequeue() is 'Sera', 'a late arrival waits'
+check q.head is 0 and q.items.length is 2, 'compact at half'
+check q.peek() is 'Ivo' and q.size() is 2, 'peek leaves the front alone'
+check q.dequeue() is 'Ivo' and q.dequeue() is 'Nia', 'finish in order'
+check q.dequeue() is missing and q.size() is 0, 'empty again'
 
 countShiftMoves = (n :: Int) :: Int ->
   moves = 0
-  remaining = n
-  while remaining > 0
-    moves += remaining - 1
-    remaining -= 1
+  moves += remaining - 1 forEvery remaining in [n..1] by -1
   moves
 
-check countShiftMoves(10) is 45 and countShiftMoves(100) is 4950, "shift moves grow with the square of n"
-present "ok: checkpoint-9-2"
+check countShiftMoves(10) is 45 and countShiftMoves(100) is 4950, 'dense shift model'
+present 'ok: checkpoint-9-2'
 ```
+
+![](checkpoint:checkpoint-9-2)
+
+Expect eight passes and `ok: checkpoint-9-2`. In a scratch copy change `>=` to `>`. Sera still comes out second. The first failure is `compact at half`, because two consumed slots out of four now fall just short of the new rule. Restore `>=`. The last check counts the positions that change in the dense shift model. It can’t tell you how many bytes a particular engine moved.
 
 ## Where it breaks
 
 ![](diagram:session-9-2/fig2-diagnosis)
 
-### Big O treated as a stopwatch
+### The missing job appears one operation late
 
-You replace an O(n) scan with an O(1) structure and the program gets slower. The symptom is a benchmark that goes the wrong way after an optimization you were sure of. The cause is that Big O describes growth and you changed a case where growth was not the problem: fifty items, scanned once, are cheaper than building a `Set` of fifty items to look up one of them. Or the constant hiding inside the O(1) is large, like a hash of a long string.
+Draw `2 → 4` and put your finger on the tail. Remove 4 by setting the next link of 2 to `nothing`. A walk from the head now gives `[2]`. Did you move your finger? If you left it on 4 and append 5 there, a walk still gives `[2]`. You’ve attached the new node to a detached chain. Move the tail back to 2 during removal. Test **the next append**.
 
-Ask how big `n` actually is, in this program, today. Measure the operation you care about at that size and at ten times that size. If the slow version is fine at ten times, keep the simple one and write down the size at which you would revisit. Cite Big O when you compare what happens as the input grows. Do not cite it as a timing result you never took.
+### The queue passes, but the printer waits
 
-### Queue uses repeated shift
+A correct FIFO test accepts both implementations. If draining a large batch takes too long, look for `shift` inside the loop. If the process keeps old jobs long after they leave, check whether the head advances without compaction. One bug costs time and the other keeps references alive.
 
-A queue backed by `shift()` passes every test and then takes half a second to drain at a hundred thousand items. The symptom is a program that is fine in development and slow with real data, and a profiler that blames a one-word method. The cause is that `shift()` moves every remaining element, so a queue of `n` costs O(n²) to drain. Nothing in the code looks like a nested loop. The loop is inside the method.
+### One lookup got slower
 
-Keep a head index, or use a structure with a cheap pop from the front. State what happens to the dead prefix: compact at half, or cap the array, or accept growth and say so. A correct Big O claim names the representation, not just the word queue. FIFO defines which item leaves next. It does not guarantee how long that operation takes.
+Look for `make Set` inside the per-request loop. Building a set for every question repeats the entire scan and adds an allocation. Move construction outside when the source stays the same. For one lookup on fifty values, time a plain scan first. Write down how many requests you expect before the data changes.
 
-### Hash lookup called guaranteed constant
+### A constant-time claim needs a qualifier
 
-The table says `Map.get` is O(1) as if that were a promise, and a reviewer asks what happens when the keys collide. The symptom is a claim you cannot defend. The cause is a missing word: hash lookup is expected constant time under a hash that spreads keys evenly, and a hostile or unlucky key set turns a bucket into a list.
-
-Write "expected O(1)" or "average O(1)" in the table, and say what the keys are. For ordinary application keys, ids and names, the average is what you will see and `Map` is the right tool. If you are designing against input an attacker chooses, collision behavior is part of the design and belongs in the system design document two sessions from now, not in a footnote.
+The queue’s occasional copy can be accounted for across a sequence. That’s **amortized**. A hash table works well when keys spread out across buckets. Collisions can put many entries together, and a long key itself may take time to hash. That’s why we say **expected** O(1) for a lookup with ordinary fixed-size keys. The [Map](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map) and [Set](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set) references describe the platform’s weaker average sublinear requirement.
 
 ## Your turn
 
-Everything happens in `~/projects/mambascript-practice`, beside the queue. Run `npm test` after every step; the pass count only goes up.
+### Imitate the queue with an Undo stack
 
-1. Write `src/stack.mamba`: a `Stack` blueprint with `push`, `pop`, `peek`, and a `size()` method, backed by an array with the top at the end. Record the O(1) amortized cost in a comment at the top of the file. `tests/stack.test.mamba` pushes three, pops one, pushes one, and drains, asserting the order `'d', 'b', 'a'` for pushes of `a, b, c, d` with `c` popped early, then asserts `pop()` on the empty stack returns `missing`.
-2. Write `src/linked-list.mamba`: a `ListNode` blueprint with `value` and `next`, initialized in `constructor: (@value, @next = nothing) ->`; use `@` for instance fields. A `LinkedList` blueprint with `head`, an internal `tail`, an internal `count`, and the methods `append` (O(1) with the tail pointer), `prepend`, `find(predicate)`, `remove(value)`, `reverse()`, `toArray()`, and a `size()` method. `remove` must fix the tail when it removes the last node.
-3. Write `tests/linked-list.test.mamba` with the sequence from the idea section: append 1 through 4, remove the head, the middle, the tail, then append and confirm the new node lands after the surviving tail; remove down to empty, append once more, and check `toArray()` is `[7]` and `size()` is `1`. A second test reverses `a, b, c`, appends `d`, and expects `['c', 'b', 'a', 'd']`. The tail bug in step 2 fails exactly this line.
-4. Run `npx mamba --strict src/bench.mamba` once more and paste the output into a new file `COMPLEXITY.md`, under the heading "Measured on my machine". Below it, write a table with one row per operation you implemented: structure, operation, time, space, and the line of code the claim points at. `dequeue` is "O(1) amortized, src/queue.mamba compaction at half". `append` is "O(1), tail pointer".
-5. Run `npx mamba --strict --cjs -c -p src/*.mamba > /dev/null`. Silence. Then `npx mamba --strict --cjs -c -o dist src/*.mamba` and `node dist/bench.js` to confirm the compiled program shows the same overall growth trend.
-6. Break the list once: remove the line in `remove` that reassigns `tail`, run `npm test`, and read the failing assertion. It is the append-after-tail-removal line, not the removal line. Put it back. That is the sequence test earning its keep.
+Start `src/stack.mamba` with the first queue blueprint. Rename the blueprint and export to `Stack`. Keep the top at the **end** of the array. Replace `enqueue` with `push` returning the new size, `dequeue` with `pop` and the first-item read with a last-item read. Keep `size()`. Empty `peek()` and `pop()` return `missing`. Add a comment explaining the amortized O(1) push.
 
-If `npm test` reports a file it cannot import, check the extensionless relative path from `tests/` and the `mambascript/register` hook in the test command. The hook resolves MambaScript source; compiled CommonJS resolves the corresponding `.js` output. The compiler does not rewrite arbitrary module-specifier strings.
+In `tests/stack.test.mamba`, adapt the queue test. Push `a, b, c`, pop `c`, then push `d`. Check that peeking shows `d` and leaves three items. Drain and expect `d, b, a` in that order. Check the empty pop and size. Run `npm test`. A stack that accidentally kept `shift` should fail on the very first pop.
+
+### Build a chain you can inspect
+
+Create `src/linked-list.mamba`. Start with this working append and a way to inspect the result. The nodes remain internal. Export only `LinkedList`.
+
+```mamba
+blueprint ListNode
+  constructor: (@value, @next = nothing) ->
+
+blueprint LinkedList
+  constructor: ->
+    @head = nothing
+    @tail = nothing
+    @count = 0
+
+  size: -> @count
+
+  append: (value) ->
+    node = make ListNode value
+    if @tail?
+      @tail.next = node
+    otherwise
+      @head = node
+    @tail = node
+    @count += 1
+
+  toArray: ->
+    values = []
+    current = @head
+    while current?
+      values.push current.value
+      current = current.next
+    values
+
+share {LinkedList}
+```
+
+Trace the first two appends. The first makes one node serve as both head and tail. The second changes one link and moves the tail. Neither append walks the list. In contrast, `toArray` follows every link and builds an output array. Make a row for each operation in `COMPLEXITY.md` now.
+
+Add the remaining methods **inside** the blueprint, before `share`. Work through one row at a time in `tests/linked-list.test.mamba`. Use integers and strings for this exercise.
+
+| Method | Rule | Check it |
+|---|---|---|
+| `prepend(value)` | Point the new head at the old one. Set the tail on an empty list. Return the new count. | Prepend 0, append 2, prepend 2 to get `[2, 0, 2]`. |
+| `find(predicate)` | Return the first matching value or `missing`. | Find 0 with `(x) -> x is 0`, then search for 7. |
+| `remove(value)` | Remove only the first match. Return `yes` on removal and `no` on a miss. | Remove 2 to get `[0, 2]`. A second request for 7 leaves the size alone. |
+| `reverse()` | Reverse links in place, update both ends and return the list itself. | Reverse an empty list. Then reverse `a, b, c` and append `d` to get `c, b, a, d`. |
+
+For removal, walk with `previous` and `current`. If you have a previous node, point it past the match. Otherwise the head becomes the next node. If the match was the tail, move the tail to `previous`. Decrease the count exactly once. An internal `unlink(previous, current)` method will save you doing that work twice in the quest.
+
+For reversal, draw `a → b → c`. Save `b` as `next` **before** you change the arrow out of `a`. Turn that arrow toward `previous`, initially `nothing`. Move `previous` to `a` and `current` to the saved `b`. Repeat. The original head becomes the tail and the final `previous` becomes the head. You need three references however long the chain gets.
+
+![](trace:bladesTail)
+
+### Reproduce the missing job
+
+Add this sequence to `tests/linked-list.test.mamba`. Keep the imports only once.
+
+```mamba
+grab {test} from 'node:test'
+grab assert from 'node:assert/strict'
+grab {LinkedList} from '../src/linked-list'
+
+test 'append after removing the tail and after emptying the list', ->
+  list = make LinkedList()
+  list.append x forEvery x in [1..4]
+  assert.equal list.remove(x), yes forEvery x in [1, 3, 4]
+  assert.deepEqual list.toArray(), [2]
+  assert.equal list.append(5), 2
+  assert.deepEqual list.toArray(), [2, 5]
+  list.remove x forEvery x in [2, 5]
+  assert.equal list.size(), 0
+  list.append 7
+  assert.deepEqual list.toArray(), [7]
+  assert.equal list.size(), 1
+```
+
+Run `npm test`. When it passes, temporarily remove the line that moves the tail back during removal. Run `npx mamba --strict tests/linked-list.test.mamba`. Find the assertion asking for `[2, 5]`. The walk still sees only `[2]`, even though the count says two. Restore the line and run the test again.
+
+![](checkpoint:tail)
+
+This is a good place to pause. Commit the stack, list and their tests. When you come back, run `npm test` before opening the challenges.
 
 ## The quest
 
 ![](diagram:session-9-2/fig3-evidence)
 
-The deliverable is a challenge set in `src/challenges.mamba`, solved with the structures you built, with a test file that proves each one and a complexity line above each function. Statements and expected outputs only; the answer key is at the end of this page, after you have tried.
+You have three tools. Now use each one where its rule earns its keep. Put the functions in `src/challenges.mamba` and the tests in `tests/challenges.test.mamba`. The list method belongs with the list. Put a time and space comment above each solution. Assume fixed-size integers and short names and tokens.
 
-1. **Reverse Polish notation.** `evaluateRpn(tokens)` evaluates `['3', '4', '+', '2', '*']` to `14`, using your numeric stack. Operators are `+ - * /`. Throw on a malformed expression such as `['+']`.
-2. **Print queue.** `runPrintQueue(jobs)` enqueues every job into your `Queue`, dequeues them in order, and returns one line per job in the form `Bran: 3 pages`. Five jobs in, five lines out, same order.
-3. **Remove duplicates from a list.** Add `removeDuplicates()` to `LinkedList`, keeping the first occurrence of each value, so `1, 2, 1, 3, 2` becomes `[1, 2, 3]` and `size()` is `3`. O(n) time with a `Set`, and the tail still correct afterwards.
-4. **Intersection.** `intersection(a, b)` returns the values present in both, each once, in the order they appear in `a`. `[1, 2, 2, 3]` and `[2, 3, 4]` give `[2, 3]`. O(n + m) with a `Set`; write the O(n·m) nested-loop version too, under the name `intersectionSlow`, and have one test assert they agree on ten generated pairs.
+1. **Calculate with a stack.** In reverse Polish notation an operator comes after its operands. `['3', '4', '+', '2', '*']` means “add 3 and 4, then multiply by 2.” Make `evaluateRpn(tokens)` return 14. Support `+ - * /`. Check `7 2 -` gives 5 and `7 2 /` gives 3.5. Accept nonblank numeric strings that convert to finite numbers. Throw on a missing operand, an extra result, an empty expression, a blank or invalid token, or a nonfinite result such as division by zero. Use `assert.throws -> evaluateRpn ['+']` for one rejection.
+2. **Run the printer.** `runPrintQueue(jobs)` takes records like `{name: 'Bran', pages: 3}`. Enqueue all jobs and return an array of lines in arrival order. Use the fixed format `Bran: 3 pages`. Check five jobs, including one with the same name as an earlier job, and check an empty queue.
+3. **Remove repeated values.** Add `removeDuplicates()` to `LinkedList`. Keep the first occurrence, return the same list and use a set for expected O(n) time. `1, 2, 1, 3, 2` should give `[1, 2, 3]` with size 3. Try two repeated values together at the tail. Append 4 and check the full list.
+4. **Find common IDs.** `intersection(a, b)` returns each shared integer once in first-seen order from `a`. `[1, 2, 2, 3]` with `[2, 3, 4]` gives `[2, 3]`. Reverse the order in the first input and check that 3 comes first. Write `intersectionSlow` with repeated scans first. Then use a set for expected O(n + m) time. Compare both with `intersectionWithLibrary` using `_.intersect a, b`.
 
-Evidence to keep:
+Add this last test with the three functions imported. The ten cases are reproducible. The first has an empty left side and the last has an empty right side. The explicit example catches two implementations that agree on the wrong order.
 
-- `npm test` output with the `ℹ pass` count, which should now be at least nine.
-- `COMPLEXITY.md` with the measured block and the table, one row per method, each row naming its line of code.
-- The commit history showing the naive queue before the head-index queue, so the benchmark comparison is reproducible from the repository alone.
-- A sentence in `COMPLEXITY.md` saying which values of `n` you measured, and which `n` you have not tested.
+```mamba
+test 'intersection keeps the first occurrence in left-hand order', ->
+  assert.deepEqual intersection([3, 2, 2, 1], [2, 3, 4]), [3, 2]
+  forEvery n in [0...10]
+    a = (i % 4 forEvery i in [0...n])
+    b = ((i + n) % 5 forEvery i in [0...9 - n])
+    expected = intersectionSlow a, b
+    assert.deepEqual intersection(a, b), expected, "case #{n}"
+    assert.deepEqual intersectionWithLibrary(a, b), expected, "case #{n}"
+  return
+```
 
-Push to the `mambascript-practice` repository. Next session's algorithm files reuse the stack and the list, so leave the names as they are.
+### Leave evidence someone else can check
+
+Run the source program and the compiled program. Keep the `checked` counts from both. Timings will vary.
+
+```bash
+npm test
+npx mamba --strict tests/challenges.test.mamba
+npx mamba --strict src/bench.mamba
+npx mamba --strict --cjs -c -p src/*.mamba tests/*.mamba > /dev/null
+npm run build
+node dist/bench.js
+```
+
+![](checkpoint:challenges)
+
+The strict print command redirects generated JavaScript and should exit successfully. If an import fails, check that tests use `../src/queue` and siblings use `./queue`. The `mambascript/register` hook handles source during tests. In `dist`, CommonJS resolves the same extensionless import to `queue.js`.
+
+Save your output in `COMPLEXITY.md` under “Measured on my machine.” Include your Node version, input sizes and one size you haven’t tried. Explain one result that surprised you. Finish the table with a row per method and challenge. Point to the expression that justifies the cost. These two rows show how to count a one-time allocation.
+
+| Structure | Operation | Time | Extra space for one call | Evidence |
+|---|---|---|---|---|
+| Queue | `dequeue` | O(1) amortized, O(n) worst | O(n) during a copy | `src/queue.mamba` slices at half |
+| LinkedList | `append` | O(1) | O(1) for one node | `src/linked-list.mamba` assigns `@tail.next` |
+
+Keep the passing test summary and the two queue commits. Some Node versions count files in the suite summary. Check that the individual tests ran and that there are zero failures. Commit the challenges, list changes, tests and table, then push to your `mambascript-practice` repository.
+
+### What did the printer do?
+
+Try **Whose turn is it to print?** in [Kofu components](https://kofu.codecomeup.com/docs/components/). Start with three jobs and click once. Which name should appear in the receipt? Which two should still be waiting?
+
+![](checkpoint:first)
+
+Click twice more. The button should stop accepting jobs. This desk copies the waiting list on every click. How could you tell it apart from the head-index queue if all you had were the two pictures?
+
+![](checkpoint:empty)
 
 ## Side quests
 
-Read [Data structures and algorithms](/docs/hard-parts/data-structures-and-algorithms/). Add a space column to your complexity table. How much memory can each queue retain immediately before compaction?
+- Just before copying, suppose `k` jobs are live. On an even-length array at the threshold there are also `k` consumed slots. How many old records can those slots still reference? Try assigning `missing` to a consumed slot after saving its item. Repeat the tests. Distinguish the number of slots from the amount of job data still reachable.
+- Use [Performance and Big O](/docs/hard-parts/performance-and-big-o/) to repeat each batch several times and compare the middle times. Try building a set once **outside** the timed function. Write down the different question that version answers.
+- In [Data structures and algorithms](/docs/hard-parts/data-structures-and-algorithms/) find the queue in the quest dependency example. Why is a head index enough when the whole queue goes away at the end of the function? For a longer exercise, build a binary search tree and count the visits after sorted insertions.
 
 ## Before next session
 
-Next session is algorithms: the patterns that turn an O(n²) loop into O(n) when the input has the right structure, and the habit of keeping the slow version as an oracle to check the fast one. Reread your `COMPLEXITY.md` and the `includes` row of the benchmark, because the first pattern, the frequency counter, is that row turned into a technique. Nothing is running between sessions. You arrive with the three structures tested, the challenge set solved, and the bench output pasted, and the next session's files go in the same `src`.
+Keep your two intersections side by side. When you replaced the repeated searches, what information did the set remember for you? In [Trial of Wits](/learn/9-3-trial-of-wits/) you’ll keep a simpler solution as a reference again. This time you’ll move the two ends of a window across an array and explain exactly when it’s safe to leave a value behind. Nothing needs to stay running.
 
 ### The answer key, for after you have tried
 
-Compare, do not copy. If yours differs and passes the same tests, keep yours and write down why.
+Try your own tests against these versions. If you got a different answer, first find the smallest input where the two disagree.
+
+Here’s `src/stack.mamba`. The top lives at `length - 1`. Reading that index on an empty stack gives `missing` for this ordinary array.
 
 ```mamba
-grab {Stack} from "./stack"
-grab {Queue} from "./queue"
+# Push is amortized O(1). Pop, peek and size use the end or length.
+blueprint Stack
+  constructor: -> @items = []
+  push: (item) -> @items.push item
+  pop: -> @items.pop()
+  peek: -> @items[@items.length - 1]
+  size: -> @items.length
 
-evaluateRpn = (tokens) ->
+share {Stack}
+```
+
+Here’s the complete `src/linked-list.mamba`. Trace two consecutive duplicates. Only a node you keep gets to become `previous`. The helper leaves the removed node’s own `next` intact so the walk can continue.
+
+```mamba
+blueprint ListNode
+  constructor: (@value, @next = nothing) ->
+
+blueprint LinkedList
+  constructor: ->
+    @head = nothing
+    @tail = nothing
+    @count = 0
+
+  size: -> @count
+
+  append: (value) ->
+    node = make ListNode value
+    if @tail?
+      @tail.next = node
+    otherwise
+      @head = node
+    @tail = node
+    @count += 1
+
+  prepend: (value) ->
+    @head = make ListNode value, @head
+    @tail = @head unless @tail?
+    @count += 1
+
+  find: (predicate) ->
+    current = @head
+    while current?
+      return current.value if predicate current.value
+      current = current.next
+    missing
+
+  unlink: (previous, current) ->
+    if previous?
+      previous.next = current.next
+    otherwise
+      @head = current.next
+    @tail = previous if current is @tail
+    @count -= 1
+
+  remove: (value) ->
+    previous = nothing
+    current = @head
+    while current?
+      if current.value is value
+        @unlink previous, current
+        return yes
+      previous = current
+      current = current.next
+    no
+
+  reverse: ->
+    @tail = @head
+    previous = nothing
+    current = @head
+    while current?
+      next = current.next
+      current.next = previous
+      previous = current
+      current = next
+    @head = previous
+    @
+
+  toArray: ->
+    values = []
+    current = @head
+    while current?
+      values.push current.value
+      current = current.next
+    values
+
+  # Expected O(n) time, O(n) space. Only retained nodes become previous.
+  removeDuplicates: ->
+    seen = make Set()
+    previous = nothing
+    current = @head
+    while current?
+      if seen.has current.value
+        @unlink previous, current
+      otherwise
+        seen.add current.value
+        previous = current
+      current = current.next
+    @
+
+share {LinkedList}
+```
+
+Finally, `src/challenges.mamba`. The first pop gives the **right** operand. The fast intersection starts with all the eligible IDs from `b`. A successful `delete` both confirms a match and makes another copy of that ID ineligible. The slow version scans at most `m` entries in `b` and at most `m` distinct results for each of `n` inputs. It still visits `a` when `b` is empty.
+
+```mamba
+grab {Stack} from './stack'
+grab {Queue} from './queue'
+
+# O(n) time and space for n bounded-length tokens.
+evaluateRpn = (tokens :: String[]) :: Number ->
   stack = make Stack()
-  forEvery token from tokens
-    if token is "+" or token is "-" or token is "*" or token is "/"
+  forEvery token in tokens
+    if token in ['+', '-', '*', '/']
+      panic 'Missing operand' if stack.size() < 2
       right = stack.pop()
       left = stack.pop()
-      if left is missing or right is missing
-        panic "malformed expression at " + token
       value = consider token
         when '+' then left + right
         when '-' then left - right
         when '*' then left * right
         otherwise left / right
-      stack.push value
     otherwise
+      panic 'Blank token' unless token.trim().length
       value = Number token
-      if not token.trim().length or not Number.isFinite value
-        panic "not a number: " + token
-      stack.push value
-  result = stack.pop()
-  if result is missing or stack.size() isnt 0
-    panic "malformed expression"
-  result
+    panic 'Expected a finite number' unless Number.isFinite value
+    stack.push value
+  panic 'Expected one result' unless stack.size() is 1
+  stack.pop()
 
-runPrintQueue = (jobs) ->
+struct Job
+  name :: String
+  pages :: Int
+
+# O(n) time and space for n jobs with bounded-length names.
+runPrintQueue = (jobs :: Job[]) :: String[] ->
   queue = make Queue()
-  forEvery job from jobs
-    queue.enqueue job
+  queue.enqueue job forEvery job in jobs
   lines = []
-  job = queue.dequeue()
-  while job isnt missing
-    lines.push job.name + ": " + job.pages + " pages"
+  while queue.size() > 0
     job = queue.dequeue()
+    lines.push "#{job.name}: #{job.pages} pages"
   lines
 
-# This manual version exposes the membership invariant; compare the library below.
-intersection = (a, b) ->
-  inB = make Set b
-  seen = make Set()
+# Expected O(n + m) time, O(m) space including output.
+intersection = (a :: Int[], b :: Int[]) :: Int[] ->
+  remaining = make Set b
+  (x forEvery x in a when remaining.delete x)
+
+# O(n + n*m) time, O(1) extra space beyond output.
+intersectionSlow = (a :: Int[], b :: Int[]) :: Int[] ->
   out = []
-  forEvery value from a
-    if inB.has(value) and not seen.has value
-      seen.add value
-      out.push value
+  forEvery x in a
+    out.push x if x in b and x not in out
   out
 
-intersectionSlow = (a, b) ->
-  out = []
-  forEvery value from a
-    if b.includes(value) and not out.includes value
-      out.push value
-  out
-
-# Production code can state the same set operation directly.
-intersectionWithLibrary = (a, b) -> _.intersection a, b
+# Convenience version. It can scan for each candidate.
+intersectionWithLibrary = (a :: Int[], b :: Int[]) :: Int[] -> _.intersect a, b
 
 share {evaluateRpn, runPrintQueue, intersection, intersectionSlow, intersectionWithLibrary}
 ```
 
-`removeDuplicates` on the list walks with `previous` and `current`, keeps a `Set` of seen values, unlinks a node whose value was seen, decrements `count`, and sets `tail` to `previous` whenever the unlinked node was the tail. The three places people forget are the count, the tail, and advancing `current` without advancing `previous` after an unlink.
+The library version expresses the same operation for our integers. MambaScript 2.0.3’s `_.intersect` uses searches internally. Give the expected linear bound to the version whose set you can point to.

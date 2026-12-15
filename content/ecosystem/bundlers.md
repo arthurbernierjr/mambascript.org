@@ -1,102 +1,81 @@
 ---
 title: Bundlers, loaders and test runners
 section: ecosystem
-description: Use the working webpack loader, the Node require hook, the ES-module loader and the Jest transform with MambaScript 2.0.
+description: Follow a MambaScript file through webpack, choose a Node module hook or teach Jest how to run a MambaScript test.
 ---
+
 # Bundlers, loaders and test runners
 
-A `.mamba` file becomes JavaScript before a browser runs it. Choose the integration that matches
-where your program runs. Node hooks compile when a module loads; webpack compiles during a bundle;
-Jest compiles before a test executes.
+Start with the program opening your `.mamba` file. A webpack build needs a way to turn that file into a JavaScript module. Node can compile it when the module loads. Jest can compile it just before a test runs. Each tool has its own place to connect the compiler.
 
-| Your project | Integration | Working reference |
-|---|---|---|
-| Browser application with webpack | `tools/mamba-loader.js` | [MambaScript Cafe](/examples/mambascript-cafe/) |
-| Node CommonJS application | `mambascript/register` | The compiler's require hook |
-| Node ES-module application | `mambascript/esm.js` | The compiler's ESM hooks |
-| Jest test suite | `mambascript/jest` | [Testing with Jest](/ecosystem/jest/) |
+| What are you running? | Where to look |
+|---|---|
+| [Kofu starter](/ecosystem/kofujs/) | `npm run dev` runs the Kofu CLI. The starter includes its build setup. |
+| [Quest board](/learn/4-10-the-illusionist-s-primer/) | webpack calls the loader compiled from `tools/mamba-loader.mamba`. |
+| [MambaScript full-stack starter](/docs/basics/project-templates/) | webpack calls the supplied `tools/mamba-loader.js`. |
+| CommonJS program in Node | Preload `mambascript/register`. |
+| ES module program in Node | Preload `mambascript/esm.js` and check the package type. |
+| MambaScript tests in Jest | Set the transform to `mambascript/jest`. |
+
+For a quick experiment, use Node.js 24. If you’re working in a course project, keep its dependencies and scripts. For the Node and Jest exercises below, start in an empty folder with `npm init -y` and `npm install mambascript`.
 
 ## webpack
 
-The full-stack template from [create-mamba-app](/ecosystem/create-mamba-app/) includes the loader
-used by MambaScript Cafe. Its source is `tools/mamba-loader.js` in the Cafe repository; it is a
-local loader file, not a separately published `mamba-loader` dependency. Keep that file alongside
-your webpack configuration, or start with the full-stack template that already includes it.
+What happens when the board’s entry file asks for `'./App'`? A **bundler** follows imports and assembles the code a browser needs. webpack checks the extensions in `resolve.extensions`, finds `App.mamba` and looks through its rules. The matching rule points to a **loader**, a function that converts one file at a time.
 
-The loader parses MambaScript, emits ES modules, and returns a source map with the original source
-embedded. Type checking warns by default. Use `typeCheck: 'error'` to reject type errors during
-bundling. The `parser` option selects `fast` or `peg`. These are the options the current loader
-reads; it does not forward arbitrary compiler options.
+Here’s the loader from the [quest board demonstration](/learn/4-10-the-illusionist-s-primer/#the-demonstration). Save it in `tools/mamba-loader.mamba` if you’re following that setup.
 
-This is the MambaScript rule to merge into a webpack configuration:
-
-```javascript config
-const path = require('path');
-
-module.exports = {
-  mode: 'development',
-  entry: './src/index.mamba',
-  output: {
-    path: path.resolve(__dirname, 'dist'),
-    filename: 'app.js',
-  },
-  devtool: 'source-map',
-  resolve: { extensions: ['.mamba', '.js'] },
-  module: {
-    rules: [{
-      test: /\.mamba$/,
-      exclude: /node_modules/,
-      use: [{
-        loader: path.resolve(__dirname, 'tools/mamba-loader.js'),
-        options: { typeCheck: 'error', parser: 'fast' },
-      }],
-    }],
-  },
-};
+```mamba
+grab MambaScript from 'mambascript'
+share (source) ->
+  MambaScript.cs2js source, {
+    bare: yes
+    modules: 'esm'
+    typeCheck: 'error'
+    filename: @resourcePath
+  }
 ```
 
-The Cafe's full configuration also handles SCSS modules, HTML and shared chunks. The MambaScript
-loader compiles the language; those other loaders handle their own file types. See the Cafe's
-build guide for the complete application.
+The plain arrow lets webpack supply the receiver. Its `@resourcePath` gives the compiler the name of the file being converted. The output keeps ES module imports visible to webpack. `typeCheck: 'error'` stops the build on a type error.
+
+The board’s `npm run prepare:webpack` compiles both the configuration and this loader before webpack starts. Look in `.build/tools` for `mamba-loader.js`. In `webpack.config.mamba`, find that same path under `module.rules`. Run `npm run build` and open `dist/index.html` in your editor. The script tag points to `app.js`. That’s the browser’s entry to the finished bundle.
+
+The [create-mamba-app](/ecosystem/create-mamba-app/) full-stack template and [MambaScript Cafe](/examples/mambascript-cafe/) each include a local JavaScript loader. Keep the supplied file with its configuration. You don’t need to install a package named `mamba-loader`.
+
+These two loaders accept `parser` (`fast` or `peg`) and `typeCheck` as rule options. The template defaults to type errors stopping the build. The Cafe defaults to warnings. When source maps are enabled, their loaders include the original source in the map so development tools can show you the line you wrote. The shorter board loader above returns just the generated code.
 
 ## Node with CommonJS
 
-Install MambaScript in your project, then preload its require hook:
+Create `app.mamba` in your practice folder.
 
-```bash config
-npm install mambascript
+```mamba
+title = 'Copy the roster'
+present "Open quest: #{title}"
+```
+
+Run these commands from the directory containing `package.json`.
+
+```bash
+npx mamba --strict app.mamba
 node -r mambascript/register app.mamba
 ```
 
-A JavaScript entry can install the same hook before requiring a MambaScript module:
-
-```javascript config
-require('mambascript/register');
-const app = require('./app.mamba');
-```
-
-The hook handles `.mamba` modules loaded by `require`. The ordinary `mamba app.mamba` command is
-also available. Use [Modules](/docs/basics/modules/) for `grab` and `share` examples.
+Both should print `Open quest: Copy the roster`. The first uses the compiler’s command line. The second tells Node to load the CommonJS hook before opening the entry file. This is useful when a Node program loads more MambaScript files through `require`. Use [Modules](/docs/basics/modules/) to try your own `grab` and `share`.
 
 ## Node with ES modules
 
-For a project using native ES modules, preload the ESM loader instead:
+Keep the first exercise intact. In the same practice folder make a separate `esm` directory. Give it its own `package.json` containing `{"type":"module"}`. Copy `app.mamba` into that directory and run the following from the parent.
 
-```bash config
-node --import mambascript/esm.js app.mamba
+```bash
+node --import mambascript/esm.js esm/app.mamba
+npx mamba --strict --esm -p esm/app.mamba
 ```
 
-The loader uses Node's synchronous hook API where available and its asynchronous registration API
-otherwise. Use a Node release that supports `--import` and module-hook registration. A package
-with `"type": "module"` also tells the `mamba` CLI to select ES-module output. To emit JavaScript
-explicitly, use `mamba -c --esm app.mamba`.
-
-CommonJS and ES modules have different exports and resolution rules. Keep a project's module
-choice consistent; the [modules reference](/docs/hard-parts/modules-in-depth/) explains the output.
+The first command runs the source. The second prints the JavaScript the compiler would produce. The loader checks the nearest `package.json` for each file to choose its module format. For a relative ES module import, write the complete path including the file extension. The [modules guide](/docs/hard-parts/modules-in-depth/) shows how to change those paths when you build a directory of JavaScript files.
 
 ## Jest
 
-Use the shipped transform; no Babel step is needed for `.mamba` tests. In `package.json`:
+Install Jest with `npm install --save-dev jest@29`. In the practice folder’s root `package.json`, set the `test` script and add the `jest` property shown below. Keep the other properties and any other scripts.
 
 ```json config
 {
@@ -110,20 +89,23 @@ Use the shipped transform; no Babel step is needed for `.mamba` tests. In `packa
 }
 ```
 
-Install Jest as a development dependency and MambaScript as the compiler dependency. Run `npm test`.
-The transform compiles test files as CommonJS for Jest. The [Jest page](/ecosystem/jest/) gives the
-full setup and the parser and type-checking environment switches.
+Create `tdd/board.spec.mamba`.
+
+```mamba
+it 'counts only open quests', ->
+  quests = [{done: no}, {done: yes}]
+  open = _.filter quests, (quest) -> not quest.done
+  expect(open.length).toBe 1
+```
+
+Run `npm test -- --runInBand`. Change the expected number to two, run again and read the failure. Restore one. `testMatch` chooses the test file. `transform` tells Jest how to compile it. This setup uses CommonJS. [Testing with Jest](/docs/hard-parts/testing-with-jest/) covers strict checking and running the suite with each parser.
 
 ## Vite status
 
-There is no implemented Vite integration in these reference projects. The proposed
-The [Kofu starter](/ecosystem/kofujs/) includes its own build command. You can complete the Kofu lessons without a Vite plugin.
-Use the working webpack template today, or compile browser scripts to JavaScript before another
-bundler consumes them. A `.mamba` suffix alone does not teach a bundler how to compile the file.
+These examples supply build commands for webpack and the Kofu CLI. They don’t include a Vite plugin. For a different bundler, one option is to compile the source to JavaScript first and point the bundler at that output. Check the import paths in the generated files before running the build.
 
 ## When a build fails
 
-First run the failing file through `mamba` with `--strict`. A language diagnostic should be fixed
-in the source; a missing loader path or unresolved import belongs to the bundler configuration.
-Keep the original filename and source map so browser errors point back to the `.mamba` file.
-Use [Error messages](/docs/reference/errors/) to interpret a compiler code.
+- **A file or loader is missing.** Start at the configuration’s entry path. Check the extension list, the matching rule and the loader’s actual filename. In the quest board, rerun `npm run prepare:webpack` if `.build` is missing.
+- **The compiler names a source line.** Try `npx mamba --strict -p src/App.mamba` from the board project. This checks and prints the module without running browser code in Node. Use the [error guide](/docs/reference/errors/) to interpret a diagnostic.
+- **The build passes but the page is empty.** Inspect the generated HTML and the request for the script in the Network panel. If the script loaded, check the first browser error and compare the id in the page with the one the mount call looks up.

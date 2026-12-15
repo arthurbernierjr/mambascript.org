@@ -8,15 +8,11 @@ go-deeper: ["MDN: Array.prototype.slice — https://developer.mozilla.org/en-US/
 ---
 # Slices
 
-A *slice* is a range written inside the square brackets of a list or a string: `hand[0..2]` is the first
-three cards, `hand[2..]` is everything from the third card on, `hand[-2..]` is the last two. Two dots
-include the end position, three dots leave it out, and a negative number counts from the end. Slicing a list makes a new list. Slicing text gives you text. Both leave the original untouched. Written once, with literal numbers, a slice reads
-well. Written with a computed start, a computed end and a negative somewhere, it is a small arithmetic
-puzzle, which is why the agent skill comments it.
+To peek at the first three cards without dealing them, take a **slice** with `hand[0...3]`. The first card sits at position zero. Three dots stop before position three. Two dots include the end, so `hand[0..2]` takes the same cards. Count from the other end with `hand[-2..]` to get the last two.
 
-> **If you already know JavaScript:** `list[a..b]` is `list.slice(a, b + 1)` (with the `b = -1` case
-> handled so the slice runs to the end), `list[a...b]` is `list.slice(a, b)`, and `list[..]` is
-> `list.slice()`. There is no way to assign to a slice; `splice` does that job, as it does in JavaScript.
+Slicing a list makes a new list. Slicing text gives you text. Both leave the original untouched. If the cards are records, the new list still refers to those same records.
+
+> **If you already know JavaScript**, `list[a...b]` corresponds to `list.slice(a, b)` and `list[..]` to `list.slice()`. For integer bounds, `list[a..b]` includes position `b` by adding one to the stop position. An inclusive end of `-1` runs through the last item.
 
 ## Syntax
 
@@ -26,18 +22,17 @@ puzzle, which is why the agent skill comments it.
 | `list[a...b]` | positions `a` up to but not including `b` |
 | `list[a..]` | from `a` to the end |
 | `list[..b]` | from the start through `b` |
-| `list[-n..]` | the last `n` items |
+| `list[-n..]` | up to the last `n` items for positive `n`. Zero selects the entire list |
 | `list[a...-1]` | from `a` to the item before the last |
 | `list[..]` | a copy of the whole list |
 | `text[a..b]` | the same on a string; the result is a string |
 | `list.splice start, count, items...` | remove `count` items at `start` and insert `items` *in place* |
 
-A slice whose start is past its end gives an empty list; a slice never runs backwards.
+A slice always moves forward. A start past the end gives an empty list or empty string.
 
 ## Readable alternative
 
-Name the positions, or call the method. `hand.slice 0, 3` says "three from the start" to anyone who
-has seen a method call; `hand[0...3]` asks the reader to remember which dot count excludes the end.
+The `slice` method takes a start and an exclusive stop. The second number is a position. Try changing both starts below to one while keeping the stop at three. How many cards will you get?
 
 ```mamba
 hand = ['A', 'K', 'Q', 'J', '10']
@@ -49,8 +44,7 @@ present top
 top = hand.slice 0, 3
 present top
 ```
-It prints `[ 'A', 'K', 'Q' ]` twice. The agent skill writes the comment above when a slice has a
-computed bound or a negative one; `list[1..]` and `list[..2]` with literal numbers need none.
+This prints `[ 'A', 'K', 'Q' ]` twice. Starting at one gives just the king and queen.
 
 ## Examples
 
@@ -77,14 +71,15 @@ It prints `mamba script`, `script` and `uild`. A string slice is a string, and t
 ```mamba
 items = [1..10]
 size = 3
-pageOf = (page) -> items[(page - 1) * size...page * size]
+pageOf = (page :: Int) :: Int[] ->
+  start = (page - 1) * size
+  items[start...start + size]
 present pageOf 1
 present pageOf 2
 present pageOf 4
 present items[-3..]
 ```
-It prints `[ 1, 2, 3 ]`, `[ 4, 5, 6 ]`, `[ 10 ]` and `[ 8, 9, 10 ]`. Paging is the realistic slice:
-the three-dot form makes "size items starting at the offset" come out right without a `- 1` anywhere.
+This prints `[ 1, 2, 3 ]`, `[ 4, 5, 6 ]`, `[ 10 ]` and `[ 8, 9, 10 ]`. Page numbers start at one. Subtract one to find how many full pages to skip. Page four starts at position nine, so only the number ten remains. A slice stops when it reaches the end of the list.
 
 ```mamba
 queue = ['Ada', 'Bo', 'Cy', 'Dee']
@@ -110,9 +105,19 @@ present [hand, top]
 ```
 It prints `[ [ 'A', 'K', 'Q' ], [ 'Z', 'K', 'joker' ] ]`.
 
-**A slice cannot be assigned to.** `hand[1..2] = ['X']` is rejected (MS1105: the left side of `=` is not
-something that can be assigned to) by both parsers. To replace a stretch of a list in place, call
-`splice` with the start, the number of items to remove, and the items to insert.
+Now try changing a field on a card.
+
+```mamba
+deck = [{rank: 'A', faceUp: no}]
+peek = deck[..]
+present peek isnt deck, peek[0] is deck[0]
+peek[0].faceUp = yes
+present deck[0].faceUp
+```
+
+This prints `true true` and then `true`. For a private edit, insert `peek[0] = {peek[0]...}` before turning the card over. The card in the deck stays face down.
+
+**A slice cannot be assigned to.** Both parsers reject `hand[1..2] = ['X']`. The fast parser reports MS1105 and PEG reports MS1900. To replace a stretch of a list in place, call `splice` with the start, the number of items to remove and the items to insert.
 
 ```mamba
 hand = ['A', 'K', 'Q', 'J']
@@ -126,8 +131,7 @@ present [removed, hand]
 It prints `[ 'A', 'X', 'J' ]`, `[ 'start', 'A', 'X', 'J' ]` and `[ [ 'X', 'J' ], [ 'start', 'A' ] ]`.
 `splice` changes the list it is called on and returns what it removed.
 
-**`[0..-1]` is the whole list, not "all but the last".** Two dots include the end position, and
-position `-1` is the last item. Leave the last item out with three dots.
+**An inclusive stop of `-1` includes the last item.** Leave the last item out with three dots.
 
 ```mamba
 hand = ['A', 'K', 'Q', 'J']
@@ -136,8 +140,9 @@ present hand[0...-1]
 ```
 It prints `[ 'A', 'K', 'Q', 'J' ]` and then `[ 'A', 'K', 'Q' ]`.
 
-**A backwards slice is empty, not reversed.** `hand[3..1]` is `[]`; so is any slice whose start is past
-the end of the list. Reverse with `.reverse()` on a copy, or walk the list with `by -1`.
+**Watch a count of zero.** With `n = 0`, the start in `hand[-n..]` is zero. You get the entire hand. For a nonnegative count of cards from the end, use `if n is 0 then [] otherwise hand[-n..]`. For the first `n` cards, `hand[0...n]` already handles zero.
+
+**A backwards slice is empty.** `hand[3..1]` is `[]`. So is any slice whose start is past the end of the list. Reverse with `.reverse()` on a copy, or walk the list with `by -1`.
 
 ```mamba
 hand = ['A', 'K', 'Q', 'J']
@@ -148,9 +153,7 @@ present (card forEvery card in hand by -1)
 ```
 It prints `[]`, `[]`, `[ 'J', 'Q', 'K', 'A' ]` and `[ 'J', 'Q', 'K', 'A' ]`.
 
-**A range outside brackets is a list, not a slice.** `[1..3]` on its own builds `[1, 2, 3]`; only a
-range placed directly after a value slices that value. The [ranges](/docs/basics/ranges/) page covers
-the list form, including the direction rule for variable bounds.
+**Check what comes before the brackets.** `[1..3]` on its own builds `[1, 2, 3]`. In `hand[1..3]` the same numbers select positions in the hand. The [ranges](/docs/basics/ranges/) page covers the list form, including the direction rule for variable bounds.
 
 ## In the course
 
@@ -158,8 +161,7 @@ the list form, including the direction rule for variable bounds.
   copies, where `list[..]` is the one-line copy next to the rest pattern.
 - 3.9 Comprehensions, ranges and slices ([/learn/3-9-comprehensions-ranges-and-slices/](/learn/3-9-comprehensions-ranges-and-slices/)):
   slices, their dot counts and `splice`.
-- 9.2 Trial of Blades ([/learn/9-2-trial-of-blades/](/learn/9-2-trial-of-blades/)): why a slice inside
-  a loop is a hidden copy that costs time, and when to pass positions instead.
+- In [9.2 Trial of Blades](/learn/9-2-trial-of-blades/), the printer queue copies `@items[@head..]` once at least half the jobs in the array have been served. Which two names survive the copy after Sera collects her pages?
 
 ## Go deeper
 

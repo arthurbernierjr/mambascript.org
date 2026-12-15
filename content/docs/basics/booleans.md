@@ -2,136 +2,125 @@
 title: Booleans
 section: docs
 tier: basics
-description: The two answers yes and no, the words that combine them, and which other values count as no when a program asks a question.
+description: Use yes and no to make decisions, combine conditions and choose when zero or empty text should count as an answer.
 sessions: [3.1, 3.7, 3.15]
-go-deeper: ["YDKJS: Types & Grammar ch4 — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch4.md", "MDN: Truthy — https://developer.mozilla.org/en-US/docs/Glossary/Truthy", "Book: 02 Basic MambaScript"]
 ---
 # Booleans
 
-A boolean is an answer to a yes-or-no question, and MambaScript spells the two answers `yes` and `no`. Comparisons produce them (`hp > 0` is `yes` or `no`), `if` and `while` consume them, and three words combine them: `and`, `or` and `not`. For switches that are turned on or off, `on` and `off` are the same two values with friendlier names.
+A **boolean** is the answer to a yes-or-no question. Can the café ship this order? The order must be paid, contain at least one item and still be waiting to ship.
 
-> **If you already know JavaScript:** `yes`/`on`/`true` compile to `true`, `no`/`off`/`false` to `false`; `and`/`or`/`not` are `&&`/`||`/`!` with the same short-circuit and operand-returning behaviour; truthiness is JavaScript's.
+```mamba
+paid = yes
+itemCount = 2
+shipped = no
+readyToShip = paid and itemCount > 0 and not shipped
+present readyToShip
+```
+
+It prints `true`. Change `shipped` to `yes` and it prints `false`. Each part of the rule has to pass. The comparison `itemCount > 0` produces a boolean, just like `paid` and `shipped`.
 
 ## Syntax
 
-| Form | Meaning |
+| Form | How to read it |
 |---|---|
-| `yes`, `on`, `true` | the positive answer |
-| `no`, `off`, `false` | the negative answer |
-| `a and b` (also `a also b`) | returns the first falsy operand or the last operand if both are truthy |
-| `a or b` | returns the first truthy operand or the last operand if both are falsy |
-| `not a` | the opposite answer |
-| `not not a`, `Boolean(a)` | turn any value into a plain `yes` or `no` |
-| `flag and= other`, `flag or= other` | update a flag in place |
+| `yes`, `on`, `true` | The positive answer, printed as `true` |
+| `no`, `off`, `false` | The negative answer, printed as `false` |
+| `a and b` or `a also b` | Both conditions must pass. |
+| `a or b` | At least one must pass. Both may pass. |
+| `not a` | Reverse the answer. |
+| `Boolean(a)` or `not not a` | Convert any value to a boolean. |
+| `flag and= other` | Assign `other` only if `flag` currently counts as true. |
+| `flag or= other` | Assign `other` only if `flag` currently counts as false. |
 
-Common falsy values are `no`, numeric zero (including negative zero), BigInt zero, `""` (empty text), `nothing`, `missing` and `NaN`. An empty list and the text `"0"` both count as `yes`. Prefer `and`, `or` and `not` as shown in the [style guide](/docs/reference/style-guide/).
-
-## Examples
-
-```mamba
-present yes, no, on, off
-present typeof yes
-present not yes, not no
-```
-Prints `true false true false`, `boolean`, `false true`. The words are two values with several names; the compiled output always says `true` and `false`.
-
-```mamba
-hp = 40
-hasPotion = yes
-present hp > 0, hp > 50
-present hp > 0 and hasPotion
-present hp > 50 or hasPotion
-present not hasPotion
-```
-Prints `true false`, `true`, `true`, `false`. Comparisons make booleans; `and`, `or`, `not` combine them.
+Use a name like `isOpen`, `hasPaid` or `canEnter` so a reader can tell which question a boolean answers.
 
 ```mamba
 lights = off
 lights = not lights
-present lights
-doorOpen = no
-alarmOn = yes
-present "safe" if doorOpen is no and alarmOn is yes
+present lights, typeof lights
+present on is yes, off is no
 ```
-Prints `true` and then `safe`. `on`/`off` read well for switches; `not` flips one.
+
+It prints `true boolean` and `true true`. The words `on` and `off` work well for switches.
+
+## Which values pass a test?
+
+A value is **truthy** if an `if` would run its body for that value. It is **falsy** if the body would be skipped. That distinction matters when you have a number, a string or a list instead of a boolean.
 
 ```mamba
-canEnter = (player) ->
-  player.level >= 5 and player.hp > 0 and not player.banned
-
-present canEnter {level: 7, hp: 10, banned: no}
-present canEnter {level: 7, hp: 0, banned: no}
-present canEnter {level: 7, hp: 10, banned: yes}
+present Boolean(0), Boolean("0"), Boolean("")
+present Boolean([]), Boolean({}), Boolean("no")
+present 1 is yes, Boolean(1)
 ```
-Prints `true`, `false`, `false`. A function that answers a question should return a boolean and be named like a question (`canEnter`, `isEmpty`, `hasPaid`).
+
+It prints `false true false`, `true true true` and `false true`. A nonempty string passes even if it says `"no"`. The number `1` passes too, but `is` compares values strictly, so `1 is yes` fails.
+
+Common falsy values include `no`, zero (including negative zero), `BigInt(0)`, empty text (`""`), `nothing`, `missing` and `NaN`. An empty list passes a truthiness test. Ask `items.length is 0` to check for an empty list.
+
+## When the second check can be skipped
+
+`and` stops at the first falsy value. `or` stops at the first truthy value. If neither stops early, the result is the last value checked. This is called **short-circuiting**. It lets you check whether a record exists before looking up one of its fields.
+
+```mamba
+customer = nothing
+present customer exists and customer.paid
+
+nickname = ""
+present nickname or "Guest"
+present 1 and 2
+```
+
+It prints `false`, `Guest` and `2`. The first line of output is safe because the failed existence check skips `customer.paid`. The other two lines show how `or` and `and` can return text or a number. Use `Boolean` when a caller needs an actual boolean.
+
+## Ask about a whole list
+
+An order that has already shipped should keep that status. Check it before deciding which unpaid or empty orders still have to wait.
 
 ```mamba
 orders = [
   {id: 1, paid: yes, shipped: no, items: ["tea"]}
   {id: 2, paid: no, shipped: no, items: []}
-  {id: 3, paid: yes, shipped: yes, items: ["cake", "soup"]}
+  {id: 3, paid: yes, shipped: yes, items: ["cake"]}
 ]
 
-ready = (order) -> order.paid and not order.shipped and order.items.length > 0
-
 forEvery order in orders
-  status = if ready order then "ready to ship" otherwise "waiting"
-  present "order #{order.id}: #{status}"
+  if order.shipped
+    present order.id, "shipped"
+  otherwise if order.paid and order.items.length > 0
+    present order.id, "ready to ship"
+  otherwise
+    present order.id, "waiting"
 
-present "all paid" if orders.every (order) -> order.paid
-present "some shipped" if orders.some (order) -> order.shipped
+present orders.every (order) -> order.paid
+present orders.some (order) -> order.shipped
 ```
-Prints `order 1: ready to ship`, `order 2: waiting`, `order 3: waiting`, then `some shipped` (not `all paid`, because order 2 is unpaid). `every` and `some` ask a question of a whole list.
+
+It prints `1 ready to ship`, `2 waiting` and `3 shipped`, then `false` and `true`. The little function after `every` checks each order's payment. Order 2 makes the answer to “Has everyone paid?” false. For `some`, one shipped order is enough. See [Arrays and slicing](/docs/basics/arrays-and-slicing/) for more list operations.
 
 ## Where it breaks
 
-**`and` and `or` return one of their operands, not a plain `yes` or `no`.** `1 and 2` is `2`; `0 or "fallback"` is `"fallback"`. That makes `or` a handy default, but if you need a real boolean, say so:
-
-```mamba
-present 1 and 2, 0 or "fallback", nothing or 0
-present not not (1 and 2)
-present Boolean(0 or "fallback")
-```
-Prints `2 fallback 0`, `true`, `true`. For "use this unless it is `nothing` or `missing`", prefer `orElse` (see [Comparisons](/docs/basics/comparisons/)): `or` would also replace `0` and `""`.
-
-**Check all seven falsy cases below, including BigInt zero.** An empty list, an empty record and the text `"0"` all count as `yes`:
-
-```mamba
-forEvery value in [0, BigInt(0), "", nothing, missing, NaN, no]
-  present "no-like" unless value
-present not not [], not not {}, not not "0", not not "no"
-```
-Prints `no-like` seven times, then `true true true true`. To test whether a list is empty, ask `list.length is 0`; to test for an empty record, ask `Object.keys(record).length is 0`.
-
-**`0` and `""` are real values that happen to be `no`-like.** `if quantity` skips a quantity of zero, which may be exactly the order you wanted to see:
+**Zero can be a meaningful answer.** When a stock count reaches zero, the café still needs to show it.
 
 ```mamba
 quantity = 0
-present "has quantity" if quantity
-present "has quantity" if quantity exists
-present "has quantity" unless quantity is missing
+present "in stock" if quantity
+present "count recorded" if quantity exists
+present quantity or 10
+present quantity orElse 10
 ```
-Prints `has quantity` twice (from the second and third lines). When the question is "was a value given?", ask `exists`; when it is "is this value non-zero?", ask `quantity isnt 0`.
 
-**`is yes` is not the same as "truthy".** `1 is yes` is `no`, because `is` compares exact values:
+It prints `count recorded`, `10` and `0`. The first condition fails because zero is falsy. `exists` checks only for `nothing` and `missing`, so the second condition passes. The same distinction separates `or` from `orElse`. Try `quantity = nothing` and only the two defaults print, both `10`.
 
-```mamba
-present 1 is yes, not not 1
-flag = "yes"
-present flag is yes, flag is "yes"
-```
-Prints `false true` and `false true`. Compare booleans to booleans, and write `if flag` rather than `if flag is yes` when `flag` is already a boolean.
+**Watch the order of operations.** `not` applies before `is`. To reverse a comparison, write `not (quantity is 0)` or simply `quantity isnt 0`.
 
-## In the course
+## If you already know JavaScript
 
-- 3.1 Mana Basics: Variables, Data Types, Operators, and Control Flow (/learn/3-1-mana-basics/)
-- 3.7 Words instead of symbols: `is`, `isnt`, `and`, `or`, `not`, `has`, `yes`/`no`, `nothing`/`missing`, `make`, `areYouA` (/learn/3-7-words-instead-of-symbols/)
-- 3.15 Types and coercion: `is` is strict, truthiness, `NaN`, why `==` also compares strictly (/learn/3-15-types-and-coercion/)
+`yes` and `on` compile to `true`, while `no` and `off` compile to `false`. The words `and`, `or` and `not` follow JavaScript's `&&`, `||` and `!`, including which values they return and which checks they skip.
 
 ## Go deeper
 
-- You Don't Know JS: Types & Grammar, chapter 4 "Coercion" (truthy and falsy) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch4.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
-- MDN: Truthy — https://developer.mozilla.org/en-US/docs/Glossary/Truthy; Boolean — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Boolean
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
-- The Hard Parts: Types and coercion (/docs/hard-parts/types-and-coercion/)
-- Reference: Values (/docs/reference/#values); Operators (/docs/reference/#operators)
+- [Comparisons](/docs/basics/comparisons/) and [Types and coercion](/docs/hard-parts/types-and-coercion/)
+- [Values](/docs/reference/#values) and [Operators](/docs/reference/operators/)
+- [Smooth MambaScript, chapter 2](/book/02-basic-mambascript/)
+- [You Don't Know JS, Types & Grammar, chapter 4](https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch4.md) by Kyle Simpson, CC BY-NC-ND 4.0
+- MDN on [truthy values](https://developer.mozilla.org/en-US/docs/Glossary/Truthy) and [Boolean](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Boolean)

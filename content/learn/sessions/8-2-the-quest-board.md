@@ -1,9 +1,9 @@
 ---
 title: The Quest Board
 subtitle: User Stories, Backlogs, and Prioritization
-hook: "An idea sentence and one practice interview become a backlog: fifteen to twenty user stories, each tagged evidence or assumption, acceptance examples for the top five, a MoSCoW cut, RICE scores, and a board with four columns where the capstone will be built."
+hook: "Tuesday’s client has already paid. Which card would you put on the quest board first, Send reminder or Check payment? What could go wrong even if you picked the right one?"
 read: 60
-artifact: "docs/user-stories.md in the capstone repo: 15–20 stories tagged evidence or assumption, acceptance criteria for the top five, a MoSCoW sort with an MVP sentence, RICE scores for the top ten, and a GitHub Projects board with Backlog / Sprint 1 / In Progress / Done"
+artifact: "A capstone backlog in docs/user-stories.md with 15–20 sourced stories, five sets of acceptance examples, a MoSCoW cut, an MVP sentence, ten RICE scores and a four-column board"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,347 +12,382 @@ docs:
   - /docs/hard-parts/design-patterns/
   - /docs/basics/structs-and-types/
 say:
-  - "As a who, I want what, so that why. No why, no story."
-  - "Done is an example: given this state, this action, this result, and this refusal."
-  - "A low RICE score does not demote a dependency. Login is a Must because the list needs an owner."
+  - "What would a tutor do differently after reading that screen?"
+  - "If the list won’t load, how will I tell that apart from an empty list?"
+  - "Mark paid scores highest. Which lesson are you going to mark?"
 ---
 
 ## The hook
 
-Last session you learned to listen, and you have one practice conversation logged as P0 and three real ones booked. That is the intelligence phase. Today is the planning phase, and it starts with an uncomfortable fact: you do not have evidence yet. You have an idea sentence, one practice map, and a head full of assumptions. The honest move is not to wait. It is to write the backlog now and tag every story with where it came from, so that when P1, P2, and P3 have talked to you, 8.4 can go through the file and promote, demote, or delete each line with a reason.
+You’re back at the guild hall with a card in your pocket. One side says **Send reminder**. On the other you wrote **Check before asking**.
 
-In every guild hall there is a board with quests pinned to it. Some are urgent, some are lucrative, some are side quests nobody takes, and the guild leader decides which ones the party takes and in what order. By the end of this session `docs/user-stories.md` is that board on paper: fifteen to twenty stories in the "as a, I want, so that" shape, acceptance examples for the top five, a MoSCoW cut with a one-sentence MVP, RICE scores for the top ten, and a Won't list that proves you made a decision. The same stories go onto a real board, GitHub Projects by default, with four columns that Unit 12 will use exactly as you name them today: Backlog, Sprint 1, In Progress, Done.
+The tutor from [Listening at the Tavern](/learn/8-1-listening-at-the-tavern/) has a minute before the next lesson. You show them your sketch.
 
-> *The board is not a wish list. Every card on it is a promise to a person in the log, or a guess you have labelled as a guess.*
+> **Unpaid lessons**
+>
+> Tuesday · Kite · $30
+
+“Hang on. Kite paid me.”
+
+You turn the card over. You’d picked the right side. How did you still end up asking the wrong question?
+
+Cross out one word on that screen and try a different heading. Keep the slip of paper. We’ll need it again when the list has no rows.
 
 ## The idea
 
 ### Where this sits in the life of the software
 
-Software is made in phases, and coding is one of them. Planning asks what to build and why; that was 8.1. Analysis asks what exactly it must do; that is today, in the form of stories. Design asks how it should work and look; that is the end of today and 8.3, as a backlog and a sprint plan. Implementation, testing, and deployment are Unit 12, in four sprints, with the tools from Units 6, 7, 9, 10, and 11 in your pack by then. Maintenance is the quest that never ends. Most people who start out think software development is the coding phase. Founders know it is the phase in the middle.
+Last time you chose a problem to investigate. Today you’ll do some **analysis**. What would a tutor need to do, and how would you recognize success? Keep the answers in a **backlog**, a list of work you can revise as you learn.
 
-The phases are not a waterfall, because 8.4 sends you back to analysis with real evidence, and Unit 12 sends you back to the backlog every sprint. The point of naming them is that you know which one you are in. Today you are not designing screens or choosing a database. You are writing down, in testable sentences, what a tutor can do with the product and why they would want to.
+A user story gives you a starting point for design. You might sketch two screens that meet the same need. When you build one, the examples you write today will help you test it. Even after deployment you’ll get questions that send you back to the backlog. For instance, what if a client pays for ten lessons in advance?
+
+For now you need a pencil or a text editor. Bring the working problem from your README and the fictional P0 map from 8.1. You can finish all the planning here on your own, offline. You can also start here with Tuesday’s example. Everything about the tutor, the clients and the lessons in this chapter is invented.
 
 ### A story is a sentence with a why
 
-A user story is a short description of one capability from the user's side.
+Try finishing “As a tutor, I want a dashboard, so that…” I got as far as “so that I can see my dashboard.” That’s when I went back to Tuesday.
 
-```text
-As a <type of user>,
-I want <some goal or action>,
-so that <some reason or benefit>.
-```
+| Part | Question | My answer |
+| --- | --- | --- |
+| As a… | Who’s making a decision? | A tutor between lessons |
+| I want… | What do they need to do? | Find the lessons whose payments still need checking |
+| so that… | What could they do differently? | Avoid asking someone to pay twice |
 
-The shape forces three things that a feature list lets you skip. Who wants this, not "the app should". Why they want it, which is the benefit, not the feature. And a size small enough to build in a sprint, because a story that needs a paragraph to describe it is an epic wearing a story's clothes.
+> As a tutor, I want to see which lessons still need checking, so that I can avoid chasing someone who’s already paid.
 
-| Bad story | Why it fails | Good story |
-|---|---|---|
-| "Build login page" | No user, no reason | "As a returning tutor, I want to log in with my email and password, so that my clients and lessons are mine alone." |
-| "Make the app fast" | Not measurable | "As a tutor on a phone, I want the unpaid list to load in under three seconds, so that I can check it between lessons." |
-| "Add all the sharing features" | An epic, not a story | "As a tutor, I want a statement link for one client, so that chasing is a link rather than a personal text." |
-| "Implement the database" | A task, not a capability | "As a tutor, I want my lessons saved when I close the tab, so that I never type the same lesson twice." |
+I’ll give this story the number **4**. Keep that number even if you rewrite the story or move it up the board. It’s how you’ll find the right examples next week.
 
-INVEST is the checklist for a story that is ready to build. **I**ndependent: it can be built without waiting for another story. **N**egotiable: the details are a conversation, not a contract. **V**aluable: to the user, not only to you. **E**stimable: you could put a size on it, which 8.3 does. **S**mall: it fits in one sprint. **T**estable: you can write examples of done for it.
+A story can sound good and still be too big to start. Try [Bill Wake’s INVEST questions](https://xp123.com/invest-in-good-stories-and-smart-tasks/) when you’re deciding whether it’s ready.
 
-The familiar sentence is the start of a story, not the whole of it. "As a tutor, I want to see every unpaid lesson in one list, so that I know who owes me without opening three apps" names a decision the screen must support. "As a user, I want a dashboard" names a container. When a story could be satisfied by several different screens, that is fine; the acceptance examples pin the outcome and leave the design open.
+| Quality | Ask this about story 4 |
+| --- | --- |
+| Independent | Can I test the list with sample lessons while someone else works on entering them? |
+| Negotiable | Could a paper list, a table or a stack of cards do the job? |
+| Valuable | What mistake could the tutor avoid? |
+| Estimable | Have I built a similar list before? |
+| Small | Could I finish the simplest useful version in one sprint, a short stretch of work? |
+| Testable | Could I say exactly which lessons should appear? |
+
+Independence is a goal. Sample data lets me try the list today. A tutor will still need a way to enter a lesson. Write down anything that must come first. That’s a **dependency**.
 
 ### Evidence or assumption
 
-Every story in today's file carries a `source` column, and the only two values are `evidence` with a participant id, or `assumption`. P0 is practice, so even stories drawn from P0 are honest only as "evidence: P0 (practice)". Most of today's rows will say assumption. That is not a failure of the backlog. It is the truth about a backlog written before the interviews, and it is what makes 8.4 possible: a file where every row knows its own provenance can be revised; a file of confident sentences cannot.
+Find rows 1 and 4 of the fictional P0 log. The tutor says they leave the cell blank until they check. They also say the second text went to someone who’d paid. That’s where I got the idea for story 4. Who suggested a list?
 
-Attach the evidence, when there is any, as a pointer into `docs/research.md`: "P0, observation row 2". Separate the evidence from the proposed solution. Several designs could help a tutor find who owes them; the story preserves room to choose among them.
+I did. My source entry reads `assumption (fictional P0, rows 1 and 4)`. An idea you came up with on your own can simply say `assumption`. P0 counts as zero field interviews.
+
+Evidence can support a need while leaving the solution open. If you’ve already heard from someone, keep any permitted notes and the connection to your story numbers private, outside Git. Leave personal details, participant codes, quotes and notes off the board too. In [Field Work](/learn/8-4-field-work/) you’ll revisit the decisions. You can do that exercise with the fictional cases even if you’ve spoken to nobody.
 
 ### Acceptance criteria are examples of done
 
-Acceptance criteria are how you know a story is finished, written as a short list of conditions a person could check. The useful habit is to write three kinds of example: the normal case, a boundary, and a failure.
+My new heading is **Needs checking**. The ledger starts each lesson there. A tutor who’s matched a payment can mark the lesson **Paid**. The ledger has no access to a bank. It only knows what the tutor recorded.
 
-```text
-Story: As a tutor, I want to see every unpaid lesson in one list,
-so that I know who owes me without opening three apps.
+Suppose the tutor has Monday marked Paid and Tuesday still to check. A second tutor has a Wednesday lesson to check. Cover the last column and try the three cases.
 
-- Given two lessons with paid = no and one with paid = yes,
-  the list shows the two, oldest first.
-- Given no unpaid lessons, the list shows "Nothing owed" and no table.
-- Given a lesson that belongs to another tutor, it does not appear.
-- Given the request fails, the previous list stays on screen with an
-  error line; it is not replaced by an empty "Nothing owed".
-```
+| Given this starting point | When I… | Then I expect… |
+| --- | --- | --- |
+| Those three lessons | Open my list as the first tutor | Tuesday alone |
+| Tuesday has also been marked paid | Open my list again | “All checked” |
+| The service is down | Try to open my list | “Couldn’t load lessons” and a Retry button |
 
-Avoid criteria like fast, intuitive, or secure without a context and an observation. If speed matters, name the interaction and a number. If authorization matters, name the actor and the forbidden action. A criterion is good when two people reading it would reach the same verdict from the same evidence. The examples above will become Supertest and Playwright cases in Unit 12, almost line for line, because you learned to write both in Unit 7.
+A normal case, a boundary such as zero matches, and a failure give you three **acceptance criteria**. They describe results someone can check. In the last two cases the screen has zero lesson rows. Only one lets the tutor put the phone away.
 
 ### Slice vertically, not by layer
 
-Splitting a feature into "database", "API", and "page" produces three cards that each feel like progress and none of which a tutor can use. Slice the other way: the smallest path a person can walk end to end. A read-only unpaid list for one tutor, with no filters, no export, and no reminders, is a complete slice. It exercises the model, the route, and the page, and it tests whether the information helps anyone decide whom to chase. Filters and exports are their own stories later.
+Suppose you’ve finished storing lessons. Can I hand the tutor a phone and ask them to find Tuesday? What if you’ve finished the route that reads the data too?
 
-Dependencies stay visible. The unpaid list needs lessons, lessons need clients, and all of them need an owner, which is why login is a Must even though no tutor ever asked for a login. Write that reason on the card. A technical task with a stated reason is better than a fake story about wanting to authenticate.
+A **vertical slice** carries one small outcome all the way through. For story 4, ask for just this tutor’s lessons that still need checking, return them in date order and show the result. Put the database query, route and screen under the same card as tasks. You can show the whole thing working with fictional lessons. A date filter can wait for its own card.
 
 ### MoSCoW: the cut line
 
-MoSCoW is four buckets, and the point of it is the last one.
+Take a stack of cards and deal it into four piles. **MoSCoW** gives you the labels. Try removing each card and walking through Tuesday again.
 
-- **Must have.** The product does not do its one job without these. If you launched without one of them, a tutor could not answer "who owes me".
-- **Should have.** Important, not critical for the first version. Sprint 3 and 4 material.
-- **Could have.** Nice. If there is time, fine; if not, nobody notices.
-- **Won't have, this time.** Explicitly out. Not never, not now. Writing these down is how you stop scope creep, because every tempting idea has a place to go that is not the current sprint.
+| Pile | What happens if I leave this out? | A candidate |
+| --- | --- | --- |
+| Must | The first version can’t do its job. | The tutor can never mark Tuesday paid. |
+| Should | There’s an awkward workaround. | Scan the whole ledger for one client. |
+| Could | A convenience can wait. | Scroll to a date by hand. |
+| Won’t this time | I’ve decided to leave this work out. | The ledger won’t process a card payment. |
 
-Must has three to five stories, no more. If everything is a Must, nothing is. Each Must carries a one-sentence "because". The MVP is the Must list and nothing else, said as a sentence: who it is for, what it does, what it does not do. Minimum means smallest; viable means a real tutor could use it for a real week. A ramen shop's MVP is one excellent bowl of shoyu, not ramen without noodles and not a twelve-page menu.
+For this exercise, aim for three to five Musts. Give each a reason. Describe the **minimum viable product** (MVP) in one sentence that names the person, the job those Musts let them finish and a limit. Read it while looking only at your Must pile. Did a promise sneak in from another pile?
 
 ### RICE and ICE: numbers that force the argument
 
-RICE is a score for comparing stories when the buckets are not enough. **R**each: how many of your users this touches in a period; for a capstone, the honest unit is "of ten tutors, how many". **I**mpact: 3 massive, 2 high, 1 medium, 0.5 low, 0.25 minimal. **C**onfidence: 100% when you have evidence, 80% when you have a strong hunch, 50% when you are guessing. **E**ffort: how many sprints, or fractions of one.
+Would you spend your next free afternoon on a way to mark a lesson paid or on a monthly total? Try putting numbers to the choice. Here’s a classroom version of [Intercom’s RICE method](https://www.intercom.com/blog/rice-simple-prioritization-for-product-managers/).
+
+- **Reach.** Imagine the first week with ten tutors. How many different tutors would use this capability at least once? One tutor checking twelve lessons counts once.
+- **Impact.** How much does it help each of them check a payment? Use 3 for a huge difference, 2 for high impact, 1 for medium, 0.5 for low or 0.25 for very little.
+- **Confidence.** How well supported are your estimates? Use 0.5 for low, 0.8 for medium or 1 for high. The example uses 0.5 throughout. Even the number of tutors is made up.
+- **Effort.** Estimate the work in two-hour blocks, including tests. An hour is 0.5 blocks. If you can’t put a positive number on the work, split or investigate it first.
 
 ```text
-RICE = (Reach × Impact × Confidence) / Effort
+RICE = (Reach × Impact × Confidence) ÷ Effort
+
+Mark paid       (10 × 2 × 0.5) ÷ 0.5 = 10 ÷ 0.5 = 20
+Monthly total   ( 6 × 1 × 0.5) ÷ 1   =  3 ÷ 1   =  3
 ```
 
-Two examples with the numbers in them:
+Dividing by half doubles the number. Now suppose marking a lesson paid takes two hours instead of one. Which number changes? Effort rises to 1 block, and the score falls to 10. The monthly total still comes second in this comparison. You’ve just tested how much your guess matters.
 
-```text
-Mark a lesson paid:   (10 × 2 × 1.0) / 0.5 = 40
-Reminder text:        (6 × 2 × 0.5) / 3   = 2
-```
-
-ICE is the simpler cousin for when Reach is unknowable: Impact, Confidence, and Ease, each one to ten, multiplied. Use it if RICE feels like fiction.
-
-The numbers are guesses, and the output is a conversation, not a verdict. A small change in a guessed Confidence should not reorder your roadmap. Compare the ranking with the dependencies and with what you want to learn first. Login scores 5 and is a Must; a 40 does not make "mark paid" buildable before an owner exists. Record why you chose the first few items. That paragraph is worth more than the table.
-
-The napkin version: a story is who, what, why. Tag it evidence or assumption. Write done as examples: normal, boundary, failure. Slice end to end, not by layer. Sort into Must, Should, Could, Won't, with three to five Musts and a sentence for the MVP. Score the top ten with RICE, then argue with the score.
+If you have no way to estimate reach, you can try **ICE** in a separate exercise. Give Impact, Confidence and Ease each a score from 1 to 10 and multiply them. Higher ease means less work. An 8, a 4 and a 5 give 160. Use one method across the whole comparison. Today we’ll use RICE for ten candidates.
 
 ![](diagram:session-8-2/fig1-model)
 
 ### The board is a real place
 
-A backlog in a file is the source of truth, because it is versioned with the code. A board is where you move cards during a sprint, and Unit 12 assumes one exists with exactly four columns: Backlog, Sprint 1, In Progress, Done. GitHub Projects is the default on this path, because it lives next to the repo, the cards can be the repo's issues, and `gh` can create most of it from the terminal. Trello and Notion are fine alternatives if you already live in one; make the same four columns and put the board's URL in the file. Do not spend an hour choosing. That is procrastination dressed as productivity.
+Priority tells you how much a story matters. The board tells you where the work is. A Must can be sitting in **Backlog** while you figure out how long it will take. **Sprint 1** holds work you’ve selected for the first sprint. **In Progress** means you’ve started. **Done** means you’ve checked the result against the examples and your team’s finishing rules.
 
-In GitHub Projects a board's columns are the options of a single-select field called Status. A new board starts with Todo, In Progress, and Done. You rename Todo to Backlog and add Sprint 1 between it and In Progress, and from then on dragging a card is setting that field.
+A table in `docs/user-stories.md` works. Move a card by cutting its text out of one cell and pasting it into another. Keep the full story in the numbered list above it. On paper, use four headings and movable slips.
 
 ## The demonstration
 
-The tutor ledger from last session, continued. The idea sentence is in the README, `docs/research.md` has P0, and three interviews are booked. Here is the backlog file written from that, with its honesty intact.
+### Write down the guesses
 
-Copy this into `docs/user-stories.md` and fill it in. The filled example follows.
+Here’s my complete file in pieces. Copy the Markdown blocks in order if you want a working example. Leave a blank line between blocks. I copied the problem from 8.1, including the part about missed lessons I still can’t defend. I filled in the priority column after I’d tried removing each card.
 
 ```markdown
-# User stories: <capstone-name>
+# User stories for tutor-ledger
 
 ## Problem
-<the idea sentence from README.md>
 
-## MVP
-<one sentence: who it is for, what it does, what it does not do>
+Working hypothesis from the README. Independent tutors keep track of
+which clients have paid in a spreadsheet, and they lose track of who
+still owes them after the second missed lesson.
 
 ## Stories
-| # | story | source | MoSCoW |
+
+| ID | Story | Source | Priority |
 |---|---|---|---|
-| 1 | As a <who>, I want <what>, so that <why>. | assumption | Must |
+| 1 | As a tutor, I want to register and sign in, so that I can return to my own private ledger. | assumption | Must |
+| 2 | As a tutor, I want to add a client by nickname, so that I can pick the right person for a lesson. | assumption | Must |
+| 3 | As a tutor, I want to log a client, date and fee for a lesson, so that I can see it in my records. | assumption | Must |
+| 4 | As a tutor, I want to see which lessons still need checking, so that I can avoid chasing someone who’s already paid. | assumption (fictional P0, rows 1 and 4) | Must |
+| 5 | As a tutor, I want to mark a lesson paid, so that I can stop checking it. | assumption (fictional P0, row 5) | Must |
+| 6 | As a tutor, I want to see one client’s lesson history, so that I can check their record before a call. | assumption | Should |
+| 7 | As a tutor, I want a statement link for one client, so that I can share a breakdown without typing it out. | assumption (fictional P0, row 7) | Should |
+| 8 | As a tutor, I want a monthly total of fees marked paid, so that I can compare teaching months. | assumption | Should |
+| 9 | As a tutor, I want to correct a lesson fee, so that a typo won’t inflate a client’s bill. | assumption | Should |
+| 10 | As a tutor, I want to export lessons as CSV, so that I can work in a spreadsheet. | assumption | Could |
+| 11 | As a tutor, I want a scheduled reminder text, so that I can follow up without setting an alarm. | assumption | Could |
+| 12 | As a tutor, I want to accept cards, so that clients can pay during a lesson. | assumption | Won’t |
+| 13 | As a tutor, I want a dark theme, so that I can read in a dim room. | assumption | Won’t |
+| 14 | As a tutor, I want to filter lessons by date, so that I can check one teaching day. | assumption | Could |
+| 15 | As a tutor, I want to archive a client, so that I can shorten the picker without losing old lessons. | assumption | Could |
+```
 
-## Acceptance criteria (top five)
-### 1. <short name>
-- Given <state>, <action> produces <result>.
-- Given <boundary>, ...
-- Given <failure>, ...
+Look at 7 and 11. A statement link and a text both feel helpful if you picture someone composing an awkward message. Which one would have prevented the second text on Tuesday? I can’t make a case for either one. Before building 7 I’d also need to work out who can open the link and how the tutor can withdraw it. I’ll leave that question open.
 
+### Walk the five Musts
+
+Start with the first three cards. They get a lesson into the ledger. Try the examples with two imaginary accounts and one invented nickname. I’m assuming one currency and a minimum fee of one cent for this version.
+
+```markdown
+## Acceptance criteria
+
+### 1. Register and sign in
+
+- Given an unused email, I can register, sign out and sign back in
+  to the same ledger.
+- Given no lessons of my own, signing in shows an empty ledger even
+  when another tutor has lessons.
+- Given a wrong password, sign-in fails and no ledger opens.
+
+### 2. Add a client
+
+- Given my ledger, saving Kite adds Kite to my client picker after reload.
+- Given a nickname of one letter, saving K adds K to the picker.
+- Given only spaces, saving shows “Enter a nickname” and adds no client.
+
+### 3. Log a lesson
+
+- Given Kite in my picker, saving Tuesday’s date and $30 shows one
+  Kite lesson with that date, fee and Needs checking after reload.
+- Given a fee of $0.01 and a valid client and date, saving records one cent.
+- Given a zero fee, saving shows “Enter a positive fee” and adds no lesson.
+- Given another tutor’s client ID, the service refuses the save with 404
+  and creates no lesson.
+```
+
+Now lay out Thursday, Tuesday and Monday in that order. Mark Monday paid. Write the expected order on a scrap of paper before you read the next block. What would you change if the person testing the list saw all three days?
+
+```markdown
+### 4. Needs checking
+
+- Given Thursday and Tuesday still to check and Monday paid in the same
+  week, opening the list shows only Tuesday followed by Thursday.
+  Each row shows the client nickname, date and fee.
+- Given every lesson marked paid, opening the list shows “All checked”.
+- Given a failed initial load, I see “Couldn’t load lessons” and Retry.
+  “All checked” stays hidden.
+- Given a second tutor’s lesson to check, my list response omits it.
+
+### 5. Mark paid
+
+- Given Tuesday and Thursday to check, marking Tuesday paid removes
+  only Tuesday from Needs checking. It still says Paid after reload
+  in the full ledger.
+- Given Tuesday already paid, repeating the same request leaves it paid.
+- Given a rejected save, Tuesday stays on the list with a visible error.
+- Given a lesson owned by a different tutor, trying to mark it paid
+  returns 404 and leaves the record unchanged.
+```
+
+![](trace:boardFilter)
+
+Try using the tests from Unit 7 in your head. **Playwright** can open the list, check the order and look for the Retry button. **Supertest** can make the request as the wrong tutor and check the response. To check that nothing changed, read the record again as its owner. A hidden button alone would leave that question unanswered.
+
+### Make the cut
+
+I nearly put the client page in Must. Then I tried to check Kite’s lesson without it. The list already had the nickname, date and fee I needed. That made the client page a Should for now.
+
+```markdown
 ## MoSCoW
-### Must (3–5)
-1. <story #> because <one sentence>.
+
+### Must
+
+- 1 because the shared service needs to know whose ledger to open.
+- 2 because the tutor must be able to pick a client for the lesson.
+- 3 because there’s no payment to check without a recorded lesson.
+- 4 because the tutor needs to find the lessons still to check.
+- 5 because a payment the tutor has matched should leave that list.
+
 ### Should
+
+6, 7, 8 and 9.
+
 ### Could
-### Won't (this time)
 
-## RICE (top ten)
-| # | reach /10 | impact | confidence | effort (sprints) | score |
-|---|---|---|---|---|---|
+10, 11, 14 and 15.
 
-## Board
-<URL of the project board>
-```
+### Won’t this time
 
-The filled stories table. Twenty rows in the real file; the first thirteen are enough to see the shape.
-
-```markdown
-## Problem
-Independent tutors keep track of which clients have paid in a spreadsheet,
-and they lose track of who still owes them after the second missed lesson.
+12 and 13. We can try the whole check without handling money or adding a theme.
 
 ## MVP
-An independent tutor can sign in, add clients, log lessons, see who
-owes money and mark lessons paid, without reminders, card payments
-or shared access in the first version.
 
-## Stories
-| # | story | source | MoSCoW |
-|---|---|---|---|
-| 1 | As a tutor, I want to sign up and log in, so that my clients and lessons are mine alone. | assumption (dependency) | Must |
-| 2 | As a tutor, I want to add a client with a name and an hourly rate, so that every lesson I log is attached to the person who pays. | evidence: P0 (practice), row 1 | Must |
-| 3 | As a tutor, I want to log a lesson with a client, a date, and a fee, so that every lesson I taught is written down once. | evidence: P0 (practice), row 1 | Must |
-| 4 | As a tutor, I want to see every unpaid lesson in one list, so that I know who owes me without opening three apps. | evidence: P0 (practice), row 2 | Must |
-| 5 | As a tutor, I want to mark a lesson paid, so that the unpaid list stays true. | evidence: P0 (practice), row 1 | Must |
-| 6 | As a tutor, I want a page per client showing paid and unpaid lessons, so that I can answer "what do you owe me" before a call. | assumption | Should |
-| 7 | As a tutor, I want a statement link for one client, so that chasing is a link rather than a personal text. | assumption (from P0 interpretation, row 7) | Should |
-| 8 | As a tutor, I want a monthly total of paid and unpaid, so that I know what the month was worth. | assumption | Should |
-| 9 | As a tutor, I want to edit or delete a lesson, so that a typo does not become a false debt. | assumption | Should |
-| 10 | As a tutor, I want to export lessons as CSV, so that my accountant can have them. | assumption | Could |
-| 11 | As a tutor, I want a reminder text sent after seven days unpaid, so that I do not have to write it myself. | assumption | Could |
-| 12 | As a tutor, I want to take card payments in the app, so that paying is one tap. | assumption | Won't |
-| 13 | As a tutor, I want a dark mode, so that the app is easier at night. | assumption | Won't |
+An independent tutor can register and sign in to a private ledger, add
+clients, log lessons, find payments to check and mark lessons paid,
+without sending reminders or taking payments.
 ```
 
-Read the source column. Four rows point at P0 and say "practice" out loud. Row 7 is an assumption that grew from an interpretation, and it says so. Row 1 is a dependency with no user behind it, and it says so. Nothing in the file pretends.
+### Rank ten candidates
 
-Acceptance criteria for story 4 are the example from The idea. Here is story 5, because "mark paid" is where an ambiguous done hides.
+I picked the five Musts, four Shoulds and the spreadsheet export because I could estimate all ten. The text reminder still has open questions about permission and timing. These estimates are guesses. We’ll revisit the work involved in [Guild Operations](/learn/8-3-guild-operations/).
 
-```markdown
-### 5. Mark a lesson paid
-- Given an unpaid lesson, pressing Paid sets paid = yes and the lesson
-  leaves the unpaid list on the next render.
-- Given a lesson already paid, Paid is not shown; Unpay is, and it reverses.
-- Given a lesson owned by another tutor, the request is refused with 404
-  and nothing changes.
-- Given the request fails, the row stays unpaid and shows an error line.
-```
-
-The MoSCoW block with its reasons.
+Cover the Score column for story 6. Seven tutors, high impact, low confidence and four hours. I get 14 before confidence, 7 after it. How many blocks is four hours?
 
 ```markdown
-### Must (3–5)
-1. #1 login, because every other story needs an owner.
-2. #3 log a lesson, because without lessons there is nothing to be unpaid.
-3. #4 unpaid list, because it is the one question P0 opened three apps to answer.
-4. #5 mark paid, because a settled debt must leave the unpaid list.
-5. #2 add a client, because story #3 needs a client on its first screen.
-### Should
-#6, #7, #8, #9.
-### Could
-#10, #11.
-### Won't (this time)
-#12 payments (Unit 10 may change this), #13 dark mode, a mobile app,
-multiple tutors sharing one ledger.
-```
+## RICE
 
-RICE for the top ten, with the effort in sprints. Reach is out of ten tutors.
+Estimated reach out of ten tutors in week one. Effort in two-hour blocks.
 
-```markdown
-| # | reach /10 | impact | confidence | effort (sprints) | score |
+| ID | Reach | Impact | Confidence | Effort | Score |
 |---|---|---|---|---|---|
-| 5 | 10 | 2 | 1.0 | 0.5 | 40 |
-| 3 | 10 | 3 | 0.8 | 1 | 24 |
-| 4 | 10 | 3 | 0.8 | 1 | 24 |
-| 2 | 10 | 2 | 0.8 | 0.5 | 32 |
-| 9 | 8 | 1 | 0.8 | 0.5 | 12.8 |
-| 6 | 7 | 2 | 0.5 | 1 | 7 |
-| 1 | 10 | 1 | 1.0 | 2 | 5 |
-| 8 | 6 | 1 | 0.5 | 0.5 | 6 |
-| 7 | 6 | 2 | 0.5 | 1.5 | 4 |
-| 11 | 6 | 2 | 0.5 | 3 | 2 |
+| 5 | 10 | 2 | 0.5 | 0.5 | 20 |
+| 2 | 10 | 1 | 0.5 | 0.5 | 10 |
+| 4 | 10 | 2 | 0.5 | 1 | 10 |
+| 3 | 10 | 3 | 0.5 | 2 | 7.5 |
+| 9 | 6 | 1 | 0.5 | 0.5 | 6 |
+| 6 | 7 | 2 | 0.5 | 2 | 3.5 |
+| 8 | 6 | 1 | 0.5 | 1 | 3 |
+| 1 | 10 | 1 | 0.5 | 2 | 2.5 |
+| 7 | 6 | 2 | 0.5 | 3 | 2 |
+| 10 | 2 | 1 | 0.5 | 1 | 1 |
+
+Story 5 wins on score. Story 1 comes eighth but goes first because I
+need to know whose lesson I’m updating. Stories 2 and 3 give me a lesson
+to mark. Stories 2 and 4 tie at 10. I’ll enter a client first.
 ```
 
-Sort the scores from highest to lowest. Mark paid ranks first with 40 and login ranks eighth with 5. The plan still puts login first because the other stories depend on it. That is the score doing its job: it makes you say the reason out loud. The score also demotes the reminder text, which felt urgent after P0's awkward-text story, to a 2, because confidence is a guess and effort is three sprints. Write that sentence under the table.
+![](checkpoint:score)
 
-Now the board. Stories become issues, so a card and a story are the same thing. Labels first, then the Must and Should rows as issues.
+Two blocks, so story 6 scores 3.5. Notice that correcting a fee scores 6, ahead of signing in. You could fix a typo on a paper prototype right now. Whether someone else can open your ledger is harder to test on paper.
 
-```bash
-cd ~/projects/tutor-ledger
-gh label create must --color d73a4a --description "MoSCoW: must have"
-gh label create should --color fbca04 --description "MoSCoW: should have"
-gh label create could --color 0e8a16 --description "MoSCoW: could have"
-gh issue create --title "Unpaid list" --label must --body "As a tutor, I want to see every unpaid lesson in one list, so that I know who owes me without opening three apps. Source: P0 (practice), row 2."
+![](trace:boardOrder)
+
+### Pin the cards
+
+Here’s the last piece of the file. The numbers match the stories. I’m keeping only Musts and Shoulds on the working board. The longer list keeps the decisions about everything else.
+
+```markdown
+## Board
+
+| Backlog | Sprint 1 | In Progress | Done |
+| --- | --- | --- | --- |
+| 1 Sign in | | | |
+| 2 Add client | | | |
+| 3 Log lesson | | | |
+| 4 Needs checking | | | |
+| 5 Mark paid | | | |
+| 6 Client history | | | |
+| 7 Statement link | | | |
+| 8 Monthly total | | | |
+| 9 Correct fee | | | |
 ```
 
-```text
-✓ Label "must" created in you/tutor-ledger
-✓ Label "should" created in you/tutor-ledger
-✓ Label "could" created in you/tutor-ledger
+![](checkpoint:board)
 
-Creating issue in you/tutor-ledger
+Count the cards. Five plus four gives nine. Where’s the card that won the ranking? Still in Backlog. We haven’t estimated how much we can finish in the first sprint yet.
 
-https://example.org/learner/tutor-ledger/issues/1
-```
+### Check the arithmetic
 
-One issue per Must and Should story, nine commands, the same shape. Then the project. `gh` needs the `project` scope, which the Unit 1 login did not ask for; refresh once, and the browser opens to approve it.
-
-```bash
-gh auth refresh -s project
-gh project create --owner "@me" --title "tutor-ledger"
-```
-
-```text
-✓ Authentication complete.
-https://example.org/users/learner/projects/1
-```
-
-That number, `1` here, is the project number. Link it to the repo and add the first issue as a card.
-
-```bash
-gh project link 1 --owner "@me" --repo you/tutor-ledger
-gh project item-add 1 --owner "@me" --url "$(gh issue view 1 --json url --jq .url)"
-```
-
-```text
-Linked 'tutor-ledger' to repo 'you/tutor-ledger'
-Added item
-```
-
-The columns are the one part done in the browser, because they are options of the Status field. Open the project URL. Switch the view to Board if it is not already. Open the project's settings from the menu at the top right, choose Fields, choose Status, rename `Todo` to `Backlog`, and add an option `Sprint 1` after it, leaving `In Progress` and `Done` as they are. Back on the board, assign any cards without a status to Backlog. Sprint 1 is 8.3's decision. Paste the project URL under `## Board` in the file, commit, and push.
-
-Here is a small model you can run here. It proves that a story sentence without a "so that" is rejected, that RICE ranks the example the way the table does, that a low score does not demote a dependency, that the Must bucket stays at five or fewer, and that scoring does not reorder the source file. It does not prove your stories are the right ones. Only P1, P2, and P3 can do that, and they do it in 8.4.
+Before running the example, look for the line that keeps the original cards in ID order. The program works with its own copy of the ten estimates above. It can’t read your Markdown file.
 
 ```mamba run=checkpoint-8-2
 check = (condition :: Boolean, message :: String) ->
-  panic make Error message unless condition
+  panic make Error "FAIL: #{message}" unless condition
   present 'PASS:', message
 
-isStory = (text :: String) ->
-  /^As an? [^,]+, I want .+, so that .+\.$/.test text
-
-check isStory("As a tutor, I want to mark a lesson paid, so that the unpaid list stays true."), "who, what, why is a story"
-check not isStory("Add Redis."), "a task with no user and no why is not a story"
-check not isStory("As a tutor, I want a dashboard."), "a story without a so-that is not finished"
-
-stories = [
-  {id: "login", moscow: "Must", source: "assumption", reach: 10, impact: 1, confidence: 1, effort: 2, dependency: yes}
-  {id: "log-lesson", moscow: "Must", source: "evidence:P0", reach: 10, impact: 3, confidence: 0.8, effort: 1}
-  {id: "unpaid-list", moscow: "Must", source: "evidence:P0", reach: 10, impact: 3, confidence: 0.8, effort: 1}
-  {id: "mark-paid", moscow: "Must", source: "evidence:P0", reach: 10, impact: 2, confidence: 1, effort: 0.5}
-  {id: "reminder-text", moscow: "Could", source: "assumption", reach: 6, impact: 2, confidence: 0.5, effort: 3}
-  {id: "dark-mode", moscow: "Wont", source: "assumption", reach: 2, impact: 0.25, confidence: 0.5, effort: 1}
-]
-
-struct ScoreInputs
-  reach :: Number
+struct Estimate
+  id :: Int
+  reach :: Int
   impact :: Number
   confidence :: Number
   effort :: Number
 
-rice = (s :: ScoreInputs) :: Number ->
+rice = (s :: Estimate) :: Number ->
+  panic 'Effort must be positive' unless s.effort > 0
   s.reach * s.impact * s.confidence / s.effort
 
-ranked = _.sortBy stories, (story) -> -rice story
+cards :: Estimate[] = [
+  {id: 1, reach: 10, impact: 1, confidence: 0.5, effort: 2}
+  {id: 2, reach: 10, impact: 1, confidence: 0.5, effort: 0.5}
+  {id: 3, reach: 10, impact: 3, confidence: 0.5, effort: 2}
+  {id: 4, reach: 10, impact: 2, confidence: 0.5, effort: 1}
+  {id: 5, reach: 10, impact: 2, confidence: 0.5, effort: 0.5}
+  {id: 6, reach: 7, impact: 2, confidence: 0.5, effort: 2}
+  {id: 7, reach: 6, impact: 2, confidence: 0.5, effort: 3}
+  {id: 8, reach: 6, impact: 1, confidence: 0.5, effort: 1}
+  {id: 9, reach: 6, impact: 1, confidence: 0.5, effort: 0.5}
+  {id: 10, reach: 2, impact: 1, confidence: 0.5, effort: 1}
+]
 
-check ranked[0].id is "mark-paid" and rice(ranked[0]) is 40, "RICE puts mark-paid first at 40"
-check ranked[ranked.length - 1].id is "dark-mode", "RICE puts dark mode last"
-check stories[0].id is "login", "scoring did not reorder the source backlog"
+expected = [2.5, 10, 7.5, 10, 20, 3.5, 2, 3, 6, 1]
+scores = (rice card forEvery card in cards)
+check scores.join(',') is expected.join(','), 'all ten scores in ID order'
 
-login = _.find ranked, (s) ->
-  s.id is "login"
+ranked = cards.slice().sort (a, b) -> rice(b) - rice(a)
+check ranked[0].id is 5, 'mark paid scores highest'
+check ranked[7].id is 1, 'sign-in ranks eighth'
+check cards[0].id is 1, 'the original list still starts with sign-in'
 
-check ranked.indexOf(login) >= 3 and login.moscow is "Must", "a low score does not demote a dependency out of Must"
-
-musts = _.filter stories, (s) ->
-  s.moscow is "Must"
-
-check musts.length >= 3 and musts.length <= 5, "Must holds three to five stories"
-check _.every(stories, (s) ->
-  s.source is "assumption" or /^evidence:P\d+$/.test s.source
-), "every story is tagged evidence or assumption"
-
-check _.some(stories, (s) ->
-  s.moscow is "Wont"
-), "at least one story is explicitly not this time"
-
-present "ok: checkpoint-8-2"
+must = [1, 2, 3, 4, 5]
+should = [6, 7, 8, 9]
+backlog = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+check 3 <= must.length <= 5, 'three to five Musts'
+check 1 in must, 'sign-in stays a Must'
+planned = must.concat should
+check planned.length is backlog.length and planned.every((id) -> id in backlog), 'one card for each Must and Should'
+present 'ok: checkpoint-8-2'
 ```
 
-`ScoreInputs` names the four numeric fields that scoring consumes. It does not claim that a score is evidence or that a positive effort is guaranteed: those remain domain checks. `_.sortBy` accepts a callback, not a property shorthand in the shipped library. Negating the score produces descending order without mutating the backlog. `_.find` returns `nothing` when no story matches; check `exists` before reading a field when a match is not guaranteed by a fixture.
+![](checkpoint:checkpoint-8-2)
+
+Expect seven passes and `ok: checkpoint-8-2`. The `Estimate` struct names the fields we need. The guard inside `rice` checks something a number type alone can’t guarantee. Zero is a number and a terrible divisor.
+
+The call to `slice()` makes a copy of the list. The comparison `rice(b) - rice(a)` puts higher scores first. The eighth card lives at index 7 because counting starts at zero. In a scratch copy, take out `.slice()` and predict which check will fail. Put it back. Then double the effort for story 5. Which expected score is now out of date?
+
+Without the copy, the sort moves 5 to the front of the original list. With the copy restored and the new effort, 5 scores 10 and ties with 2 and 4. Even after you update the fifth expected score, would you still require 5 to come first? Restore the original effort when you finish.
 
 ## Where it breaks
 
@@ -360,85 +395,98 @@ present "ok: checkpoint-8-2"
 
 ### Technical task masquerades as value
 
-The symptom is a board full of cards like "Add Redis", "Set up the repo", "Implement the database", and no card a tutor would recognise. They feel like progress because they keep you busy. The cause is slicing by layer: you wrote down the work you know how to do instead of the outcome it is for. The fix is to write the user outcome the task unlocks and put the task underneath it. "Set up the repo" is legitimate as the first step toward "a tutor can log a lesson", and only as that. If you cannot name the outcome, the card is not ready. A board of tools is a shopping list. A board of outcomes is a plan.
+You draw “Add a database” from the board. What can the tutor do once you’ve finished? If you mean “I can still see Tuesday after closing the tab,” add the task under story 3. If you can’t name an outcome yet, park the task until you can.
 
 ### Story too large
 
-The symptom is a card that sits in In Progress for two sprints: "Build the client section", or "Build messaging". The cause is that it crosses design, storage, permissions, and a page, so it cannot finish and cannot be reviewed, and the review in 8.3 has nothing to show. The fix is to split by a slice of the workflow a person can complete, not by layer. "See the unpaid list, read-only, for one tutor" ships and teaches you whether the model is right. "Finish the API, then the page, then the emails" does not. If a card would not fit in one of Unit 12's sprints, it is still a project, and INVEST's S is the letter it fails.
+“Manage clients” has spent a week on the board. Try acting it out. First I add Kite. Then I look up their past lessons. Later I archive their name. That’s three different moments when I could stop and show someone useful work. Find cards 2, 6 and 15. Which one did we actually need for Tuesday?
 
 ### Ambiguous done
 
-The symptom is two readings of "a tutor can manage lessons" that both get marked done, one with delete and one without, and a demo in 8.3 that surprises the person who wrote the card. The cause is that the card was a slogan and never had an example. The fix is the three examples: given this state, this action produces this result, and this other action is refused. Write them before you start, and write the failure case too, because "the request fails and the list silently empties" is a bug you can only catch if you said in advance what should happen. The example is the requirement. The slogan is the title.
+Two testers try “mark paid twice.” One expects the lesson to stay paid. The other expects the second press to undo the first. Our example picks the first behavior. If you want an Undo action, write down who can use it and what should happen to the list. Ask whether it earns a place in this version.
 
 ## Your turn
 
-The example was the tutor ledger with its P0. Yours has its own idea sentence and its own P0. Leave the server off. You’ll work in a Markdown file, the `gh` CLI and one browser tab.
+### Try a fresh card first
 
-1. Open `~/projects/<capstone-name>/docs/research.md` and, with the P0 map beside you, copy the template into `docs/user-stories.md`. Write the problem line from the README and leave the MVP line empty until step 4.
+Remember the garden coordinator from 8.1? Two volunteers turned up on Sunday with different photos of the watering schedule. The coordinator was glad of the company. Someone hands you a card that says **Stop duplicate visits**.
 
-2. Write fifteen to twenty stories in the table, every one in the who, what, why shape with a full stop, and fill the source column honestly: `evidence: P0 (practice), row N` or `assumption`. Run each row through INVEST and the bad/good table on your own; for every story you reject, write one line under the table saying why. Expect most rows to say assumption.
+Write a story that leaves room for both volunteers to come. Add one example for a successful load, one for a day with no assignments and one for a lost connection. Cover my answer while you work.
 
-3. Write acceptance criteria for the five stories you expect to be Must: at least a normal case, a boundary, and a failure case each. Choose Supertest for API behavior and Playwright for visible browser behavior. If neither can check a criterion, describe a result a tester could observe.
+> As a garden volunteer, I want to see the latest watering schedule, so that I can decide whether to join someone on Sunday.
 
-4. Sort into MoSCoW. Three to five Musts, each with a "because". At least two rows in Won't. Then write the MVP as one sentence: who, what it does, what it does not do. Check that the MVP is the Must list and nothing else.
+I’d tag it `assumption`. Given a Sunday change from one volunteer to two, opening the schedule shows both slots taken. With no assignments it shows “No one scheduled.” When the latest schedule can’t load, it says “Can’t check Sunday yet.” I’d want a way to test whether a photo really was out of date. Two different photos could still show the same schedule.
 
-5. Score the top ten with RICE, reach out of ten users, effort in sprints, and write one sentence under the table about any place where the ranking and the plan disagree and why the plan wins.
+### Build your own backlog
 
-6. Create both labels. Repeat the issue command for each Must and Should story, choosing the matching label and replacing the sample text.
+1. Open your capstone and create `docs/user-stories.md` alongside `docs/research.md`. Use the headings from the demonstration. If you’re working on paper, use the same headings and leave the Git step pending.
+2. Bring over your working problem. Write 15–20 numbered stories. If you get stuck, walk through one ordinary day. What would someone need to enter, find, check, fix, share or leave out? Fill in who, what, why and source for every story. Keep P0 fictional. Use INVEST to revise one weak card.
+3. Sort the stories into the four piles. Keep three to five Musts, with a reason each, and at least two Won’ts. Write your one-sentence MVP and cross-check it against the Musts.
+4. Write a normal, boundary and failure example for each of your top five. Include every Must, then fill any remaining places with Shoulds. For each example, decide what you could check by hand, in the browser or at the API.
+5. Pick ten candidates you can estimate, including the five above. Use one week, ten imaginary users and two-hour blocks. Calculate the scores, sort high to low and explain one place where the order helps or where a dependency changes it.
+6. Put one card per Must and Should under Backlog. Leave the next three columns empty. Trace one card to its story and try the failure case. Would you know what you should see?
 
-   ```bash
-   cd ~/projects/<capstone-name>
-   gh label create must --color d73a4a --description "MoSCoW: must have"
-   gh label create should --color fbca04 --description "MoSCoW: should have"
-   gh issue create --title "<short name>" --label must --body "<the story sentence>. Source: <evidence or assumption>."
-   ```
+If you’re following the worked tutor example, make one decision yourself. Try swapping the statement link for the date filter in Should. Rewrite the two priorities, update the MoSCoW lists and change the board. Which story replaces 7 on the board? Would you need to change the MVP? I get 14 and the same MVP. You can keep the original ten scores as a record of the first comparison. Restore the worked choices before following the example in 8.3, or carry your decisions forward and explain where your plan differs.
 
-   You should see `✓ Label "must" created in YOU/<capstone-name>` once, and an issue URL ending in `/issues/N` for each story.
+### Optional GitHub Projects board
 
-7. Create the board and substitute its project number for `<number>`. Repeat `item-add` for each issue, replacing the `1` in `gh issue view 1` with that issue’s number.
+If you want a second view online, use only the fictional exercise. Leave personal links, account details and research out of the file and the cards. Keep your Markdown table as the local record and update it when you move a card online.
 
-   ```bash
-   gh auth refresh -s project
-   gh project create --owner "@me" --title "<capstone-name>"
-   gh project link <number> --owner "@me" --repo YOU/<capstone-name>
-   gh project item-add <number> --owner "@me" --url "$(gh issue view 1 --json url --jq .url)"
-   ```
+1. From **Your profile**, open **Projects** and choose **New project**. Start with a blank **Table**, name it and create the project. Check who can see it before adding anything. [GitHub’s project guide](https://docs.github.com/en/issues/planning-and-tracking-with-projects/creating-projects/creating-a-project) shows the personal account path.
+2. At the right edge of the table header, add a **New field** named **Stage**. Choose **Single select** and enter Backlog, Sprint 1, In Progress and Done in that order. Save the field. [See single select fields](https://docs.github.com/en/issues/planning-and-tracking-with-projects/understanding-fields/about-single-select-fields).
+3. In **Add item**, type a card title such as `4 Needs checking` and press Enter. Set Stage to Backlog for each card. These [draft issues](https://docs.github.com/en/issues/planning-and-tracking-with-projects/managing-items-in-your-project/adding-items-to-your-project#creating-draft-issues) live in the project. Your story number stays part of the title.
+4. Open **View** beside the search bar and [change the layout to Board](https://docs.github.com/en/issues/planning-and-tracking-with-projects/customizing-views-in-your-project/changing-the-layout-of-a-view). In **View**, choose **Column field**, then **Stage**. Check that [the board columns](https://docs.github.com/en/issues/planning-and-tracking-with-projects/customizing-views-in-your-project/customizing-the-board-layout) show all four choices. Save any view changes, reopen the board and count the cards in Backlog. Bookmark it privately.
 
-   You should see your own GitHub project URL and then `Added item` once per issue.
+If you can’t create a project, the Markdown board is ready for the next lesson.
 
-8. In the browser, open the project, switch to the Board view, and edit the Status field: rename `Todo` to `Backlog`, add `Sprint 1` after it, keep `In Progress` and `Done`. Assign every card to Backlog. If you chose Trello or Notion instead, make the same four columns and one card per Must and Should story.
+### Save your work locally
 
-9. Paste the board URL under `## Board`, then commit and push:
+Read the file once for private details before staging. Run these commands from the capstone root.
 
-   ```bash
-   git add docs/user-stories.md
-   git commit -m "Backlog: stories, acceptance criteria, MoSCoW, RICE, board"
-   git push
-   ```
+```bash
+git status --short --branch
+git add docs/user-stories.md
+git diff --cached --name-only
+git diff --cached
+```
 
-   You should see `main -> main` in the output, and the file rendered on GitHub with the tables intact.
+Expect only `docs/user-stories.md` in the staged list. If anything else is staged or you spot private material, stop and resolve that before committing. When the staged file looks right, save it.
 
-If a `gh project` command answers with a permissions error, the refresh in step 7 did not finish; run it again and approve the `project` scope in the browser.
+```bash
+git commit -m "Plan the backlog and build the quest board"
+git status --short --branch
+```
+
+If you started with a clean working tree on `main` in 8.1, expect just `## main` after the commit. No push is needed.
 
 ## The quest
 
 ![](diagram:session-8-2/fig3-evidence)
 
-One deliverable: `docs/user-stories.md` in the capstone repo, pushed, with the board live and linked. It is complete when every card on the board can be traced to a row in the file, and every row knows whether it is evidence or a guess.
+Turn your board away from the stories. Pick a Must and say which decision it helps someone make. Now find the story by number. Can you explain where you got the idea and what someone would see if the request failed?
 
-Evidence:
+Check your work in `docs/user-stories.md` or your paper rehearsal.
 
-- Fifteen to twenty stories, every one with a who, a what, and a so-that, and a `source` column that says `evidence: P0 (practice), row N` or `assumption`.
-- Acceptance criteria for five stories, each with a normal, a boundary, and a failure example.
-- A MoSCoW block with three to five Musts, each with a because, at least two Won'ts, and a one-sentence MVP.
-- A RICE table for ten stories with one sentence explaining where the plan overrides the score.
-- A board URL under `## Board` whose columns read Backlog, Sprint 1, In Progress, Done, with every Must and Should story as a card in Backlog.
-- The commit `Backlog: stories, acceptance criteria, MoSCoW, RICE, board` on GitHub.
+- You can find 15–20 numbered stories, each with a person, an action, a benefit and a source. Every idea inspired by P0 still says assumption.
+- You can act out at least 15 examples across the top five stories. Every Must has a normal case, a boundary and a failure.
+- Three to five Musts have reasons. At least two ideas are explicitly out. The MVP promises exactly what the Musts cover.
+- You can reproduce ten scores and explain how you chose what comes first.
+- The four columns are visible. Backlog holds exactly one card per Must and Should. The other three are empty.
+
+### Where did the score come from?
+
+Try **Which card can you start?** in [Kofu server rendering](https://kofu.codecomeup.com/docs/rendering/). Open the document response and search for 7.5 points. Which numbers did the server calculate? Which part of the explanation would you have to write yourself?
+
+![](checkpoint:order)
 
 ## Side quests
 
-Read [Design patterns](/docs/hard-parts/design-patterns/) and identify the Strategy shape in swapping RICE for ICE behind one score(story) function. [Structs and types](/docs/basics/structs-and-types/) helps describe the fields an acceptance criterion expects.
+Run **Describe a result a tester can see** in [Structs and types](/docs/basics/structs-and-types/). Which result passes the type checker and still leaves two testers arguing?
+
+Then try **What does a blank mean?** in [Design patterns](/docs/hard-parts/design-patterns/). That example adds a third state, confirmed unpaid. Which day would disappear from the list if you only asked for confirmed debts? What would you have to change in story 4 if your tutor needed both lists?
 
 ## Before next session
 
-Keep the interviews moving: by 8.3 at least one of P1, P2, P3 should be in the log, written up within a day of the call, and if someone cancelled, message the next name on the list tonight. Nothing is running on your machine; the board stays where it is, with everything in Backlog, because moving cards into Sprint 1 is a decision that needs sizes. Next session starts with the Must stories open and puts a number on each one, then shapes the backlog into the four sprints that Unit 12 actually runs.
+Take a look at the fieldwork plan you made in 8.1. Keep any permitted notes private and follow the deletion schedule you agreed to. Working alone? Keep Tuesday’s card and one question that could change your mind. You’ll have fictional cases to try in 8.4.
+
+Leave all nine example cards, or your own set, in Backlog. In [Guild Operations](/learn/8-3-guild-operations/) you’ll put a limit on what you can finish in a sprint. Which cards would you pick if you had seven hours?

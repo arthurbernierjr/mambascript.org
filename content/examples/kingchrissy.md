@@ -1,20 +1,38 @@
 ---
 title: King Chrissy
-description: A creator portfolio with bold typography, a gold-on-black palette, and a gallery-led layout.
+description: A portfolio has a theme song. Trace the first tap when the visitor wants to browse in silence.
+lede: Picture a phone on a quiet train. A gold crown lights up, the portfolio opens and your thumb heads straight for Mute.
 ---
 
 # King Chrissy
 
-## The project
+## A soundtrack with two beginnings
 
-King Chrissy brings a creator’s work, shop, and social channels together in a single page. A clear visual hierarchy gives visitors a quick introduction and a direct route to the content they came to see.
+The King Chrissy portfolio uses black, gold and a crown motif to tie its gallery and shop together. It has a second signature you might miss entirely if you open it on a phone. There’s a theme song.
 
-## The experience
+As the opening screen clears, the page asks the browser to play the track. That request takes time to answer. The browser might start the track right away. It might also decline until you touch the page. In that case the portfolio offers a prompt to start the music.
 
-The page combines a branded introduction, responsive navigation, image galleries, and subtle scroll reveals. Visitors can control the soundtrack, browse the gallery, and move between sections on a phone or desktop.
+Now imagine the first thing you touch is the mute control. That tap is a gesture the browser can accept as permission to play. It’s also a pretty good indication you’d prefer some quiet.
 
-## What it demonstrates
+## Let the first tap count
 
-MambaScript handles the interactive elements, while MambaView renders the page structure. It is an example of building an expressive portfolio with reusable content and straightforward browser interactions.
+The page keeps two facts in separate variables. `musicStarted` records whether playback succeeded. `isMuted` records the visitor’s choice. A song can be playing and silent at the same time.
 
-Explore [MambaView](/docs/basics/mambaview/) or try a small interaction in the [playground](/examples/playground/).
+The mute handler keeps that tap from reaching the page’s general click handler. It sets the mute preference, updates the icon and asks to start the track with the preference already applied. If playback succeeds, the prompt can disappear even though you hear nothing.
+
+## Three cuts of the same scene
+
+These are the three states a visitor could pass through. The small [function](/docs/basics/functions-and-defaults/) below describes each one in words. It plays no sound.
+
+```mamba run=theme-song
+describeTrack = (started, muted) ->
+  return 'Waiting for a tap' unless started
+  if muted then 'Playing silently' otherwise 'Sound on'
+
+present describeTrack no, no
+present describeTrack yes, yes
+present describeTrack yes, no
+present 'ok: theme-song'
+```
+
+That middle line is the trick. A second tap can lift the mute while the track keeps its place. Had the first tap paused playback, you’d hear the opening beat. With mute, you might come in halfway through the chorus.

@@ -1,9 +1,9 @@
 ---
 title: Claiming Territory
-subtitle: Cloud Machines, SSH, and Server Setup
-hook: "Everything you have built runs on your laptop. Today you rent a Linux machine in a data center, reach it with the key you already own, close every door but three, and leave it waiting for the guild hall."
-read: 65
-artifact: "A hardened Ubuntu 24.04 droplet with a deploy user, key-only SSH, UFW, Node 24, and the hall repos cloned, plus docs/server.md describing how to reach and recover it"
+subtitle: Cloud machines, SSH and server setup
+hook: "You just turned off root login. Your first terminal still says root. Which window can tell you whether the change worked?"
+read: 75
+artifact: "A private access and recovery record, a fictional docs/server.md and, on the live path, two reviewed hall checkouts on Ubuntu with key-only SSH, UFW and Node 24"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,376 +12,420 @@ docs:
   - /docs/hard-parts/modules-in-depth/
   - /docs/basics/modules/
 say:
-  - "Prove the new door opens before you lock the old one."
-  - "sshd -T shows the effective configuration on disk. Test a new connection after reloading the service."
-  - "Allow OpenSSH, then enable the firewall, never the other way round."
+  - "Keep the old session open. Ask a new connection what changed."
+  - "Which machine owns that fingerprint? Which account owns that password?"
+  - "A firewall can let a request through. What will answer it?"
 ---
 
 ## The hook
 
-The guild hall works. Bran sends Sera a letter, Ivo gets a 403, the pack refuses to go negative, and the AI feature you rebuilt in Unit 5 is merged on `main`. All of it runs on one machine, and that machine goes to sleep when you close the lid. Nobody else can open the hall, because the hall's address is `localhost`, and `localhost` means "this computer". Today you rent a second computer that never sleeps, in a building you will never visit, and you make it yours: a named account, a key instead of a password, a firewall with exactly three openings, and the same Node 24 your laptop runs.
+You’ve just told a server to refuse every new SSH login as `root`. You type `whoami` and the server says `root`.
 
-By the end of the session you can type `ssh deploy@YOUR_DROPLET_IP` from your laptop and land in a shell on that machine without a password. Root cannot log in over the network. Passwords do not work over the network. `node --version` prints a 24 on both machines. Both hall repos are on GitHub and cloned onto the server, and `node --require mambascript/register server.mamba` fails there for the one reason you expect: there is no `.env` yet. That failure is the handoff to the rest of the unit.
+Did your change fail?
 
-> *You walk out past the last farm and plant a stake in the ground. Nothing is built yet. But the ground is yours, and you know the way back.*
+Leave that window open. You’re going to need it if the answer is yes.
+
+In [the trials](/learn/5-4-cheat-skill-trials/) you chose two versions of the guild hall that work together. Today you’ll prepare another computer to run them. Your finish line today is an error you wrote yourself. Can you guess which one should stop the hall before it calls the database?
 
 ## The idea
 
-A VPS, a virtual private server, is a slice of a real machine in a data center, sold by the month and reachable over the internet. DigitalOcean calls the slice a droplet. You get an Ubuntu install, a public IPv4 address, root, and nothing else. No desktop, no editor, no Node. Every change you make is a command typed over SSH, and that is why Unit 1 made you live in the terminal first: on this machine the terminal is the only room.
+### Two keys point in opposite directions
 
-The contrast with the places you have deployed before is the point. GitHub Pages, where the landing page and the memory game live, serves files and runs nothing. A droplet runs a process you start, keeps it running after you disconnect, and lets a browser on the other side of the planet reach it on port 80 and 443. Railway, which you will meet at the end of the unit, does the same job with the machine hidden; this unit shows you the machine first so the hidden one is not magic.
+A virtual private server, or **VPS**, is a computer you rent. DigitalOcean calls one a Droplet. Our practice machine runs Ubuntu Linux. It gets its own disk, accounts and network address. When a program there asks for `localhost`, it means that machine. Your laptop’s local database stays on your laptop.
 
-SSH, the secure shell, is a terminal session over the network. You already own the half of it that matters: in Unit 1 you generated `~/.ssh/id_ed25519` and `~/.ssh/id_ed25519.pub` and registered the public half with GitHub. The same pair works for a server. You paste the public key into the droplet when you create it, the private key never leaves your laptop, and the server lets in whoever can prove possession of the private key. A password can be guessed by a script a thousand times a minute. A 256-bit key cannot be guessed at all, so once key login works you switch password login off and the scripts hit a wall.
+**Secure Shell**, or SSH, gives you a terminal on the other computer. Before you get a prompt, each computer has a question.
 
-The order of operations is the whole lesson. Every hardening step closes a door, and some of those doors are the one you came in through. So you never close a door until you have walked through the new one in a second terminal and seen a prompt. First session stays open. Second session proves the new login. Only then does the first session run the command that disables the old way in. If you get that order right you will never need the provider's recovery console; if you get it wrong the console is the only way back, so you also write down where it is before you start.
+| Who asks? | Question | What you check |
+| --- | --- | --- |
+| Laptop | Is this my server? | Compare a short digest of the server’s public host key, its **fingerprint**, with one obtained independently. |
+| Server | May this person sign in as `deploy`? | The server looks for an authorized public key. Your laptop proves possession of the matching private key. |
 
-What a sketch on a napkin should hold: a droplet with one public address. A named user, `deploy`, with `sudo`. Your ed25519 key in that user's `authorized_keys`. `sshd` configured so root and passwords are refused over the network, and verified with `sshd -T`, not with `grep`. UFW allowing `OpenSSH`, `80/tcp`, and `443/tcp`, enabled after the SSH rule exists. Node 24 from NodeSource. Git. Two clones under `/home/deploy`. The figure shows the three boundaries in that order: access, boundary, recovery.
+Your key’s passphrase unlocks it locally. The `deploy` account password works at a local console and lets you ask `sudo` to run a command with administrative privileges. You’ll turn off SSH password login and keep both of those other protections.
+
+![](trace:territoryKeys)
+
+### The window that stays open
+
+An SSH session you already have can keep working after the rules for new connections change. An open window can even share a connection with another window. Our test uses `ssh -S none` to [disable connection sharing](https://man.openbsd.org/ssh.1#S).
 
 ![](diagram:session-6-1/fig1-model)
 
-### What you are renting
+Give each window a job. **A** holds the original administrator session. **B** proves a new user can get in and use `sudo`. **C** starts on the laptop and makes a fresh connection after each change. If C fails, A and B are your chance to fix the problem. A network interruption can cost you all three. That’s why we’ll check another way in first.
 
-Create a droplet with the Ubuntu 24.04 LTS image, the smallest Basic plan with 1 GB of memory, and the region nearest you. The 512 MB plan is cheaper and will run out of memory the first time webpack builds the client. Prices change; read the current number on the create page and write it in your notes rather than trusting a figure from a session. You need a payment method on the account, even for a trial credit, and you should set a billing alert while the console is open.
+### Read the proposed rules
 
-The hostname is `yourname-server`, with your own name. It is only a label the shell prints at the prompt, but it is the label you will read a hundred times, so make it one you recognize. When the droplet finishes booting, the console shows a public IPv4 address. That address is the server for the rest of the unit; this session writes it as `YOUR_DROPLET_IP`, and the example output uses `203.0.113.10`, a documentation address that belongs to nobody.
+Ubuntu’s SSH server, `sshd`, reads [configuration snippets](https://ubuntu.com/server/docs/service-openssh/) near the top of its main file. For a simple global setting like `PasswordAuthentication`, the first value it encounters wins. Imagine an image supplies `yes` in an included file. You add `no` at the bottom of the main file. Which value wins?
 
-The create form has an authentication section with two choices, SSH key or password. Choose SSH key, click the button to add a new key, and paste the one line from `cat ~/.ssh/id_ed25519.pub`. That is the whole reason to generate the key before you open the form: the droplet is born with your public key in root's `authorized_keys`, root never has a password, and there is nothing to copy across later. The old two-step path, password first and keys afterwards, works, but it leaves a password on the machine during exactly the minutes when the scanning bots find a new address. One path.
+Try the checkpoint. Each object represents one file’s setting, in the order read. Each row in the second half removes one piece of evidence from an otherwise complete record. Predict which check you’d revisit if the firewall were active but you hadn’t tried a new connection yet.
 
-### The order that keeps you out of the recovery console
+```mamba run=checkpoint-6-1
+firstValue = (settings) ->
+  forEvery setting in settings
+    return setting.password if setting.password exists
+  'unknown'
 
-Here is the sequence, said once in prose before you see the commands. You log in as root with the key. You update packages. You create `deploy`, give it `sudo`, and install only the approved public key in the new account’s `authorized_keys`, so the same key opens the new account. In a second terminal you log in as `deploy` and run `sudo whoami`; it prints `root`. Only now, with the root session still open, do you edit `sshd` so root login and password login are refused, test the file, restart the service, and reconfirm in a third attempt that `deploy` still gets in. Then you allow `OpenSSH` in UFW and enable it. Then Node, git, and the clones.
+local = {password: 'no'}
+image = {password: 'yes'}
+early = firstValue [local, image]
+late = firstValue [image, local]
+present "local first #{early}, image first #{late}"
+panic 'Check the order' unless early is 'no' and late is 'yes'
 
-Each step has a visible postcondition: a prompt, the word `root`, two lines from `sshd -T`, a `Status: active` table, a version string. If the postcondition does not appear, stop and read, because the next step assumes it. A command that returned without complaint has not proven anything. The second terminal is the proof.
+nextStep = (proof) ->
+  return 'verify recovery' unless proof.recovery
+  return 'try a fresh key login and sudo' unless proof.admin
+  return 'check the proposed settings' unless proof.settings
+  return 'reload and retest both accounts' unless proof.retested
+  return 'check the SSH rule' unless proof.sshAllowed
+  return 'enable and reconnect' unless proof.firewallTested
+  'close the old session'
 
-### What `sshd` actually reads
+ready = {recovery: yes, admin: yes, settings: yes, retested: yes, sshAllowed: yes, firewallTested: yes}
+cases = [
+  [{ready..., recovery: no}, 'verify recovery']
+  [{ready..., admin: no}, 'try a fresh key login and sudo']
+  [{ready..., settings: no}, 'check the proposed settings']
+  [{ready..., retested: no}, 'reload and retest both accounts']
+  [{ready..., sshAllowed: no}, 'check the SSH rule']
+  [{ready..., firewallTested: no}, 'enable and reconnect']
+  [ready, 'close the old session']
+]
+forEvery [proof, expected] in cases
+  action = nextStep proof
+  panic 'Check the evidence' unless action is expected
+  present action
+present 'ok: checkpoint-6-1'
+```
 
-The main file is `/etc/ssh/sshd_config`. Its first real line on Ubuntu 24.04 is `Include /etc/ssh/sshd_config.d/*.conf`, and for most keywords the first value `sshd` sees wins. The drop-in directory is read first. DigitalOcean's image lets cloud-init write `/etc/ssh/sshd_config.d/50-cloud-init.conf` during the first boot, and depending on the image that file can carry `PasswordAuthentication yes`. If it does, the `PasswordAuthentication no` you carefully write into the main file is never used, and `grep` on the main file will cheerfully tell you passwords are off while they are on.
+![](checkpoint:checkpoint-6-1)
 
-Keep provider files intact. Follow [Ubuntu’s OpenSSH guidance](https://ubuntu.com/server/docs/how-to/security/openssh-server/) and add an earlier local configuration snippet. Check the effective values with `sshd -T`. In addition to turning off password and root login, disable [keyboard-interactive login](https://man.openbsd.org/sshd_config#KbdInteractiveAuthentication) for this key-only practice account.
-
-The service on Ubuntu is `ssh`, not `sshd`. `sudo sshd -t` tests the configuration and prints nothing when it is valid; `sudo systemctl restart ssh` applies it. The restart does not drop the session you are in, because an established connection keeps the process that is already serving it. New connections use the new rules.
-
-### The firewall is a list, and the list is read before you enable it
-
-UFW is the Ubuntu front for the kernel's packet filter. `ufw allow OpenSSH` adds a rule by application name, which the OpenSSH package registered as port 22; `ufw allow 80/tcp` and `ufw allow 443/tcp` add the two web ports. Nothing is enforced until `ufw enable`. When you run it, the tool warns that the command may disrupt existing SSH connections and asks `y` or `n`. You answer `y`, and your session survives, because the `OpenSSH` rule was added first. Enable with an empty list and the server is still there, with every port closed, including the one you are talking on.
-
-Port 4100, where the hall will listen, is not in the list. That is deliberate. The API will sit behind Nginx on the loopback address, and Nginx will be the only process the outside can reach. A port that is not allowed is not a bug; it is the shape of the next session.
-
-### Node, from NodeSource, not from Ubuntu's archive
-
-`apt install nodejs` with no extra repository gives you the Node that was current when Ubuntu 24.04 was frozen, an 18 line that is out of support, and the hall's dependencies were installed and tested under 24. NodeSource publishes an apt repository per major version. The setup script adds their repository and signing key, and then `apt install -y nodejs` installs the 24 line from there. This course targets Node 24. Review the downloaded script before granting elevated privileges. The version you must see afterwards starts with `v24`. Write that number next to the one on your laptop. "Latest" is not a version.
+The image wins when it comes first. For an already active firewall, make the missing fresh login through it. The model can’t see your server. If a check is missing, inspect the actual state before repeating a change.
 
 ## The demonstration
 
-One droplet, start to finish, from a laptop that has already done Unit 1. The commands marked laptop run in your own terminal. The commands marked server run inside an SSH session. The prompt tells you which: your laptop prompt is the one from your dotfiles, and the server prompt says `root@yourname-server` or `deploy@yourname-server`. Where you are at the start of today:
+### Decide what you can do today
 
-```text
-laptop      ~/projects/hall-api and ~/projects/hall-client · nothing running
-server A    not yet · becomes ssh root@YOUR_DROPLET_IP, the first terminal, once the droplet exists
-server B    not yet · becomes ssh deploy@YOUR_DROPLET_IP, the second terminal that proves each step
-browser     DigitalOcean console · the create form, then the droplet's Access tab
-```
+**Rehearsal.** No rental or provider account needed. Run the checkpoint, prepare the two local release copies below and try the startup check in the API copy. Read the remote steps as a worked example. At each pause, record what would let you proceed. Mark every untried step **unverified**. You can finish the written quest this way. A live site later requires a real host.
 
-Before the console, the key. On the laptop:
+**Before you install.** This course uses MambaScript and Kofu 2.0.3. Check `npm view mambascript@2.0.3 version` and `npm view @codecomeup/kofu@2.0.3 version` on the laptop. If either release is unavailable, you can still work through the decisions and the browser checkpoint. Leave the installation checks open. Don’t pay for a server while you wait.
+
+**Live practice.** Use only a new, disposable machine you control. These steps assume Bash, OpenSSH, Git, Node 24 and npm on the laptop. Read each block before using it. Run one command at a time. Stop at any error or unexpected result. Keep a private notebook outside your projects. Leave passwords and private keys in secure storage.
+
+### Pack the two versions you chose · laptop
+
+Do this before spending anything. In each project from [4.15](/learn/4-15-the-guild-hall/), run these checks.
 
 ```bash
-# laptop
-ls -la ~/.ssh
+git status --short --branch
+git rev-parse HEAD
+git ls-files -- .env package.json package-lock.json
+git check-ignore .env
+node --version
+```
+
+Expect clean `main`, the two package files, an ignored `.env` and Node `v24`. Compare the hashes with your two saved revisions. Inspect any differences, including later documentation commits. Stop if settings are tracked or a key has ever leaked. Replace exposed credentials before continuing.
+
+Your projects can contain screenshots, trial branches, private notes and old commits. We want the few files needed to run each application. A [Git archive](https://git-scm.com/docs/git-archive) can select those files at a single revision. Give each selection a new, separate Git history so you can send updates later. Nothing here requires publishing your projects.
+
+Start in a new folder outside your repositories. If it exists, stop and check what’s there. Run this initial setup once.
+
+```bash
+umask 077
+mkdir ~/hall-delivery
+cd ~/hall-delivery
+git init -b main hall-api
+git init -b main hall-client
+```
+
+From `~/hall-delivery`, export the course files. Adjust the source paths if you keep your projects elsewhere. If you split a module during the trials, include its reviewed source by name. The standard hall has no required files in `public`.
+
+```bash
+git -C ~/projects/hall-api archive --format=tar main -- .gitignore package.json package-lock.json server.mamba accounts.mamba item.mamba > api.tar
+git -C ~/projects/hall-client archive --format=tar main -- .gitignore package.json package-lock.json index.html webpack.config.mamba tools/mamba-loader.mamba tools/copy-public.mamba src/main.mamba src/App.mamba src/Hall.mamba > client.tar
+tar -tvf api.tar
+tar -tvf client.tar
+```
+
+Check both lists. Expect only those regular files and their directories. Stop for any link or unexpected entry. Extract into the two new repositories.
+
+```bash
+tar -xf api.tar -C hall-api
+tar -xf client.tar -C hall-client
+git -C hall-api add -- .gitignore package.json package-lock.json server.mamba accounts.mamba item.mamba
+git -C hall-client add -- .gitignore package.json package-lock.json index.html webpack.config.mamba tools/mamba-loader.mamba tools/copy-public.mamba src/main.mamba src/App.mamba src/Hall.mamba
+```
+
+Inside **each release copy**, review `git diff --cached --stat` and `git diff --cached`. Check the code, installation scripts, package sources, author fields and lockfiles for private information. Use a public-safe Git identity. Confirm that `git check-ignore .env` prints `.env`. Only then run the next commands in each copy.
+
+```bash
+git commit -m "Prepare the hall for practice"
+git rev-parse HEAD
+```
+
+Return to `~/hall-delivery` to pack each project.
+
+```bash
+git -C hall-api bundle create ../hall-api.bundle main
+git -C hall-client bundle create ../hall-client.bundle main
+```
+
+Keep a private table pairing each original hash with its new release hash. They differ because you made new commits.
+
+A [bundle](https://git-scm.com/docs/git-bundle) carries the branch and its history. Only bundle these release copies. Keep the copies and bundles private. Try **Let the hall refuse to start** below inside `~/hall-delivery/hall-api` now. Check `npm ci` and `npm run build` in the client copy too. Resolve missing packages or files locally before renting anything.
+
+![](trace:territoryRelease)
+
+### Put an end date on the rental · live practice only
+
+Read the [current pricing](https://docs.digitalocean.com/products/droplets/details/pricing/). Record who pays, the region, plan, date, quoted rates, optional charges, your limit and when you’ll review or end the rental. Set a [spend alert](https://docs.digitalocean.com/platform/billing/spend-alerts/). It sends email. It won’t stop a Droplet at your limit. **A powered-off Basic Droplet still costs money.** If you can’t authorize the charge or manage the account, stay with the rehearsal.
+
+On the laptop find the pair from [Guild Sync](/learn/1-4-guild-sync/). Substitute your own filename throughout. If you need a pair, follow that lesson with an unused filename and a passphrase. Never overwrite a key.
+
+```bash
+ssh-keygen -lf ~/.ssh/id_ed25519.pub
 cat ~/.ssh/id_ed25519.pub
 ```
 
-The listing shows `id_ed25519` and `id_ed25519.pub` from Unit 1. If it does not, generate the pair the way 1-4 did, `ssh-keygen -t ed25519 -C "you@example.com"`, and press Enter for the default path. `cat` prints one line beginning `ssh-ed25519 AAAA` and ending with your comment. Copy that whole line.
+Record that first fingerprint as **laptop**. Copy only the public line ending in your optional comment. Keep the file without `.pub` on your laptop.
 
-In the DigitalOcean console: Create, Droplets. Region nearest you. Image Ubuntu 24.04 (LTS) x64. Size Basic, Regular, the 1 GB option. Authentication SSH Key, New SSH Key, paste the line, name it after the laptop. Hostname `yourname-server`. Create. About a minute later the droplet has an address. Write it in your notes as the server IP. Also find, on the droplet's page, the Access tab with the recovery console button. Do not use it. Know where it is.
+In the provider’s [creation form](https://docs.digitalocean.com/products/droplets/how-to/create/), choose Ubuntu 24.04 LTS x64, a Basic plan within budget, public IPv4 and SSH key authentication with just the approved key. A 1 GB plan is a starting point. Builds can need more memory. Review the quantity, price and extras before creating one machine. Call it `practice-hall`. Save the address privately. Replace `203.0.113.10` everywhere below. It’s a documentation example.
 
-First login, from the laptop:
+### Which computer answered? · provider and A
 
-```bash
-# laptop
-ssh root@203.0.113.10
-```
-
-```text
-The authenticity of host '203.0.113.10 (203.0.113.10)' can't be established.
-ED25519 key fingerprint is SHA256:3kq1x9m0dH7Yq2JrVbXk8tN5p3cF0e1LwZ6yA4uRs9o.
-Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
-Warning: Permanently added '203.0.113.10' (ED25519) to the list of known hosts.
-root@yourname-server:~#
-```
-
-Before answering yes, use the provider’s trusted console to run `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. Compare its [host key fingerprint](https://man.openbsd.org/ssh-keygen#l) with the one shown on the laptop. If they differ, stop and check the address. Never use the illustrative fingerprint above as proof.
-
-On the server, as root:
+From the signed-in provider panel, open the new machine’s [Droplet Console](https://docs.digitalocean.com/products/droplets/how-to/connect-with-console/) as root. Wait for initialization to finish. Read the **server** host fingerprint there, independently of the laptop SSH prompt.
 
 ```bash
-# server A, the root session
-apt update && apt upgrade -y
+cloud-init status --wait
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+Look for a completed initialization. Record the second fingerprint as **server**. In A on your laptop, start SSH.
+
+```bash
+ssh -S none -o HostKeyAlgorithms=ssh-ed25519 -o IdentitiesOnly=yes -o PreferredAuthentications=publickey -i ~/.ssh/id_ed25519 root@203.0.113.10
+```
+
+Compare the ED25519 fingerprint with **server** before accepting. If you can’t verify it, stop. Expect `whoami` to print `root`. Exit the browser shell. Locate the separate [Recovery Console](https://docs.digitalocean.com/products/droplets/how-to/recovery/recovery-console/) under Access. The ordinary Droplet Console needs working SSH. The Recovery Console works like a keyboard attached to the machine and requires a local login.
+
+### Make a second administrator · A on the server
+
+Update this fresh system. Review package prompts. If it needs a reboot, finish the updates and reboot before changing access. Reconnect as root and verify the host again.
+
+```bash
+apt update
+apt upgrade
+apt install ufw nano curl ca-certificates git less
 adduser deploy
 usermod -aG sudo deploy
+```
+
+Choose a unique strong password for `deploy` and skip the optional profile fields. If the account or its key file already existed, stop. On this new account, create the directory and edit the file **as deploy**.
+
+```bash
 install -d -o deploy -g deploy -m 700 /home/deploy/.ssh
-sudo -u deploy touch /home/deploy/.ssh/authorized_keys
+sudo -u deploy nano /home/deploy/.ssh/authorized_keys
+```
+
+Paste the one approved public line. Save with **Ctrl+O**, **Enter**, **Ctrl+X**. Check the owner and fingerprint.
+
+```bash
 chmod 600 /home/deploy/.ssh/authorized_keys
-nano /home/deploy/.ssh/authorized_keys
+ls -ld /home/deploy/.ssh /home/deploy/.ssh/authorized_keys
+ssh-keygen -lf /home/deploy/.ssh/authorized_keys
 ```
 
-`adduser` asks for a password and some optional fields; set a real password, because `sudo` will ask for it, and press Enter through the rest. `usermod -aG sudo deploy` puts the account in the group that may use `sudo`. On this newly created account, paste only your laptop’s public key into the empty file. If the file already exists, preserve it and add the approved key on its own line instead of initializing a new file. That is how the same laptop key opens both accounts.
+Look for `deploy` on both entries, `drwx------` on the directory, `-rw-------` on the file and one fingerprint matching **laptop**.
 
-Now the second terminal. Open a new terminal window on the laptop and leave the root session alone:
+### Make the next login earn your trust · B and the browser
+
+In a new laptop window B, ask for a fresh connection with public key authentication.
 
 ```bash
-# laptop, a second terminal window: it becomes server B
-ssh deploy@203.0.113.10
-sudo whoami
+ssh -S none -o IdentitiesOnly=yes -o PreferredAuthentications=publickey -i ~/.ssh/id_ed25519 deploy@203.0.113.10
 ```
 
-```text
-[sudo] password for deploy:
-root
-```
+Once connected, run `whoami` and then `sudo whoami`. Expect `deploy` and then `root`. Use the account password for the `sudo` prompt. Keep B open.
 
-The prompt reads `deploy@yourname-server:~$`, and `sudo whoami` prints `root`. That line is the one that allows the next step. Back in the root session, lock the daemon down:
+Now open **Recovery Console** and sign in locally as `deploy` with that password. Repeat both checks, then type `exit` in the console. Write down how to reach it. If either test fails, leave A open and fix access before continuing.
 
-```bash
-# server A, the root session
-ls -l /etc/ssh/sshd_config.d/
-nano /etc/ssh/sshd_config.d/00-hall.conf
-```
+### Change the rule for new connections · A
 
-On the fresh practice machine, add these settings to your new file.
+Inspect `/etc/ssh/sshd_config` and `ls -l /etc/ssh/sshd_config.d/`. Expect Ubuntu’s early include and simple global settings. If there are conditional `Match` blocks, unfamiliar access policies or an existing `00-hall.conf`, pause. A plain configuration dump won’t settle a conditional policy.
+
+Use `nano /etc/ssh/sshd_config.d/00-hall.conf` to create this earlier file. Leave the provider’s files intact.
 
 ```text
 PermitRootLogin no
-PasswordAuthentication no
 PubkeyAuthentication yes
+PasswordAuthentication no
 KbdInteractiveAuthentication no
+AuthenticationMethods publickey
 ```
 
-Save with Ctrl-O, Enter, Ctrl-X. Validate the syntax and inspect all four effective settings before applying them.
+The last line [requires a public key](https://man.openbsd.org/sshd_config.5#AuthenticationMethods). Check syntax with `sshd -t`. Expect silence and success. Then check the effective values **on disk** with [the extended test](https://man.openbsd.org/sshd.8#T).
 
 ```bash
-# server A, the root session
-sshd -t && sshd -T | grep -E '^(permitrootlogin|passwordauthentication|pubkeyauthentication|kbdinteractiveauthentication) '
+sshd -T | grep -E '^(permitrootlogin|pubkeyauthentication|passwordauthentication|kbdinteractiveauthentication|authenticationmethods|port) '
 ```
 
-```text
-permitrootlogin no
-passwordauthentication no
-pubkeyauthentication yes
-kbdinteractiveauthentication no
-```
+Match all five settings, ignoring case and order, and verify `port 22`. Stop if any differ. Only then run `systemctl reload ssh` in A. Check `systemctl is-active ssh` says `active`.
 
-Once all four match, run `systemctl reload ssh` as root and leave this session open until the new login succeeds.
+In **C on the laptop**, repeat B’s full SSH command and both user checks. Exit just C’s remote shell. Repeat A’s original SSH command from C. Expect `Permission denied (publickey)`. A timeout doesn’t count. Now type `whoami` in A. There’s the answer to our opening puzzle. Your existing session can still say `root` while a new root login fails.
 
-`sshd -t` prints nothing when the file is valid. If it prints a line with a filename and a line number, fix that line before you restart; a daemon that fails to restart over a typo is the other way to lock yourself out. In the second terminal, type `exit`, then `ssh deploy@203.0.113.10` again. A prompt, with no password question, is the proof that the new rules admit you. Try `ssh root@203.0.113.10` from a third terminal and read `Permission denied (publickey)`. That refusal is correct, and you are allowed to be pleased by it.
+### Let the right requests through · B
 
-The firewall, from the `deploy` session:
+Ubuntu’s [firewall](https://ubuntu.com/server/docs/how-to/security/firewalls/) can allow incoming traffic even when no program is ready to answer it. Check the starting state.
 
 ```bash
-# server B, the deploy session
+sudo ufw status verbose
+sudo ufw show added
+sudo ufw app info OpenSSH
+```
+
+Expect an inactive firewall, no existing user rules and a profile covering `22/tcp`. If yours differs, stop and review the existing setup. Check any provider firewall too. Rules on this machine can’t override a block upstream.
+
+```bash
 sudo ufw allow OpenSSH
 sudo ufw allow 80/tcp
 sudo ufw allow 443/tcp
-sudo ufw enable
-sudo ufw status verbose
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw show added
 ```
 
-```text
-Command may disrupt existing ssh connections. Proceed with operation (y|n)? y
-Firewall is active and enabled on system startup
-Status: active
-Logging: on (low)
-Default: deny (incoming), allow (outgoing), disabled (routed)
-New profiles: skip
+Point to the SSH allowance **before** enabling. The other rules prepare for HTTP and HTTPS. Leave the application and database ports off the list. With A and B open and recovery tested, run `sudo ufw enable`. Read the disruption warning before confirming. Run `sudo ufw status verbose`. Expect active, incoming denied by default and the three allowances. IPv6 may add a second set of rows.
 
-To                         Action      From
---                         ------      ----
-22/tcp (OpenSSH)           ALLOW IN    Anywhere
-80/tcp                     ALLOW IN    Anywhere
-443/tcp                    ALLOW IN    Anywhere
-22/tcp (OpenSSH (v6))      ALLOW IN    Anywhere (v6)
-80/tcp (v6)                ALLOW IN    Anywhere (v6)
-443/tcp (v6)               ALLOW IN    Anywhere (v6)
-```
+In C repeat B’s full connection and both user checks again. Only after they pass, close A with `exit`. Keep B for setup and return C to the laptop with `exit`.
 
-Default deny incoming, three openings. Verify a fresh SSH connection after enabling UFW before closing your current session. Now Node and git:
+### Match Node on both computers · B
+
+The hall uses Node 24. This route trusts a third-party package source. Check the Debian instructions for Node 24 on [NodeSource Distributions](https://nodesource.com/products/distributions). Download the installer into a new private directory and inspect it before granting administrator access.
 
 ```bash
-# server B, the deploy session
-curl -fsSL https://deb.nodesource.com/setup_24.x -o nodesource_setup.sh
-sudo -E bash nodesource_setup.sh
-sudo apt install -y nodejs git
+work=$(mktemp -d)
+curl -fsSL https://deb.nodesource.com/setup_24.x -o "$work/setup.sh"
+less "$work/setup.sh"
+```
+
+Press **q** to leave the viewer. Check the signing key source, repository and requested package changes against the vendor’s manual installation instructions. If you can’t review or approve them, stop here. Otherwise run the following, checking that the package candidate comes from NodeSource and starts with 24 before installing.
+
+```bash
+sudo bash "$work/setup.sh"
+apt-cache policy nodejs
+sudo apt install nodejs
 node --version
 npm --version
 git --version
 ```
 
-```text
-v24.11.0
-11.6.1
-git version 2.43.0
-```
+Compare `node --version` with the laptop. Both should begin with `v24.`. Save the exact numbers privately.
 
-Your patch numbers will differ; the `v24` is what matters, and it must match the major version on your laptop. If `node --version` prints `v18`, the NodeSource step did not run and apt installed Ubuntu's own package; the Unsupported runtime diagnosis below is the fix.
+### Transfer just the releases · B, then C
 
-The next commands make both repositories public. Before you run them on the laptop, review all tracked files and Git history. Replace private server information with examples, redact any personal data in logs or screenshots and check that no secrets have ever been committed. If your review is incomplete, leave publication until you finish it.
+In B, from the home directory, run `mkdir -m 700 releases`. Expect a new folder and no existing `hall-api` or `hall-client` folders. From C on the **laptop**, transfer the two reviewed bundles over SSH.
 
 ```bash
-# laptop
-cd ~/projects/hall-api
-git status
-git check-ignore .env
-gh repo create hall-api --public --source=. --push
-cd ~/projects/hall-client
-git status
-gh repo create hall-client --public --source=. --push
+cd ~/hall-delivery
+scp -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 hall-api.bundle hall-client.bundle deploy@203.0.113.10:releases/
 ```
 
-`git check-ignore .env` tests the current ignore rule. It cannot clear a secret already committed. For private repositories, arrange read access for your deployment account and adapt the clone commands.
-
-Back on the server, as `deploy`:
+Back in B on the **server**, clone each bundle.
 
 ```bash
-# server B, the deploy session
 cd ~
-read -r -p "Your GitHub username: " account
-git clone "https://github.com/$account/hall-api.git"
-git clone "https://github.com/$account/hall-client.git"
-cd ~/hall-api
-npm install
-node --require mambascript/register server.mamba
+git clone -b main "$HOME/releases/hall-api.bundle" hall-api
+git clone -b main "$HOME/releases/hall-client.bundle" hall-client
+git -C hall-api rev-parse HEAD
+git -C hall-client rev-parse HEAD
 ```
+
+Compare both hashes with the **release** column. A mismatch means stop before installing packages.
+
+### Let the hall refuse to start
+
+Use the fresh `hall-api` release copy on the laptop for rehearsal or the new `~/hall-api` checkout as `deploy` on the server. Leave the original laptop project alone. Check `ls -la` first. There should be no `.env`. Run [npm ci](https://docs.npmjs.com/cli/v11/commands/npm-ci/) only in this disposable checkout. It replaces installed dependencies using the lockfile.
+
+```bash
+npm ci
+npm ls mambascript --depth=0
+env -i PATH="$PATH" MAMBA_TYPECHECK=error node --require mambascript/register server.mamba
+printf 'exit %s\n' "$?"
+```
+
+Run the last line immediately after Node in the same interactive shell. Look for MambaScript 2.0.3 and these last two lines.
 
 ```text
 JWT_SECRET is required
+exit 1
 ```
 
-That is the right failure. The guard you wrote in Session 4.15 refuses to listen without a secret, and this machine has no `.env`. Try `node --require mambascript/register --env-file=.env server.mamba` and Node tells you the file does not exist. Do not create it today. The database it would point at does not exist on this machine either, and 6-4 builds both the file and the database in one sitting. Note the error text in your docs and move on.
+![](checkpoint:stop)
 
-A small model you can run here. It does not open a socket or edit a file. It models two rules from this session: how `sshd` picks a value when a drop-in and the main file disagree, and the order gate that decides when you may close the old door. It proves that you can state those rules. It does not prove your droplet is hardened; `sshd -T` and the second terminal prove that.
+To compare tools in this folder with the ones on your laptop, run `node --version`, `npm --version` and `node_modules/.bin/mamba --version`, in that order.
 
-```mamba run=checkpoint-6-1
-check = (condition :: Boolean, message :: String) ->
-  panic make Error message unless condition
-  present 'PASS:', message
+![](checkpoint:tools)
 
-effective = (files) ->
-  seen = {}
-  forEvery file in files
-    forEvery own key, value of file.values
-      seen[key] = value unless key of seen
-  seen
+We gave the process a nearly empty environment. Node loaded the MambaScript hook. The hook compiled the entry. The hall loaded its imports, including `dotenv/config`, then reached the first guard inside `start`. Find that line in `server.mamba`. Which two checks still stand between it and `mongoose.connect`?
 
-dropIn =
-  name: "50-cloud-init.conf"
-  values:
-    PasswordAuthentication: "yes"
-
-main =
-  name: "sshd_config"
-  values:
-    PasswordAuthentication: "no"
-    PermitRootLogin: "no"
-
-withDropIn = effective [dropIn, main]
-
-check withDropIn.PasswordAuthentication is "yes", "an included drop-in that comes first wins over the main file"
-
-withoutDropIn = effective [main]
-
-check withoutDropIn.PasswordAuthentication is "no" and withoutDropIn.PermitRootLogin is "no", "remove the drop-in and the main file is the effective config"
-
-mayDisableOldAccess = (state) ->
-  state.newLoginVerified and state.consoleAvailable and state.firewallAllowsSSH
-
-check not mayDisableOldAccess({newLoginVerified: no, consoleAvailable: yes, firewallAllowsSSH: yes}), "Preserve recovery before proof"
-check mayDisableOldAccess({newLoginVerified: yes, consoleAvailable: yes, firewallAllowsSSH: yes}), "All access prerequisites verified"
-
-enableFirewall = (rules) ->
-  if rules.indexOf("OpenSSH") is -1
-    panic "the session you are typing in would be cut"
-  "active"
-
-cut = no
-attempt
-  enableFirewall ["80/tcp", "443/tcp"]
-onFail error
-  cut = yes
-
-check cut is yes, "enabling with no OpenSSH rule cuts your own session"
-check enableFirewall(["OpenSSH", "80/tcp", "443/tcp"]) is "active", "allow OpenSSH first, then enable"
-
-present "ok: checkpoint-6-1"
-```
+The database address and page origin still need checking. Leave the server without a settings file for now. This failure proves we reached application code. It says nothing yet about a working database or a public page.
 
 ## Where it breaks
 
 ![](diagram:session-6-1/fig2-diagnosis)
 
-### Locked out
+### The host key changed
 
-`ssh deploy@YOUR_DROPLET_IP` answers `Permission denied (publickey)` and the root session you had open is gone too. The cause is order: password login was switched off, or the daemon was restarted with a broken file, before a second terminal had proven that the key opens the `deploy` account. A variant is a missed public-key setup step, so `/home/deploy/.ssh/authorized_keys` does not exist and `deploy` has no key at all.
+Stop before accepting a new key. Check the address, machine identity and any rebuild in the provider panel. Independently confirm the new fingerprint. Keep the old trust record while investigating an unexplained change. Ask the provider for help if the identities don’t line up.
 
-The fix is the recovery console on the droplet's Access page, which gives you a terminal that does not go through `sshd`. Log in there as root if root has a password, or reset the root password from the same page, then repair: check the public key and the owner and permissions of the existing file, `sshd -t`, `systemctl restart ssh`, and try the key from your laptop again before closing the console. Then reread the order in the idea section, because the console is a fire exit, not a door.
+### Permission denied, or no reply at all
 
-### Wrong host
+A refusal for `deploy` means you reached an SSH server. Compare the user, chosen identity, fingerprints, file ownership and permissions. A timeout gives you no evidence about that key. Check the address, machine state, SSH service, host firewall and provider firewall.
 
-The laptop prints a block of `@` characters, `WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!`, and refuses to connect. Your `~/.ssh/known_hosts` remembers a host key for that address, and the machine answering now has a different one. Two causes, and they deserve different responses. You rebuilt or destroyed and recreated the droplet, so a new machine sits on the old address with a new key; that is expected. Or you typed a neighbour's address, or a record still points at a box you no longer own, and you are about to type your key into a stranger.
+Keep working sessions open. If the new snippet caused the problem, use A or `sudo` from the tested Recovery Console to move **only your new file** outside the included directory, to an unused location. Check `sshd -t`, inspect `sshd -T`, then reload the valid configuration. If the firewall is missing the correct SSH rule, restore that allowance from the console. Retry a fresh login and repeat the hardening checks. Record any restrictions you still need to restore. If you can’t log in locally, follow the provider’s [recovery procedure](https://docs.digitalocean.com/products/droplets/how-to/recovery/recovery-console/) before considering a rebuild.
 
-Check the address against the console before you do anything. If it is your rebuilt droplet, remove the stale line with `ssh-keygen -R 203.0.113.10` and connect again, answering the first-time question. If it is not your droplet, you have a typo or a stale DNS record, and no amount of `yes` will make that machine yours.
+### The error comes too early
 
-### Unsupported runtime
-
-`node --version` on the server prints `v18.19.1`, or `npm install` in `hall-api` fails with a message about an unsupported engine, or `node --env-file=.env` is reported as a bad option. The server has Ubuntu's archived Node, because `apt install nodejs` ran without the NodeSource repository in place. The hall was built on 24 and `--env-file` arrived in 20.6, so the gap is not cosmetic.
-
-Run the NodeSource setup script again and read its output for the line that says the repository was configured, then `sudo apt install -y nodejs`. If apt still reports the old version, `apt-cache policy nodejs` shows which repository is winning; the NodeSource entry should be at the top. Write the version that finally prints into `docs/server.md` beside the laptop's.
+If Node reports the wrong major version, compare `command -v node` and `apt-cache policy nodejs` on the server. A missing `mambascript/register` points to the project directory or installation. A missing `./accounts.mamba` calls for checking the release list, including spelling and case. If npm can’t find a pinned release, pause the live work and review the bill. Never add a signing key to work around a module error.
 
 ## Your turn
 
-Do the demonstration on your own droplet. Each step has one line you should see.
-
-1. On the laptop, `cat ~/.ssh/id_ed25519.pub`. You see one line beginning `ssh-ed25519`. Create the droplet with that key pasted in, Ubuntu 24.04, 1 GB, hostname `yourname-server`. Write the IP in your notes and find the recovery console button.
-2. `ssh root@YOUR_DROPLET_IP`. Confirm the host fingerprint through the provider console before answering `yes`. You see `root@yourname-server:~#`.
-3. As root, update packages and create `deploy` with sudo access. Install your public key under that account as shown above.
-4. In a second terminal: `ssh deploy@YOUR_DROPLET_IP` and `sudo whoami`. You see `root`. Leave both terminals open.
-5. In the root terminal, add `00-hall.conf`. Check syntax with `sshd -t` and verify the four settings with `sshd -T` before running `systemctl reload ssh`.
-6. In the second terminal, `exit` and reconnect as `deploy`. You get a prompt with no password question. From a third terminal, `ssh root@YOUR_DROPLET_IP` prints `Permission denied (publickey)`. Now close the root terminal.
-7. As `deploy`: `sudo ufw allow OpenSSH`, `sudo ufw allow 80/tcp`, `sudo ufw allow 443/tcp`, `sudo ufw enable` and answer `y`, `sudo ufw status verbose`. You see `Status: active` and three ALLOW IN rules.
-8. `curl -fsSL https://deb.nodesource.com/setup_24.x -o nodesource_setup.sh`, `sudo -E bash nodesource_setup.sh`, `sudo apt install -y nodejs git`, `node --version`. You see `v24.` and some patch number.
-9. On the laptop, in `~/projects/hall-api`: `git status` clean, `git check-ignore .env` prints `.env`, `gh repo create hall-api --public --source=. --push`. Same for `hall-client`. Both print a GitHub URL.
-10. As `deploy`, clone both repositories and run `cd ~/hall-api && npm ci && node --require mambascript/register server.mamba`. Look for `JWT_SECRET is required`.
-
-If step 4 does not print `root`, do not go to step 5. Nothing after step 4 is safe until step 4 is true.
+1. Cover the commands. Reconstruct the order of A, B, the Recovery Console and C. At which two moments did you need a fresh connection after changing a rule?
+2. Suppose A still works, C can reach `deploy`, and C can also open a new root shell. What evidence is missing? Recheck the loaded policy and the reload before touching UFW.
+3. Suppose the firewall allows web traffic and the API exited with status 1. What program is answering the browser? You haven’t started one yet. Explain why another firewall rule won’t help.
 
 ## The quest
 
 ![](diagram:session-6-1/fig3-evidence)
 
-Keep your actual access and recovery plan in a private location outside the repository. For the public exercise, commit a one-page `docs/server.md` template. Substitute `203.0.113.10`, example names and fictional values for the details below. Never include credentials.
+Write a **private** recovery record outside both projects. Include your rental decision, cost and review date, address, hostname, exact login command, the two labeled fingerprints and the way back through the Recovery Console. Record the checks before and after each change, effective settings, firewall status, runtime versions, both pairs of revisions and the startup result. For rehearsal, separate local observations from predicted remote results. Leave secrets out even here.
 
-- Provider, region, plan, and the monthly price you read on the create page, with the date you read it.
-- The public IP, the hostname, and the user you log in as. The exact `ssh` command.
-- Where the recovery console is, in words, and what you would do there if the key stopped working.
-- The two lines `sshd -T` printed for `permitrootlogin` and `passwordauthentication`.
-- The `ufw status verbose` table, pasted.
-- `node --version` on the server and on the laptop, side by side.
-- The two clone URLs and the error `node --require mambascript/register server.mamba` printed in `hall-api`.
-- One sentence on the order rule: which terminal was open while which door was closed.
+In the original laptop `hall-api`, make `docs/server.md` a reusable one-page template. Use fictional labels and `203.0.113.10`. Include blanks for the budget, owner, access checks, recovery steps, revision pairs and runtime versions. Explain why the original root prompt can survive. Keep actual infrastructure details, console output, fingerprints and screenshots private.
 
-Commit the sanitized `docs/server.md` template. Keep the screenshots of your effective SSH settings and firewall rules with your private notes.
+```bash
+git status --short
+git add -- docs/server.md
+git diff --cached --stat
+git diff --cached
+```
+
+When only the safe template is staged, run `git commit -m "Document how to verify and recover hall access"`. Leave it out of the release copies.
+
+### Try a second kind of startup check
+
+On your laptop, try **What travels with a build?** in [Kofu CLI and builds](https://kofu.codecomeup.com/docs/cli/). Use the separate fullstack greeting project. Leave the hall alone. Which lines prove you have files on disk? Which picture shows that a browser received a page?
+
+![](checkpoint:files)
+
+![](checkpoint:greeting)
 
 ## Side quests
 
-Read [Modules in depth](/docs/hard-parts/modules-in-depth/) and identify the boundary between the Node runtime, MambaScript’s require hook and your application. Compare the installed runtime and lockfile before debugging application behavior.
+Use [Modules in depth](/docs/hard-parts/modules-in-depth/) to trace a second request for the same file. Then read [Modules](/docs/basics/modules/). Which of the hall’s imports runs for its side effect? What happens if an account module reads a setting before that import runs?
 
 ## Before next session
 
-Leave the droplet running; it is the one machine on the path that stays up between sessions from now on. Nothing is listening on it yet except `sshd`, and that is correct. Close every SSH session with `exit` when you are done. On the laptop nothing is running. State at close:
+**Keep the bundle paths.** If a later lesson says to push to GitHub, keep this private route. Commit and test the source change first. Repeat the export, inspection, extraction and staging for the changed project in its **existing** release copy. Include any new required files explicitly and review deletions separately. An archive won’t remove obsolete files. Review and commit just the changes. Recreate its named bundle, transfer it to the same location and compare the new release hash after `git pull --ff-only origin main` in the corresponding clean server checkout. Never push into a bundle.
 
-```text
-laptop      ~/projects/hall-api and ~/projects/hall-client · both pushed to GitHub · nothing running
-server A    ssh deploy@YOUR_DROPLET_IP · /home/deploy/hall-api and hall-client cloned · only sshd listening · closed with exit
-server B    closed with exit · not needed until 6-2
-browser     DigitalOcean console · droplet running · nothing else open
-```
+Close remote shells with `exit`. Check the bill. Keep the machine only if the next session fits your budget. To end the rental, first save and verify anything you need elsewhere. [Destroying a Droplet](https://docs.digitalocean.com/products/droplets/how-to/destroy/) permanently erases its disk. Confirm the machine identity before doing that and check separately for billable snapshots, storage and other resources. Rebuild and recheck the host identity if you resume later.
 
-Next session installs Nginx on this server, puts a page on port 80 that a browser anywhere can open at `http://YOUR_DROPLET_IP`, and then stands Nginx in front of a Node process on a loopback port, which is the shape the hall will use. Read the Nginx beginner's guide in next session's docs list once before you arrive, just the part about `server` and `location` blocks. Bring the IP and the `deploy` login; the session starts with `ssh deploy@YOUR_DROPLET_IP`.
+[The Gatekeeper](/learn/6-2-the-gatekeeper/) starts with a working `deploy` login and a question. The firewall lets a web request in. Who will answer?

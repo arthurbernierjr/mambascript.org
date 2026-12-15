@@ -1,511 +1,362 @@
 ---
 title: Generators and Iterators
-subtitle: Generating values on demand with yield, yield from and asynchronous iteration
-hook: "A function that pauses and hands out values one at a time, and the loop that walks anything that can be walked."
+subtitle: Request one round at a time with yield, yield from and asynchronous iteration
+hook: "You pressed Preview once. Why did all three gates light up?"
 read: 55
 artifact: "round-stream.mamba: lazy rounds, delegation and early cleanup"
 docs:
   - /docs/hard-parts/iterators-and-generators/
   - /docs/fancy/yield-expressions/
 say:
-  - "The iterable protocol produces an iterator, and an iterator produces records describing the next value and whether it is done."
-  - "A generator advances on demand, and leaving iteration early must still allow its cleanup to run."
+  - "Calling a generator creates an iterator. Each next call advances that run until it pauses or finishes."
+  - "A from loop asks the generator to close on bail. When I stop a run by hand, I call return myself."
 ---
 
 ## The hook
 
-The round planner eagerly builds every round, but the player may leave after the second. A generator lets you describe values that appear as a consumer asks for them. It is not merely a shorter array function. Calling the generator creates an iterator; advancing it resumes the suspended function. Today you will distinguish creating, advancing, exhausting and closing that iterator, then use those states to explain why one pass works and a second pass appears empty.
+Your arena has a new **Preview** button. A player can try one round before deciding whether to enter the tournament. You press it once. All three gates light up. The player sees Round 1 and the judges get a bill for three rounds of practice.
+
+Reproduce the bill in `scratch.mamba`. Every time a gate lights up, `prepare` writes its number in the events list. Cover the last two lines and decide what should appear on the player’s screen and on the bill. Run `npx mamba --strict scratch.mamba`.
+
+```mamba
+events = []
+prepare = (number :: Int) ->
+  events.push number
+  "Round #{number}"
+
+menu = _.map [1, 2, 3], prepare
+present _.first menu
+present events
+```
+
+The player sees `Round 1`. The bill reads `[ 1, 2, 3 ]`. Put a finger on the line that calls `prepare` three times. Now remove the line that shows the player their round. Does the bill change?
+
+You could prepare just the first round. Then the player presses **Continue**. Who remembers which round comes next? By the end of this session you’ll have a single schedule that can handle a preview, a full tournament and a player walking out halfway through.
 
 ## The idea
 
-The iterable protocol produces an iterator, and an iterator produces records describing the next value and whether it is done. A generator function is a convenient producer of those records. `yield` suspends the generator with a value. `yield from` delegates to another iterable. `forEvery x from source` uses the iterator protocol. Async iteration adds a promise boundary to the next result, so it requires awaiting each step. Decide whether your consumer needs all values, a prefix or a streaming response before choosing an eager array.
+`_.map` finishes the whole menu before `_.first` sees it. That’s useful when you need every label for a scoreboard. For a preview we want to delay each call to `prepare` until someone asks for that particular round. We call that **lazy** evaluation.
 
-Before opening the reference laboratory, make the prediction below in your own notes. Keep the prediction when it is wrong and add the correction beside it. A corrected prediction is evidence of a changed model; replacing it with the answer hides the part you need to practice.
+Imagine a judge reading the schedule aloud. You ask for the next round, the judge reads one line and stops with a finger on the page. Walk away for a minute. When you come back, the judge can pick up exactly where you left off. A **generator function** can do that in code. Put `yield` in its body wherever you want it to hand over a value and pause.
 
-Create one iterator and advance it twice by hand. Predict the value and done fields each time, then exhaust it and call next once more. Predict the result of Array.from on that spent object. Now call the generator function again and explain why the new iterator starts over. Finally set a cleanup flag inside `regardless` and predict its value after using `bail` in a `forEvery … from` loop and after simply stopping manual `next()` calls.
+Calling the function gives you an **iterator**. Think of it as a ticket for this particular reading. Call its `next()` method whenever you want to advance. Each call gives you a record with two fields. Check `done` first. If it’s false, `value` holds the item you asked for. If it’s true, the reading has ended and `value` can hold a final report. The terminal prints MambaScript’s `yes`, `no` and `missing` as `true`, `false` and `undefined`.
+
+The code asking for rounds is the **consumer**. The code making them is the **producer**. When you read a program today, point out both roles. In particular, look for the line in the consumer that gives the producer permission to work again.
 
 ## The demonstration
 
-The following reading laboratory brings the relevant language rules and complete examples into one place. Work through one example at a time. For each, identify its inputs, the value it returns and any state it changes. The linked reference pages in Side quests remain available when you need a shorter lookup later.
+Run each example in a fresh `scratch.mamba`. Keep a column for what the player receives and another for what the arena actually prepares. The two columns tell different stories when a player skips a round or leaves early.
 
-### Reading laboratory: iterators and generators
+<span id="reading-laboratory-iterators-and-generators"></span><span id="syntax"></span><span id="examples"></span><span id="generators"></span>
 
-An *iterator* is an object with one job: hand over the next value when asked, and say when there are no more. Anything that can produce such an object is *iterable*, and one loop, `forEvery x from source`, walks all of them the same way: arrays, strings, maps, sets and even a sequence that never ends. A *generator* is a function that builds an iterator for you: it runs until it reaches `yield`, hands out that value, pauses, and picks up exactly where it stopped when the next value is wanted. Together they let you write "the values in order" without first putting all of them in memory.
+### Follow one ticket
 
-> **If you already know JavaScript:** `forEvery x from it` is `for (x of it)`, a function containing `yield` is `function*`, `yield from` is `yield*`, `forEvery waitForIt x from s` is `for await`, and a function with both `waitForIt` and `yield` is an async generator. The iterator protocol (`next()` returning `{value, done}`, `Symbol.iterator`, `return()`, `throw()`) is unchanged. `[x...]` compiles to `Array.from(x)`, so iterables spread.
-
-### Syntax
-
-| Form | Meaning |
-|---|---|
-| `forEvery x from iterable` | walk any iterable; one variable, no index, no `by` |
-| `(f x forEvery x from iterable when cond)` | collect from an iterable, with an optional filter |
-| `g = -> … yield v …` | a function that yields is a generator; calling it returns an iterator |
-| `received = yield v` | hand out `v`, pause, and resume with the value passed to `next` |
-| `yield from other` | hand out every value of `other` in turn; evaluates to `other`'s return value |
-| `it.next v`, `it.return v`, `it.throw err` | drive an iterator by hand: resume, finish early, raise at the pause |
-| `{[Symbol.iterator]: -> …}` | make a plain object iterable (braces required for the computed key) |
-| `Blueprint::[Symbol.iterator] = -> …` | make every instance of a blueprint iterable |
-| `forEvery waitForIt x from source` | walk an asynchronous iterable |
-| `Array.from iterable`, `[iterable...]` | drain an iterable into an array |
-
-### Examples
+Let’s shorten the tournament to two rounds and use numbers on the display. How many calls will it take to see the word `complete`? Write your guess before you run this.
 
 ```mamba
-# a generator pauses at each yield; its last expression is the final value
-numbers = ->
+events = []
+rounds = ->
+  forEvery number in [1, 2]
+    events.push number
+    yield number
+  'complete'
+
+ticket = rounds()
+present events
+present ticket.next(), events
+present ticket.next(), events
+present ticket.next(), events
+present ticket.next(), events
+```
+
+![](trace:nextGate)
+
+Calling `rounds()` creates the ticket. The body hasn’t even reached the loop yet. The first `next()` runs the body through `yield number`. Leave your finger there. The second call resumes the loop, changes `number` to two and pauses at the same line on a different pass.
+
+Here’s the easy place to lose a call. The player has seen both rounds, but the judge is still paused at the second `yield`. It takes the third call to leave the loop and reach the last expression. That’s the usual implied return. The report travels with `done` set to true. Ask again and the report is gone.
+
+Move `events.push number` just below `yield number`, keeping it inside the loop. Which line now prints a round while the bill is still empty? That line below the pause will only run if you resume normally. Put the charge back where the actual preparation happens.
+
+<span id="the-protocol"></span>
+
+### Give the judge a second ticket
+
+The scoreboard wants every round in order. The preview has already used one. Predict the three lists below, paying close attention to the parentheses in the last call.
+
+```mamba
+rounds = ->
   yield 1
-  yield from [2, 3]
-  'done'
-
-g = numbers()
-present g.next()
-present g.next()
-present g.next()
-present g.next()
-present g.next()
-present Array.from numbers()
-```
-Prints `{ value: 1, done: false }`, `{ value: 2, done: false }`, `{ value: 3, done: false }`, `{ value: 'done', done: true }`, `{ value: undefined, done: true }` and then `[ 1, 2, 3 ]`. The return value travels with `done: yes` and is not part of the sequence `Array.from` collects.
-
-```mamba
-# forEvery … from walks every kind of iterable with one spelling
-letters = (ch forEvery ch from 'hey')
-present letters
-pairs = ([k, v] forEvery [k, v] from make Map [['a', 1], ['b', 2]])
-present pairs
-unique = []
-forEvery n from make Set [3, 1, 3, 2]
-  unique.push n
-present unique
-```
-Prints `[ 'h', 'e', 'y' ]`, `[ [ 'a', 1 ], [ 'b', 2 ] ]` and `[ 3, 1, 2 ]`.
-
-```mamba
-# an endless sequence is fine, because nothing runs until a value is asked for
-naturals = ->
-  n = 0
-  loop
-    n += 1
-    yield n
-  return
-
-firstFive = []
-forEvery value from naturals()
-  firstFive.push value
-  bail if firstFive.length is 5
-present firstFive
-
-take = (count :: Int, source) ->
-  return unless count > 0
-  forEvery x from source
-    yield x
-    count -= 1
-    bail if count is 0
-  return
-
-present Array.from take 3, naturals()
-```
-Prints `[ 1, 2, 3, 4, 5 ]` and `[ 1, 2, 3 ]`. `take` stops after the requested item without requesting an extra value. The final `return` keeps each loop out of result position so the generator does not build a hidden list as it runs.
-
-```mamba
-# two-way messaging: yield sends a value out and receives the argument of the next call
-doubler = ->
-  received = yield 'ready'
-  yield received * 2
-
-d = doubler()
-present d.next().value
-present d.next(21).value
-present d.next().done
-```
-Prints `ready`, `42` and `true`. The first `next` runs to the first `yield`; the value passed to the second `next` becomes `received`.
-
-```mamba
-# a realistic one: a player's inventory is iterable, and a tree of guild ranks walks itself in order
-blueprint Inventory
-  constructor: (@items) ->
-  add: (item) ->
-    @items.push item
-    @
-Inventory::[Symbol.iterator] = -> @items.values()
-
-pack = make Inventory ['sword']
-pack.add('potion').add 'rope'
-present Array.from pack
-present (item.toUpperCase() forEvery item from pack when item isnt 'rope')
-
-inorder = (node) ->
-  return unless node
-  yield from inorder node.left
-  yield node.rank
-  yield from inorder node.right
-
-ranks =
-  rank: 'knight'
-  left: {rank: 'squire'}
-  right: {rank: 'captain'}
-present Array.from inorder ranks
-```
-Prints `[ 'sword', 'potion', 'rope' ]`, `[ 'SWORD', 'POTION' ]` and `[ 'squire', 'knight', 'captain' ]`. The blueprint delegates to the array's own iterator; the tree walk is three lines because `yield from` hands the recursion's values straight through.
-
-### The protocol
-
-An iterator is any object with a `next` method that returns `{value, done}`. An iterable is any object with a `Symbol.iterator` method that returns an iterator. Arrays, strings, Maps, Sets, `arguments`, and the `keys()`, `values()` and `entries()` views are iterable out of the box; a plain object is not, which is why `forEvery k, v of obj` (keys) and `forEvery x from obj` (iterator) are different loops.
-
-`forEvery x from source` does exactly this: call `source[Symbol.iterator]()`, then call `next()` until `done` is `yes`, binding each `value` to `x`. Leaving the loop early with `bail` or `return` calls the iterator's `return()` method, if it has one, so that a generator's `regardless` blocks run and a resource is released. Spread (`[source...]`, `f source...`), `Array.from`, `make Map`, `make Set` and `Promise.all` all follow the same protocol.
-
-You can write an iterator by hand when you need full control:
-
-```mamba
-countdown = {
-  from: 3
-  [Symbol.iterator]: ->
-    n = @from
-    next: -> if n > 0 then {value: n--, done: no} otherwise {value: missing, done: yes}
-}
-seen = []
-forEvery x from countdown
-  seen.push x
-present seen
-present [countdown...]
-```
-Prints `[ 3, 2, 1 ]` twice. Note the braces around the object literal: a computed key `[Symbol.iterator]` needs the braced form.
-
-### Generators
-
-A generator is an iterator written as ordinary control flow. Calling the function runs none of its body; it returns a generator object that is both an iterator and iterable (its `Symbol.iterator` returns itself). Each `next()` runs the body to the next `yield` and returns that value with `done: no`. When the body finishes, `next()` returns the function's last expression with `done: yes`. After that, every call returns `{value: missing, done: yes}`, and a second `Array.from` on the same generator object collects nothing: a generator is spent after one pass. Call the function again for a fresh one.
-
-`yield` is an expression. It binds looser than every operator except `=`, so `yield a + b` yields the sum and `(yield x) + 1` is how a received value is used as an operand. `yield from other` delegates: every value of `other` is handed out as if yielded here, and the whole expression evaluates to `other`'s return value, which is how `inorder` above passes the recursion through.
-
-Generators can be stopped and told about errors from outside. `it.return v` finishes the generator early, running any `regardless` block it is paused inside. `it.throw err` raises `err` at the paused `yield`, where an `attempt`/`onFail` inside the generator can handle it and keep yielding.
-
-```mamba
-cleaned = no
-resource = ->
-  attempt
-    yield 'a'
-    yield 'b'
-    yield 'c'
-  regardless
-    cleaned = yes
-taken = []
-forEvery x from resource()
-  taken.push x
-  bail if x is 'b'
-present taken, cleaned
-
-guarded = ->
-  attempt
-    yield 'waiting'
-  onFail err
-    yield "handled #{err.message}"
-  'finished'
-h = guarded()
-present h.next().value
-present h.throw(make Error 'injected').value
-present h.next()
-```
-Prints `[ 'a', 'b' ] true`, then `waiting`, `handled injected` and `{ value: 'finished', done: true }`.
-
-A method can be a generator (`upTo: (n) -> … yield …`), a bound function can be one (`deal: => yield @cards[0]`, keeping `@`), and `do -> yield 'x'` makes a one-off. `yield` cannot appear at the top level of a file, inside a constructor, or directly in a blueprint body.
-
-### Asynchronous iteration
-
-A function that contains both `waitForIt` and `yield` is an *async generator*: each `next()` returns a promise of `{value, done}`, and `forEvery waitForIt x from source` awaits each step. This is the shape for a stream of pages from a service, lines from a file, or messages from a socket:
-
-```mamba
-later = (value, ms :: Number = 1) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
-
-pages = ->
-  page = 1
-  while page <= 3
-    yield waitForIt later "page #{page}"
-    page += 1
-  return
-
-seen = []
-forEvery waitForIt p from pages()
-  seen.push p
-present seen
-```
-Prints `[ 'page 1', 'page 2', 'page 3' ]`. Before `waitForIt` existed, a generator driven by a small runner that resumed it with each promise's value was the way to write asynchronous code that reads top to bottom; today `waitForIt` compiles to native `await`.
-
-### Where it breaks
-
-**A generator can both yield items and return a final value.** In `twice`, the loop yields each item twice because the body contains two `yield` statements. The loop also collects a final array. You can see that array by calling `next()` until `done` is true. `Array.from` only includes the yielded items.
-
-```mamba
-twice = (xs :: Int[]) ->
-  forEvery x in xs
-    yield x
-    yield x
-present Array.from twice [1, 2]
-
-once = (xs :: Int[]) ->
-  forEvery x in xs
-    yield x
-  return
-present Array.from once [1, 2]
-```
-Prints `[ 1, 1, 2, 2 ]` (the body yields `x` twice, as written) and `[ 1, 2 ]`. The explicit `return` in `once` prevents the loop from constructing a final result array.
-
-**A generator object is spent after one pass.** `g = numbers()` then `Array.from g` twice gives the values once and then `[]`. Keep the function, not the object, when you need to iterate again.
-
-**`forEvery … from` takes one binding or destructuring pattern.** `forEvery x, i from xs` (an index), `forEvery own x from xs` and `forEvery x from xs by 2` are errors (MS4003). Count with your own variable, or walk `xs.entries()` and destructure `[i, x]`.
-
-**`in`, `of` and `from` are three different loops.** `forEvery x in list` indexes an array; `forEvery k, v of obj` walks keys; `forEvery x from it` drives an iterator. A Map walked with `of` gives you its (absent) own keys, not its entries; a generator walked with `in` gives nothing at all, because it has no `length`.
-
-**A plain object is not iterable.** `forEvery x from {a: 1}` throws a `TypeError` at run time. Walk `Object.entries obj` with `from`, or use `forEvery k, v of obj`.
-
-**A loop and a manual iterator handle early exit differently.** `bail` out of `forEvery x from gen` *does* call `gen.return()`, so `regardless` blocks run. Driving the iterator by hand with `next()` and simply stopping does not; call `return()` yourself.
-
-**`yield` as an operand needs parentheses.** `total = yield 1 + yield 2` is not what it looks like; write `(yield 1) + (yield 2)`, which is also how the compiler prints it.
-
-**`yield from` needs an iterable.** `yield from` with nothing after it is an error (MS4002), and `yield from obj` with a non-iterable object throws at run time.
-
-### Reading laboratory: yield expressions
-
-A function that contains `yield` is a *generator*: calling it does not run the body but hands back an
-iterator, and each `yield` pauses the body and hands out one value. That much is the plain use, covered
-in [iterators and generators](/docs/hard-parts/iterators-and-generators/). This page is about `yield`
-used as a *value*. The caller can send something back when it asks for the next item, and inside the
-generator that something is the value of the `yield` it resumed. `yield from` hands the conversation to
-another generator and gives back what that generator returned. The result is a function that pauses,
-listens and answers, which is powerful and takes a second reading every time.
-
-> **If you already know JavaScript:** `received = yield 'ready'` is the same in a `function*`; `yield
-> from other()` is `yield* other()`; the compiler emits `function*` whenever a body contains `yield`, so
-> there is no star to write.
-
-### Syntax
-
-| Form | Meaning |
-|---|---|
-| `yield value` | pause, hand out `value`; resume with whatever the caller passes to `next` |
-| `received = yield value` | the resumed value lands in `received` |
-| `yield` | pause handing out `missing` |
-| `(yield a) + (yield b)` | `yield` as an operand needs parentheses |
-| `yield a + b` | yields the sum: `yield` binds looser than every operator except `=` |
-| `result = yield from other()` | run `other` to its end, handing out its values; `result` is its return value |
-| `return value` | end the generator; `value` is the final `done: true` item |
-| `deal: =>` with `yield` | a bound generator method, `@` kept |
-
-`yield` cannot appear at the top level, in a constructor or directly in a blueprint body (MS4001);
-`yield from` needs an iterable (MS4002); a `from` loop takes one variable and no `own` or `by` (MS4003).
-
-### Readable alternative
-
-Start with a generator that only hands values out and walk it with `forEvery … from`. Keep the two-way conversation for
-the rare protocol that needs it, and name the received value on its own line.
-
-```mamba
-# fancy: yield-expressions: the yield receives the value passed to next, so this generator listens as well as speaks (https://mambascript.org/docs/fancy/yield-expressions)
-conversation = ->
-  name = yield 'what is your name?'
-  "hello #{name}"
-talk = conversation()
-present talk.next().value
-present talk.next('Ada').value
-
-# the plain form hands values out and lets the caller keep its own state
-greetings = (names :: String[]) ->
-  forEvery name in names
-    yield "hello #{name}"
-  return
-present (line forEvery line from greetings ['Ada'])
-```
-It prints `what is your name?`, `hello Ada` and `[ 'hello Ada' ]`. The agent skill writes the comment
-above whenever a `yield` is on the right of `=`, inside an expression, or delegated with `yield from`.
-
-### Examples
-
-```mamba
-echo = ->
-  received = yield 'ready'
-  yield "got #{received}"
-g = echo()
-present g.next().value
-present g.next('orders').value
-present g.next()
-```
-It prints `ready`, `got orders` and `{ value: undefined, done: true }`. The first `next` runs to the
-first `yield`; the second `next` carries `'orders'` in as the value of that `yield`.
-
-```mamba
-adder = ->
-  total = (yield 1) + (yield 2)
-  yield total
-it = adder()
-it.next()
-it.next 10
-present it.next(5).value
-```
-It prints `15`. Two received values, `10` and `5`, were added; the parentheses make each `yield` one
-operand.
-
-```mamba
-inner = ->
   yield 2
   yield 3
-  'inner done'
-outer = ->
-  yield 1
-  r = yield from inner()
-  yield r
-present Array.from outer()
+  'complete'
+
+ticket = rounds()
+preview = ticket.next()
+present preview.value
+present Array.from ticket
+present Array.from ticket
+present Array.from rounds()
 ```
-It prints `[ 1, 2, 3, 'inner done' ]`. `yield from` handed out `2` and `3` on `outer`'s behalf, then
-gave `outer` the string that `inner` returned.
+
+The preview prints one. `Array.from` keeps asking for items until it sees a completed record. It collects `[ 2, 3 ]` from the ticket you handed it. The second trip gives `[]`. We call that ticket **spent**. The last line calls the function again and gets `[ 1, 2, 3 ]` from a fresh run. Where did the report go? The collector only keeps values from records with `done` false.
+
+An **iterable** is something that knows how to supply an iterator. The agreement about how to ask for one and how to read its records is called a **protocol**. A `forEvery item from source` loop asks `source[Symbol.iterator]()` for an iterator and handles the `next()` calls for you. An array supplies a fresh iterator each time. A generator object is itself iterable and hands back **itself**. That’s why another loop over the same ticket keeps its place.
+
+Try adding `other = ticket` immediately before the preview and collecting from `other` on the first `Array.from` line. Which list changes? To get independent previews for two players, change just that new line to `other = rounds()`. Now the first collection starts at one and the second still has two rounds left.
+
+### Can the player skip a gate?
+
+The player has already beaten Round 2. The announcer agrees to stay quiet for that round. Will the arena still charge for it?
 
 ```mamba
-conversation = ->
-  name = yield 'what is your name?'
-  dish = yield "hello #{name}, what will you have?"
-  "#{dish} for #{name}, coming up"
-talk = conversation()
-present talk.next().value
-present talk.next('Ada').value
-present talk.next 'jollof'
-```
-It prints `what is your name?`, `hello Ada, what will you have?` and `{ value: 'jollof for Ada, coming
-up', done: true }`: an order taken as a dialogue, where the return value is the final item.
-
-```mamba
-blueprint Deck
-  constructor: (@cards) ->
-  deal: =>
-    yield @cards[0]
-    yield @cards[1]
-d = make Deck ['A', 'K', 'Q']
-dealer = d.deal
-present Array.from dealer()
-```
-It prints `[ 'A', 'K' ]`. A bound generator (`=>`) keeps `@` even when the method is detached from its
-deck.
-
-### Where it breaks
-
-**`yield` as an operand needs its own parentheses.** `total = yield 1 + yield 2` is a syntax error
-(`yield cannot be used here`), because the first `yield` would swallow `1 + yield 2`. Write
-`(yield 1) + (yield 2)`, as in the adder above.
-
-**A loop at the end of a generator collects, and the collection becomes the final value.** Everything
-is an expression, so a generator whose last statement is a loop still gathers one entry per iteration.
-Each entry is the last expression’s value for that iteration. If the expression is `yield x`, the
-generator sends `x` to the caller and collects the value the caller sends back with `next(value)`.
-A plain `next()` sends back `missing`. The completed list appears in the final `done: true` result.
-End the generator with an explicit `return` to skip building the list.
-
-```mamba
-report = (xs) ->
-  yield 'start'
-  forEvery x in xs
-    present x
-it = report [1, 2]
-present it.next()
-present it.next()
-quiet = (xs) ->
-  yield 'start'
-  forEvery x in xs
-    present x
+events = []
+rounds = ->
+  forEvery number in [1, 2, 3]
+    events.push number
+    yield number
   return
-it = quiet [1, 2]
-it.next()
-present it.next()
-```
-It prints `{ value: 'start', done: false }`, then `1`, `2`, `{ value: [ undefined, undefined ], done:
-true }`, then `1`, `2`, `{ value: undefined, done: true }`.
 
-**`return` ends the generator; what follows never runs.** The returned value appears once, with
-`done: true`, and `Array.from` and `forEvery … from` do not include it.
+announce = (number :: Int) -> present "Round #{number}"
+announce number forEvery number from rounds() when number isnt 2
+present events
+```
+
+You hear rounds one and three. The bill includes two. To test the condition, the loop had to ask for a number first. Move `when number isnt 2` to the end of the loop header **inside** `rounds` and run it again. Same announcements, smaller bill. You now have a good question to ask whenever a filter looks expensive. Can you make the decision before you do the work?
+
+Notice the bare `return` after the loop, indented level with `forEvery`. We have no final report here. A loop ending in `yield number` can collect an array as the function’s implied result. That would give us a growing list inside a function we wrote to avoid building a list. We’ll look inside that result shortly.
+
+### Who turns off the lights?
+
+The judge can keep a gate open during a pause. When a player quits, the judge must switch the lights off. We’ll record that action as `'closed'`. Read the two ways of leaving below. Which line first puts that word on each bill?
 
 ```mamba
-early = ->
-  yield 'a'
-  return 'stopped'
-  yield 'never'
-present Array.from early()
-it = early()
-it.next()
-present it.next()
-```
-It prints `[ 'a' ]` and then `{ value: 'stopped', done: true }`.
+events = []
+rounds = ->
+  attempt
+    forEvery number in [1, 2, 3]
+      events.push number
+      yield number
+  regardless
+    events.push 'closed'
+  'complete'
 
-**A plain `->` method loses `@` when detached.** `plain = d.dealPlain` then `plain()` creates an iterator. Advancing it throws, because
-the detached call has lost its deck as the receiver. Use `=>` for a generator method that will be passed around, or call it
-on the deck.
+ticket = rounds()
+present ticket.next()
+present events
+present ticket.return()
+present events
+
+events = []
+forEvery number from rounds()
+  bail if number is 2
+present events
+```
+
+![](trace:closeGate)
+
+The first bill reads `[ 1 ]`. The ticket is waiting for you. Simply putting it down leaves it paused inside `attempt`. Calling `ticket.return()` asks it to finish early. It runs `regardless` on the way out, so the next bill reads `[ 1, 'closed' ]`. Look at the record from `return()`. It says `done: true` with `value: undefined`. We never reached the word `complete`.
+
+The loop also leaves early. When you `bail` from a `from` loop it calls the iterator’s `return` method if there is one. The second bill reads `[ 1, 2, 'closed' ]`. Change the test to `number is 8` and predict the last bill. Finishing normally runs the same cleanup.
+
+One more boundary matters for a preview that nobody opens. Delete the first `present ticket.next()` and run again. Both manual bills stay empty. Closing a ticket before it starts never enters the body. Open the gate inside the generator. That way a player who never starts won’t leave a light burning.
+
+For a manual preview, decide who holds the ticket between button presses. A Continue button needs the same ticket, so closing it as soon as you display a round would spoil the next press. A Leave button can call `return()` and discard the ticket. If a player can start a second preview while the first is still open, close the old one before replacing it. Try explaining why a new ticket alone can’t turn the first light off.
+
+<span id="reading-laboratory-yield-expressions"></span><span id="syntax-2"></span><span id="readable-alternative"></span><span id="examples-2"></span>
+
+### Ask the player a question
+
+A preview needs a decision. Should the gate open for practice or for a scored round? Start with the call that prints the question. Track the string `'practice'` back to the line that receives it.
 
 ```mamba
-blueprint Deck
-  constructor: (@cards) ->
-  dealPlain: ->
-    yield @cards[0]
-d = make Deck ['A']
-plain = d.dealPlain
-attempt
-  present Array.from plain()
-onFail e
-  present e.constructor.name
-present Array.from d.dealPlain()
-```
-It prints `TypeError` and then `[ 'A' ]`.
+chooseMode = ->
+  mode = yield 'Practice or ranked?'
+  if mode is 'practice' then 'Free entry' otherwise 'Use a ticket'
 
-**`yield` has places it cannot go.** At the top level of a file, inside a `blueprint` constructor or
-directly in a blueprint body it is an error (MS4001: `yield outside a function`, `yield inside a
-constructor`); `yield from` with nothing after it is MS4002; `forEvery x, i from list` is MS4003,
-because a `from` loop has no index.
+desk = chooseMode()
+present desk.next()
+present desk.next 'practice'
+```
+
+The first record holds the question with `done: false`. The assignment to `mode` is still waiting. When the second call resumes the function, the expression `yield 'Practice or ranked?'` takes on the value `'practice'`. Now the assignment can finish. The answer `'Free entry'` comes back with `done: true`.
+
+Try sending `'practice'` on the **first** call instead and leaving the second call empty. There’s no waiting question to receive that first argument. When you finally resume the question, `mode` gets `missing` and this tiny example charges a ticket. In a real menu, check the answer before you charge anyone. For ordinary rounds that need no reply, stick to the simpler `from` loop.
+
+### Put a warmup in front
+
+The coach wants one free warmup before the numbered rounds. Keep the round maker in charge of its own order. Have a second generator handle the introduction and pass the rest of the work along.
+
+```mamba
+rounds = ->
+  yield 1
+  yield 2
+  'two played'
+
+schedule = ->
+  yield 'warmup'
+  report = yield from rounds()
+  "Coach heard #{report}"
+
+ticket = schedule()
+present ticket.next()
+present ticket.next()
+present ticket.next()
+present ticket.next()
+present Array.from schedule()
+```
+
+Read `yield from` as “let this other iterable answer for me.” That’s **delegation**. After the warmup, the next two calls reach the generator inside. On the fourth call it finishes. Its return value lands in `report`, and the outer function finishes with `'Coach heard two played'` in that same call. The list at the bottom contains just `'warmup'`, `1` and `2`.
+
+Replace the last line of the function with `yield report`. Which list now includes the report? This is a design choice for the arena. Giving the report its own turn in the list means every client that counts rounds must learn to recognize a report. We’ll keep it in the completion record for the quest.
+
+<span id="asynchronous-iteration"></span>
+
+### Wait for a round
+
+A second arena sends its rounds one at a time. Rehearse with local promises so you can check the order without a network connection. Find the three uses of `waitForIt`. Which one waits for the label and which two wait for the generator?
+
+```mamba
+loadRound = (number :: Int) -> Promise.resolve "Away #{number}"
+
+away = ->
+  forEvery number in [2, 5]
+    yield waitForIt loadRound number
+  return
+
+ticket = away()
+first = waitForIt ticket.next()
+present first
+seen = []
+forEvery waitForIt label from ticket
+  seen.push label
+present seen
+```
+
+The producer waits for a round label before yielding it. With both `yield` and `waitForIt` in its body, `away` is an **async generator**. Its `next()` returns a promise for a record. The manual consumer waits for that promise to get the record containing `'Away 2'`. The loop waits for each remaining step and collects just `[ 'Away 5' ]`. Change the loop source to `away()` for a full replay. That prepares the first round twice. Restore `ticket` as the loop source and start `seen` with `[first.value]`. You should get both labels with a single run.
 
 ### Checkpoint: round-stream
 
-This checkpoint makes a small part of the lesson executable. Read every assertion before pressing Run. The final ok line is reached only after those assertions pass; it is not a substitute for the independent quest below.
+Before pressing Run, write down the production events for a manual preview, a loop that leaves after Round 2 and a fresh full schedule. The warmup has no gate to light. Watch for the instant the outer generator starts delegating. Closing the schedule while it’s delegating asks the inner generator to close too.
 
 ```mamba run=round-stream
-produced = []
-closed = no
+events = []
 rounds = ->
   attempt
-    forEvery n in [1..4]
-      produced.push n
-      yield n
+    forEvery number in [1, 2, 3]
+      events.push number
+      yield number
   regardless
-    closed = yes
-  return
-iterator = rounds()
-panic 'not lazy' unless produced.length is 0
-panic 'first round' unless iterator.next().value is 1
-iterator.return()
-panic 'not closed' unless closed
-sequence = ->
-  yield 0
-  yield from [1, 2]
-  return
-panic 'delegation failed' unless Array.from(sequence()).join(',') is '0,1,2'
+    events.push 'closed'
+  'complete'
+
+schedule = ->
+  yield 'warmup'
+  yield from rounds()
+
+stream = schedule()
+panic 'started early' unless events.length is 0
+panic 'missing warmup' if stream.next().value isnt 'warmup'
+panic 'too soon' unless events.length is 0
+first = stream.next()
+panic 'wrong round' unless first.value is 1 and first.done is no
+panic 'looked ahead' unless events.join(',') is '1'
+stream.return()
+manual = events.join ','
+panic 'manual close' unless manual is '1,closed'
+
+events = []
+forEvery item from schedule()
+  bail if item is 2
+early = events.join ','
+panic 'loop close' unless early is '1,2,closed'
+
+events = []
+fresh = schedule()
+allRounds = Array.from fresh
+full = allRounds.join ','
+panic 'wrong schedule' unless full is 'warmup,1,2,3'
+panic 'finish' unless events.join(',') is '1,2,3,closed'
+left = Array.from fresh
+panic 'spent' unless left.length is 0
+
+present "Manual | #{manual}"
+present "Bail | #{early}"
+present "Fresh | #{full}"
+present "Remaining | #{left.length}"
 present 'ok: round-stream'
 ```
 
+![](checkpoint:round-stream)
+
+Save the checkpoint in `scratch.mamba` and remove `stream.return()`. The check for `manual close` should fail. Restore that line and change the loop to leave on `'warmup'`. Add `present events` just above the check for `loop close`. What does the bill say now? The numbered rounds haven’t started. If your warmup ever needs a light of its own, where would you put its cleanup?
+
 ## Where it breaks
 
-An iterator object usually represents progress, not a reusable collection. Keeping that object and expecting a fresh second pass produces empty output. Plain objects are not automatically iterable; use entries or an object loop. A generator with a loop at the tail needs careful return semantics, so end with an explicit return when only the written yields should be observed. Manual consumers own cleanup when they stop early. Do not assume that an unconsumed iterator releases every resource by itself.
+<span id="where-it-breaks-2"></span><span id="where-it-breaks-3"></span>
+
+**The report has an unexpected list.** A judge wants to record the player’s reply after each round. Look for the final expression of the function, then the final expression of each loop pass.
+
+```mamba
+review = ->
+  forEvery number in [1, 2]
+    yield number
+
+ticket = review()
+present ticket.next()
+present ticket.next 'easy'
+present ticket.next 'tough'
+```
+
+The player sees one and two. The judge gets `[ 'easy', 'tough' ]` with `done: true` because the loop collects what the two pauses receive. Try empty calls for both replies. The list still has two slots. Add a bare `return` after the loop and watch the list disappear. To see the cost, run `npx mamba --strict -p scratch.mamba` on both versions and find the call to `push` that collected the replies.
+
+**A check skipped a round.** Look for two uses of `ticket.next()` in the same test. Each one advances the run. Save one record in `step` and check both `step.done` and `step.value`. A round numbered zero is still a round. Let the flag decide when to stop.
+
+**The scoreboard is empty.** Check whether you handed it a spent ticket or used `in` to walk a generator. An array loop expects positions and a length. Use `from` with a fresh generator object. For a plain record of scores, use `forEvery team, points of scores` or walk `Object.entries scores` with `from`.
 
 ## Your turn
 
-Write a round generator yielding numbered records. Consume a prefix manually and inspect the next result, then consume a fresh iterator with `forEvery round from rounds()`. Add a delegating generator that yields a warmup round followed by the numbered rounds. Finally add cleanup under `regardless` and use `bail` after one round. Assert the cleanup flag instead of inferring cleanup from the last printed message.
+Start `round-stream.mamba` from a blank file. Bring back `prepare`, but have it produce a short record like `{number: 2, label: 'Round 2'}`. Give `rounds` the numbers `[2, 5, 9]` as input. Write a production event for each preparation. Read the first record by hand and check its label. Read the next one and check its number. What should the events list contain right now?
 
-Work in a new `.mamba` file. Keep the first implementation small enough to trace by hand, then run it with `mamba --strict` and the file name. After it works, change one boundary input and predict the new output before running again. For browser behavior, compile the source to the JavaScript file loaded by your HTML; do not paste raw MambaScript into DevTools and mistake a syntax error for a failed language rule.
+Add cleanup under `regardless`. Close the ticket and check for `2,5,closed`. Take a new ticket, clear the old events and use a `from` loop to collect all three labels. Try again with a `bail` after the first round. Check the actual events with `panic` and `unless`. Seeing only one label on screen would still let the original overcharge slip through.
+
+Finally, make `schedule` yield a warmup record numbered zero and delegate to `rounds`. Run `npx mamba --strict round-stream.mamba`. Try an empty list of numbered rounds. You should still get a warmup. Walk the whole schedule and check whether the cleanup runs once the empty round generator has had a chance to start.
 
 ## The quest
 
-Build a lazy training schedule with warmup, numbered rounds and a final summary. The schedule generator should yield only the rounds requested so far; keep an event array recording production so laziness is observable. Compose the warmup and main generator with yield from. Write one consumer that collects everything and another that stops after a fixed number of rounds. Add a cleanup marker and test that early loop exit closes the iterator. Then create an async variant that yields fixed promised round data without contacting a service. The async consumer must await iteration and preserve order. Your evidence includes next records, a spent-iterator example, a fresh-iterator example, the production trace and cleanup after early exit. Explain which object holds progress and which function can create a new run. Integrate only the synchronous version into the arena until the streaming contract is clear.
+### Settle the arena bill
+
+Give each run its own events list. Have the main generator return a summary with the number of rounds completed on a normal finish. Pass that summary through the schedule using `yield from`. Count only numbered rounds in the summary. A player can take a free warmup without playing any of them.
+
+Build two consumers. The first collects everything and saves the summary. Which kind of loop lets you see the final record yourself? The second takes a limit, counts numbered rounds and leaves using `bail` as soon as it has enough. A limit of zero buys just the warmup. Check the limit **before** you ask for another round.
+
+| Rehearsal | Numbers shown | Preparation and cleanup | Summary seen |
+|---|---|---|---|
+| Full run | 0, 2, 5, 9 | 2, 5, 9, closed | 3 |
+| Stop after two | 0, 2, 5 | 2, 5, closed | None |
+| Warmup only | 0 | Empty | None |
+| Full run with empty input | 0 | closed | 0 |
+
+Now let two players share the same schedule **function**. Give each a separate ticket. Advance the first to Round 5, then start the second. Check that the second still gets a warmup. Close the first and show that the second can play Round 2. Save both event lists along with a spent ticket and a fresh run. Explain how the same function kept two different places.
+
+In a separate experiment, make an async generator load records for rounds two, five and nine using fixed promises. Collect them with `forEvery waitForIt` and use `_.map` on the finished list to check the number order. Repeat with an early exit after five. Which calls to the loader can you rule out from the events? Keep this experiment local and add only the synchronous schedule to the arena. Try Preview, Continue and Leave in that order. Check the bill after each action.
+
+### Let a click ask for the next round
+
+Build **Round notes** in [Kofu’s Framework internals guide](https://kofu.codecomeup.com/docs/internals/). Click **Next** twice. Type Bron beside B and ask for one more round. Now click **Move last first**.
+
+Pause before you touch Next again. Which round owns the note? How many times has the program asked the iterator for a value? A move changes the screen without asking for another round. Press Next once more to see whether the schedule has anything left.
+
+![](checkpoint:rows)
+
+Find the only call to `next()` in the component. It belongs to the button handler. Imagine putting it inside `present` instead. A redraw for something as innocent as moving a row could now advance the schedule. How would you show a teammate that bug?
 
 ## Side quests
 
-Read [Iterators and generators](/docs/hard-parts/iterators-and-generators/), [Yield expressions](/docs/fancy/yield-expressions/) when a specific rule needs a second pass. Choose the smallest example that answers your question, change one input and explain the result. The reference is a tool for resolving a question, not another checklist to scroll past.
+- In [Iterators and generators](/docs/hard-parts/iterators-and-generators/), give the endless source a limit of three. Can you prove nobody asked for a fourth value? Try zero with the same test.
+- In [Yield expressions](/docs/fancy/yield-expressions/), send a different answer through the outer generator. Which pause receives it? Make the answer visible to a collector by yielding the report once.
 
 ## Before next session
 
-Generator and iterator examples retain `forEvery … from` and explicit cleanup because lazy protocol behavior is the lesson. An eager collection helper is not an equivalent replacement for an endless sequence or early iterator closing. The public iterator methods are literally named `next`, `return` and `throw`; `iterator.throw error` is an external protocol call, not the language statement replaced by `panic`.
+Commit `round-stream.mamba`, the two bills and your predictions to your learning repository. Keep one failed check next to its repair. Show a teammate the line that opens a gate, the line that asks for another round and the line that switches off the lights when a player leaves.
 
-Explain why calling a generator does not immediately execute its whole body. Distinguish the iterator from the function that creates it. State who closes a manually consumed iterator when the consumer stops early. Keep the lazy trace: it is the proof that you changed when work happens, not just the notation used to make a list.
-
-Your save point is the source file, the predictions and the evidence from the quest. Record which case failed first, what rule explained it and what changed. If you cannot explain the repair without reading the final code, repeat that case with different values before continuing. Commit the accepted source and notes in your own learning repository; keep generated inspection output clearly labeled so you know which file to edit next time.
+Next time you’ll split the arena across files. If the scoreboard and the preview both need the schedule, which would you share from a module, the function or a ticket you’ve already used?

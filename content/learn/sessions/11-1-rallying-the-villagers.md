@@ -1,407 +1,460 @@
 ---
 title: Rallying the Villagers
 subtitle: Crowdfunding, Community Rounds, and Pre-Sales
-hook: "Your capstone is live and takes test payments. Before anyone hands you money, you decide whether you need it at all, and you model what a pre-sale leaves in the bank after fees, delivery, and refunds."
-read: 55
-artifact: "docs/fundraising-research.md in the capstone repo: a routes comparison, a milestone budget, a pre-sale fulfillment model with three scenarios, three funding histories, one campaign read, and a one-paragraph fundraising thesis"
+hook: "Bran has found 200 tutors willing to pay $50 each. Sera asks him to show her where he found them. He opens the system design."
+read: 60
+artifact: "A milestone budget and five funding routes in docs/fundraising-research.md, a choice in docs/funding-route.md and either a pre-sale analysis or a Village operating budget"
 diagrams:
   - fig1-model
   - fig2-diagnosis
   - fig3-evidence
 docs:
-  - /docs/basics/modules/
-  - /docs/hard-parts/error-handling-design/
+  - /docs/basics/rest-and-spread/
+  - /docs/hard-parts/numbers-and-precision/
 say:
-  - "Fundraising is a tool, not a milestone. Name the milestone first, then price it."
-  - "A pledge is not cash. Fees, delivery, and refunds come out before you can spend it."
-  - "A reward is a product you owe. A security carries the rights its terms specify. Never mix the words."
+  - "We found the two hundred. Where did we find the word willing?"
+  - "Which pass pays for the first dollar of the pilot?"
+  - "We finish with money left over. Can we afford to start?"
 ---
 
 ## The hook
 
-Your capstone is deployed, it has a persona, it takes a test-mode card, and it has an AI feature behind a rate limit. That is more than most people who ask strangers for money have ever shown. So the question of this unit is not "how do I raise money." It is "do I need other people's money at all, and if I do, what kind, and what do I owe them for it." Today you answer the first half of that for your own product, on paper, with arithmetic you can defend.
+Bran unrolls the plans for the tutor’s ledger on the tavern table. He’s put a little gold star beside a line you wrote in [Grand Architecture](/learn/9-5-grand-architecture/).
 
-By the end of the session you have a file in the capstone repo, `docs/fundraising-research.md`, that compares five ways to fund the next milestone, puts a price on that milestone, models what a pre-sale actually leaves in the account after fees and delivery and refunds, and ends with one paragraph that says which route you would take and why. You can run the pre-sale model here in the browser, change one assumption, and watch a campaign that beat its goal lose money.
+> 200 active tutors visit twice each.
 
-> *The villagers want to join the quest, and they are bringing gold. Count what each coin costs before you take it.*
+“Fifty dollars for a year of the ledger,” he says. “That’s ten thousand dollars. We could pay for the pilot ten times over.”
 
-You arrive with: your deployed capstone at its public URL ([10-4](/learn/10-4-warding-the-kingdom/)), the interview logs, empathy map, and persona in `docs/research.md` ([8-1](/learn/8-1-listening-at-the-tavern/)), the product spec in `docs/product-spec.md` ([8-4](/learn/8-4-field-work/)), Stripe Checkout in test mode ([10-2](/learn/10-2-sealed-gates/)), and the AI feature ([10-3](/learn/10-3-binding-the-great-spirits/)). There is no Village file yet, because both roads start on this page: if you take the Village road, the file you write today is `docs/operating-budget.md`, and it waits in The quest below. Nothing in this unit needs a server running. Nothing in this unit sends a real invoice, opens a campaign, or offers a security. Every number you write is a made-up input until you attach a source and a date to it.
+Sera turns the page. “Where did we get the two hundred?”
+
+Find that line in the design. Read the sentence just above it. **How many tutors have agreed to buy anything?**
+
+You chose a number so you could estimate how many requests might reach a server. If you used a different number, check yours too. How much money would you have if you doubled the load?
+
+Leave the capstone where you left it in [Warding the Kingdom](/learn/10-4-warding-the-kingdom/). Open `docs/product-spec.md` and `docs/security-audit.md` beside the design. Find one thing the spec says a tutor should be able to do that you haven’t shown yet. That’s where I want to spend the first dollar.
+
+We’ll give Bran every one of those sales on paper. See if he can afford even **one** pilot.
 
 ## The idea
 
-The fundraising spectrum runs from zero outside dollars to rounds that make headlines. Where your product sits on it is the first decision you make as a founder, and most people make it backwards: they decide to raise, then look for a reason. Do it the other way. Name the next uncertainty the business has to resolve. A prototype that proves the AI feature is worth paying for. A paid pilot with three real users. A repeatable way to find the persona from `docs/research.md` without you personally messaging each one. Each of those is a milestone with a price. Write the price down. Only then ask which pile of money, if any, buys it.
+### Whose money is in Tuesday’s row?
 
-### Why anyone raises, and why most should not
+Finch paid the tutor $30. The tutor checked the bank and wants to mark Tuesday **Paid**. How much did the people who built the ledger earn?
 
-Companies take outside money for four honest reasons. Speed: hire before revenue can pay for the hire. Scale: infrastructure that has to exist before the customers who justify it. Survival: some models lose money before they make it, marketplaces and hardware especially. Credibility: the right investor opens doors you cannot knock on alone.
+Zero. That payment was for a lesson.
 
-Companies should not raise when the product has not found a person who keeps coming back, when the business can be profitable soon without the money, when the founder does not want to share control, or because raising feels like what founders are supposed to do. That last one is the most common and the worst. A services business can fund a product while it learns what users will pay for; outside equity is one financing route, not a prerequisite for useful software.
+What about Bran’s purchase in [Sealed Gates](/learn/10-2-sealed-gates/)? The summary service let him through. That one used a practice checkout in a separate lab. Still zero. Leave that lab, its [model calls](/learn/10-3-binding-the-great-spirits/) and its bills out of this project.
 
-| Factor | Bootstrapping | Raising |
-|---|---|---|
-| Speed | Slower | Faster |
-| Control | Yours | Shared |
-| Equity | You keep it | You sell some |
-| Pressure | Self-imposed | Someone else's expectations |
-| Risk | Your money | Other people's money |
-| Network | You build it | Investors open doors |
+The $50 would be a third transaction. A tutor would pay **for the ledger**. We haven’t built a way to pay for it. Today all three transactions are fiction. Keep this a private rehearsal. Leave the servers stopped. No campaign, collection of names, payment, investment offer or outreach belongs in this exercise.
 
-Ownership is the whole game underneath this table. History pays the people who own a piece of a system, not the people who merely work inside it. The writer who created a beloved show but does not own the rights can be removed from their own story. The creator whose audience lives on someone else's platform can lose it to one algorithm change. You spent ten units learning to build. This unit exists so that when capital enters the picture you know exactly what you are trading away and what you are keeping. Every word you learn this week, equity, dilution, cap, SAFE, is an instrument for one question: how much of what you built do you still own when the dust settles. Investors are not villains. The good ones are force multipliers. But they negotiate ownership for a living and, until this week, you did not.
+### What would you like to know in ninety days?
 
-### Two roads
+Sera wants to know whether a tutor who marked Tuesday Paid will come back next Tuesday without someone standing over their shoulder. She can demonstrate the first click herself. She can’t demonstrate the return visit for somebody else.
 
-This unit has two roads through it, and you pick one before the session ends. The first is **The Noble Houses**: you build the investor pipeline, the twelve-slide deck, and the five-minute pitch, and you learn the court's arithmetic by preparing to stand in front of it. The second is **The Village**: you fund the product from your own pocket, from its first paying users, or from the community it serves, and you prepare a short brief for the people who will use it instead of a pitch for the people who might fund it. Both roads read the same hook, the same idea, and the same demonstration in every session, because the literacy is shared. Crowdfunding maths, the SAFE and the cap table, fund maths and bottom-up sizing, the cash model and the reconciliation: a founder on either road who cannot do those is a founder someone else can take advantage of. What differs is the quest. Each session's quest has a Noble Houses deliverable and a Village deliverable, and you do the one for your road.
+A **milestone** gives you a place to stop and make a decision. Here’s mine. Within ninety days, finish the lesson list and try a four-week pilot with twenty tutors using invented lessons. Can at least fifteen of the same twenty save a lesson and check an earlier one **in each of the four weeks** without a reminder?
 
-The Village is not the consolation road. Most of the software people rely on every day was never pitched to anyone. The package manager, the text editor, the calendar for the climbing gym, the roster tool for the volunteer fire company, the thing one person built for twelve people who needed it: nobody made a deck for those, and they ship, and they matter. A community tool with ten real users and a bill you can cover is a success by the only measure that counts in this unit, which is whether the thing exists and the people who need it can reach it. If your capstone's persona is twenty people you can name, the Village is probably the honest road. If the venture-fit question in 11-3 comes out as a real yes, the Noble Houses is. Neither answer is better. The wrong answer is picking the road that sounds impressive over the one your evidence supports.
+Try counting fifteen people each week. Suppose a different group of five misses each week. We’d hit fifteen four times and nobody would have used the ledger all four weeks. Write the rule beside the cost while you can still explain what you meant.
 
-You record the choice in `docs/funding-route.md`: one paragraph that says which road, why, and what would make you switch. You may switch once during the unit, and if you do, you say so in the file with the date and the reason. A reviewer reading that file in Unit 12 should see a decision, not a shrug.
+I chose twenty and fifteen. Nobody in [Field Work](/learn/8-4-field-work/) voted on them. If we miss, I’ll look for the step where people stopped before scheduling another group. If we hit it, I’ll still have to learn whether anybody would pay. These tutors would try the pilot for free.
 
-### The five routes, and what each contributor receives
+### Who pays first?
 
-**Bootstrapping.** Revenue, savings, or services pay for the product. Nobody receives anything but the product. Your Stripe Checkout from 10-2, switched from test mode to live keys, is a bootstrapping tool.
+Here’s my invented budget in US dollars. Picture two workshops at the guild, one to get everyone started and one at the end to find out what happened.
 
-**Pre-sales.** A customer pays before the thing is finished. They receive a delivery promise and, usually, a refund right. Dropbox validated demand with a demo video and a waitlist before the product worked. Tesla and game studios take deposits and pre-orders against a date. A pre-sale creates delivery and refund obligations. Do not treat receipts as unrestricted profit; contract terms, platform rules, consumer law, and accounting treatment determine the obligations. Before selling, get the terms reviewed for the jurisdictions you serve.
+| Pilot item | Due | Cash |
+| --- | --- | --- |
+| Accessibility review of the lesson flow | Before the first workshop | $600 |
+| Reserve the room for both workshops | Before the first workshop | $300 |
+| Practice booklets billed at the end | 20 tutors × $6 | $120 |
+| Walk each tutor through the first visit | 20 × 30 minutes | $0 paid out |
 
-**Rewards crowdfunding.** Many people pay small amounts and receive a reward: the product, a tier above it, a name in the credits. Kickstarter is all-or-nothing; if the goal is not reached nobody is charged. Indiegogo's platform upgrade retired flexible funding for new campaigns and renamed its post-campaign phase Late Pledge; confirm the current choices in its [platform guide](https://help.indiegogo.com/article/645-what-changed-with-the-platform-upgrade). A backer owns nothing of the company. What they own is your promise. Read the [Kickstarter Creator Handbook](https://www.kickstarter.com/help/handbook) before you design a campaign; the platform's own rules decide what you may offer.
+Cover the right column. If one tutor drops out before we order booklets, which line gets cheaper? Which line gives you half an hour back?
 
-**Equity crowdfunding under Regulation Crowdfunding.** Many people pay small amounts and receive a security: shares, a SAFE, or a revenue-share note. In the United States this route has a specific legal frame. An eligible company can raise up to $5 million in a 12-month period, every transaction has to go through an SEC-registered funding portal or broker-dealer, and the issuer, which means you, files a Form C disclosure with the SEC before the offering and an annual Form C-AR afterwards. The issuer remains responsible for its required disclosures even when a platform or adviser assists. Annual reporting continues until an applicable termination condition is satisfied. Financial statement requirements step up with the amount raised. Read the [SEC overview](https://www.sec.gov/resources-small-businesses/exempt-offerings/regulation-crowdfunding) and [issuer guide](https://www.sec.gov/resources-small-businesses/small-business-compliance-guides/regulation-crowdfunding-guidance-issuers) for the current limits and tiers rather than trusting any number on a blog, including this page. Platforms such as Wefunder, Republic, and StartEngine publish their own fee schedules; read the current one on the platform's site, because fees change and are often part cash, part securities.
+The first two bills are **fixed** for this group. The printer charges **per tutor**. We need $900 before the first workshop and $1,020 in all. We also need ten hours for introductions. Putting zero in the cash column didn’t free up Tuesday afternoon.
 
-**Angels and venture capital.** One or a few people, or a fund, buy ownership or a right to future ownership. Those are the next two sessions.
+That’s the extra cost of the pilot. I’m assuming the ledger itself is ready by then and its ordinary bills are covered separately. If the lesson list takes another month to build, put that month on the calendar and price the work too. If the bill for the room goes up 20%, add $60 once. Can you still fit under a $1,100 limit?
 
-A follower count is not evidence for any of these. Look for behavior: repeated use, an unprompted request for a paid version, a referral, a pilot someone showed up for. A pre-sale page should say what the product does, when it ships, what it does not do yet, and how a refund works. Trust is an asset a campaign spends as well as earns.
+### Five ways a coin can reach the table
 
-Compare platform fees with [Kickstarter's current fee schedule](https://www.kickstarter.com/help/fees) when preparing a real campaign. The arithmetic below uses labeled hypothetical percentages; it does not quote an all-in rate for every country or pledge size.
+Bran has an alternative to selling passes. Spend $1,020 of an imaginary $1,100 left from designing notices for the guild. Using that surplus to build a product is one way to **bootstrap** it. The risk sits with him. The guild already got the work it paid for. No one gets new shares in the ledger.
 
-### Pledges are not cash
+Sera has a different plan. Sell a year of the finished ledger in advance. In a **pre-sale** the customer pays before delivery. That means finding time and money to keep the service going for a year, even if the next workshop goes badly. What would happen to a customer who needed a refund before the first day?
 
-A campaign page shows gross pledges. What reaches your account is gross minus platform fee, minus payment processing, minus failed charges, minus refunds, and what you can spend is that minus the cost of delivering every reward. Separate one-time setup costs from per-unit costs. A campaign can beat its headline goal and still lose money if each additional reward costs more to deliver than it contributes after fees. Pad delivery estimates; underestimating fulfillment is the most common way a funded campaign ends in apology.
+A **rewards campaign** lets backers support a project at different levels. Imagine a printed teaching planner. One backer picks the PDF. Another wants a bound copy. A third wants a workshop with the author. Which one needs postage? Which one could take up every Saturday between now and winter?
 
-Model it as scenarios, not a single confident forecast. A base case, a lower-demand case, and a higher-cost case tell you which assumption matters. Label every number as hypothetical or sourced. The point is to practice reasoning about cash and commitments, not to predict what a real campaign will do.
+A platform can decide when your project qualifies for collection. [Kickstarter’s funding guide](https://www.kickstarter.com/help/handbook/funding) describes its all-or-nothing rule. Miss the goal and the project collects nothing. Reach the goal and you still have to allow for failed payments, [fees](https://www.kickstarter.com/help/fees) and [the costs of each reward](https://www.kickstarter.com/help/handbook/rewards). Our ledger example is a made-up direct pre-sale. We’ll give it a planning target of $5,000. That target won’t turn off sales or trigger a payout.
 
-### Campaign anatomy, if you ever run one
+Suppose a villager asks, “Can I have a share of the company instead?” Now we’re talking about a **security**. The person’s rights depend on the terms. A share represents ownership. A [SAFE](https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-52) can give someone a right to shares if certain things happen. They may never happen.
 
-The video carries a rewards campaign: two to three minutes, the problem and the product in the first ten seconds, then solution, demo, who you are, and the ask. Phone footage is fine; bad audio is not. Reward tiers usually run from a small "thanks" tier through an early-bird price on the product, the product at campaign price, a premium bundle, and a limited high tier with something personal. Price the tier you expect most people to pick so that its price times a realistic backer count clears the goal. Build the email list before launch, because the first days decide most campaigns; Kickstarter publishes its own statistics, and the Creator Handbook describes what funded projects did before day one. Treat all of that as the platform's guidance, not as a law.
+One way to study a **community investment round** in the US is [Regulation Crowdfunding](https://www.sec.gov/resources-small-businesses/exempt-offerings/regulation-crowdfunding), often called Reg CF. Eligible companies can raise up to $5 million in aggregate under this exemption over twelve months. The offering uses a single online platform run by a registered broker-dealer or funding portal. Investor limits and disclosure requirements apply.
 
-What you should be able to draw on a napkin: a milestone with a price at the top. Five arrows under it, one per route. On each arrow, two words: what the contributor gets, what you owe. At the bottom, one subtraction: gross, minus fees, minus delivery, minus refunds, equals the money you can plan with.
+Who writes the disclosures? The company raising the money is the **issuer**. Look up Form C in the [SEC’s issuer guide](https://www.sec.gov/resources-small-businesses/small-business-compliance-guides/regulation-crowdfunding-guidance-issuers). Then find Form C-AR. One is the offering statement. The other is an annual report after selling securities under this exemption. Reporting continues until a condition for ending it is met and the issuer must file notice to stop. Who would do that work next year?
+
+The fifth route is a private investment from an **angel** or a **venture fund**. An angel invests their own money. A fund invests pooled capital. Each might ask for shares or a contract with rights to future shares. The [SEC’s guide to early investors](https://www.sec.gov/resources-small-businesses/capital-raising-building-blocks/early-stage-investors) makes a useful distinction. Naming the investor tells you who brought the money. It doesn’t settle which rules apply to the offer.
+
+Keep product copy and investment terms separate. The label “community” won’t tell you what anyone bought. These US examples are for learning to read terms. Real offers, product promises, refund terms and tax treatment need qualified review for the places involved.
+
+### Try spending one pass
+
+Take fifty counters, or write 50 in the margin. For every **successfully collected** $50 pass, move $4 to fees, $25 to a year of service and $5 to a refund reserve. Those are guesses. The fee is a flat amount in this model. We’ve allowed $25 for the extra hosting and support each pass brings after the pilot.
 
 ![](diagram:session-11-1/fig1-model)
 
+How many counters can you use for anything else? Keep the sixteen on the table.
+
+The reserve is money we’ve put aside. Nobody has asked for a refund yet. At $5 a pass it takes ten sales to set aside enough for **one** full $50 refund. Would you be comfortable saying you could refund all ten? We’ve also kept the full service budget for every paid pass. Revisit both amounts when you know who actually needs service.
+
 ## The demonstration
 
-One fictional product, start to finish. Call it Questboard, a task tool for solo developers, the same shape as a capstone built on this path. Its owner's next milestone is a paid pilot: twenty people using the AI planner every week for a month. The milestone budget, written before any route is chosen:
+### Give Bran his two hundred
 
-```text
-Milestone: 20 weekly-active paid pilot users for 30 days
-One-time: landing page copy and a 90-second demo video   $0 (own time)
-          model-provider credits for 20 users x 30 days    $300 (hypothetical)
-          legal review of the pre-sale terms and refund policy  $600 (hypothetical)
-Per unit: onboarding call, 30 minutes each                 $0 cash, 10 hours total
-          extra hosting per user per month           $6 (hypothetical)
-Total cash needed before the pilot starts:                 ~$900 plus a buffer
-```
+I’ll even let every charge clear. Use the $16 you just found. Two hundred passes give us $3,200 toward fixed bills.
 
-Nine hundred dollars does not need an investor. It barely needs a pre-sale. That is the first finding, and it is the finding most capstones produce when the milestone is written honestly: the next step is cheaper than the fundraising it would take to pay for it. The routes comparison goes in the file anyway, because the one after that might not be.
+The pre-sale itself would cost $2,000 to set up. Our fictional quote covers a product demo and review of the sale terms. That work belongs to the sale alone. If we skip it, we still owe the pilot’s accessibility reviewer $600.
 
-Budget the $6 per user separately if it falls due during the pilot. For twenty users, that adds $120 to the $900 upfront, so the full month costs $1,020 before any buffer. Count prepaid model credits only once.
+Read the calculation a second way. Start with the total collected and make a row for each place the money goes.
 
-Now the pre-sale model, in whole dollars. Questboard offers a founding-member plan: $50 once for a year of Pro, delivered when the pilot ends. Hypothetical inputs: payment processing 3 percent plus a platform fee that together round to 8 percent of gross; per-unit delivery cost $25 for the year (hosting, AI calls, support hours priced at nothing because it is the founder's time); a refund reserve of 10 percent of gross because the policy is "full refund before delivery, no questions"; one-time setup $2,000 for the landing page, legal review, and a month of ads.
+| For 200 paid passes | Change | Left to allocate |
+| --- | --- | --- |
+| Gross receipts | 200 × $50 | $10,000 |
+| Fees | −$800 | $9,200 |
+| Keep a year of service covered | −$5,000 | $4,200 |
+| Hold for possible refunds | −$1,000 | $3,200 |
+| Recover setup | −$2,000 | $1,200 |
+| Cover the whole pilot | −$1,020 | $180 |
 
-```text
-Base case: 200 founding members
-gross           200 x $50          = $10,000
-fees            8% of gross        =  -$800
-delivery        200 x $25          = -$5,000
-refund reserve  10% of gross       = -$1,000
-one-time setup                     = -$2,000
-available                          =  $1,200
-```
+The $1,200 agrees with our first calculation. We can plan with $180 after the pilot **if** all those assumptions hold. We’ve left taxes, unexpected costs and pay for the founders out. Keep those gaps next to the answer. This tells us how we divided the receipts. We still haven’t looked at the dates on the bills.
 
-The campaign page would show $10,000. The money you can plan with is $1,200. Now the two other cases. Lower demand: 120 members. Gross $6,000, fees $480, delivery $3,000, reserve $600, setup $2,000, available −$80. The campaign "succeeds" and loses money. Higher cost: delivery turns out to be $35 per member because the AI provider's price per call was a guess. Base demand, available −$800. Per unit, each member contributes $50 − $4 − $25 − $5 = $16 after fees, delivery, and reserve. The $2,000 setup needs $2,000 ÷ $16 = 125 members just to be paid back, so the break-even is 125 members, not the 100 you would guess if the campaign page set a $5,000 goal at $50 each.
+### Change one guess
 
-Write those three cases into the file with the inputs above them and the word *hypothetical* on every line that is a guess. Then compare routes for the same milestone, in a table whose columns are what the contributor receives, what you owe, and what is left after obligations. For Questboard: bootstrap (nobody receives anything, you owe nobody, $900 from revenue or savings), pre-sale (members receive a delivery promise, you owe delivery and refunds, $1,200 in the base case), rewards campaign (backers receive the reward tier, you owe fulfillment and the platform's rules, similar arithmetic with a larger fee line), Reg CF (investors receive a security, you owe disclosure, Form C, the annual report, and the rights in the security’s terms), angel (a person receives future equity, next session).
+Leave the price where it is. First try 120 passes. At $6,000 gross we’ve cleared Bran’s target. How much of the setup bill is still unpaid?
 
-Here is the same arithmetic as a small model you can run here. It proves that the subtraction is in the right order and that a per-unit margin decides the break-even. It does not prove anything about a real campaign, a real fee schedule, or a real refund rate; those are numbers you look up on the platform's page the week you need them.
+Then restore the two hundred. Suppose an extra support visit makes each pass cost $35 to deliver. Before you run anything, multiply that $10 difference by the number of passes. Which expense should go up by $2,000? Where else will you see that change?
+
+Run the block here. Use whole dollars for every amount and one charge per pledge. A failed charge buys no pass and costs us nothing in this exercise. `pledged` counts people who said yes. `paid` counts the ones whose money arrived.
 
 ```mamba run=checkpoint-11-1
-check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic message
-  present "PASS:", message
+struct Sale
+  pledged :: Int
+  failed :: Int
+  price :: Int
+  fee :: Int
+  service :: Int
+  reserve :: Int
+  setup :: Int
 
-struct PresaleInput
-  units :: Int
-  price :: Number
-  feeRate :: Number
-  deliveryPerUnit :: Number
-  refundRate :: Number
-  setup :: Number
+presale = (plan :: Sale) ->
+  {pledged, failed, price, fee, service, reserve, setup} = plan
+  forEvery value in [pledged, failed, price, fee, service, reserve, setup]
+    unless Number.isInteger(value) and 0 <= value <= 1000000
+      panic 'Use whole inputs from 0 through 1000000'
+  panic 'Check failed charges' if failed > pledged
+  paid = pledged - failed
+  gross = paid * price
+  fees = paid * fee
+  delivery = paid * service
+  held = paid * reserve
+  left = gross - fees - delivery - held - setup
+  {paid, gross, fees, delivery, held, left}
 
-presale = (input :: PresaleInput) ->
-  gross = input.units * input.price
-  fees = Math.round gross * input.feeRate
-  delivery = input.units * input.deliveryPerUnit
-  reserve = Math.round gross * input.refundRate
-  available = gross - fees - delivery - reserve - input.setup
-  gross: gross
-  fees: fees
-  delivery: delivery
-  reserve: reserve
-  available: available
+base :: Sale = {pledged: 200, failed: 0, price: 50, fee: 4, service: 25, reserve: 5, setup: 2000}
+show = (label, plan) ->
+  row = presale plan
+  present "#{label} · #{row.paid} paid · gross #{row.gross} · left #{row.left}"
+  row.left
 
-breakEvenUnits = (input :: PresaleInput) :: Number ->
-  perUnit = input.price - input.price * input.feeRate - input.deliveryPerUnit - input.price * input.refundRate
-  panic 'A positive unit margin is required to recover setup costs' unless perUnit > 0
-  Math.ceil input.setup / perUnit
-
-base =
-  units: 200
-  price: 50
-  feeRate: 0.08
-  deliveryPerUnit: 25
-  refundRate: 0.1
-  setup: 2000
-
-b = presale base
-check b.gross is 10000, "gross is units times price"
-check b.available is 1200, "available cash is gross minus fees, delivery, reserve, and setup"
-check b.available < b.gross, "gross funding is not available cash"
-lowDemand = presale _.extend {}, base, {
-  units: 120
-
-}
-check lowDemand.available is -80, "a campaign can clear its goal and still lose money"
-highCost = presale _.extend {}, base, {
-  deliveryPerUnit: 35
-
-}
-check highCost.available is -800, "a $10 delivery miss per unit erases the margin"
-check breakEvenUnits(base) is 125, "break-even comes from the per-unit margin, not the goal"
-lines = ["gross", "fees", "delivery", "reserve", "available"]
-forEvery line from lines
-  present line + ": " + b[line]
-
-present "ok: checkpoint-11-1"
+panic 'Check base' unless show('Base', base) is 1200
+panic 'Check demand' unless show('Quiet', {base..., pledged: 120}) is -80
+panic 'Check delivery' unless show('Costly', {base..., service: 35}) is -800
+panic 'Baseline changed' unless base.pledged is 200 and base.service is 25
+present 'ok: checkpoint-11-1'
 ```
 
-Leave the baseline assertions intact. Add `present presale _.extend {}, base, {units: 120, deliveryPerUnit: 35}` before the final confirmation line. Predict the result first, then check the available cash. The file you write below has the same shape as this function: inputs at the top, subtraction in order, one line at the bottom you can plan with.
+![](checkpoint:checkpoint-11-1)
+
+`left` stops at setup. A negative answer tells you how much we’re short **before** we try to pay for a single booklet.
+
+The three dots copy the fields from `base`. The last value wins if the same name appears twice. Read the quiet case backwards. If you wrote `{pledged: 120, base...}`, how many passes would you get? Try it. Find the check that caught it, then restore the line.
+
+### Which pass pays for the pilot?
+
+Our planning target would take 100 paid passes. Break-even for setup takes more. For one product with a positive amount left per sale, divide the fixed cost by that amount. The [Small Business Administration’s break-even analysis](https://www.sba.gov/counseling/plan-your-business/) uses the same division. We’re asking a cash question, so we also keep the refund reserve out of reach.
+
+At $16 each it takes `2,000 ÷ 16 = 125` passes to recover setup. That’s the first zero. Which pass puts the first dollar toward the pilot? Which one pays for the **last** dollar?
+
+![](trace:passCount)
+
+Add both bills first. `3,020 ÷ 16 = 188.75`. We can’t sell three quarters of a pass. Try the counts on either side of that fraction.
+
+Save this separate check as `thresholds.mamba` in `mambascript-practice`, the folder where you ran the workload estimate. It uses the original prices. Run `npx mamba --strict thresholds.mamba` there.
+
+```mamba
+setup = 2000
+pilot = 900 + 20 * 6
+minimum = (target :: Int, each :: Int) ->
+  return 0 if target is 0
+  return nothing unless each > 0
+  Math.ceil(target / each)
+
+each = 50 - 4 - 25 - 5
+first = minimum setup, each
+both = minimum setup + pilot, each
+panic 'Check thresholds' unless first is 125 and both is 189
+panic 'Zero margin' unless minimum(setup, 0) is nothing
+forEvery paid in [first - 1, first, first + 1, both - 1, both]
+  left = paid * each - setup
+  present "#{paid} paid · after setup #{left} · after pilot #{left - pilot}"
+```
+
+![](checkpoint:thresholds)
+
+Read the two rows nearest the bottom. What would you say if the printer called when you had 188 payments? What if the printer charged a dollar more **per tutor** when you had 189?
+
+`minimum` expects a nonnegative target. With zero to pay, we need zero passes. With a positive bill and nothing coming from each pass, there’s no count that works. That’s why one line returns `0` and another returns `nothing`.
+
+### Can we book the room?
+
+The guild wants payment now to hold the room. The pre-sale proceeds won’t reach us until the workshop has started. Move the receipts to the day they arrive. Start at zero so the lowest point shows what we’d need to have on hand.
+
+![](trace:pilotTiming)
+
+Save `timing.mamba` beside the last check and run `npx mamba --strict timing.mamba`. The third entry brings in only the part we can allocate. We already charged setup on the first line. Would you put $1,200 or $3,200 on the third?
+
+```mamba
+steps = [
+  ['Set up sale', -2000]
+  ['Start pilot', -900]
+  ['Passes after set-asides', 200 * 16]
+  ['Finish pilot', -120]
+]
+balance = 0
+lowest = balance
+forEvery [label, change] in steps
+  balance += change
+  lowest = Math.min lowest, balance
+  present "#{label} · #{balance}"
+present "Minimum starting cash · #{-lowest}"
+panic 'Check timing' unless lowest is -2900 and balance is 180
+```
+
+![](checkpoint:timing)
+
+There’s the $180 again. Before we get it, someone has to find **$2,900**. With $1,100 from the notices we’d be $1,800 short at the worst moment. Could we pay for the whole pilot if we skipped the sale?
+
+Sera slides the quote for the demo off the table. The room is still available.
 
 ## Where it breaks
 
 ![](diagram:session-11-1/fig2-diagnosis)
 
-### Pledges treated as profit
+### The page still says $10,000
 
-The campaign page shows $10,000 and the plan spends $10,000. The cause is that the subtraction was never written: platform fee, processing, failed charges, refunds, delivery, and tax all come out before the first dollar is yours, in an order the platform decides and on a date later than you think. The fix is the model above, in the file, before the plan. If the "available" line is smaller than the milestone budget, the route does not fund the milestone, and the campaign page's big number does not change that.
+Suppose two hundred people pledged and twelve charges failed. Bran can still point at a page showing two hundred names. Go back to the runner and insert `show 'Twelve lost', {base..., failed: 12}` above the last line. Which of your two thresholds can those receipts clear?
 
-### Reward and security confused
+You should see 188 paid, $9,400 collected and $1,008 left after setup. That’s $12 short of the pilot. One more **paid** pass would do it. Another promise leaves you exactly where you are.
 
-The landing-page copy says "back us and own a piece of Questboard" under a $50 pre-order button. The cause is treating a reward and an investment as the same event because both are money coming in. A reward is a product you owe. A security is ownership you sold, with rules about who may be offered it, through which intermediary, and what you must disclose first. The fix is one sentence on every page and in every table: what does the contributor receive. If you cannot answer in one word, product or security, stop writing copy and read the [SEC overview](https://www.sec.gov/resources-small-businesses/exempt-offerings/regulation-crowdfunding). Mixing the words is how a small campaign picks up an obligation it never meant to sell.
+Here’s a real set of numbers to check. In [Ghost’s account of its Kickstarter funding](https://ghost.org/changelog/year-2/), find the funding breakdown. The team reports $296,743.12 pledged and $254,478.03 received from Kickstarter. Subtract the two. Can you find all $42,265.09 in the four deductions? Keep the later sponsorships on a separate line. They came from different people.
 
-### Audience assumed
+### We’ll make it up with more sales
 
-The projection says two percent of "everyone who manages side projects" will buy, and you have not spoken to any of them. The cause is a percentage applied to a guessed population; a market is not demand. The fix is a small test with people you can name: the interviewees from `docs/research.md`, anonymised as P1, P2, and so on, a waitlist, a pre-order, a letter of intent. Build the projection from what those people did, not from a slice of a headline. If the test is quiet, the plan is what changes, not the headline font.
+Raise the service cost to $41 with `show 'No margin', {base..., service: 41}`. What happens if you double the number of passes too?
+
+We have $50 coming in and $50 spoken for. The $2,000 setup bill just sits there. At $42 for service, one extra sale makes things a dollar worse. Before you try a larger audience, find out what that extra support visit costs and how many visits you can handle.
+
+### Half the guild wants to own the ledger
+
+Read the imaginary headline “Own a piece of Tuesday for $50.” What would someone expect to receive? If you spent the money on support, could they ask to see the accounts? Vote? Use the product for life?
+
+Cross out the line. Our pass would cover one tutor for one year starting when the product ships. It gives no ownership. If the actual plan involved an investment, changing a headline wouldn’t settle it. Set that plan aside for professional review.
+
+### The audience keeps growing every time we count it
+
+One tutor signs up for updates, attends two workshops and asks for a price. Bran writes four in the first column. Sera writes one in the next. I write zero in the third.
+
+Give those columns names. I’d use **actions**, **people** and **payments**. Write the evidence you’d need before moving a number from one column to the next. A practice interview from [Listening at the Tavern](/learn/8-1-listening-at-the-tavern/) puts nobody in any of them.
 
 ## Your turn
 
-Everything happens in the capstone repo. Open a terminal there.
+### Take a seat at the table
 
-On the Village road, steps 1, 3, 4 and 6 are yours as written. In step 2 fill the milestone section and the routes table, and leave the pre-sale model, the three companies and the thesis paragraph to The quest, which makes the first two optional and replaces the third; step 5 is optional on your road for the same reason. Your own file, `docs/operating-budget.md`, is in The quest below.
+Switch back to your local capstone repository. Check `git status --short` and open `docs/`. If you’re looking at the summary lab’s `payments.md`, change projects. You want the product spec, the research exercise, the system design and the audit. You can use the tutor example all the way through.
 
-1. Create the file and confirm the folder is the one Unit 8 made.
+Create `docs/fundraising-research.md`. Use the following headings on **both roads**. Put “Fictional practice” and today’s date at the top. Label guesses **hypothetical**. For public facts give the source link and the date you read it. Leave personal finances, private bills, interviews, contact lists and account details out.
 
-   ```bash
-   cd ~/projects/<capstone-name>
-   ls docs
-   ```
+```markdown
+# Funding the next test
 
-   You should see `research.md`, `user-stories.md`, `sprint-plan.md`, `product-spec.md`, and `board-sprint-1.png`, plus `system-design.md` from Unit 9 and `threat-model.md`, `payments.md`, `ai-feature.md` and `security-audit.md` from Unit 10. If `docs/` is missing you are in the wrong folder; `ls ~/projects` and look again.
+## The next milestone
+- In ninety days, what decision will I be able to make?
+- What result would change it?
+- What has to work before the test starts?
+- What do I pay once, per person and in hours?
+- What is due first? What is the total?
 
-2. Copy this into `docs/fundraising-research.md` and fill it in. Keep the headings; the next three sessions read this file.
+## Funding fit
 
-   ```markdown
-   # Fundraising research: <capstone-name>
+## Routes for this milestone
 
-   All numbers are hypothetical unless a source and date follow them.
+## Landing page rehearsal
 
-   ## The next milestone
-   What it is:
-   Why it is the next uncertainty to resolve:
-   One-time costs:
-   Per-unit costs:
-   Cash needed before it starts:
+## Open questions
+```
 
-   ## Fundraising fit
-   1. Can the product earn revenue within 3 months without outside money? (yes/no, why)
-   2. Do I need to hire before I can grow? (yes/no, why)
-   3. Is the market winner-take-all? (yes/no, why)
-   4. Do I want to keep 100% ownership? (yes/no, why)
-   5. Is there a community of people who already use it? (yes/no, evidence)
-   6. 12-month revenue without funding: $
-   7. What $50K buys that I cannot do without it:
-   8. What $500K buys:
+Give your milestone the printer test. Take one person away. Recalculate the cost and the time. For our twenty tutors, nineteen brings the bill to $1,014 and the introductions to nine and a half hours. Would you change the success criterion too? Record the answer before you see the results.
 
-   ## Routes for this milestone
-   | Route | Contributor receives | I owe | Left after obligations |
-   |---|---|---|---|
-   | Bootstrap | | | |
-   | Pre-sale | | | |
-   | Rewards campaign | | | |
-   | Reg CF | | | |
-   | Angel | | | |
+### Ask eight questions before choosing
 
-   ## Pre-sale model
-   Inputs (price, fee rate, delivery per unit, refund rate, setup):
-   Base case:
-   Lower demand:
-   Higher cost:
-   Break-even units:
+Write one sentence for each under **Funding fit**. “Unknown” is useful if you say how you’d find out.
 
-   ## Three companies and how they funded their early stage
-   1.
-   2.
-   3.
-   (where found: Crunchbase, press, founder interviews, podcasts; give the link and date)
+1. Could a customer pay for something useful within three months? What’s still missing?
+2. Which part, if any, needs a hire before the first group can use it?
+3. Would serving one guild make it harder for a competitor to serve another? Why would one provider win the whole market?
+4. Who owns the work today in your fictional example? What decisions do they want to keep?
+5. What evidence do you have of people returning on their own?
+6. How much could customers pay over twelve months without an investment? Show the price, number of customers and months. Try zero customers too.
+7. What could $50,000 buy that the smaller plan leaves undone?
+8. At $500,000 would you still be testing the same question?
 
-   ## One campaign, read closely
-   Platform, goal, outcome, video, tiers, what I would copy, what I would not:
+I’d put a star beside number five. The audit can tell me whether Sera could read Bran’s account. It can’t tell me whether either of them wanted to come back. I’d leave twelve months of sales at zero in the cautious case.
 
-   ## Landing-page copy
-   Headline:
-   Subheadline (who it is for, why):
-   Three to five benefits in the buyer's words:
-   Price:
-   Call to action (pre-order, join waitlist, buy now):
-   Delivery date and refund policy:
+### Fill five rows for the same milestone
 
-   ## Fundraising thesis
-   One paragraph: which route, how much, what it buys, and what I would still own.
+Write your own comparison under **Routes for this milestone**. Here’s my first pass. All amounts here are hypothetical. I’ve shown what’s left **after** the pilot, including any starting money I used. Read the timing note before you choose a row.
 
-   ## Open questions
-   -
-   ```
+| Route | What the other person gets | Work or rights to account for | Cash test |
+| --- | --- | --- | --- |
+| Bootstrap | The guild already got its notices | Keep ten hours free for the tutors | $1,100 less $1,020 leaves $80 |
+| Pre-sale alone | A year of the ledger | Service and possible refunds | $180 left on 200 passes, but $2,900 needed early |
+| Rewards | A printed teaching planner | Printing, postage and any workshop places | Unknown until I have a quote and a count by tier |
+| US Reg CF | A security on the disclosed terms | Filing, reporting and investor rights | Unknown until costs and terms are clear |
+| Angel or fund | Shares or a contractual right | Review ownership and control | Unknown without terms and a date for funds |
 
-   A filled example of the three sections people get wrong, using Questboard:
+For each “unknown,” add a question under **Open questions**. Mine would be “What does the printer charge to send one planner outside the village?” If two ways of paying for the pilot would both work, explain what each would let you do sooner and what could slow it down. A new investor might pay for a hire. Reading terms could take longer than booking the room.
 
-   ```markdown
-   ## The next milestone
-   What it is: 20 paid pilot users active every week for 30 days
-   Why: the AI planner is the feature people say they want; nobody has paid for it yet
-   One-time costs: $300 model credits (hypothetical), $600 legal review of terms (hypothetical)
-   Per-unit costs: $6/user/month hosting beyond prepaid credits (hypothetical)
-   Cash needed before it starts: ~$900 plus a 20% buffer = about $1,100
+### Say it so a tutor can correct you
 
-   ## Pre-sale model
-   Inputs: $50 once, 8% fees, $25 delivery per member, 10% refund reserve, $2,000 setup
-   Base case: 200 members, available $1,200
-   Lower demand: 120 members, available -$80
-   Higher cost: $35 delivery, available -$800
-   Break-even units: 125
+Write the **Landing page rehearsal** as text in your notes. Keep the button on paper. Include a headline, who it’s for, three useful things someone could do, the missing feature, a hypothetical price, delivery date, refund terms and a next step that takes no money.
 
-   ## Fundraising thesis
-   Questboard does not need outside money for its next milestone. The pilot costs
-   about $1,100 and the founding-member pre-sale leaves $1,200 in the base case,
-   so it covers the pilot with about $100 to spare and does not cover it at all
-   in the lower-demand case, while leaving 100% ownership intact. I would run the pre-sale
-   to 200 members, cap it there, and revisit an angel round only if the pilot
-   shows weekly retention above 60% and a channel that finds the persona
-   without my inbox.
-   ```
+> **Fictional rehearsal · Was Tuesday paid?**
+>
+> For tutors keeping track of lesson fees. The planned ledger will let you save a lesson, find the ones you still need to check and mark each one Paid after you check your bank. It can’t check the bank for you.
+>
+> Imagine $50 for one year starting October 1 of the pilot year, after the trial. In this example a cancellation before delivery or a missed start date means a full refund. Later cancellations still need review. No orders are open.
+>
+> **See a sample Tuesday**
 
-3. Answer the eight fit questions honestly, then read the answers out loud to yourself once and mark the one you cannot defend. That answer is where your research goes first.
+Read yours aloud. Record yourself locally if that helps. Listen for the first sentence someone could reasonably misunderstand. Keep the old line and its replacement. Mine was “Check payments automatically.” That would have taken us all the way back to the bank. I’d replace it with “See which lessons you still need to check.”
 
-4. Write the landing-page copy in a buyer's words, not a developer's. Read it to one person you know who does not write code, or record yourself reading it and listen back. Note the first sentence they would not understand, and rewrite that sentence.
+### Pick a road
 
-5. Keep the checkpoint’s base case intact. Make a copy of `base` with your inputs, run `presale` on it, and paste the five output lines under "Pre-sale model" in the file.
+**The Noble Houses** takes you through an investor’s questions, a table of who owns what, a twelve-slide deck and a five-minute pitch rehearsal. You can do all that and conclude that taking an investment would be a mistake.
 
-6. Commit.
+**The Village** takes you through the monthly bill, what a collaborator might earn, a four-slide brief for the people who’d use the product and a three-minute demonstration. You’ll still need to read the investment terms. A future collaborator might ask what a share would be worth.
 
-   ```bash
-   git add docs/fundraising-research.md
-   git commit -m "docs: fundraising research for the next milestone"
-   git push
-   ```
+Both roads work through the examples in every session. The quest changes. Decide whose questions you want to be ready for.
 
-   Look for `main -> main` in the push output. Open the file on GitHub and verify that the milestone, assumptions and route comparison match your own project.
+Write **`docs/funding-route.md`** now. Give the road, the evidence behind your choice and one result that would make you switch. Here’s a Village example.
+
+> I’ll take the Village road. The first question is whether fifteen tutors would use the list for four weeks. A year of service for two hundred customers would take work before I had that answer. If the pilot meets the target and three other guilds need simultaneous workshops, I’ll price a hire and reconsider the Noble Houses.
+
+You can switch once in this unit. Keep the original paragraph, add the date and the reason, then catch up on the new road’s files. Choosing a course assignment doesn’t change who owns anything.
 
 ## The quest
 
 ![](diagram:session-11-1/fig3-evidence)
 
-Two roads, so two deliverables, and you do the one for your road. Both roads also write `docs/funding-route.md` today, because the choice is the first thing the rest of the unit depends on.
+Keep both files you started. Complete **one** of the following assignments.
 
-**The Noble Houses road.** One deliverable: `docs/fundraising-research.md`, complete, committed, and pushed. Evidence that it is done rather than copied:
+### The Noble Houses · Could the sale do the job?
 
-- The milestone has a dollar figure with one-time and per-unit costs separated.
-- The routes table has all five rows filled, and every "contributor receives" cell says either a product, a promise, or a security.
-- The pre-sale model shows three cases and a break-even count, with the word *hypothetical* on every guessed input.
-- Three companies, each with a link and the date you read it; one campaign read with its goal and outcome.
-- The landing-page copy was read to one non-technical person or recorded and listened back, and the sentence you rewrote is marked.
-- The thesis paragraph names a route, an amount, what it buys, and what you would still own, and "raise nothing right now" was considered as a real option.
-- The commit is on GitHub.
+Add four sections to **`docs/fundraising-research.md`**.
 
-**The Village road.** One deliverable: `docs/operating-budget.md`, which says what the deployed capstone costs to keep alive each month, today, with the numbers taken from the bills you can see and not from a guess. You still fill the milestone section and the routes table of `docs/fundraising-research.md`, because the Village has to know what it is turning down; the pre-sale model and the three company histories are optional on this road, and the thesis paragraph is replaced by the decision at the bottom of the budget file. Copy this in and fill it:
+**Pre-sale model.** Keep the original checks. Above the confirmation line, try `show 'Both', {base..., pledged: 120, service: 35}`. Work it out by hand first. The answer should be $1,280 short of setup. With $6 left from each of 120 payments, only $720 makes it to that bill.
 
-```markdown
-# Operating budget: <capstone-name>
+Now choose a fictional offer for your project. Add a `show` call with a fresh copy of `base` and your changes. Set every amount deliberately. If you change the price, decide whether the fee, service and reserve still make sense. They’re fixed dollar amounts per paid pass in this exercise. To work in cents, convert **all** the money fields, including setup and the pilot target, and label the output.
 
-Every number is read off a bill or a dashboard, with the date. Guesses say so.
+Record your inputs and three runs. In one, lower demand. In another, restore demand and raise the cost of delivery. Keep the failed charge count visible. Rebuild one full row from the amount collected to the money left. Calculate both thresholds, try the payment just below each and trace the bill dates for the base case. If a target is unreachable, explain why.
 
-## What it costs today, per month
-| Line | Amount | Where I read it | Date |
-|---|---|---|---|
-| Hosting (Railway usage page, or the 6-1 droplet) | $ | | |
-| Database (Railway add-on usage, or the Atlas free cluster) | $ | | |
-| Domain (renewal price from docs/domain.md, divided by twelve) | $ | | |
-| Model credits (estimated input and output usage at their respective rates) | $ | | |
-| Anything else with a card on file | $ | | |
-| Total per month | $ | | |
+**Three early funding histories.** For each one, name the early source of money you can establish, what the team did next and one thing the source leaves uncertain. Give a public link and the date you read it. Here are three starting points.
 
-## What the first ten paying users would change
-Price per user per month:
-Collected after the processor's cut (price x 0.97, rounded):
-Ten users collect:
-That covers the total above: yes / no, by $
-What ten users cost me that zero users do not (support time, model credits):
+- In [Basecamp’s origin story](https://basecamp.com/about), what work was the team doing when clients started asking about its tool? When did product revenue overtake that work? Can you tell from that alone who owned every share?
+- In [Ghost’s funding breakdown](https://ghost.org/changelog/year-2/), what was left for ongoing expenses after startup costs? Include the later sponsorships this time.
+- In [Buffer’s account of raising its first round](https://buffer.com/resources/raising-funding-first-time-founder/), what had the founders already tried when they raised money? Which of those facts could you show about your own project?
 
-## A pre-sale or community round
-Yes / no:
-Reasons:
-If yes: how much, from whom, what they receive, what I owe:
+**One campaign, read closely.** Use [Kickstarter’s case study of Robin Sloan’s book](https://www.kickstarter.com/blog/case-study-robin-sloan-writes-a-book) or another finished public campaign. Record the platform, goal, outcome, source and date. Find who heard about it before launch. Look at the video or the account of how it was made. What did a viewer learn first? Compare two reward tiers. Which one would cost more to fulfill, and why?
 
-## Raise nothing
-This is a decision, not a default. Reasons:
-What would make me revisit it (a number, not a feeling):
-```
+Write one choice you’d borrow and one you’d leave behind. I’d sketch a short demo opening with the blank beside Tuesday, then show the tutor checking the bank before pressing Paid. I’d leave out a promise of a personal call for every backer. At half an hour each, what would two hundred calls do to your calendar?
 
-What goes in the hosting line depends on where you deployed in 10-4. On Railway the plan is usage-based and the number is on your project's usage page this month; the course prints no figure for it because the price list moves, and [9-5](/learn/9-5-grand-architecture/) links the pricing page. On the Unit 6 droplet the figure is the one [6-4](/learn/6-4-opening-the-world-gate/) states: $6.00 a month at the time of writing, with a snapshot at $0.06 per GB per month if you ever pause it. The Atlas free cluster is $0 and says so in its own row. The domain renews once a year at the price you wrote in `docs/domain.md` in Unit 6; divide it by twelve. Use the input and output counts from 10.3 and the matching rates on the provider’s pricing page. Convert the quoted units, add the two costs and multiply by expected calls per user per day, users and 30 days. Label this a forecast and compare it with measured usage. Do that once in this file and date it, not in code.
+**Fundraising thesis.** In one paragraph give your choice, how much money it needs and when, what it buys, what ownership stays with whom and what would change your mind. Consider raising nothing. For the two-founder version of our story I’d write this.
 
-Evidence that the Village deliverable is done rather than copied:
+> Bran owns 80% and Sera owns 20% in this fictional company. I’d raise $0 and set aside $1,020 from the $1,100 already earned, with $900 ready before the pilot. That buys four weeks to see whether fifteen tutors keep coming back. A pre-sale could leave $180 after the pilot but needs $2,900 before the receipts arrive. We’d keep the same ownership split. I’d revisit funding if fifteen return and the next three guilds need a second instructor at the same time.
 
-- Every line in the cost table has a source and a date, and the total is a sum you can recompute.
-- The ten-user section answers yes or no to "covers the bill" with the dollar gap either way.
-- The pre-sale or community-round section has a yes or a no with reasons, and if yes, what contributors receive and what you owe them.
-- "Raise nothing" is written as a decision with reasons and a number that would change it.
-- The milestone and the routes table in `docs/fundraising-research.md` are filled.
-- Both files are committed and pushed.
+### The Village · What would it cost to leave the door open?
 
-**Both roads.** `docs/funding-route.md`, one paragraph: which road, why, and what would make you switch. Commit it with today's deliverable.
+Keep your shared research sections. The three histories, campaign review and custom pre-sale cases are optional on this road. Create **`docs/operating-budget.md`**. The last paragraph in it will do the work of the thesis.
+
+Start with **What it costs today**. Write the date and the unit beside each line. If you work locally, say so. A machine you never rented has no hosting bill. An unknown bill gets a question mark. Keep any actual bills and private figures outside the project. Use a dated public price for a clearly named assumption or the invented estimate below. Label every row so a reader can separate today from a possible launch.
+
+| Monthly item | Local exercise | Hypothetical hosted version |
+| --- | --- | --- |
+| App hosting | $0 additional | $7 |
+| Database | $0 additional | $4 |
+| Domain | None | $12 per year ÷ 12 = $1 |
+| Summary service | Separate lab | Excluded |
+| Other paid tools | None assumed | None assumed |
+| Total extra monthly cost | $0 | $12 |
+
+Give your table a source and date column. For these invented rates use “11.1 practice assumptions” and the date you adopted them. The annual domain still takes $12 at renewal. The dollar a month is what you’d set aside. If you use this budget in a cash model, say whether you’re tracking the monthly saving or the actual renewal. Don’t count both.
+
+If your own fictional product needs model calls, estimate input tokens and output tokens separately at their respective rates, convert each quoted unit, then multiply the cost per call by calls per month. A local fake that reports 125 tokens tells you what happened in a test. It gives you no provider bill.
+
+Under **The first ten customers**, test a separate monthly plan in place of the annual pass. Suppose one person pays $5 a month and processing takes 15 cents per payment. We assume the hosted plan has room for ten customers without any extra cash expense. Support still takes ten minutes per person each month.
+
+- Ten payments bring in `10 × $4.85 = $48.50` after fees. The $12 budget leaves $36.50 and you owe 100 minutes of support.
+- Three payments bring in $14.55. You have $2.55 left.
+- Two bring in $9.70. You’re short $2.30.
+
+Try your own price and cost per person. Include a month with nobody paying. Would a free service have a customer count that covered a positive bill? Name who would cover it instead. Keep the workshop costs separate so they don’t turn into a monthly expense.
+
+Under **A pre-sale or community round**, say whether either fits, what a contributor would receive and what you’d owe. Use one of your earlier calculations. If you chose one, give a hypothetical amount and when you’d need it.
+
+Finish with **Raise nothing**. Make the case even if you’re leaning the other way. Give a limit, a date or count that would make you reconsider and the ownership you’re assuming. Here’s a separate version of the story with just one founder.
+
+> Bran starts with 100% of the ledger. I’d raise $0, keep the rehearsal local and wait for the lesson list to work before paying for hosting. At a hypothetical $12 a month, $36 would cover three months with no receipts. I’d review before month four. Two paying customers at our imagined price would still leave a gap. Three could cover that bill if the support estimate holds.
+
+### Hand your work to a skeptical reader
+
+Cover the last paragraph. Can a reader find the pilot cost, the first bill, a way to pay it and a reason to turn down one of the other routes? Can they tell what was invented? Can they see one thing that might change your decision?
+
+Check `git status --short` in the capstone. Start with a clear staging area. Both roads run the following command.
 
 ```bash
-git add docs/funding-route.md docs/fundraising-research.md
-git commit -m "docs: funding route chosen"
-git push
+git add docs/fundraising-research.md docs/funding-route.md
 ```
 
-On the Village road, add `docs/operating-budget.md` to the first line. Do not add it on the Noble Houses road: `git add` refuses a path that does not exist and stages nothing at all, and the commit that follows has nothing in it.
-
-Next session reads the thesis paragraph on the Noble Houses road and the "raise nothing" decision on the Village road, and asks what happens to the ownership number inside each.
+On the Village road also run `git add docs/operating-budget.md`. Review `git diff --cached`. Look for two files on the Noble Houses road or three on the Village road. Keep recordings and private material out. When the staged changes match your work, run `git commit -m "Compare funding routes for a fictional pilot"`. No publishing step is needed. If you’re working on paper, date the pages and keep them with your spec.
 
 ## Side quests
 
-Back-of-the-envelope numbers are the whole method of this session's model, and the long-return mindset is why "raise nothing now" is a legitimate answer rather than a failure.
+- In [Rest and spread](/docs/basics/rest-and-spread/), find **What changed in the second budget?** Make the costly case first. Then make a quiet case from it by mistake. Which two fields would you check before comparing the rows?
+- In [Numbers and precision](/docs/hard-parts/numbers-and-precision/), try **How many whole passes cover the pilot?** Explain the difference between rounding a number for display and deciding how many people have to pay.
+
+### Give Sera the second quote
+
+Open [Where did the $2,000 go?](https://kofu.codecomeup.com/docs/events/#delivery-cost) in a spare Kofu fullstack starter. The board stops just after setup. Compare the first result to your Base row.
+
+![](checkpoint:surplus)
+
+Choose **Use $35**. Before you read the new heading, work out whether you’d still have enough for setup.
+
+![](checkpoint:shortage)
+
+Press **Use $35** a second time. Why didn’t you lose another $2,000? Find the value the component remembers and the amount it calculates again on every render.
 
 ## Before next session
 
-Next session is [The Noble Houses](/learn/11-2-the-noble-houses/): angel investors, the post-money SAFE, dilution arithmetic, and a fictional term sheet with red flags in it. Read [YC's SAFE page](https://www.ycombinator.com/safe) once, just the "how it works" part; you will read the actual document next time. Bring your thesis paragraph, because the first thing you do is put a number on the ownership it promises. On the Village road, bring the "raise nothing" decision instead, because next session puts a number on what a single founder owns and what a future collaborator would earn.
+Bring `docs/funding-route.md` and `docs/fundraising-research.md` to [The Noble Houses](/learn/11-2-the-noble-houses/). On the Village road bring `docs/operating-budget.md` too. Underline the ownership sentence in your thesis or your decision to raise nothing. We’ll see what that sentence looks like when you count shares.
 
-Nothing is running between sessions. The deployed capstone stays up at its public URL on its own; no local server was started today and none needs stopping. What carries forward is `docs/fundraising-research.md` and `docs/funding-route.md` on both roads, plus `docs/operating-budget.md` on the Village road.
+Bran rolls up the design. “Can I keep the star?”
+
+Sure. Just put it beside the question you’d ask the first tutor.

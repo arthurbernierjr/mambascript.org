@@ -1,9 +1,9 @@
 ---
 title: Trial of Wits
 subtitle: Algorithm patterns and whiteboard practice
-hook: "A pattern is not a trick to memorize. It is what the structure of the input allows. Today you write the slow version first, keep it as the oracle, and let it prove that the fast version you wrote next gives the same answers."
+hook: "You drop a number from the left. The sum falls to exactly seven. Do you reach for the next number, or drop another one? The answer turns a four-day run into two."
 read: 55
-artifact: "One sliding-window pair in mambascript-practice: a brute-force oracle, a fast version with its invariant, a correct hand table, a seeded agreement test, a bench line, and the first entry of ALGORITHMS.md"
+artifact: "A sliding window and its slow oracle in mambascript-practice, with a hand trace, 500 seeded comparisons, three benchmark lines and the first entry in ALGORITHMS.md."
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,180 +12,252 @@ docs:
   - /docs/basics/structs-and-types/
   - /docs/hard-parts/data-structures-and-algorithms/
 say:
-  - "Work a small input by hand before you write a loop."
-  - "The invariant is the sentence that is true at the top of every iteration."
-  - "The slow version is the definition; the fast one is only right when they agree."
+  - "Which fact about the input lets me skip work?"
+  - "Before I add the next value, what exactly does my sum cover?"
+  - "I can check both answers against a case I worked on paper."
 ---
 
 ## The hook
 
-Last session you measured an `includes` loop going from a millisecond to six seconds and replaced it with a `Set`. That replacement is a membership index, and it is one of a handful of moves that turn a nested loop into a single pass when the input has the right shape. Two pointers, sliding window, binary search, divide and conquer, memoized recursion. People call them patterns and teach them as a list. The list is the least useful part. What matters is the condition under which each one is safe, because applied without its condition a pattern produces an elegant wrong answer.
+A guild earns `[2, 3, 1, 2, 4, 3]` marks over six days. The quartermaster wants to put a streak on the noticeboard. What’s the **shortest stretch of consecutive days** in which the guild earned at least seven marks?
 
-Today you solve one problem the way you will solve every problem at a whiteboard and in a code review: understand the input, write the obvious slow version, state what makes it slow, then write the fast version with its invariant beside the loop and a test that runs both on the same generated cases. The slow version is not wasted. It is the oracle. By the end you have one pair of solutions in `~/projects/mambascript-practice`, a hand table you can trust, a sentence that stays true inside the loop, a measurement showing which one you would ship and at what size it starts to matter, and, if there is time after the pair, four smaller functions that rehearse the other patterns. The six-problem set is not today. It is [next session](/learn/9-4-trial-of-patience/), once this one pair is solid.
+I put my finger on the first day and count. Two, five, six, eight. Four days will do. I start crossing out the first day when someone points at the end of the board. Four and three. Two days. Can anybody beat that?
 
-> *A trial of wits is not won by knowing the answer. It is won by knowing how you would check one.*
+Look at the biggest number. No single day earned seven. We have a winner and a reason to stop looking. Keep those two parts of the answer together.
+
+In [Trial of Blades](/learn/9-2-trial-of-blades/) you paid once to build a `Set` so you could stop searching the same array with `includes`. What could you keep from one streak to the next? A `Set` would forget that the guild earned two marks twice. It would also tell you nothing about which days were neighbors.
+
+Today we’ll keep a sum. We’ll take the long way around once, on purpose, so we have an independent way to check the shortcut. Finish this one pair in `mambascript-practice`. The six problems in [Trial of Patience](/learn/9-4-trial-of-patience/) can wait.
 
 ## The idea
 
-Every pattern is a consequence of a structure in the input. A frequency counter works because membership in a `Map` or `Set` is expected constant time, so counting things once replaces comparing every pair. Two pointers work when the input is sorted, or when moving one boundary can never throw away a valid answer. A sliding window works when the property of a contiguous range can be updated as one element enters and one leaves, even if some values are negative. Today’s shortest-run algorithm needs an extra guarantee. All values must be non-negative so shrinking cannot raise the sum. Binary search works when the answer space is ordered, so one comparison discards half of it. Memoization works when a subproblem's result depends only on its arguments, so a repeated call can be answered from a table. Say the condition out loud before you pick the pattern. If you cannot say it, you do not have the pattern yet; you have its name.
+### Ask what you can throw away
 
-The method is the same for every problem, and it is worth doing in writing until it is reflex. Understand: what are the inputs, the output, and the cases at the edge, empty, one element, all the same, a match at each end. Match: which structure in the input makes which pattern safe. Plan: the slow version in two sentences, then the fast one. Implement: the slow version first, because it is the definition of correct. Review: walk one small input by hand through the fast version and watch the invariant hold. Evaluate: time and space for both, and the size at which the difference matters. Interviewers ask for this sequence out loud. Code reviewers ask for it in the commit message. The whiteboard and the pull request are the same exercise.
+Draw a box around the first four days. The total is eight. Slide the left edge over the first two marks. Six remain. Can you get back to seven by taking away another day?
 
-An invariant is a sentence that is true at the top of every iteration of a loop. In the window below, `sum` covers `[left, right)` before each outer iteration and includes `nums[right]` after the addition. In lower-bound search, every value before `lo` is below the target and every value from `hi` onward meets or exceeds it. The insertion point can equal `hi`. For a frequency counter after the first pass: each count equals the number of times that key appeared. Write the sentence as a comment above the loop. Then check three things: it is true before the loop starts, each iteration keeps it true, and when the loop ends it gives you the answer. Most off-by-one errors are a loop whose invariant was never written down, so nobody noticed that `right` was inclusive in one line and exclusive in the next.
+You can’t. A day earns zero marks or more, so taking a day away can only lower the total or leave it alone. If the box falls short, you need another day on the right. If the box qualifies, write down its length while you still have it, then see how much of the beginning you can spare.
 
-A hand trace is how you check the invariant before a test exists, and the form of the trace matters more than people admit. A paragraph that says "then the sum is 7, shrink, best 3" is easy to write and easy to get wrong, because nothing forces you to write down every variable at every step. A table does. One row per step, one column per variable, and a column for what the inner loop did. When a row disagrees with the code, you can point at the cell. When a paragraph disagrees with the code, you start over. Today the trace is a table first, and the paragraph form appears only once, as a thing to diagnose.
+That box is a **sliding window**. You’ll do one addition when a day enters and one subtraction if it leaves. A day can sit inside a dozen streaks while you add it only once.
 
-What you should be able to draw on a napkin: a small input worked by hand as a table, the sentence that stays true inside the loop, and a check of termination, correctness, and growth. Example, invariant, proof. The code is the last thing you write and the easiest thing to fix.
+Now change the story. The quartermaster records gains and losses. The entries are `[-3, 7]`. You get four when you add both days. Cross out the first day and you have seven. Our rule would stop at four and miss the answer entirely. We can still update a running sum. What we lost is the right to stop shrinking as soon as we fall short.
 
 ![](diagram:session-9-3/fig1-model)
 
-### The oracle
+### A routine you can use at a whiteboard
 
-The slow version is usually two nested loops or a sort followed by a scan. It is easy to read and easy to get right, and that is its value. Keep it in the same file, with `Slow` on the end of its name. Then write one test that generates a few hundred small random inputs, runs both versions, and asserts they agree. When they disagree, the fast one is wrong until you can explain the case, because the slow one is the definition. The test will find the case you did not think of, usually an empty array or a run of equal values, and it will print the input that broke, which is more than a hand-picked example ever gives you.
+1. **Understand.** Restate the question. Work a tiny example. Are gaps allowed? Do we need exactly seven? Do we return a length, a pair of dates or the marks themselves?
+2. **Match.** Name the fact that lets you discard a possibility. Try to break it by changing one input.
+3. **Plan.** Describe how you’d solve it with all afternoon to spare. What work would you repeat? What would you keep between steps?
+4. **Implement.** Write the simple version first. Keep it available when you write the shortcut. Put a sentence above the loop that says what’s true every time you get there.
+5. **Review.** Trace the shortcut on paper. Check that sentence at the start, after a step and when you run out of input. Explain why the loop must finish.
+6. **Evaluate.** Count the work and extra space. Test the two versions against each other, then time them on the same input.
 
-Deterministic randomness matters for a test that runs on another machine. A tiny linear congruential generator, one line that multiplies the previous number, adds a constant, and keeps the remainder, with a fixed seed produces the same five hundred cases every time, so a failure is reproducible from the seed alone. `Math.random` is fine while you explore and wrong for a test you commit.
+That sentence above the loop is an **invariant**. “I’m looking for a short streak” gives you very little to check. “Before I add day 5, my sum covers days 3 and 4” lets you look at two actual numbers and do the addition. We’ll write the general version with indexes in a minute.
 
-### Frequency counter, two pointers, window
+### The oracle needs a check too
 
-A frequency counter is a `Map` from value to count, or a `Set` when you only need membership. Anagrams: count the characters of one string, subtract the characters of the other, and refuse the moment a count would go below zero. Two sum on an unsorted array: for each number, check whether the complement is already in the map, then add the number. Both are O(n) time and O(n) space, replacing an O(n²) pair comparison. The space is the price; name it.
+Call the straightforward version your **oracle**. You can ask it for the expected answer on an input too tedious to work out by hand. The trick is to write it in a way that’s unlikely to share the shortcut’s mistakes. Start from every possible day. Forget the running total between starts. If we’re wrong about when to shrink a window, this version will still have tried every start.
 
-Two pointers is two indexes walking an array under a rule that guarantees nothing valid is skipped. On a sorted array, a pair that sums to a target can be found with `left` at the start and `right` at the end: if the sum is too small, only moving `left` up can help, because `right` already holds the largest remaining value. That sentence is the proof, and it depends on the sort. A slow pointer and a fast pointer let you remove duplicates in place from sorted input. Reversing a linked list instead requires the three references `previous`, `current`, and `next` from last session.
+There’s one mistake both programs could easily share. Suppose we each heard “more than seven.” Both programs could return zero on `[7]` and agree beautifully. Work a few examples from the question itself and check each program against them. Then let the programs check one another on hundreds more.
 
-A sliding window is a contiguous range that grows at the right and shrinks at the left, with some state updated incrementally. For the shortest run whose sum reaches a target, extend `right` and add; while the sum is at least the target, record the length and shrink from the left. This is O(n) because each index enters the window once and leaves once. It is only correct when shrinking the window cannot increase the sum, which means every value is at least zero. Write that condition in the function's comment. With negative numbers the window pattern gives wrong answers, confidently, and the oracle test is how you find out.
+### Recognize the other patterns
 
-### Binary search and the half-open interval
+Try the same question, “What can I safely discard?”, on four other problems. Each comes back in an optional exercise.
 
-Binary search finds a position in an ordered array by halving. The version worth memorizing is the lower bound: the first index whose value is at least the target, over a half-open interval `[lo, hi)`. `lo` starts at 0, `hi` at the length, and the loop runs while `lo < hi`. `mid` is `lo + floor((hi - lo) / 2)`. If `values[mid] < target`, the answer is to the right, so `lo = mid + 1`. Otherwise `mid` might be the answer, so `hi = mid`. When the loop ends, `lo` is the first position where the target would fit. On an empty array it returns 0. On a target past the end it returns the length. On duplicates it returns the first one. One function answers "is it here," "where does it go," and "where does the run start," which is why this is the form to keep.
+**Counting.** Do `'aab'` and `'abb'` contain the same letters in some order? A `Set` says both contain `a` and `b`. A `Map` can tell you there’s only one `b` to spend. Count the first word with `counts.set letter, (counts.get(letter) ? 0) + 1`. Spend one count per letter in the second. If the lengths match and you never run out, every letter has a partner. For a total of `n` letters, that’s O(n) expected time and O(k) space for `k` different letters. If you only want to know whether two numbers add up to a target, look for `target - value` in a set of earlier numbers before adding `value`. Why check first? Take a single `3` and a target of `6`. Adding too early would let the three pair with itself.
 
-The reason for the half-open convention is that `hi = mid` and `lo = mid + 1` can never skip an index or loop forever, and the empty interval is `lo is hi`, a condition you can read. Mixing an inclusive `right` with a length computation written for an exclusive one is the oldest off-by-one, and it survives small tests because a few inputs happen to work.
+**Two pointers.** Look for six in the sums of pairs from `[1, 2, 3, 4, 6]`. Start at the ends. One plus six is too big. Even the smallest partner was too big, so rule out the six. One plus four is too small. Even the largest remaining partner was too small, so rule out the one. Two plus four works. Each move rules out an entire group of pairs and depends on sorted input. In the worst case that’s O(n) time and O(1) extra space. You can also keep two indexes moving in the same direction. To remove duplicates from sorted input in place, let one read every value and the other point to the next free spot in the unique prefix. If you sorted first, you owe the cost of the sort, and the original indexes may be gone.
 
-### Sorting, and what it costs
+**Binary search.** Where does another `3` belong if it goes before the existing threes in `[1, 3, 3, 7]`? Ask for the **lower bound**, the first index holding at least the target, or the length if there’s none. You can discard half the remaining candidates because “at least three” stays true once it becomes true.
 
-Sorting puts duplicates together and enables the two-pointer sum search. A typical comparison sort costs O(n log n) and may change the caller's array, since `sort` works in place. Copy first if the caller expects the input preserved, or use `toSorted`. And pass a comparator. The default order on the [sort page](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort) compares strings, so `[10, 9, 1].sort()` gives `[1, 10, 9]`. `(a, b) -> a - b` is the comparator for numbers. Test with negatives and with multi-digit values so the mistake has somewhere to show up.
+Keep the unexamined elements in `[lo, hi)`. The square bracket includes `lo`. The round one excludes `hi`. Everything before `lo` is too small. Everything from `hi` onward qualifies. The insertion position itself can equal `hi`.
 
-The built-in sort is stable, but the language does not promise one algorithm or complexity. A typical merge-based stable comparison sort takes O(n log n) time and O(n) auxiliary space; measure the engine you actually use. Merge sort is the one to understand because it is the cleanest divide and conquer: split, sort each half, merge, with O(n) extra space. Quicksort partitions around a pivot and is O(n log n) on average and O(n²) in the worst case; with balanced partitions an in-place implementation uses O(log n) stack space, but deep unbalanced recursion can consume O(n) stack space. Bubble sort is O(n²) and exists to be recognized, not used.
+| lo | hi | mid | What did we learn? | Next move |
+|---|---|---|---|---|
+| 0 | 4 | 2 | The 3 here qualifies. An earlier 3 might too. | `hi = 2` |
+| 0 | 2 | 1 | This 3 qualifies too. | `hi = 1` |
+| 0 | 1 | 0 | The 1 falls short. | `lo = 1` |
 
-### Recursion as state and progress
+Start at zero and the length. While `lo < hi`, use `mid = lo + Math.floor((hi - lo) / 2)`. On a miss below the target, set `lo = mid + 1`. Otherwise set `hi = mid`. Each move shortens the interval, even when only one element remains. When the boundaries meet, the answer is `lo`. In this example it’s 1. On an empty array it’s 0. Halving takes O(log n) comparisons and two moving bounds need O(1) extra space. To check membership afterward, check the position is in bounds and the value there actually equals the target.
 
-A recursive function needs a base case and a call on a smaller problem. Draw the call tree for a small input and count the repeated subproblems. Naive Fibonacci calls itself twice per level and is O(2ⁿ); the same function with a `Map` memo is O(n), because each argument is computed once. The memo key must include everything the result depends on, or the cache hands back a fast wrong answer. The recursion stack is memory too: a function that recurses `n` deep uses O(n) space whether or not it allocates anything, and in Node that stack overflows somewhere around ten thousand frames. When depth can be large, the iterative version with an explicit stack or two variables is the one to ship.
+**Memoized recursion.** Draw `fib(5)` with children `fib(4)` and `fib(3)`. Give `fib(4)` its two children. You’ve already drawn `fib(3)` twice. Stop at `fib(0) = 0` and `fib(1) = 1`. Each other call adds the previous two results. The argument gets smaller on every branch, but you can still do exponentially much work. O(2ⁿ) is an upper bound.
+
+Save each result in a `Map` under its argument. That’s **memoization**. The next call with that argument can use the answer straight away, provided nothing else affects the result. If a price depends on both a product and a discount, a product alone makes a poor key. For Fibonacci you need only `n`. Counting each addition and lookup as constant time, the memo takes you to O(n) expected work with O(n) storage including the call stack. Deep recursion can exhaust that stack. An iterative Fibonacci can keep just the last two numbers.
+
+### What a sort buys you
+
+Predict this once, then run it in a terminal.
+
+```bash
+node -p '[10, 9, 1].sort()'
+```
+
+I get `[ 1, 10, 9 ]`. The [default array sort](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort) compares strings. In MambaScript, use `values.slice().sort (a, b) -> a - b` for ascending numbers when the caller needs the original order. `slice()` buys a copy. `sort` rearranges whichever array you hand it. You can also use `toSorted` with a comparator. Equal keys keep their relative order in a stable sort.
+
+A comparison sort often costs O(n log n). The built-in method leaves the algorithm and its costs to the engine. To see where that estimate comes from, split eight cards in half until you have single cards. Merge neighboring piles in order, taking the smaller front card and favoring the left pile on a tie. You touch all eight cards at each of three merge levels. That’s **divide and conquer**. A standard array merge sort uses O(n) extra space.
+
+Quicksort partitions around a pivot. Balanced partitions give logarithmic depth. If each split peels off just one card, straightforward recursion can reach O(n) stack space and O(n²) work. With random pivots the expected time is O(n log n). Bubble sort can also take O(n²) time. When you say “I’ll just sort first,” include that work in your answer.
 
 ## The demonstration
 
-One problem end to end, in `~/projects/mambascript-practice`. The shortest contiguous run of non-negative numbers whose sum reaches a target: `minSubarrayLen(7, [2, 3, 1, 2, 4, 3])` is `2`, for the run `[4, 3]`, and `minSubarrayLen(11, [1, 1, 1, 1, 1])` is `0`, meaning no such run.
+Open the `mambascript-practice` project from [Ancient Runes](/learn/9-1-ancient-runes/). Run `npm test` from its root and make a note of the starting result. Keep the existing CommonJS setup and the `src` and `tests` directories. We’re adding files alongside your structures.
 
-Understand first. Use a positive integer target and an array of non-negative integers whose total fits in a safe integer. Output: a length, or `0` when no run reaches the target. Edge cases: an empty array gives `0`; a single element equal to the target gives `1`; a target larger than the whole sum gives `0`. Match: contiguous range, sum updated incrementally, values non-negative, so a sliding window. Plan: the slow version tries every start, extends until the sum reaches the target, and keeps the best length. The fast version keeps one window.
+### Start with the contract
 
-`src/patterns.mamba`, both versions:
+Given a positive integer target and an array of non-negative integers, return the length of the shortest **nonempty, contiguous** run whose sum is **at least** the target. Return `0` when no such run exists. Leave the input alone. Use safe integers throughout this calculation, including the total of the array.
+
+We’ll use `Int` and `Int[]` to describe the inputs. Like the [types in 9.1](/docs/basics/structs-and-types/), those annotations leave some promises to us. Our callers supply valid inputs. A target of zero would let even an empty window qualify and the loop could try to drop a day that isn’t there.
+
+Before typing, try `7` with `[]`, `[7]` and `[3, 5]`. I get `0`, `1` and `2`. The last one qualifies even though the total is eight.
+
+### Try every start
+
+On `[2, 3, 1, 2, 4, 3]`, start at index 0 and stop at the first total of seven or more. You’ve used four days. Starting at index 1 you need `[3, 1, 2, 4]`, also four days. Finish the other four starts. I get lengths 3, 3, 2 and no match. Once a start qualifies, extending it can only make the run longer. That’s why we can `bail` out of the inner loop.
+
+Create `src/patterns.mamba`. Put this first function at the top.
 
 ```mamba
-minSubarrayLenSlow = (target :: Number, nums :: Number[]) :: Number ->
+minSubarrayLenSlow = (target :: Int, nums :: Int[]) :: Int ->
   best = Infinity
-  start = 0
-  while start < nums.length
+  forEvery start in [0...nums.length]
     sum = 0
-    end = start
-    while end < nums.length
+    forEvery end in [start...nums.length]
       sum += nums[end]
       if sum >= target
         best = Math.min best, end - start + 1
         bail
-      end += 1
-    start += 1
   if best is Infinity then 0 otherwise best
+```
 
-minSubarrayLen = (target :: Number, nums :: Number[]) :: Number ->
+The three dots in `[start...nums.length]` stop before the length. Both `start` and `end` point at actual days when we measure. Subtract the indexes and add one. A single day starts and ends at the same index. `Infinity` lets the first qualifying length win automatically. Only when we return do we translate “never found one” to zero.
+
+### Keep one window
+
+Append this function and the shared export to the same file. Read the two lines about `sum` and `best` aloud before you type the loop.
+
+```mamba
+minSubarrayLen = (target :: Int, nums :: Int[]) :: Int ->
   left = 0
   sum = 0
   best = Infinity
-  right = 0
-  # Positive target, non-negative values. Before each addition, sum covers [left, right).
-  while right < nums.length
-    sum += nums[right]
+  # Positive target, non-negative values.
+  # Before adding, sum covers [left, right) and is below target.
+  # best is the shortest qualifying length so far, or Infinity.
+  forEvery value, right in nums
+    sum += value
     while sum >= target
       best = Math.min best, right - left + 1
       sum -= nums[left]
       left += 1
-    right += 1
   if best is Infinity then 0 otherwise best
 
 share {minSubarrayLenSlow, minSubarrayLen}
 ```
 
+The indexed `forEvery` gives us the value and its zero-based position. Think of `right` as the day you’re about to put in the box. Before the addition, `[left, right)` excludes that day. After the addition the box includes it, so the length is `right - left + 1`. The inner loop measures that length **before** it subtracts anything.
+
 ### The hand table
 
-Review by hand with `7` and `[2, 3, 1, 2, 4, 3]`, as a table, before any sentence about it. One row per value of `right`. The `added` column is `nums[right]`, `sum` is the total after adding it, and the last column records every pass through the `while` loop as three numbers: `left` after the shrink, `sum` after the shrink, and `best` after the length was recorded. `left` starts at 0 and `best` starts at infinity.
+Cover the last two rows. Start with `left = 0`, `sum = 0` and `best = Infinity`. Take a fresh row for each day. In the last column write four numbers for **every** drop in that row. First write the length you measured. Then write the new left index, remaining sum and best length so far.
 
-| step | right | added | sum | while sum ≥ 7: left, sum, best |
+| Row | right | Added | Sum after adding | Each drop (length, new left, remaining sum, best) |
 |---|---|---|---|---|
-| 1 | 0 | 2 | 2 | not entered |
-| 2 | 1 | 3 | 5 | not entered |
-| 3 | 2 | 1 | 6 | not entered |
-| 4 | 3 | 2 | 8 | length 4; left 1, sum 6, best 4 |
-| 5 | 4 | 4 | 10 | length 4; left 2, sum 7, best 4. Then length 3; left 3, sum 6, best 3 |
-| 6 | 5 | 3 | 9 | length 3; left 4, sum 7, best 3. Then length 2; left 5, sum 3, best 2 |
+| 1 | 0 | 2 | 2 | None |
+| 2 | 1 | 3 | 5 | None |
+| 3 | 2 | 1 | 6 | None |
+| 4 | 3 | 2 | 8 | `(4, 1, 6, 4)` |
+| 5 | 4 | 4 | 10 | `(4, 2, 7, 4)` then `(3, 3, 6, 3)` |
+| 6 | 5 | 3 | 9 | `(3, 4, 7, 3)` then `(2, 5, 3, 2)` |
 
-The loop ends after step 6 with `best` at 2, which is the run `[4, 3]` at indexes 4 and 5. Read the invariant against the rows. After every row, `sum` is the total of `nums[left]` through `nums[right]`: in row 5, `left` 3 and `right` 4 is `[2, 4]`, which sums to 6, and the cell says 6. After every row, `sum` is below 7, because the `while` loop only stops when it is. Each shrink records the length before dropping the left element, which is why row 6 records 3 and then 2 rather than 2 and then 1. Every number in the table is one the code computes, and if your table and the code ever disagree on a cell, one of them is wrong and the cell tells you where to look.
+Read row 5 with your finger on the board. You had `[3, 1, 2]` left from yesterday. Add four and you have ten. Record four days. Drop the three. Seven remain. **Do you turn the page to day six?**
 
-Rows 5 and 6 are the rows that matter. Each one enters the `while` loop twice. After the first shrink the sum is exactly 7, which still reaches the target, so the loop runs again.
+Stay here. `[1, 2, 4]` qualifies too. Record three days and drop the one. You’re left with `[2, 4]`. Only now, at six marks, do you turn the page. Row 6 starts by adding three to six. The winning streak is `[4, 3]` at indexes 4 and 5. The final box contains just `[3]`. How do we remember the winner after we’ve dismantled it? That’s `best`’s entire job.
+
+![](trace:witsWindow)
 
 ### A trace with one mistake
 
-Here is the same input traced as prose, the way most people trace at a whiteboard. It contains one mistake. Find it before reading on.
+A partner reads you their notes.
 
-`right` 0: sum 2. `right` 1: sum 5. `right` 2: sum 6. `right` 3: sum 8, reaches 7: length 4, best 4; drop `nums[0]`, sum 6, `left` 1. `right` 4: sum 10, reaches 7: length 4, best 4; drop `nums[1]`, sum 7, `left` 2. `right` 5: sum 10, reaches 7: length 4, best 4; drop `nums[2]`, sum 9, `left` 3. End of the array. Answer 4.
+> I got to eight on day four. I wrote four and dropped the first two marks, leaving six. On day five I got ten, wrote four and dropped three, leaving seven. On day six I got ten, wrote four and dropped one, leaving nine. My answer is four.
 
-**Stop. Find the mistake in the trace above, and name the row of the table it disagrees with, before you read the next paragraph.**
+Point at the **first** cell where their notes and yours part company. What single word would you have to change in our code to make it follow their notes?
 
-The mistake is at `right` 4. After dropping `nums[1]` the sum is 7, which still reaches the target, and the `while` loop must run again: length 3, best 3, drop `nums[2]`, sum 6, `left` 3. The trace moved to the next `right` instead. Everything after that is consistent with the mistake and wrong because of it: `right` 5 starts from the wrong `left`, measures a window of 4 instead of 3, shrinks once instead of twice, and the answer comes out 4 instead of 2. One skipped re-check cost two lengths. Compare the trace with row 5 of the table: the table has two shrinks in that row, the trace has one. The behaviour the trace describes is exactly the code with `if sum >= target` in place of `while sum >= target`, which is the version you break on purpose next session. A hand trace that shrinks "once" is a hand trace of a different program.
+The missing entry is the second drop in row 5. Their addition is fine. They’ve acted out `if sum >= target`. One chance to shrink on each day leaves them at seven when they should already be at six. Tomorrow’s starting position is now wrong too. Keep `while` in your file. You’ll put your partner’s version on trial next session.
 
-That is why the table comes first. The paragraph could only be checked by writing the table anyway.
+### Defend the loop
 
-### Evaluate, then test
+**At the start** the window is empty and the total is zero, below our positive target. There’s no winner yet.
 
-Evaluate: the slow version is O(n²) time in the worst case, when no run reaches the target and every start scans to the end, and O(1) space. The fast version is O(n) time, because `left` and `right` each advance at most `n` times, and O(1) space. Now the oracle test, `tests/patterns.test.mamba`, with a seeded generator so the cases are the same on every machine:
+**At each step** the addition brings the total up to date. For every qualifying start we record the length before we discard that start. Any future run beginning there would be longer. As soon as the sum falls short, every later start ending today must fall short too, since all the values are non-negative. We’ve considered or ruled out every way to improve `best` today. The sum we carry forward covers precisely the days still in the box.
+
+**At the end** every possible last day has had its turn. `best` holds the shortest qualifying length, or it’s still `Infinity`. Each drop advances `left`, even if the value dropped is zero. An empty window sums to zero and stops the drops. Each outer step consumes one day. Both loops finish.
+
+Now count moves. In the slow version an impossible target costs `n + (n - 1) + … + 1` additions, or `n(n + 1) / 2`. That’s O(n²) worst-case time. The window admits each day once and drops it at most once. Even with a loop inside a loop, that’s O(n) time. Both use O(1) extra space. We’ll keep a whole table in the lesson’s runnable example so we can inspect it. Neither solution in `src/patterns.mamba` has to store one.
+
+### Run round two on paper
+
+We’ll make the same cases each time by starting a little number generator at `7`. Each call changes the seed and takes a remainder. `random(12)` gives us a length from 0 through 11. We’ll ask the [standard library](/docs/basics/standard-library/) to run `-> random 10` that many times with `_.times`. Then we draw the target with `1 + random(30)`. The order of the draws matters. A debugging call to `random` uses up a number too.
+
+The first draw of a case gives `[]` with target `1`. We can do better with a pencil. The second gives `[2, 0, 6, 6]` with target `27`. Draw four rows before reading on. Leave room for the drops. Then try each of the four starting indexes the slow way. Write both answers.
+
+I get running totals `2, 2, 8, 14`. I never moved my left finger. The best length stayed at infinity, so I returned zero. Starting fresh four times, I ended at totals `14, 12, 12, 6`. None of the earlier totals could have been bigger. Same answer, ten additions against four. Keep your paper for `ALGORITHMS.md`.
+
+### Test the two functions
+
+Create `tests/patterns.test.mamba`. The seed lives inside the test so it starts fresh on every run. The explicit `return` lines let the test callbacks finish without collecting a list of loop results.
 
 ```mamba
-grab {test} from "node:test"
-grab assert from "node:assert/strict"
-grab {minSubarrayLen, minSubarrayLenSlow} from "../src/patterns"
-seed = 7
+grab {test} from 'node:test'
+grab assert from 'node:assert/strict'
+grab {minSubarrayLen, minSubarrayLenSlow} from '../src/patterns'
 
-random = (limit) ->
-  seed = (seed * 1103515245 + 12345) % 2147483648
-  seed % limit
+test 'shortest run agrees with the oracle over 500 rounds', ->
+  seed = 7
+  random = (limit :: Int) :: Int ->
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    seed % limit
 
-test "the fast version agrees with the slow one on 500 generated arrays", ->
-  round = 0
-  while round < 500
-    nums = Array.from {
-      length: random 12
-    }, -> random 10
-    target = 1 + random 30
-    assert.equal minSubarrayLen(target, nums), minSubarrayLenSlow(target, nums), JSON.stringify {
-      target
-      nums
-    }
-    round += 1
+  forEvery round in [1..500]
+    nums = _.times random(12), -> random 10
+    target = 1 + random(30)
+    message = JSON.stringify {target, nums, round}
+    assert.equal minSubarrayLen(target, nums), minSubarrayLenSlow(target, nums), message
+  return
 
-test "boundaries: empty, single, impossible", ->
-  assert.equal minSubarrayLen(7, []), 0
-  assert.equal minSubarrayLen(7, [7]), 1
-  assert.equal minSubarrayLen(11, [1, 1, 1, 1, 1]), 0
-  assert.equal minSubarrayLen(7, [2, 3, 1, 2, 4, 3]), 2
+test 'empty, exact, impossible and repeated shrinks', ->
+  forEvery solve from [minSubarrayLenSlow, minSubarrayLen]
+    assert.equal solve(7, []), 0
+    assert.equal solve(7, [7]), 1
+    assert.equal solve(11, [1, 1, 1, 1, 1]), 0
+    assert.equal solve(7, [2, 3, 1, 2, 4, 3]), 2
+  return
 ```
 
-`npm test` prints the pass count two higher than before. The third argument to `assert.equal` is the message, so a disagreement prints the exact `target` and `nums` that caused it. The last assertion is the hand table's answer, so the table and the test now say the same thing, and the code agrees with both.
+Run both commands from the project root.
 
-### Measure
+```bash
+npm test
+npx mamba --strict tests/patterns.test.mamba
+```
 
-Then measure, because the growth claim is a claim. `src/bench-window.mamba` times both versions at three sizes, with a target no run can reach, which is the worst case for the slow version because every start scans to the end:
+You added two named tests. Depending on your runner, the suite may report individual tests or just a passing file. The second command shows the two names directly and can recover a detailed failure message when the suite only tells you the file failed. Expect both to pass with zero failures. The first test supplies a message to `assert.equal`. If you get a mismatch, read the target, array and round right out of that message. If you want to see the first two draws, add `present message if round <= 2` just below the assignment to `message`, run the file again and remove the line.
+
+![](checkpoint:pass)
+
+Our generator is intentionally simple. The large multiplication can round in JavaScript number arithmetic, and taking a remainder can give a very uneven mix. We care that you can replay this exact sequence. How many of the twelve possible lengths do you suppose we actually drew? Write your guess. We’ll count in the checkpoint.
+
+### Measure the work you just counted
+
+Give yourself a time budget for one call before you look at the clock. Try 20 ms as a practice budget, or pick another and write down why. How many additions will the slow version do when `n` goes from 4,000 to 16,000 and the target is impossible?
+
+Put this in `src/bench-window.mamba`. Each entry is at most nine. Even the whole array can’t reach ten times its length. Building the input happens outside both timers.
 
 ```mamba
-grab {minSubarrayLen, minSubarrayLenSlow} from "./patterns"
+grab {minSubarrayLen, minSubarrayLenSlow} from './patterns'
+
 forEvery n from [1000, 4000, 16000]
-  nums = Array.from {
-    length: n
-  }, (unusedItem, i) -> i * 7919 % 10
+  nums = _.times n, (i) -> i * 7919 % 10
   target = 10 * n
   start = performance.now()
   slow = minSubarrayLenSlow target, nums
@@ -193,246 +265,264 @@ forEvery n from [1000, 4000, 16000]
   start = performance.now()
   fast = minSubarrayLen target, nums
   fastMs = performance.now() - start
-  present "n = #{String(n).padStart(5)}  slow #{slowMs.toFixed(1).padStart(7)} ms  window #{fastMs.toFixed(2).padStart(6)} ms  agree #{slow is fast}"
+  panic 'Expected two zeroes' if slow isnt 0 or fast isnt 0
+  present "n = #{n}  slow #{slowMs.toFixed(2)} ms  window #{fastMs.toFixed(2)} ms  agree #{slow is fast}"
 ```
 
-`npx mamba --strict src/bench-window.mamba` prints, on the machine this page was written on:
+Run `npx mamba --strict src/bench-window.mamba`. Here’s one run with [`performance.now()`](https://nodejs.org/api/perf_hooks.html).
 
 ```text
-n =  1000  slow     0.9 ms  window   0.09 ms  agree true
-n =  4000  slow     8.6 ms  window   0.02 ms  agree true
-n = 16000  slow   117.2 ms  window   0.06 ms  agree true
+n = 1000  slow 1.03 ms  window 0.04 ms  agree true
+n = 4000  slow 11.77 ms  window 0.03 ms  agree true
+n = 16000  slow 187.46 ms  window 0.05 ms  agree true
 ```
 
-Four times the input, roughly sixteen times the slow time: that is the square. The window line barely moves, and the first line is the noisy one, as it was in last session's bench. The `agree` column is the oracle again, inline: both functions gave the same answer on the same input. Growth and a stopwatch, side by side, which is the evidence this session wants. `performance.now()` is the same global you used last session, documented on the [perf_hooks page](https://nodejs.org/api/perf_hooks.html).
+I counted 8,002,000 additions at 4,000 and 128,008,000 at 16,000 in the slow version. Four times the input, about sixteen times the additions. At 16,000 the window does just 16,000 additions and no drops. A timer can wobble even as that count rises steadily. Setup in the engine, other work and the cost of timing a very short call can all show up in those small numbers.
 
-Here is a small model you can run here: the window in MambaScript 2.0, written so that it returns the rows of the table above instead of only the answer. It checks the rows against the hand table, checks the invariant after every step, shows that the mistake from the diagnosis trace gives a worse answer, and runs the seeded comparison against the slow version. It proves that the table on this page is the table the code produces. It does not measure anything; the timings above are only true on your machine, from `npx mamba --strict src/bench-window.mamba`.
+With my 20 ms budget the first size I measured over budget was 16,000. I can’t tell you the exact size where the slow version crossed it. I didn’t time 8,000. Which row would you add if you needed a tighter estimate? Keep your three lines and say which solution you’d ship for this workload. If none of your runs went over budget, say that.
+
+![](checkpoint:bench)
+
+### Check the rows as well as the answer
+
+Run this on the page. It stands alone. The little `trace` function remembers each row, and it adds the remaining values again to check the running sum. Passing `yes` for `once` lets it play your partner’s version. Only that version may end a row still at or above the target.
+
+Each entry in `hand` begins with `right`, the value added and the sum after adding. The final list holds every drop. Row numbers come from the positions in the list, starting at one on paper. To audit the sum, `_.reduce` adds up a fresh slice of what’s left, starting at zero even if the slice is empty.
 
 ```mamba run=checkpoint-9-3
 check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic message
-  present "PASS:", message
+  panic make Error "FAIL: #{message}" unless condition
+  present 'PASS:', message
 
-windowTable = (target, nums) ->
-  rows = []
-  left = 0
-  sum = 0
+minSubarrayLenSlow = (target :: Int, nums :: Int[]) :: Int ->
   best = Infinity
-  right = 0
-  # Positive target, non-negative values. Before each addition, sum covers [left, right).
-  while right < nums.length
-    sum += nums[right]
-    row =
-      step: right + 1
-      right: right
-      added: nums[right]
-      sum: sum
-      shrinks: []
-    while sum >= target
-      best = Math.min best, right - left + 1
-      sum -= nums[left]
-      left += 1
-      row.shrinks.push [left, sum, best]
-    rows.push row
-    right += 1
-  rows: rows
-  best: if best is Infinity then 0 otherwise best
-
-demo = windowTable 7, [2, 3, 1, 2, 4, 3]
-hand = [[1, 0, 2, 2, []], [2, 1, 3, 5, []], [3, 2, 1, 6, []], [4, 3, 2, 8, [[1, 6, 4]]], [5, 4, 4, 10, [[2, 7, 4], [3, 6, 3]]], [6, 5, 3, 9, [[4, 7, 3], [5, 3, 2]]]]
-check demo.rows.length is hand.length, "six rows, one per right index"
-i = 0
-while i < hand.length
-  row = demo.rows[i]
-  want = hand[i]
-  same = row.step is want[0] and row.right is want[1] and row.added is want[2] and row.sum is want[3] and JSON.stringify(row.shrinks) is JSON.stringify want[4]
-  check same, "row " + want[0] + " matches the hand table"
-  i += 1
-
-check demo.best is 2, "best is 2, the run [4, 3]"
-
-invariantHolds = (target :: Number, nums :: Number[]) :: Boolean ->
-  left = 0
-  sum = 0
-  right = 0
-  while right < nums.length
-    sum += nums[right]
-    while sum >= target
-      sum -= nums[left]
-      left += 1
-    direct = 0
-    i = left
-    while i <= right
-      direct += nums[i]
-      i += 1
-    if direct isnt sum
-      return no
-    if sum >= target
-      return no
-    right += 1
-  yes
-
-check invariantHolds(7, [2, 3, 1, 2, 4, 3]), "after each step sum equals nums[left..right] and is below the target"
-
-minSubarrayLenOnce = (target :: Number, nums :: Number[]) :: Number ->
-  left = 0
-  sum = 0
-  best = Infinity
-  right = 0
-  # Positive target, non-negative values. Before each addition, sum covers [left, right).
-  while right < nums.length
-    sum += nums[right]
-    if sum >= target
-      best = Math.min best, right - left + 1
-      sum -= nums[left]
-      left += 1
-    right += 1
-  if best is Infinity then 0 otherwise best
-
-check minSubarrayLenOnce(7, [2, 3, 1, 2, 4, 3]) is 4, "shrinking one step too few answers 4, not 2"
-check minSubarrayLenOnce(7, [2, 3, 1, 2, 4, 3]) > demo.best, "the mistake gives a worse answer than the table"
-
-minSubarrayLenSlow = (target :: Number, nums :: Number[]) :: Number ->
-  best = Infinity
-  start = 0
-  while start < nums.length
+  forEvery start in [0...nums.length]
     sum = 0
-    end = start
-    while end < nums.length
+    forEvery end in [start...nums.length]
       sum += nums[end]
       if sum >= target
         best = Math.min best, end - start + 1
         bail
-      end += 1
-    start += 1
   if best is Infinity then 0 otherwise best
 
-seed = 7
+trace = (target :: Int, nums :: Int[], once = no) ->
+  rows = []
+  left = 0
+  sum = 0
+  best = Infinity
+  forEvery value, right in nums
+    sum += value
+    addedTotal = sum
+    drops = []
+    while sum >= target
+      size = right - left + 1
+      best = Math.min best, size
+      sum -= nums[left]
+      left += 1
+      drops.push [size, left, sum, best]
+      bail if once
+    rows.push [right, value, addedTotal, drops]
+    direct = _.reduce nums[left..right], ((a, b) -> a + b), 0
+    panic "Bad sum at #{right}" if sum isnt direct
+    panic "Still qualifies at #{right}" if sum >= target and not once
+  rows: rows
+  answer: if best is Infinity then 0 otherwise best
 
-random = (limit) ->
+values = [2, 3, 1, 2, 4, 3]
+demo = trace 7, values
+hand = [
+  [0, 2, 2, []]
+  [1, 3, 5, []]
+  [2, 1, 6, []]
+  [3, 2, 8, [[4, 1, 6, 4]]]
+  [4, 4, 10, [[4, 2, 7, 4], [3, 3, 6, 3]]]
+  [5, 3, 9, [[3, 4, 7, 3], [2, 5, 3, 2]]]
+]
+check demo.rows.length is hand.length, 'one row per addition'
+forEvery row, i in hand
+  check _.isEqual(demo.rows[i], row), "row #{i + 1} matches"
+check demo.answer is 2, 'the shortest run is [4, 3]'
+check trace(7, values, yes).answer is 4, 'one drop per row gives 4'
+
+seed = 7
+random = (limit :: Int) :: Int ->
   seed = (seed * 1103515245 + 12345) % 2147483648
   seed % limit
 
-agreed = 0
-caughtOnce = 0
-round = 0
-while round < 300
-  nums = Array.from {
-    length: random 12
-  }, -> random 10
-  target = 1 + random 30
-  fast = windowTable(target, nums).best
-  slow = minSubarrayLenSlow target, nums
-  if fast isnt slow
-    panic "disagree on " + JSON.stringify {
-      target
-      nums
-    }
-  unless invariantHolds target, nums
-    panic "invariant broke on " + JSON.stringify {
-      target
-      nums
-    }
-  if minSubarrayLenOnce(target, nums) isnt slow
-    caughtOnce += 1
-  agreed += 1
-  round += 1
-
-check agreed is 300, "the window agrees with the slow version on 300 generated cases"
-check caughtOnce > 0, "the generated cases catch the one-shrink mistake " + caughtOnce + " times"
-present "ok: checkpoint-9-3"
+caught = 0
+lengths = make Set()
+forEvery round in [1..500]
+  nums = _.times random(12), -> random 10
+  target = 1 + random(30)
+  lengths.add nums.length
+  expected = minSubarrayLenSlow target, nums
+  if trace(target, nums).answer isnt expected
+    panic JSON.stringify {target, nums, round}
+  caught += 1 if trace(target, nums, yes).answer isnt expected
+  if round is 2
+    check target is 27 and _.isEqual(nums, [2, 0, 6, 6]), 'round two matches the paper exercise'
+check caught > 0, "500 agreements with the oracle, #{caught} misses with one drop"
+present 'Lengths tested', Array.from(lengths).sort((a, b) -> a - b).join(', ')
+present 'ok: checkpoint-9-3'
 ```
 
-The last line before `ok` is worth reading twice. The seeded cases catch the one-shrink mistake dozens of times, and the hand-picked boundary cases would catch it only once, on the table's own input. A generator finds the inputs you did not think to write.
+![](checkpoint:checkpoint-9-3)
+
+Expect eleven passes, `Lengths tested 0, 1, 4, 5, 8` and `ok: checkpoint-9-3`. The one-drop version missed 114 of the 500 rounds. How close was your guess about the lengths? We didn’t see a single length of two. Even the six-day board only appears because we put it in the examples ourselves.
+
+Try changing just the `7` in `[4, 2, 7, 4]` to `6` in the copy of the table on the page. Predict the first failing row, then run it. The answer is still two, yet the fifth row fails. Restore the seven. The extra rows and the direct sum check cost memory and work, so keep this teaching version out of the benchmark.
 
 ## Where it breaks
 
 ![](diagram:session-9-3/fig2-diagnosis)
 
-### Pattern chosen too soon
+### A word in the problem picked the pattern for you
 
-You reach for a sliding window because the problem says "subarray," and the array has negative numbers. The symptom is a function that passes your hand-picked examples and fails the oracle on an input with a `-3` in it. The cause is a pattern applied without its condition: shrinking the window was supposed to lower the sum, and a negative value makes that false.
+You heard “consecutive” and chose a window. Ask whether removing the leftmost value could rescue a total that falls short. Try the target `7` and `[-3, 7]` from the board. The slow search finds a single day. Our shortcut never gets a chance to shrink. That’s a useful counterexample to extending the contract.
 
-Write the slow version first, including its cost. Then write the one sentence that makes it too slow and the one structural fact that would make a faster version safe: sorted input, non-negative values, a bounded alphabet, overlapping subproblems. The pattern is the consequence of that fact. If the fact is absent, the fast version is a different problem, and the honest answer is the slow one plus a note on the size at which it stops being acceptable.
+Now ask for the sum of **exactly two** consecutive days instead. Negative entries pose no problem. Add the incoming day and subtract the outgoing one. The size tells you when to move. Say which fact you’re relying on each time you recommend a window.
 
-### Off-by-one boundary
+![](trace:witsFail)
 
-The loop handles the middle and drops the first element, or reads one past the end and compares against `undefined`. The symptom is a wrong answer only on inputs of length zero, one, or two, or when the match is at either end. The cause is an interval whose convention was never written: `right` is inclusive on one line and exclusive on the next, or `hi` is the last index in one branch and the length in another.
+### One day disappears
 
-State the interval in a comment next to the loop: `left` inclusive, `right` exclusive, empty when `left is right`. Then test the empty input, the single element, the pair, and a match at each end. Those five cases catch more off-by-ones than a hundred random ones, because the bug lives at the boundary you never named. If the oracle test is already in place, it prints the first failing input, which is almost always one of those five.
+If `[7]` gives zero for target `7`, trace just that row. After the addition, `left` and `right` are both zero. A length of `right - left` would be zero too. Our day is inside both boundaries, so include the one. If you never enter the inner loop at all, check whether you wrote `>` where the contract says “at least.”
 
-### Optimization changes behavior
+For a new boundary test, try `[]`, `[7]`, `[3, 4]`, `[7, 0]` and `[0, 7]` with the same target. Predict `0, 1, 2, 1, 1`. Where does the last case need the second drop?
 
-The fast version passes the tests you wrote for it and disagrees with the slow version on an input you did not write down. The symptom is a green test file and a wrong answer in production. The cause is that the tests were written from the fast version's point of view, with inputs chosen to show it working.
+### The programs disagree
 
-Keep the slow function. Run both on the same generated cases, with a seed, and assert they agree. When they differ, the fast one is wrong until you can explain the case, because the slow one is the definition. Delete the oracle only after the comparison has survived the cases you were afraid of, and even then, consider leaving it in the file under its `Slow` name with the measurement that justified replacing it.
+Copy the exact input out of the message. First check the contract. If the input is legal, work it by hand and compare **both** results to yours. Try removing one item. Keep the shorter input only if it still fails in the same way. Otherwise put the item back and try a different one. Repeat until no single deletion keeps the failure.
+
+Try a deliberate failure in your practice copy of `src/patterns.mamba`. In the fast function only, change `while sum >= target` to `if sum >= target`. Run `npx mamba --strict tests/patterns.test.mamba`. Find the first failing round of the seeded test.
+
+![](checkpoint:round)
+
+The 8 by itself is enough. Why did the program count two days? Put the `while` back and check both tests pass before you continue.
+
+For instance, try your partner’s one-drop rule on `[0, 7, 0]` with target `7`. Drop the last zero from the example and the failure remains. Drop the first instead and it vanishes. `[0, 7]` fits on a sticky note. You need to record two days, drop zero, then notice you still have seven and record one day. Keep a small case like that as a regression test when you fix a real bug.
 
 ## Your turn
 
-First, the stop line from The quest below, so you read it before this list and not after it: today's deliverable is the one window pair, `minSubarrayLenSlow` beside `minSubarrayLen`, with its tests, its bench lines, and its entry in `ALGORITHMS.md`. Finish that pair before anything here. The six steps below are practice for after the pair, optional today and fair game in a later sitting, and the quest needs none of them. In `~/projects/mambascript-practice`, extend `src/patterns.mamba` and `tests/patterns.test.mamba`. Each step rehearses one more pattern from the idea section on a function small enough to trace by hand. Run `npm test` after each step. Step 1 also needs a second bench, `src/bench-search.mamba`, which times ten thousand lookups through the binary search you are about to write against a linear scan, at three sizes:
+### Make the zero earn its place
+
+Take `[0, 2, 0, 5]` with target `7`. Without running anything, fill the four rows and predict both answers. Which two lengths do you record on the last day? Check by adding `assert.equal solve(7, [0, 2, 0, 5]), 3` inside the second test’s loop and running `npx mamba --strict tests/patterns.test.mamba`.
+
+The totals after adding are `0, 2, 2, 7`. Record four, drop zero and you’re still at seven. Record three and drop two. Five remain. You can’t skip the zero in the middle, so `[2, 5]` is an illegal shortcut. Remove the temporary assertion once you’ve checked it. Keep the four original examples for next session’s experiment.
+
+Now make your own example with a target smaller than ten and a winner that touches the left or right edge. Trade it with a partner or put a sheet of paper over the worked example. Do the two searches independently. If a length surprises you, leave yourself a note about which value entered or left.
+
+### Start your algorithm notebook
+
+Create `ALGORITHMS.md` at the project root. Give the shortest run one entry. Use these six prompts as headings. Answer them in your own words.
+
+| Heading | What goes underneath |
+|---|---|
+| Understand | Inputs, output, promises, empty case, a single day and an impossible target |
+| Match | The fact about the marks that tells you when you can stop shrinking, plus an input that breaks it |
+| Plan | How to try every start and what to remember between days instead |
+| Implement | Names of both functions and the invariant you put above the loop |
+| Review | Your six-row table, why both edges finish moving, the result of the test on the board and both answers from round two |
+| Evaluate | Time and extra space for both, test results, your three measured lines, your budget and your choice |
+
+Run the whole project once more, then check the compiled version.
+
+```bash
+npm test
+npm run build
+node dist/bench-window.js
+```
+
+The build uses the strict CommonJS command from 9.1. The compiled benchmark should report the same sizes with `agree true` on every line. The timings can change. If you get an import error, check that the tests reach `'../src/patterns'` and the benchmark reaches `'./patterns'`. With those extensionless imports, the source runner and compiled program can each find the matching file.
+
+**You can go straight to the quest now.** Today’s work is one finished pair. The following exercises are for another sitting if you want more whiteboard practice.
+
+### Optional practice with the other patterns
+
+Add functions to `src/patterns.mamba`, include their names in `share` and add them to the `grab` in `tests/patterns.test.mamba`. Keep each exercise’s tests separate. Run `npm test` after each step. A test needing its own draws can copy the seed and `random` definition inside its own callback. Next session you’ll turn that into a reusable factory.
+
+1. Write `lowerBound = (values :: Int[], target :: Int) :: Int ->` using the half-open interval from the table. Put the invariant above the loop. Check `([], 3)` gives 0, `([1, 3, 3, 7], 3)` gives 1 and `([1, 3, 7], 9)` gives 3. Include a target below the first item. Then run the search benchmark below. Keep the three lines.
+2. For lowercase English letters, write `areAnagrams(a, b)` with a `Map`. Reject unequal lengths and stop as soon as a letter has no remaining count. Try `'listen'` with `'silent'`, `'aab'` with `'abb'` and two empty strings. Expect `yes`, `no` and `yes`. Write `areAnagramsSlow` by splitting each word into letters, sorting and joining. Compare the two on generated pairs from `'abc'`. Include rearrangements as well as unrelated pairs. Count the time and space you spend sorting.
+3. Write `pairWithSum(sorted, target)` with two pointers. Return **indexes** here. The [guide’s example](/docs/hard-parts/data-structures-and-algorithms/) returns values. On `[1, 2, 3, 4, 6]` with target `6` you want `[1, 3]`. An empty input gives `nothing`. Use nested loops as an oracle for whether a pair exists. Generate numerically sorted arrays, compare existence, then check every returned pair has two distinct in-bounds indexes with the right sum. Multiple pairs can work. For a deliberate violation of the contract, try `[3, 4, 1]` with target `7`. Which move loses the valid pair?
+4. Start `fibMemo = (n, memo = make Map()) ->`. Use non-negative integers through 50 for practice. Pass the **same** memo to both recursive calls. Check `fibMemo(10)` is `55` and `fibMemo(50)` is `12586269025`. Try a plain recursive `fibSlow` too. In a scratch file use `performance.now()` to time both on 30, starting with an empty memo. Keep the timing out of your tests.
+5. Put the result of the `[10, 9, 1]` experiment in a comment near your sort. Give every numeric sort a numeric comparator. For single lowercase letters you can compare `a.charCodeAt(0) - b.charCodeAt(0)`. Check that the oracle still agrees.
+6. Check the sources with `npx mamba --strict --cjs -c -p src/*.mamba > /dev/null`. The redirect discards the generated code, so check for a successful exit with no diagnostics. Run `npm run build` and `node dist/bench-window.js`. If you did step 1, run `node dist/bench-search.js` too. Check agreement again.
+
+### Optional search benchmark for step 1
+
+After you’ve exported `lowerBound`, save this as `src/bench-search.mamba`. The linear scan stops at the first qualifying value. Both searches see the same ten thousand targets at each size. If one search is off by one on Monday and off by one the other way on Tuesday, the sum of their answers could still match. Compare every position.
 
 ```mamba
-grab {lowerBound} from "./patterns"
+grab {lowerBound} from './patterns'
+grab assert from 'node:assert/strict'
 
-linearBound = (values :: Number[], target :: Number) :: Int ->
+linearBound = (values :: Int[], target :: Int) :: Int ->
   i = 0
   while i < values.length and values[i] < target
     i += 1
   i
 
 forEvery n from [1000, 10000, 100000]
-  values = Array.from {
-    length: n
-  }, (unusedItem, i) -> i * 2
-  targets = Array.from {
-    length: 10000
-  }, (unusedItem, i) -> i * 7919 % (n * 2)
+  values = _.times n, (i) -> i * 2
+  targets = _.times 10000, (i) -> i * 7919 % (n * 2)
   start = performance.now()
-  a = 0
-  forEvery t from targets
-    a += linearBound values, t
+  expected = (linearBound values, t forEvery t in targets)
   linearMs = performance.now() - start
   start = performance.now()
-  b = 0
-  forEvery t from targets
-    b += lowerBound values, t
+  actual = (lowerBound values, t forEvery t in targets)
   binaryMs = performance.now() - start
-  present "n = #{String(n).padStart(6)}  linear #{linearMs.toFixed(1).padStart(8)} ms  binary #{binaryMs.toFixed(1).padStart(6)} ms  agree #{a is b}"
+  assert.deepEqual actual, expected
+  present "n = #{n}  linear #{linearMs.toFixed(2)} ms  binary #{binaryMs.toFixed(2)} ms  agree true"
 ```
 
-1. Add `lowerBound(values, target)` with `values :: Int[]` and `target :: Int` parameter annotations over a half-open interval, as described in the idea section, with the invariant as a comment. Tests: `lowerBound([], 3)` is `0`, `lowerBound([1, 3, 3, 7], 3)` is `1`, `lowerBound([1, 3, 7], 9)` is `3`. Then run `npx mamba --strict src/bench-search.mamba` and keep the three lines. On the machine this page was written on they were `n =   1000  linear      2.1 ms  binary    4.7 ms  agree true`, then `11.4` against `1.7` at ten thousand, then `326.1` against `1.7` at a hundred thousand. Read the first line before the last: at a thousand elements the linear scan wins, because the engine is still warming up and a short scan is cheap. At a hundred thousand the scan is two hundred times slower and the binary search has not moved.
-2. Add `areAnagrams(a, b)` with string inputs and a `Map` of counts, returning `false` early on a length mismatch and the moment a count would go below zero. `areAnagrams('listen', 'silent')` is `true`; `areAnagrams('aab', 'abb')` is `false`; two empty strings are `true`. Write `areAnagramsSlow` as sort-and-compare, O(n log n), and an oracle test over generated strings from a three-letter alphabet.
-3. Add `pairWithSum(sorted, target)` returning two indexes or `nothing` with two pointers. `pairWithSum([1, 2, 3, 4, 6], 6)` is `[1, 3]`, the indexes of the values `2` and `4`, because the function returns indexes, not values; an empty array gives `nothing`. Use a nested loop to decide whether any pair exists. Generate sorted arrays and check that both versions agree on existence. A successful result must give distinct, valid indexes whose values sum to the target. Multiple pairs may work. Try `[3, 4, 1]` with target `7` to see the fast version miss a pair on unsorted input.
-4. Add `fibMemo = (n, memo = make Map()) ->`. `fibMemo(10)` is `55`, `fibMemo(50)` is `12586269025`. Write `fibSlow` without the memo and time both at `n = 30` with `performance.now()` in a scratch file you do not commit; the slow one takes long enough to notice, the memoized one does not.
-5. Run `[10, 9, 1].sort()` in `node` once and write the result in a comment above `areAnagramsSlow`. Every sort in this file passes a comparator from now on.
-6. Run `npx mamba --strict --cjs -c -p src/*.mamba > /dev/null` and read silence, then `npx mamba --strict --cjs -c -o dist src/*.mamba`, `node dist/bench-window.js`, and `node dist/bench-search.js`, and confirm the compiled programs print the same `agree true` lines.
-
-If a generated test prints a failing input you cannot explain, shrink it by hand: remove one element at a time until it passes, and the last element you removed is the case your invariant does not cover.
+Run `npx mamba --strict src/bench-search.mamba`. Each row should reach `agree true`. The two answer arrays belong to the benchmark. Each search itself uses constant extra space. A scan may compete on small inputs. What happens to each time when the array grows a hundredfold? Count how many times you can halve 100,000 before you reach one. Compare that count to walking past 100,000 entries.
 
 ## The quest
 
 ![](diagram:session-9-3/fig3-evidence)
 
-The deliverable is one pair, finished: `minSubarrayLenSlow` and `minSubarrayLen` in `src/patterns.mamba`, the seeded agreement test and the boundary test in `tests/patterns.test.mamba`, the three lines from `npx mamba --strict src/bench-window.mamba`, and a new file `ALGORITHMS.md` with its first entry, written in the six-step form from the idea section: the inputs and edge cases, the matched pattern and its condition, the plan, the invariant as written in the code, the hand table copied from this page and checked against your own run of `minSubarrayLen(7, [2, 3, 1, 2, 4, 3])` in a MambaScript test, which must return the table's final `best`, 2, and the time and space of both versions.
+Imagine I’m pointing at the seven in row 5 and asking why you didn’t move on. Show me the three days that still qualify. Then show me which line measures them, which test checks the final answer and what makes it safe to stop after the next drop.
 
-Before you write the entry, do one thing on paper. Take the first case your generator produces whose array is not empty. With seed 7 the first case is the empty array with target 1, a boundary the test covers anyway, and the second is `[2, 0, 6, 6]` with target 27. Run that second case through the table form by hand: four rows, the `while` loop never entered, `best` still infinity, answer 0. Then run it through `minSubarrayLenSlow` by hand: four starts, each scanning to the end without reaching 27, answer 0. When the two agree, you have done once, by hand, what the test does five hundred times. Write the case and both answers at the bottom of the entry.
+Open your entry in `ALGORITHMS.md` and check it against your working files.
 
-Stop here. The six problems are next session, and so is the answer key. Today ends with one pair you can defend cell by cell, not six you can defend in outline.
+- `src/patterns.mamba` has both solutions and the invariant. `tests/patterns.test.mamba` checks both against the board and compares them over 500 seeded rounds. Keep the latest pass and fail totals. If your runner groups by file, keep the two names from the direct run too.
+- The entry includes the six-row table with both drops on rows 5 and 6, the tested answer `2` and the second generated input with your answers from both methods. Add one sentence about the first cell you corrected, or say the table matched on the first pass.
+- Keep all three lines from `src/bench-window.mamba`, the growth arguments and your decision against a stated budget. Include the search lines only if you ran that exercise.
 
-Evidence to keep:
+Save the work locally. Review the list first. Keep generated files, dependencies, scratch experiments and private terminal details out of the commit.
 
-- The `ℹ pass` and `ℹ fail` lines from `npm test`, with the agreement test running at least five hundred seeded rounds.
-- `ALGORITHMS.md` with one entry, naming the condition that makes the window safe and the input size at which the slow version stops being acceptable, from the bench you ran.
-- The three lines from `npx mamba --strict src/bench-window.mamba`. The three from `npx mamba --strict src/bench-search.mamba` join them only if you did step 1 of Your turn, which is optional today.
-- One sentence saying which cell of your own hand table you got wrong the first time, or the sentence "none; my table matched the page on the first pass".
+```bash
+git status --short --branch
+git add src/patterns.mamba src/bench-window.mamba tests/patterns.test.mamba ALGORITHMS.md
+git diff --cached --name-only
+git diff --cached
+```
 
-Push to `mambascript-practice`. The comparison habit, slow beside fast and a seeded test between them, is the one to carry into the capstone when a query gets clever.
+If you also wrote the search benchmark, use `git add src/bench-search.mamba` and review the staged changes again. When only the work you intend to save is staged, commit it.
+
+```bash
+git commit -m "Check the shortest run against a slow oracle"
+git status --short --branch
+```
+
+If you’re sharing your practice repository, push the reviewed commit to `mambascript-practice` using the Unit 1 workflow.
+
+### Can you stop on seven?
+
+Try **One click, one move** in [Kofu events and reactivity](https://kofu.codecomeup.com/docs/events/). The lesson table uses `right` for the day just added. The component keeps its right edge one position beyond that day so it can slice out the active values. Stop after seven clicks. Name the next move before you take it.
+
+![](checkpoint:equal)
+
+Keep going until the button stops. The sum on the screen is three. Where did the record of two come from? Step back through the last two rows in the diagram to find the pair.
+
+![](checkpoint:end)
 
 ## Side quests
 
-Make a two-column table. For each pattern in [Data structures and algorithms](/docs/hard-parts/data-structures-and-algorithms/), write the condition it requires and one input that violates it.
+Make a two-column table for the patterns in [Data structures and algorithms](/docs/hard-parts/data-structures-and-algorithms/). On the left put a technique and the condition it needs. On the right put a small input that takes that condition away. For a fixed-size window, would a negative day really break the method? What if the requested width were zero and you promised a nonempty result?
 
 ## Before next session
 
-Next session is the problem set this one made room for: six problems, each solved slowly and then fast, each with a seeded test between the two versions, and each worked the way the window was worked today, restate, smallest example, brute force, pattern from its tell, invariant, oracle, bench. The first one, the best single trade, is traced for you as a table; the other five are yours, in order. What is tested is the method, not the memory: a prediction written before each run and an invariant written before each loop. Keep `src/patterns.mamba` and `tests/patterns.test.mamba` open when you start, because the test shape is copied from them into `src/answers.mamba` and `tests/answers.test.mamba`, and the generator goes with it with one small change that next session explains, and the first thing you break on purpose is the `while` in `minSubarrayLen`. Nothing is running between sessions. You arrive with the window pair tested, the window benchmark saved, along with the search benchmark if you tried the optional exercise, `ALGORITHMS.md` holding one entry, and `npm test` green.
+Leave `src/patterns.mamba` and `tests/patterns.test.mamba` handy. [Trial of Patience](/learn/9-4-trial-of-patience/) opens with the best single trade. You’ll put the solutions in `src/answers.mamba` and reuse the test imports in `tests/answers.test.mamba`. You’ll give each problem its own generator and draw from a different part of the seed. Remember those five lengths.
+
+You’ll also come back to the partner who wanted to move on at seven. Leave the `while` intact, your first notebook entry complete and `npm test` passing. Nothing needs to stay running.

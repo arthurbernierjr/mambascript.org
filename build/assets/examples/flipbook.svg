@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-labelledby="title desc">
+  <title id="title">In Motion</title>
+  <desc id="desc">Three illustrations show a lilac top at the beginning, middle and end of a frame sequence.</desc>
+  <defs>
+    <linearGradient id="silk" x2="1" y2=".3"><stop stop-color="#8b62b5"/><stop offset=".35" stop-color="#d9c1f9"/><stop offset=".54" stop-color="#b190dd"/><stop offset=".67" stop-color="#c6a5ee"/><stop offset="1" stop-color="#79509c"/></linearGradient>
+    <g id="top" stroke-linejoin="round">
+      <path d="M-29-92Q0-70 29-92L58-79Q69-73 74-56L97 84L76 90L45-14L40 37L47 75Q0 94-47 75L-40 37L-45-14L-76 90L-97 84L-74-56Q-69-73-58-79Z" fill="url(#silk)" stroke="#714697" stroke-width="3"/>
+      <path d="M-29-91Q0-51 29-91M-57-78Q-30-41-45-14M57-78Q30-41 45-14M-43 59Q0 78 43 59M-41 29Q-23 16-19-9M41 29Q23 16 19-9" fill="none" stroke="#79509c" stroke-width="2"/>
+      <path d="M-40 0L-19 8L-40 6ZM40 38L14 24L40 31Z" fill="#775095" opacity=".45"/>
+      <path d="M-26-85Q0-56 26-85" stroke="#f4e6ff" stroke-width="3" fill="none"/>
+    </g>
+  </defs>
+  <rect width="800" height="500" fill="#e6d7f4"/>
+  <g fill="#2a1742" font-family="Arial,sans-serif">
+    <text x="42" y="82" font-size="60" font-weight="bold" letter-spacing="-3">ELEVEN28</text>
+    <text x="758" y="81" text-anchor="end" font-size="47" font-style="italic" font-family="Georgia,serif">In Motion</text>
+    <rect x="42" y="132" width="214" height="220" rx="12" fill="#d0bce0"/>
+    <rect x="272" y="112" width="256" height="260" rx="13"/>
+    <rect x="544" y="132" width="214" height="220" rx="12" fill="#d0bce0"/>
+    <use href="#top" transform="translate(150 244) rotate(-11) scale(.74 .9)"/>
+    <use href="#top" transform="translate(400 245) scale(1.14)"/>
+    <use href="#top" transform="translate(650 244) rotate(11) scale(-.74 .9)"/>
+    <path d="M48 405H752" stroke="#ac8bc6" stroke-width="6" stroke-linecap="round"/>
+    <path d="M48 405H400" stroke="#321850" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="400" cy="405" r="13"/>
+    <g font-size="30" font-family="monospace"><text x="43" y="463">000</text><text x="400" y="463" text-anchor="middle">FRAME 064</text><text x="757" y="463" text-anchor="end">127</text></g>
+  </g>
+</svg>

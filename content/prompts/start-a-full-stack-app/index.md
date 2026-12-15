@@ -14,7 +14,7 @@ Task: Create a Kofu application with an interactive page, a server action and an
 Tone: Explain the request flow in plain language before making changes.
 Purpose: One repo that serves API and client, passes `npm test` on both sides, and builds with `npm run build`.
 Output: The file tree, each file in full, the build and test commands and their output.
-Constraints: Start in a new directory with `npx @codecomeup/create-kofu-app@2.0.2 my-app --template fullstack`. Install dependencies. Write MambaScript only. Keep database access on the server. Test the visible result after a click and a rejected action.
+Constraints: Start in a new directory with `npx @codecomeup/create-kofu-app@2.0.3 my-app --template fullstack`. Install dependencies. Write MambaScript only. Keep database access on the server. Test the visible result after a click and a rejected action.
 ```
 
 ## Rubric

@@ -1,7 +1,7 @@
 ---
 title: The Listening Door
 subtitle: Create a server with Express
-hook: "One process, one port, and a stack of functions. Today you build the door: routes, middleware, and an error handler that actually answers."
+hook: "Two messengers tried to post a quest. Both got a 400. Only one made it to your route. How can you tell which one?"
 read: 55
 artifact: "An Express server with a router, JSON parsing, a logging middleware, and a four-argument error handler"
 diagrams:
@@ -12,311 +12,365 @@ docs:
   - /docs/basics/waitforit/
   - /docs/basics/functions-and-defaults/
 say:
-  - "app.METHOD(path, handler) registers one match."
-  - "Middleware is a function of req, res, next, and order is the program."
-  - "Async handlers that throw reach the error middleware on their own in Express 5."
+  - "Express checks the method and path against routes in registration order."
+  - "Follow each branch until it sends a reply, continues with next or passes along an error."
+  - "Express 5 can forward a rejection when the handler returns the promise."
 ---
 
 ## The hook
 
-In [4.1](/learn/4-1-the-runtime-beyond-the-browser/) the process listened, and one function answered `GET /`. You also added `/health`, and last session added `/ping` while `client.mamba` made requests from MambaScript and `NOTES.md` kept the transcripts. Express already matches those routes. Today you’ll put shared work, such as logging and JSON parsing, ahead of the route handlers. A real server is a stack of functions standing behind the same port. One of them logs. One of them reads a JSON body. One of them matches `/quests`. One of them matches `/quests/:id`. The last one exists only for failures, and it has a different shape from the rest. Today you build that stack, and you learn the three ways it goes quiet or shouts: a request that never gets an answer, a second answer after the first, and a promise Express never heard.
+The night shift wants someone to ring the bell at dawn. Two messengers try to post the quest. Both come back with a `400 Bad Request`. You look at the server and see the same line twice.
 
-By the end of the session you have an Express application with a router mounted on a prefix, `express.json()` in front of the routes, a logging middleware you can see in the terminal, and a four-argument error handler. You can point at the file and say which function runs first, which one is allowed to end the response, and which one runs only when something threw.
+```text
+POST /quests
+POST /quests
+```
 
-> *The port is the street number. The stack is who actually comes to the door, and in what order.*
+The first messenger sent `{}`. The second sent `{"title":` and stopped there. You add a print statement inside the route and send them both back. This time the statement prints **once**. Which messenger made it into the room?
+
+Write down your guess. In [The Waiting Room](/learn/4-2-the-waiting-room/) you saw what the client could learn from a status. Today you get to stand on the other side of the door. You’ll build the part of the server that decides which function gets a request next, then test your guess with the two messages.
 
 ## The idea
 
-`app.get(path, handler)` is one registration. The method and the path together are the match. `app.post` is a different list from `app.get`, even when the path string is identical. `POST /quests` and `GET /quests` can live side by side and will never steal each other's requests. What they can steal is a request of the same method, if you register two `GET`s that both match and you expected the second one to win. Express walks the stack in the order you mounted it and runs the first match that accepts the request. Registration order is the program. The file's visual order is not a suggestion.
+### What `req`, `res` and `next` actually hold
 
-A middleware function has the signature `(req, res, next)`. `req` is the request Express already parsed into method, path, headers, query string, and params. `res` is the response you are allowed to finish. `next` is how you decline to finish it and hand the same request to the next function in the stack. You do one of three things. You call `next()` with no argument, and the walk continues. You call `next(err)` with an error object, and Express skips every remaining normal middleware and looks for an error handler. Or you write the response, with `res.send`, `res.json`, `res.status(...).send`, or `res.end`, and you stop. A function that returns without doing any of those three leaves the socket open. The browser keeps spinning. Express does not treat a MambaScript `return` as an HTTP answer. Returning from a function only returns from the function.
+When you wrote `app.get '/health', ...`, you gave Express a function to call later. The line runs once at startup. The function can run hundreds of times, once for each matching request that reaches it. It gets a fresh pair of objects each time.
 
-Order is not a style preference. A logger mounted after a route that sends a response never sees that request, because the route did not call `next`. A JSON parser mounted after the route that reads `req.body` runs too late, and the handler sees `missing`. An error handler mounted before the routes never sits downstream of them, so the errors those routes produce fall through to Express's built-in handler instead of yours. The using-middleware guide and the error-handling guide are describing the same stack from two ends: ordinary functions that continue, and the four-argument function that receives what they could not finish.
+Think of `req` as the incoming message. Read `req.method` for the verb and `req.originalUrl` for the path the client asked for, including any query string. Use `res` to prepare the answer. Calling `res.status(400)` picks a status and gives you back the response object. The client is still waiting. Calling `.json` on that object turns a value into JSON, labels the response accordingly and sends it.
 
-Express 5 changed the part that used to be folklore. The error-handling guide says it directly. Synchronous `panic` inside a route was always caught. An `async` function always returns a promise, and a route or middleware that returns a promise has its rejection forwarded: Express calls `next` with the thrown error or the rejected value. You do not wrap every `async` handler in `attempt/onFail` just to call `next(err)`. If you build a promise chain by hand, the handler must return that promise. A final expression already does this implicitly in MambaScript; an explicit `return` is needed only when leaving earlier. If you do not return it, Express does not know the promise exists. The guide's wording is the one to keep: the rejection is then unhandled, and it can crash the process. The fix the guide shows for that style is `.catch(next)`, or use `waitForIt` so the compiler makes the handler async and its promise is returned. A final expression is implicitly returned in MambaScript; the discarded-promise example below needs an explicit bare `return` to reproduce the bug.
+Now suppose you want a record of every arrival. You could put a print statement inside each handler. Where would you put the one for a path nobody thought to register?
 
-`express.json()` is built in. You do not install a body-parser package to read JSON. The middleware looks at the `Content-Type` header, and it parses the body when the type is `application/json`. Mount it before any route that reads `req.body`. After it runs, `req.body` is the value `JSON.parse` would have produced. A malformed body does not become a half object in your handler. The parser passes the failure onward as an error, which is why your error handler has to exist before you start trusting clients.
-
-A router is an Express application you can mount. `express.Router()` gives you an object with its own `get`, `post`, and `use`. `app.use('/quests', questsRouter)` means a request whose path starts with `/quests` is handed to that router, and the router matches the rest. Inside the router you register `'/'` and `'/:id'`, not `'/quests'` again. A request to `/health` never enters that router. The evidence you want from this session is small and physical: log lines appear in mount order, a thrown error becomes a 500 from your handler while the process stays up, and the router mounted at `/quests` does not answer `/`.
-
-What you should be able to draw on a napkin: a request arrives with a method and a path. The stack runs top to bottom. Each function continues with `next`, answers and stops, or fails into the error handler. `async` functions that reject are already a returned promise. A promise you forget to return is invisible. The error handler has four parameters and is mounted last.
+Express lets you run a function before any of your routes. A function that participates in handling a request this way is called **middleware**. Give the logger a third parameter, `next`. Express supplies a function there. When the logger has printed the line, it calls `next()` to pass the request on. The eventual route can read the same `req` and use the same `res`.
 
 ![](diagram:session-4-3/fig1-model)
 
-### What `req`, `res`, and `next` actually hold
+<span id="mount-order-said-as-a-story"></span>
 
-`req.method` is the verb, uppercase, such as `GET`. `req.path` is the path. `req.query` is the object Express built from the query string, so `/quests?status=open` still matches a route registered as `/quests`, and `req.query.status` is the string `open`. `req.params` is filled only after a route pattern with `:id` or another name has matched. `req.get('Content-Type')` reads a header without you caring about the capitalization the client used. None of these fields is something you parse from the raw socket yourself. Node parses the HTTP message. Express supplies route parameters, query parsing and header helpers.
+### Follow one title from the terminal to the route
 
-`res` is a single response. An Express handler sends one final response. Once it sends the response headers, you cannot change them. `res.status(201)` records the status and returns `res`, so you can chain `.json(value)` or `.send(text)`. `res.json` serializes a value and sets the content type. `res.send` with a string sends that string. Calling either one writes headers. A later attempt to write headers again fails with the Node error you will learn to recognize as headers already sent. The practical rule is smaller than the error name: once you have answered, return. Do not also call `next()`. The next function will often try to answer too.
+Suppose a messenger sends `{"title":"Ring the bell"}`. It arrives as bytes. Before the route can read a field called `title`, somebody has to turn those bytes into a value. **Parsing** does that work. **Validation** asks a different question. Is this a value the guild accepts?
 
-`next` is a function Express gave you, not a keyword. Call it when this layer's work is done and some later layer should run. Logging is the clean example. The logger prints `req.method` and `req.originalUrl`, then calls `next()`, and it does not touch `res`. Parsing is the same shape. The parser fills `req.body` and calls `next()`, or it fails and calls `next(err)`. A route at the end of a successful match usually does not call `next`, because the response is the end of the story. If you call `next` after `res.json`, you have told Express the story continues.
+1. Register the logger with `app.use logRequest`. Giving Express the function by name saves it for later. Adding parentheses to `logRequest` here would run it during setup, before there’s a request to log.
+2. Register the parser with `app.use express.json()`. Here the parentheses belong. Calling `express.json()` builds the middleware function you want to register. It comes with Express.
+3. Register the quest routes. For this request the parser has already read the body, so the route can ask whether the title is a string with at least one character left after trimming spaces.
 
-There is a fourth argument only on error-handling middleware: `(err, req, res, next)`. MambaScript does not care about parameter names. Express decides you wrote an error handler by counting the parameters. A function declared with three parameters is ordinary middleware, even if the first one is named `err`. A function declared with four is an error handler, even if you never use `next` inside it. If you omit the fourth parameter to silence a linter, you have silently converted your error handler into a normal middleware that will not be called when an error is in flight. Keep the four names. If `res.headersSent` is already true, the error-handling guide says to delegate with `next(err)` and return, because you cannot send a second status. Otherwise the handler sets a status and sends a body. If an error handler neither sends nor calls `next`, the request hangs. That sentence in the guide is the same bug as a route that returns early, moved one layer down.
+The list of registrations is the **stack**. Express searches it in order. A function can send the final response or call `next()` to continue. If it needs help with an error, it can call `next(err)`. Express then skips ordinary handlers and looks ahead for an error handler. A MambaScript `return` by itself leaves the function. It does none of those jobs.
 
-### Mount order, said as a story
+The parser uses a request header called `Content-Type` to decide which bodies to read. For our examples use `application/json`. With a different type the parser can pass the request along without setting `req.body`. Even a parsed body can hold a number, a list or an object where you expected a title. Check the field before calling a string method on it.
 
-Picture one request, `POST /quests`, with a JSON body `{ "title": "Ring the bell" }`. The functions were mounted in this order: logger, `express.json()`, the quests router, a 404 middleware, the error handler.
+<span id="routers-prefixes-and-the-404-that-is-not-an-error"></span>
 
-The logger runs first. It prints `POST /quests` and calls `next()`. The JSON middleware sees `Content-Type: application/json`, parses the bytes, sets `req.body.title`, and calls `next()`. The router is mounted at `/quests`. The remaining path is `/`. The `POST /` handler inside the router runs, calls `res.status(201).json({ title: req.body.title })`, and returns. The 404 middleware does not run. The error handler does not run. The client receives 201 and a JSON body. The log has one line, from the logger, printed before the status existed.
+### Which part of the path belongs to the router?
 
-Now change only the mount order. Put the logger under the router. The router answers and does not call `next`. The logger never runs. The client still receives 201. If you judge success by the log, you will say the route is broken. The route is fine. The witness was standing behind the door instead of in front of it.
+A **router** groups related routes. Make one with `express.Router()` and give it the name `quests`. Mounting it with `app.use '/quests', quests` gives the group a shared address. The router matches what remains after Express takes off that prefix for the visit.
 
-Move the logger back to the top, then remove the line that sends the JSON response without calling `next`. The logger prints. The parser runs. The handler returns. No later function runs, because you did not call `next`, and no bytes go out, because you did not send. Curl sits there until it times out. That is a hanging request. The process looks healthy. `listen` already succeeded back in 4.1, and nothing in this file changes that. Health of the process and completion of the response are different facts.
+![](trace:doorMount)
 
-### Routers, prefixes, and the 404 that is not an error
+| The client asks for | The router checks | Who answers? |
+|---|---|---|
+| `GET /quests` | `GET /` | The list handler |
+| `POST /quests` | `POST /` | The title handler if parsing succeeded |
+| `GET /quests/bell?status=open` | `GET /bell` | The handler for `/:id` |
+| `GET /quests/bell/extra` | `GET /bell/extra` | No match inside. The app’s fallback answers. |
+| `GET /health` | The router is skipped | The app’s health handler |
 
-`express.Router()` exists so `/quests` can be a pile of related matches without every path in the application starting with the same string typed out by hand. You write the prefix once, at the mount.
+For the third row, write `req.params.id` on one side of a card and `req.query.status` on the other. Which one holds `bell`? The colon in `/:id` names a path parameter, so the first side holds `bell`. The query string supplies `open` on the second side. Try covering the query string. You still have exactly the same route match.
 
-```mamba
-quests = express.Router()
-quests.get "/", (req, res) ->
-  res.json []
+The mount also respects path boundaries. A shop called `/questshop` would be outside this router. And if you repeat the prefix by registering `quests.get '/quests', ...`, the combined address becomes `/quests/quests`. Write the mount and the local path next to each other when you’re tracking down a surprising 404.
 
-quests.get "/:id", (req, res) ->
-  res.json {
-    id: req.params.id
-  }
+<span id="async-in-the-version-you-are-actually-running"></span>
 
-app.use "/quests", quests
-```
+### Who gets the rejected promise?
 
-`GET /quests` enters the router and matches `'/'`. `GET /quests/bell` enters the router and matches `'/:id'`, and `req.params.id` is `bell`. `GET /` on the app does not enter the router at all. That is the evidence line for this session: a router mounted at `/quests` only sees paths under that prefix. If you registered `quests.get('/quests', ...)` by habit, the path you actually matched would be `/quests/quests`. When a route 404s, print `req.originalUrl` and the path you think you registered. The doubled prefix is a registration bug, not a network bug.
+Imagine the bell breaks just as the route tries to ring it. In a synchronous handler, Express catches a thrown error. In a handler that uses `waitForIt`, MambaScript returns a promise. If the wait fails and the handler lets the error escape, that promise rejects. [Express 5 forwards the rejection](https://expressjs.com/en/guide/error-handling/) to the error handlers. We’ll use a deliberately rejected promise to try this without a database or a real bell.
 
-A 404 handler is ordinary middleware mounted after the routes.
-
-```mamba
-app.use (req, res) ->
-  res.status(404).send "No such path"
-```
-
-The two parameters here are `req` and `res`. It runs when nothing earlier answered and nothing earlier called `next(err)`. It must send. It is not the error handler. A missing path is a client asking for something you do not have. A thrown exception is your program failing while you did have a match. They deserve different functions and different status codes. If you fold both into the error handler by calling `next(new Error('not found'))` from the 404 layer, you can, but then you have to branch on the error inside the four-argument function. Starting out, keep them apart: 404 middleware sends 404, error middleware sends 500 unless the error already carries a status.
-
-### Async, in the version you are actually running
-
-[The waiting room](/learn/4-2-the-waiting-room/) showed you a promise settle three ways: fulfilled with a yes, fulfilled with a no, and rejected with nothing at all. Here is what that means for a route. Express 5 is the behavior this unit uses. An async route looks like this:
-
-```mamba
-app.get "/boom", (req, res) ->
-  waitForIt Promise.reject make Error "bell cracked"
-```
-
-`Promise.reject` supplies a deliberately failed operation. Waiting for it makes this demonstration function asynchronous and propagates the failure through the promise the handler returns. Express is holding that promise, so Express is the one whose catch runs. It calls `next` with the error, your four-argument handler sends 500, and the process is still listening. That is the whole feature. Posts written for Express 4 wrap every route or add `.catch(next)` to every call, and they were right for that version. They are not the guide you follow when `express` in your lockfile is 5.
-
-The hole that remains is the promise you do not return.
-
-```mamba
-app.get "/boom", (req, res) ->
-  Promise.reject make Error "bell cracked"
-  return
-```
-
-This handler contains no `waitForIt`. Its explicit bare `return` discards the rejected promise and returns `missing`. Without that line, MambaScript would implicitly return the last expression, and Express would see the promise. Express has nothing to hold, and the rejection is the unhandled one from 4.2's second diagnosis, now inside a server: a stack trace and a dead process instead of a 500. Remove the final bare `return` so `Promise.reject` becomes the returned expression, attach `.catch(next)`, or put `waitForIt` around the work so the compiler makes the function async; the promise is the return value whether or not you think about returning it. Use `waitForIt` for every route that talks to a database later in this unit. Callback APIs such as `fs.readFile` are the other hole the guide names. The error arrives as the callback's first argument, and `next(err)` is your job again, because an `attempt/onFail` around the call returns before the disk does.
+A successful wait still leaves you responsible for sending a response or continuing. For instance, a handler that waits for a list of quests and returns the array has finished its own calculation. The client still needs `res.json` to receive that list.
 
 ### One error handler, mounted last
 
-```mamba
-app.use (err, req, res, next) ->
-  if res.headersSent
-    next err
-    return
-  code = err.status or err.statusCode
-  status = if Number.isInteger(code) and code >= 400 and code <= 599 then code otherwise 500
-  message = if status >= 500 then "Server error" otherwise "Request error"
-  res.status(status).send message
-```
+Make the last ordinary function send a 404. It catches requests that made it all the way through without an answer, including a completely unfamiliar URL. No exception is necessary.
 
-Four parameters. Mounted after the router and after the 404 middleware. It logs if you want a server-side trace, and it sends a short body to the client. The built-in handler, which runs if you never define your own, writes the stack trace when `NODE_ENV` is not `production`. That is useful on your machine and a bad default on a server other people can hit. Your handler replaces that behavior for errors that reach it. Set `err.status = 400` before you throw, or `next` an error that already has `status`, when the failure is the client's fault. A cast from a bad id, later, is that kind of failure. A database that refused the connection is a 500. This handler accepts only integer status codes from 400 through 599. It sends a short public message so internal details stay on the server.
+After that, register a function with **four parameters** in order, `(err, req, res, next)`. Express recognizes the function by that count. Keep all four even if you never read `req`. A failure in the parser or a route skips the ordinary 404 and reaches this function. If the headers have already gone out, delegate with `next err` and leave. Trying to change the status at that point would add another failure.
 
-Do not mount this function up by the logger "so we don't forget." Error handlers run when an error is already in flight, and Express searches forward from the point of the failure. A handler registered above the route that threw is behind the search, not ahead of it. Last means last: after `app.use` calls, after routes, after the 404.
+The last spot matters because Express continues looking forward from the failure. Register the error handler before the route that rings the bell and it misses the very problem you wanted it to handle. Express has a built-in fallback, so you might still see a 500. Check the body to find out who answered.
 
 ## The demonstration
 
-One file, continuing the door from 4.1, in `~/projects/guild-door`. `client.mamba` and `NOTES.md` from last session stay in that folder untouched today; once the new stack is up, `npx mamba client.mamba` still works against it. Stop the old `server.mamba` with Ctrl-C in its terminal if it is still running before you start this one; two processes cannot share port 3000. Install nothing new. Express is already a dependency, and `express.json` ships with it.
+Use the same `~/projects/guild-door` folder in two terminals. Terminal A runs the server. Terminal B sends requests. Stop the earlier server with Ctrl-C in A. Check `npm ls express` for version 5. Keep `client.mamba`, `NOTES.md` and `RUNTIME.md` as they are. No new packages are needed.
+
+Replace the contents of `server.mamba` with this complete file, keeping your own greeting from [4.1](/learn/4-1-the-runtime-beyond-the-browser/) in place of the Cloud Guild example. First find both `app.use` calls at the top. Then find the one that hands work to the router. Finally find the two places that can send a 400.
 
 ```mamba
 grab 'dotenv/config'
-grab express from "express"
+grab express from 'express'
+
 app = express()
-port = process.env.PORT or 3000
-app.use (req, res, next) ->
-  present req.method + " " + req.originalUrl
+port = Number process.env.PORT or 3000
+unless Number.isInteger(port) and 1 <= port <= 65535
+  panic make Error 'Choose a PORT from 1 to 65535'
+
+logRequest = (req, res, next) ->
+  present req.method, req.originalUrl
   next()
 
+app.use logRequest
 app.use express.json()
+
 quests = express.Router()
-quests.get "/", (req, res) ->
+
+quests.get '/', (req, res) ->
   res.json []
 
-quests.post "/", (req, res) ->
-  title = req.body and req.body.title
+quests.post '/', (req, res) ->
+  raw = req.body?.title
+  title = if typeof raw is 'string' then raw.trim() otherwise ''
   unless title
-    res.status(400).send "title required"
+    res.status(400).json message: 'title required'
     return
-  res.status(201).json {
-    title: title
-  }
+  res.status(201).json title: title
 
-quests.get "/:id", (req, res) ->
-  res.json {
-    id: req.params.id
-  }
+quests.get '/:id', (req, res) ->
+  res.json id: req.params.id
 
-app.use "/quests", quests
-app.get "/", (req, res) ->
-  res.send "The door is open."
+app.use '/quests', quests
 
-app.get "/boom", (req, res) ->
-  waitForIt Promise.reject make Error "bell cracked"
+app.get '/', (req, res) ->
+  res.type 'text'
+  res.send "Cloud Guild #{process.version}"
+
+app.get '/health', (req, res) ->
+  res.type 'text'
+  res.send 'ok'
+
+app.get '/ping', (req, res) ->
+  res.type 'text'
+  res.send 'pong'
+
+app.get '/boom', (req, res) ->
+  waitForIt Promise.reject make Error 'bell cracked'
 
 app.use (req, res) ->
-  res.status(404).send "No such path"
+  res.status(404).json message: 'No such path'
 
-app.use (err, req, res, next) ->
-  if res.headersSent
-    next err
-    return
-  complain err.stack or err.message or err
-  res.status(500).send "Server error"
+handleError = (err, req, res, next) ->
+  return next err if res.headersSent
+  code = err.status orElse err.statusCode
+  status = if Number.isInteger(code) and 400 <= code <= 599 then code otherwise 500
+  complain 'error', status
+  message = if status >= 500 then 'Server error' otherwise 'Request error'
+  res.status(status).json message: message
 
-app.listen port, ->
-  present "listening on " + port
+app.use handleError
+
+app.listen port, 'localhost', (error) ->
+  panic error if error exists
+  present "listening on #{port}"
 ```
 
-Read that file from top to bottom as a timeline. The logger is first, so it sees every request that reaches the process. `express.json()` is next, so a later route can read `req.body`. The quests router only claims paths under `/quests`. `/` and `/boom` are app routes, registered before the 404, and the error handler is last, with four parameters. `curl -i http://localhost:3000/boom` returns 500 and the text `Server error`, and the terminal still accepts the next curl. That is "a thrown error becomes 500 from the error handler, not a dead process." If you drag the error handler above `/boom` and restart, the throw still happens and the built-in handler answers instead, often with a stack trace in the body. Position is the bug. Put your handler back at the bottom.
+### Check the old door first
 
-`curl -i http://localhost:3000/quests` prints a log line and returns `[]` with a JSON content type. `curl -i http://localhost:3000/quests/bell` returns the id. `curl -i -H 'Content-Type: application/json' -d '{"title":"Ring the bell"}' http://localhost:3000/quests` returns 201. The same curl without the content-type header does not give `express.json()` a JSON body to parse. `curl --data` defaults to a form content type. `req.body` is then not the object you pictured, the `title` check fails, and you get 400. That is the parser doing what it was mounted to do, not a broken route.
+In A, run `npm start`. In B, run these commands after the listening message. Use the port printed in A throughout the lesson if yours differs. Curl’s `-i` shows the response headers. The three-second limit gives you back your prompt if a handler stalls.
 
-`curl -i http://localhost:3000/nope` hits the 404 middleware. The log line still prints, because the logger is first and always calls `next`.
+```bash
+curl -i --max-time 3 http://localhost:3000/
+curl -i --max-time 3 http://localhost:3000/health
+curl -i --max-time 3 http://localhost:3000/ping
+curl -i --max-time 3 http://localhost:3000/nope
+```
 
-Then break it once, on purpose, and put it back. In the `POST` handler, delete the `res.status(400).send` line and leave the `return`. Restart, and curl a body with no title. The request hangs. You returned. You did not send. You did not call `next`. Put the `send` back and keep the `return`, so the 201 line cannot also run.
+Find your guild name and Node version, then `ok`, then `pong`. The last request gets a 404 with `{"message":"No such path"}`. Run `npx mamba client.mamba http://localhost:3000/nope`. Which part of that reply does the client report? Check A too. A client can be turned away and still leave a line in the log.
+
+Use only fictional data here. The local logger includes the entire query string so you can see what was sent. Private values in a URL could end up in log files. Keep them out of these requests and leave query strings out of shared logs.
+
+### Send a complete message
+
+In B, send the following request. The header after `-H` describes what **you’re sending**. The `Content-Type` in the reply describes what **you received**. The `-d` option supplies data and makes curl use POST here. The outer single quotes protect the double quotes that belong to JSON.
+
+```bash
+curl -i --max-time 3 -H 'Content-Type: application/json' -d '{"title":"  Ring the bell  "}' http://localhost:3000/quests
+```
+
+Look for `201 Created` and `{"title":"Ring the bell"}`. Trace the two spaces on either side of the title. Where did they disappear? The expression `req.body?.title` safely reads the field when a body exists. The next line checks the type and trims the string. A missing or nonstring title becomes an empty string. That gives the guard one value to reject.
+
+We’re rehearsing the reply for a creation route. These three handlers are **stubs**, small stand-ins that let you test routing before there’s anywhere to store a quest. A real API must [create a resource before claiming 201](https://www.rfc-editor.org/rfc/rfc9110.html#name-201-created). Otherwise a player could walk away believing a quest was on the board when nobody else could find it. Check the limits of this rehearsal now.
+
+```bash
+curl -i --max-time 3 http://localhost:3000/quests
+curl -i --max-time 3 'http://localhost:3000/quests/bell?status=open'
+curl -i --max-time 3 http://localhost:3000/quests/bell/extra
+```
+
+The list still says `[]`. The second reply echoes `{"id":"bell"}` for the supplied segment. Try inventing another id. This route can tell you which address you used, but it can’t tell you whether a quest exists. The extra path segment reaches the 404. You’ll replace the stubs next session.
+
+### Solve the two messengers’ puzzle
+
+Return to your guess. At the top of the `quests.post` body, just above `raw = req.body?.title`, add `present 'inside POST'` with the same indentation. Save, stop A and restart it with `npm start`. Run the commands one at a time in B. Read both terminals after each request.
+
+```bash
+curl -i --max-time 3 -H 'Content-Type: application/json' -d '{}' http://localhost:3000/quests
+curl -i --max-time 3 -H 'Content-Type: application/json' -d '{"title":' http://localhost:3000/quests
+curl -i --max-time 3 -d '{"title":"Ring the bell"}' http://localhost:3000/quests
+```
+
+| Body and header | After `POST /quests` in A | Message in B |
+|---|---|---|
+| Empty object, JSON | `inside POST` | `title required` |
+| Unfinished object, JSON | `error 400` | `Request error` |
+| Complete title, curl’s default type | `inside POST` | `title required` |
+
+All three give a 400. The **first messenger** got through. An empty object is valid JSON. The second message fails during parsing. The [parser reports a 400](https://expressjs.com/en/resources/middleware/body-parser/) and the error handler preserves it. It accepts whole error statuses from 400 through 599 and uses 500 when it has no usable status. The terminal gets a diagnostic and the client gets a short message.
+
+What happened on the third attempt? Without the explicit header, curl sends the data as form content. The JSON parser steps aside. Your route runs with no parsed title. Repair only the header and predict both the status and the line after the log entry. Check your prediction. Remove the temporary print and restart A.
+
+![](trace:doorTwoErrors)
+
+### Test the bell
+
+```bash
+curl -i --max-time 3 http://localhost:3000/boom
+curl -i --max-time 3 http://localhost:3000/health
+```
+
+Look for `error 500` in A and `{"message":"Server error"}` in B. The next response is `200` with `ok`. You didn’t restart between those requests. That second result is how you know the server survived.
+
+Put five replies side by side in your notes. Start with the valid title, then the empty object and the unfinished JSON. Finish with `/boom` and `/health`. This transcript uses curl’s `-w '\nHTTP %{http_code}'` in place of `-i` to put each status below its body.
+
+![](checkpoint:stack)
+
+### Rehearse the two 400s here
+
+This checkpoint takes JSON text directly. It uses an array to record which functions run and a small `send` function to record each attempted status. It opens no socket and assumes the JSON header is already correct. Predict the last two traces before pressing Run.
 
 ```mamba run=checkpoint-4-3
-check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic make Error message
-  present "PASS:", message
+check = (observed :: String, expected :: String) ->
+  panic make Error "Expected #{expected}, got #{observed}" if observed isnt expected
+  present 'PASS', observed
 
-run = (route) ->
-  trace = []
-  sent = 0
-  status = nothing
-  calledNext = no
-  res =
-    send: (code) ->
-      sent += 1
-      if sent is 1
-        status = code
+trace = (body :: String) :: String ->
+  steps = ['log']
+  send = (status :: Number) -> steps.push status
+  post = (input) ->
+    steps.push 'route'
+    raw = input?.title
+    title = if typeof raw is 'string' then raw.trim() otherwise ''
+    unless title
+      send 400
+      return
+    send 201
+  attempt
+    steps.push 'parse'
+    data = JSON.parse body
+  onFail error
+    steps.push 'error'
+    send 400
+    return steps.join ' '
+  post data
+  steps.join ' '
 
-  next = (err) ->
-    calledNext = yes
-    if err
-      status = 500
-      sent += 1
-  route trace, res, next
-  trace: trace
-  status: status
-  hanging: sent is 0 and calledNext is no
-  headersSent: sent > 1
-ordered = run (trace, res, next) ->
-  trace.push "log"
-  trace.push "parse"
-  res.send 200
-
-check ordered.trace[0] is "log" and ordered.trace[1] is "parse", "middleware runs in mount order"
-check ordered.status is 200 and ordered.hanging is no, "a send finishes the request"
-hung = run (trace, res, next) ->
-  trace.push "branch"
-
-check hung.hanging is yes, "no next and no response hangs"
-twice = run (trace, res, next) ->
-  res.send 200
-  res.send 201
-
-check twice.headersSent is yes, "a second send means headers were already sent"
-
-settleAsync = (returnedPromise) ->
-  if returnedPromise
-    return {
-      reachedNext: yes
-      status: 500
-    }
-  reachedNext: no
-  status: nothing
-check settleAsync(yes).status is 500, "a returned rejection reaches the error middleware"
-check settleAsync(no).reachedNext is no, "a promise that was not returned never reaches next"
-
-seesPrefix = (mount :: String, path :: String) ->
-  path is mount or path.startsWith(mount + "/")
-check seesPrefix("/quests", "/quests/bell") is yes, "a router mounted at /quests sees paths under that prefix"
-check seesPrefix("/quests", "/health") is no, "a router mounted at /quests does not see other prefixes"
-present "ok: checkpoint-4-3"
+check trace('{"title":"Ring the bell"}'), 'log parse route 201'
+check trace('{}'), 'log parse route 400'
+check trace('{"title":'), 'log parse error 400'
+present 'ok: checkpoint-4-3'
 ```
 
-The checkpoint does not bind a port. It models the three exits from a middleware function, the order of the stack, the prefix a router claims, and the difference between a promise Express was given and a promise it was not. Run the real curls in your terminal. The model only checks that you can say what those curls are proving.
+![](checkpoint:checkpoint-4-3)
+
+Try replacing the first title with spaces. Which check fails? Read the actual trace. Did the parser or the route reject the message? Restore the title before moving on.
 
 ## Where it breaks
 
 ![](diagram:session-4-3/fig2-diagnosis)
 
+Use the empty-object request for the first two experiments. Make one edit at a time. After **each** change, including a repair, save the file, stop A with Ctrl-C and run `npm start` again. Keep B for the requests. Copying the last working POST command into your notes makes it easy to repeat exactly the same test.
+
 ### Hanging request
 
-A branch returned without `next()` and without a response. You will swear the route works, because the other branch sends. Curl the branch you did not try. The usual shapes are an `if` that returns on a missing title, a `return` you added while debugging and left in place, and a code path that logs "about to send" and then reaches the end of the function. Add a log at the top of the handler and a log immediately before every `return`. The return that has no `res.send` and no `next()` on the lines above it is the hole.
+Delete only the `res.status(400).json` line under `unless title`. Leave its `return`. Send the empty object. A logs the arrival. B should time out after three seconds with curl error 28. Now request `/health`. How can it answer when your previous request got nothing?
 
-The same hang happens in an error handler that logs the stack and then falls off the end. The client already did its part. Your function has to answer or call `next`. Look at the open curl and the quiet terminal together. A listening process plus a spinner is this bug until you prove otherwise.
+The branch reached a plain `return`. It sent no response and gave nothing to the next function. The 404 handler never got a turn. Other requests still get their own turns. Restore the line and show that the same empty object now gets the 400 promptly.
 
 ### Headers sent
 
-A second `res.send` or `res.json` ran after the first. Node raises `ERR_HTTP_HEADERS_SENT`. Sometimes it surfaces as an exception that your error handler then tries to answer, which throws the same error again, which is why the handler above checks `res.headersSent` and delegates. The cause is almost always control flow. You sent the 400 and forgot to `return`, so execution continued into the 201. Or you called `next()` after sending, and the 404 middleware sent too. Or two routes matched because the first one called `next()` on purpose and both of them write a body.
+Keep the 400 line and delete only the `return` below it. Send the empty object again. B may show the exact 400 you wanted. Look in A for `ERR_HTTP_HEADERS_SENT`. The route tried the 201 line too. Sending JSON finished the response, but execution continued down the function.
 
-Pick one writer per request. After `res.json`, `return`. If you need shared work after the response, do it without touching `res`, and do not call `next`. Search the handler for a second `send`, `json`, `redirect`, or `end`. One of them is the extra.
+Restore the early return. This time check both the presence of a response in B and the absence of a new exception in A. The `res.headersSent` check protects your error handler from trying yet another reply. The repair belongs in the route that tried to answer twice.
 
 ### Async crash
 
-A promise was not returned, and the rejection never reached `next`. The handler was a plain function, something inside it called an async function and ignored the promise, and the database error became an unhandled rejection instead of a 500 response. The symptom is a stack in the terminal and a client that either hangs or gets a dropped connection, not the calm body from your error handler. The route "has a catch" only if that catch is actually attached to the promise Express can see.
+Suppose you replace the wait inside `/boom` with a call to `Promise.reject`, followed by a bare `return`. Read those two steps carefully. The promise has been discarded. Under Node’s default settings an unhandled rejection can end the process. The client may see an empty reply instead of your JSON.
 
-Use `waitForIt` on the call that can reject; the compiler makes the handler async. Let the rejection leave the function. If you are keeping a `.then` chain, `return` it, the way the error-handling guide shows, or end it with `.catch(next)`. An `attempt/onFail` that does not `waitForIt` does not catch a promise. It catches synchronous errors from ordinary calls. An async function reports even a failure before its first wait through its returned promise.
+You can investigate without crashing the server. Run `npx mamba --strict -c -p server.mamba` in B. Find `bell cracked`. Look for the asynchronous function and its wait. Save a copy as `scratch.mamba`, remove **just** `waitForIt` there and run `npx mamba --strict -c -p scratch.mamba`. The rejected promise is still the last expression, so MambaScript returns it implicitly. Express can still receive it. Now put a bare `return` on the next indented line and compile the copy again. Which value reaches Express this time?
+
+Keep the original wait in the working file. If you use an older library that delivers an error later through a callback, the callback can pass it to `next err`. Express can only follow a failure it receives.
 
 ## Your turn
 
-Replace `server.mamba` in `~/projects/guild-door` with this stack. It is the same project, not a second folder. Stop the old `server.mamba` with Ctrl-C first if it is still up; two processes cannot share port 3000, and `EADDRINUSE` from 4-1 is what you get if you forget.
+Can you make a route disappear from the log while the client keeps getting the correct result? Use the working server. Before moving anything, sketch the stack on paper and mark where the two requests `GET /quests` and `GET /health` leave it.
 
-1. Mount a logger first. It prints method and `originalUrl`, then calls `next()`. It does not send.
-2. Mount `express.json()` next. Confirm a `POST` with `Content-Type: application/json` can read `req.body.title`, and a `POST` without that header does not pretend the body was parsed.
-3. Create a router and mount it at `/quests`. `GET /` on the router returns a JSON array. `GET /:id` returns an object with that id. `POST /` returns 400 when title is missing and 201 when it is present, and every branch either sends and returns, or calls `next`.
-4. Add `GET /boom` as an `async` function that throws. Mount a four-argument error handler last, after the ordinary 404 handler. Curl `/boom` and confirm the process is still listening afterward.
-5. Move the logger below the router, curl `/quests`, and write down what disappeared. Move it back. That note is the order evidence.
-6. In the `POST` handler, send a response and then send another one without returning. Read the terminal. Put the `return` back. That note is the headers evidence.
+1. Move just `app.use logRequest` to immediately after `app.use '/quests', quests`. Leave the function definition where it is. Restart. Request both paths in order. Which log line disappeared? Why does the health line still print?
+2. Restore the logger. Move `app.use express.json()` below the router instead. Restart. Send the complete title with the correct header. Use what you saw in the form content test to predict the reply. Restore the parser and demonstrate the 201 again.
+3. With both lines restored, try a number for the title, then a string made entirely of spaces. Choose a new valid title and send that too. For each case, record the line that decided the result.
+4. Draw a route for `GET /quests/sunrise` using the mount, local pattern and parameter value. Check the response. Repeat for `/questshop`. Explain why neither request can be answered by the list handler.
 
-If curl hangs, stop it with Ctrl-C. Follow the request from the logger to the last handler that ran. Look for a branch that neither sends a response nor calls `next()`.
+If the effects seem reversed, check that A actually restarted. A second copy that reports `EADDRINUSE` leaves the old one answering. Stop the server after the final check.
 
-### Full-stack build, chapter 2: follow one request through the backend
+<span id="full-stack-build-chapter-2-follow-one-request-through-the-backend"></span>
 
-Open `server.mamba`, `app-server.mamba` and `routes/api.mamba` in `fullstack-lab`. Follow `GET /api/hello` from the listening server through the application and router. Identify the handler that sends the response. The starter has no database module or token middleware.
+### Full-stack build, chapter 2 · Test a new route
 
-Record the middleware order in `FULLSTACK-BUILD.md`: JSON parsing, API routing, the unknown-API response and static assets. Run the API suite and locate the unknown-route assertion. Add a health endpoint and test its response without disturbing the greeting contract.
+Switch to `~/projects/fullstack-lab`, the separate starter from 4.1. If you’re waiting for the starter release, keep this chapter with your setup notes and continue to the guild-door quest.
 
-Explain why importing the application in a test does not open a listening socket. Preserve that boundary when adding your own routes.
+Follow `GET /api/hello` through `server.mamba`, `app-server.mamba` and `routes/api.mamba`. Which file starts the listener? Which one adds the prefix? Which one chooses the greeting? In the application, find the JSON parser, API router, unknown-API reply and static file middleware in order. Explain why `/api/missing` gets a JSON error before a search for a file.
+
+Run `npm test -- --runInBand`. Find the existing unknown-route assertion in `tdd/api.spec.mamba`. Inside the same `describe` block add this test, indenting the entire example by two spaces to line up with the other tests.
+
+```mamba
+it 'answers the health check', ->
+  response = waitForIt request(app).get '/api/health'
+  expect(response.status).toBe 200
+  expect(response.body).toEqual {ok: yes}
+```
+
+Run the suite again. Look for a 404 where the test expected 200. You’ve proved the test can detect a missing route. In `routes/api.mamba`, add this handler just before `share api`.
+
+```mamba
+api.get '/health', (req, res) ->
+  res.json ok: yes
+```
+
+Run `npm run check` and the same test command. Expect four passing tests, including the original greeting. The test imports `app-server.mamba`, which builds and shares the application. Only `server.mamba` starts the regular listener. Supertest can use a temporary port for a request without starting that long-running server.
+
+Fill the backend foundation row of `FULLSTACK-BUILD.md` with the order you traced, the two files you changed, the commands and both test results. Return to `~/projects/guild-door` for the quest.
 
 ## The quest
 
 ![](diagram:session-4-3/fig3-evidence)
 
-Write `STACK.md` in the same folder. One page. Draw the stack in the order it is mounted, one function per line, and under each line write whether it calls `next()`, answers, or both on the paths you have actually curled. Then answer, in sentences:
+Write one page called `STACK.md` beside `server.mamba`. Give the next shift enough evidence to solve the original puzzle without opening the source.
 
-- Which curl proved the log order, and what changed when you moved the logger?
-- Which curl proved a thrown error becomes a 500 while the process stays up?
-- Which path is handled only by the router mounted at `/quests`, and which path never enters it?
-- Where is the error handler relative to `/boom`, and what would break if you moved it above that route?
-- Which branch used to hang, and which line fixed it?
+- Draw the stack in registration order. For each function, mark when it continues, answers or forwards an error. Label the two traces “empty” and “unfinished”. Include both message bodies.
+- Give the two requests that proved the logger had moved. Name one path answered by the router and one that never entered it.
+- Pair the `/boom` and `/health` results. Where is the error handler relative to the bell? What would you look for in the response if the handler were mounted too early?
+- Show the two edits that broke the empty-object branch. Name the line that answered the client and the line that prevented a second answer.
 
-Commit the server file and `STACK.md`. Leave `node_modules` out. This stack is the door every later session stands behind. The database, the HTML, and the JSON API are new functions in this same order, not a new kind of program.
+Check that the logger and parser are back at the top and the temporary print is gone. Stage only `server.mamba` and `STACK.md`. Review `git diff --cached` and commit them. Leave `.env`, dependencies and experimental copies out of the commit.
+
+### Which requests reach Kofu?
+
+Try the three registrations in the [Kofu API reference](https://kofu.codecomeup.com/api/). Visit `/api/board` on the Kofu starter. Express has already sent the answer by the time the request would reach the page router.
+
+![](checkpoint:board)
+
+Open `/` and then `/nowhere`. Find the response with a counter in it. Find the one with a 404. Switch the order as the guide suggests and see whether the counter still gets a turn. Restore it before you move on.
 
 ## Side quests
 
-Middleware is a chain of responsibility, each function doing its part and then calling `next` or ending the response, and the app object is still the facade from 4.1, the small surface in front of that chain.
+Open **Functions and defaults** and compare passing a function with calling it. Explain why `app.use logRequest` and `app.use express.json()` both give Express a function. This is the chain of responsibility pattern in action. The app gives you a small surface for arranging the chain, the facade you met in 4.1.
+
+In **waitForIt**, find a caller that handles a rejection. Compare it with `/boom`. Who handles the failure in each case, and what would have to change for the caller to miss it?
 
 ## Before next session
 
-Next session the paths stop being arbitrary strings. A quest is a noun, the method is the verb, and the body is JSON with a status code that means one thing. Read the opening of the routing guide again, this time for how a path and a method pair, and skim `res.json` on the API page so you know it both serializes and sets the content type. RFC 9110 is the semantics behind the methods. You are not memorizing status tables. You are arriving able to say why `GET /quests` and `POST /quests` are two operations on one resource.
+Leave the server stopped. Read the opening of the [Express routing guide](https://expressjs.com/en/guide/routing/) and find `res.json` in the [Express 5 API](https://expressjs.com/en/5x/api/). Bring your successful POST and the empty list that followed it. What would a player expect to find on the board after posting a quest?
 
-Bring one habit with you. Every branch sends or calls `next`, and every `async` route is allowed to reject into the handler you just wrote. The resource map you draw next session will assume that the stack under it already answers. Stop the server with Ctrl-C when you are done; nothing stays running between sessions.
+In [The Counter’s Three Laws](/learn/4-4-the-counter-s-three-laws/) you’ll give the board a memory. Keep the router mount exactly once. You’ll replace the three inline handlers and move their work into separate files.

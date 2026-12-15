@@ -1,13 +1,13 @@
 {
   "name": "mambascript.org",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "mambascript.org: the registry-driven static site for MambaScript 2.0, built with MambaScript.",
   "private": true,
   "main": "server.mamba",
   "scripts": {
     "build": "mamba build/index.mamba",
     "build:strict": "mamba build/index.mamba --strict",
-    "start": "mamba server.mamba",
+    "start": "mamba server.mamba -- language",
     "test": "mamba build/test/run.mamba",
     "test:registry": "mamba build/test/registry.mamba",
     "test:course": "mamba build/test/course.mamba",
@@ -26,15 +26,20 @@
     "test:visual": "mamba build/test/visual.mamba",
     "test:references": "mamba scripts/references.mamba",
     "test:editorial": "mamba build/test/editorial.mamba",
-    "test:privacy": "mamba build/test/privacy.mamba"
+    "test:privacy": "mamba build/test/privacy.mamba",
+    "build:language": "npm run build:strict",
+    "start:language": "mamba server.mamba -- language",
+    "postbuild": "mamba --strict build/language.mamba",
+    "postbuild:strict": "mamba --strict build/language.mamba",
+    "start:author": "mamba server.mamba"
   },
   "license": "UNLICENSED",
   "dependencies": {
     "express": "^5.2.1",
-    "mambascript": "2.0.2"
+    "mambascript": "2.0.3"
   },
   "devDependencies": {
-    "@codecomeup/kofu": "2.0.2",
+    "@codecomeup/kofu": "2.0.3",
     "esbuild": "^0.25.0",
     "jsdom": "^26.0.0",
     "marked": "^15.0.0",

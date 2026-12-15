@@ -3,7 +3,7 @@ title: consider and when
 section: docs
 tier: basics
 description: Choosing one of many roads by looking at a single value, with no fall-through and no break to forget.
-sessions: [3.1, 3.8]
+sessions: [3.1, 3.8, 12.2]
 go-deeper: ["YDKJS: Types & Grammar ch5 — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch5.md", "MDN: switch — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/switch", "Book: 02 Basic MambaScript"]
 ---
 # consider and when
@@ -23,7 +23,7 @@ When a program has to pick one of several roads by looking at one value, a ladde
 | `result = consider value` … | the `consider` is a value: each branch's last expression |
 | `consider` with no value + `when question` lines | the first `when` whose question is `yes` wins (see below) |
 
-A `when` compares with `is`, so `when "1"` does not match the number `1`. A `consider` with no `otherwise` and no matching `when` does nothing (and is `missing` as a value).
+When you give `consider` a value, each `when` compares with `is`, so `when "1"` does not match the number `1`. A `consider` with no `otherwise` and no matching `when` does nothing (and is `missing` as a value).
 
 ## Examples
 
@@ -95,7 +95,27 @@ nextStep = (order) ->
 forEvery order in orders
   present "order #{order.id} (#{order.status}): #{nextStep order}"
 ```
-Prints `order 1 (new): send invoice`, `order 2 (paid): pack and ship`, `order 3 (shipped): nothing to do`, `order 4 (returned): ask a human`. A status word and a `consider` is the plain way to write a small state machine.
+Prints `order 1 (new): send invoice`, `order 2 (paid): pack and ship`, `order 3 (shipped): nothing to do`, `order 4 (returned): ask a human`. Here every decision depends on the same field, `order.status`. The last order shows why it pays to have an `otherwise` for a status you haven’t handled yet.
+
+### Which button belongs on this row?
+
+The tutor pressed **Mark paid**. While the reply is on its way, a second click could send the same request again. If the reply disappears, the tutor needs a different action. Write the words for each phase on a slip of paper before running the program.
+
+```mamba
+labelFor = (phase :: String) :: String ->
+  consider phase
+    when 'idle' then 'Mark paid'
+    when 'marking', 'reading' then 'Wait'
+    when 'uncertain' then 'Check again'
+    otherwise 'Review the state'
+
+phases = ['idle', 'marking', 'uncertain', 'reading']
+present labelFor phase forEvery phase in phases
+```
+
+Read the lines in order. You should get `Mark paid`, `Wait`, `Check again`, then `Wait`. The two waits share a label. One is waiting for a change, the other for a fresh read.
+
+Add `'paid'` to the list. You’ll reach `Review the state`. In [Sprint 2](/learn/12-2-sprint-2-build/), `Paid` describes a saved lesson. The phase describes the request. Once the lesson is paid, it leaves this queue.
 
 ## Where it breaks
 
@@ -153,7 +173,20 @@ consider
 ```
 Prints `hurt`.
 
-**One `when` per line of values; no ranges.** `when 1..5` is not a thing. For a range, use the subject-less form (`when 1 <= n <= 5`) or an `if` ladder.
+**A range is a question.** You can’t write `when 1..5`. Use `if` or `unless` for the range and save `consider` for the exact choices.
+
+```mamba
+medal = (place) ->
+  return "outside the final" unless 1 <= place <= 5
+  consider place
+    when 1 then "gold"
+    when 2 then "silver"
+    when 3 then "bronze"
+    otherwise "finalist"
+
+present medal(1), medal(5), medal(6)
+```
+Prints `gold finalist outside the final`. The function expects a whole-number place. Its first line turns away anyone outside the top five. By the time we reach `otherwise`, the only places left are fourth and fifth.
 
 ## In the course
 

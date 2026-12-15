@@ -1,490 +1,458 @@
 ---
 title: War Council
 subtitle: Pitch Deck and Financial Narrative Workshop
-hook: "No new theory. You build the month-by-month cash model, let it overrule the slides it disagrees with, record the five-minute pitch against your live product, and score it yourself with the questions an investor would ask."
+hook: "Bran has $80 left when the pilot ends. Sera counts $44. Both of them can show you the receipts."
 read: 60
-artifact: "The unit deliverable in the capstone repo: a reconciled twelve-slide deck (Google Slides link and docs/pitch-deck.pdf), docs/financial-narrative.md with an assumptions sheet and three scenarios, docs/runway.mamba and its printed runway check, and a rehearsal log with a recorded pitch, three self-scored GROWs, and the five questions you expect with sourced answers"
+artifact: "A month-by-month model in docs/runway.mamba, a checked financial narrative, a revised pitch deck or stakeholder brief with a PDF, and a log of two private rehearsals with five questions answered"
 diagrams:
   - fig1-model
   - fig2-diagnosis
   - fig3-evidence
 docs:
-  - /docs/basics/modules/
-  - /docs/hard-parts/error-handling-design/
+  - /docs/basics/forevery/
+  - /docs/basics/ranges/
 say:
-  - "The model is the source of truth. Slides are rendered from it, never the other way round."
-  - "Runway is months until cash goes below zero, computed month by month, not a raise divided by an average."
-  - "Record, watch, score, rewrite. The question you cannot answer on the recording is the one you will be asked."
+  - "Whose pocket did the other thirty-six dollars come out of?"
+  - "We end the year with money left over. Who paid for April?"
+  - "Pause the recording on the word saved. Can you show me what survived?"
 ---
 
 ## The hook
 
-Before the final battle the hero spreads the maps on the table, and the allies say the things nobody wanted to hear: the supply line is twelve weeks and the plan assumes eighteen, the right flank is a guess, the hero reads from notes. Today you are every seat at that table. You have twelve filled slides, a financial narrative, a cap table, and a live product. What you do not have yet is a month-by-month cash model, and until it exists every number on slides 10 and 11 is a hope.
+The council has given Bran five minutes. He’s made it all the way to slide ten.
 
-By the end of the session the model exists as a small script in `docs/`, it prints a runway check you can paste, and the deck says what the model says. You have recorded the full five-minute pitch with the deployed capstone on screen, watched it back as if you were the investor, scored it against seven questions, written three specific things to fix, and written the five questions you expect in the room with the answer and the source for each. That bundle is the unit's deliverable. It is also what you carry into Unit 12 and, if the venture-fit paragraph said yes, into the first real meeting.
+“We can pay for the pilot ourselves. Even after the printer’s been paid, we’ll have eighty dollars left.”
 
-> *The council does not vote. It asks what happens if the supply line is late. You answer from the ledger, or you do not answer.*
+“Forty-four,” says Sera.
 
-You arrive with the deck from [last session](/learn/11-3-the-royal-court/), all twelve slides filled, `docs/pitch-deck.md`, `docs/financial-narrative.md`, `docs/cap-table.md`, and the capstone deployed at its public URL. On the Village road you arrive with the four slides, `docs/stakeholder-brief.md`, `docs/operating-budget.md`, and `docs/ownership.md` in place of the twelve slides, the pitch-deck outline, and the cap table. You need a way to record your screen and voice: your operating system's recorder or another recorder you already use. Check its current time limit, export format, and privacy settings before relying on it. Test a ten-second recording before the real take.
+Bran counts again. Eleven hundred for the notices he made for the guild. Six hundred for the reviewer. Three hundred for the room. Twenty booklets at six dollars each.
+
+Try it. Whose number did you get?
+
+On the other side of the table, the Village has a proposal to try the tutor’s ledger with two people. No room, no printer. The entire budget for three months comes to **the amount Bran and Sera disagree about**.
+
+Open the draft you made in [The Royal Court](/learn/11-3-the-royal-court/). Put a pencil mark beside every number that would change if the ledger had to pay its own bills. On the Noble Houses road, check slides 10 and 11. On the Village road, check the notes for slide 4 and `docs/operating-budget.md`. Both roads need `docs/financial-narrative.md` and the results in `docs/security-audit.md`.
+
+Keep this council private. Use fictional amounts in US dollars, invented names and the local evidence you prepared last session. Leave the servers stopped. Nobody needs to invest, pay, sign up or see a recording.
 
 ## The idea
 
-A financial narrative that was written before the model is a story. A model that was built before the narrative is a spreadsheet nobody can read. You want both, in that order: plan, then costs and timing, then the model, then the slides rendered from the model, then the story told over the slides.
+### Give the bills a place on the calendar
 
-### Build the model from the operating plan
+Go back to the pilot in [Rallying the Villagers](/learn/11-1-rallying-the-villagers/). Find the sentence about who covers the ordinary bills. Bran has kept that arrangement. Sera wants to know what happens if **the same $1,100 has to cover everything on both lists**.
 
-Start with what the company intends to do over the next period, in plain sentences. Hire one engineer in month 2. Spend on marketing in three steps as the channel proves out. Launch the Team plan in month 19. Translate each sentence into money and a date. Salaries, contractors, hosting, model credits, customer acquisition, legal and accounting, and one-time setup each behave differently; separate recurring from one-time. A single monthly burn number is a fine summary, as long as every dollar in it can be traced to a line underneath.
+Let month 1 start when the lesson list works and it’s safe to try the pilot. We haven’t reached that point. We’ll allow three months for the two workshops and the four-week test between them. The room and review come due in month 1. Pay for the booklets at the end of month 3. Allow ten hours for introductions with no cash paid out. Building the missing features comes before this clock starts.
 
-Distinguish revenue, cash collected, and profit. A subscription is collected monthly minus the processor's cut. An annual contract may be collected up front, or not. A pre-sale collects now and owes delivery later. Fees and refunds reduce what lands. The model should show enough timing to explain runway, which is the number of months before cash goes below zero, computed month by month. Dividing the raise by an average burn skips the month the engineer starts and the month marketing doubles, and those are the months that decide the answer.
-
-### The assumptions sheet comes first
-
-List every input with units: starting cash, starting customers, price, processor fee, churn, acquisition cost, each cost line with its start month. Mark each one observed, estimated, or hypothetical. Observed means you read it off the Stripe dashboard or the database. Estimated means a source and a date. Hypothetical means you made it up and said so. A reviewer should be able to change one input and see the effect without hunting through hidden formulas, which is why the model is a short script with the inputs at the top and no magic numbers below them.
-
-Then run three cases. The base case is the working plan. The downside tests slower adoption or higher costs, one input at a time. The upside tests whether the plan could even absorb stronger demand. Do not change every input at once; you learn nothing from a scenario you cannot explain. The inputs that move the result most are the ones to measure first, and they go in the "key assumptions" section of the narrative by name.
-
-### Reconcile every slide with the model
-
-The ask slide, the runway statement, the hiring plan, the projections, and the milestone date must agree with each other because they all come from the same script. If slide 11 says eighteen months of runway and the model runs out of cash in twelve, the slide changes. If slide 10 says 500 subscribers at year end and the model says 1,450, the slide changes. If the model says 2,559 subscribers at month 18 and the ask says 3,000, the ask changes or the assumptions change, and if the assumptions change the narrative says what new evidence justified it. A polished chart cannot repair incompatible numbers. Keep the model as the source of numerical truth and update the slides from it, every time.
-
-Charts get labels: the period, the unit, and whether each point is actual or projected. Never blend actual and forecast revenue into one unmarked line. Never truncate an axis to make growth look steeper. A reviewer should understand the claim from the chart alone, without a verbal explanation that changes what the chart appears to show. Financial communication is part of the product's credibility.
-
-### Rehearse the questions, not the script
-
-You are alone, so the council has to be you, and that works better than it sounds, because a recording does not flatter. Record the full pitch. Watch it back as the investor, not the founder. Ask the model's questions out loud: what if the price is wrong, what if acquisition costs half again as much, what happens to the hire if growth is slow, why this route and not customer funding. Answer each from the assumptions sheet or say "not measured yet; this is the experiment that measures it," which is a better answer than an invented number. Keep a question log and revise the model or the narrative when a question exposes a gap. A memorized deck breaks on the first interruption, and interruptions are the meeting.
-
-A short design pass, after the numbers are right and never before: one font family, two colors plus black and white, left-aligned text, 24-point minimum and larger for headlines, one image or chart per slide, and white space you leave alone. If a slide needs more than a sentence to make its point, it is two slides or a cut.
-
-What you should be able to draw on a napkin: a box labeled assumptions at the top, an arrow into a box labeled model, and three arrows out of the model into slide 10, slide 11, and the narrative. No arrow runs the other way. Beside it, a loop: record, watch, score, rewrite.
+For a hosted version, take the invented monthly costs from the Village budget. Allow $7 for the app and $4 for the database. Put $1 aside each month toward a $12 domain renewal at the end of the year. We’ll track **money still available to spend**. The dollar goes into a separate envelope. When the renewal comes due, empty the envelope. Charging the full $12 to the model again would pay for the same year twice.
 
 ![](diagram:session-11-4/fig1-model)
 
-## The demonstration
+Three months of hosting and saving take $36. Both counts were right. I’d ask Bran to point to the person who’s agreed to cover those costs. Until he can, let’s use Sera’s version.
 
-TaskForge, with last session's draft numbers, tested. First the assumptions sheet, which goes at the top of `docs/financial-narrative.md`.
+### What does a zero buy?
 
-```markdown
-## Assumptions
-| Input | Value | Status | Source |
-|---|---|---|---|
-| Starting cash | $500,000 | hypothetical | the ask, after close |
-| Starting Pro subscribers | 47 | observed | Stripe dashboard, this month |
-| Price | $12/month | observed | pricing page |
-| Processor fee | 3% | placeholder | read the processor's pricing page |
-| Monthly churn | 10% | hypothetical | 10-month average retention |
-| CAC | $40 | hypothetical | content plus small ads |
-| Founder pay | $5,000/month | hypothetical | |
-| Hosting, model credits, tools | $1,200/month | estimated | 10-3 usage log x 5 |
-| Legal and accounting | $800/month | hypothetical | |
-| Engineer | $11,000/month from month 2 | estimated | local salary data, this year |
-| Marketing | $6K months 1-6, $10K months 7-12, $16K months 13-18 | hypothetical | |
-| New subscribers per month | marketing / CAC | hypothetical | the channel is unproven |
-```
+Draw three boxes on paper. Write $36 in the first. Take out $12 and carry the rest into the next box. Repeat until you’ve paid for three months.
 
-Break-even is a moving target in this plan, because the cost base steps up three times. Work it out per step before you read the model's output, so you know what each row has to clear. Each subscriber collects $12 × 0.97 = $11.64 a month after the processor's cut.
+Can the Village pay the third bill? What would it take to pay a fourth?
 
-```markdown
-| Months | Monthly cost base | Break-even Pro subscribers (cost / (12 x 0.97), rounded up) |
-|---|---|---|
-| 1 | $13,000 (founder, hosting, legal, $6K marketing; no engineer yet) | 1,117 |
-| 2-6 | $24,000 (the engineer starts) | 2,062 |
-| 7-12 | $28,000 (marketing steps to $10K) | 2,406 |
-| 13-18 | $34,000 (marketing steps to $16K) | 2,921 |
-```
+We’ll measure **runway** in whole months covered from the start. A zero balance **after** paying the bill counts. Stop counting at the first negative balance. Keep calculating the later rows to see the size of the gap. A negative number is money the plan would have needed. We haven’t arranged a loan.
 
-Then the model, as a file at `docs/runway.mamba`. Inputs at the top; nothing below them is a number you would have to hunt for.
+For this exercise any payments reach us before that month’s bills. If those dates matter, put the events in order within the month, as you did when you [tried to book the room](/learn/11-1-rallying-the-villagers/). A month can end comfortably even if you couldn’t afford the first morning.
 
-```mamba
-assumptions =
-  startingCash: 500000
-  startingSubscribers: 47
-  price: 12
-  processorFee: 0.03
-  monthlyChurn: 0.1
-  cac: 40
-  fixedCosts:
-    founder: 5000
-    hosting: 1200
-    legalAccounting: 800
-  engineer:
-    salary: 11000
-    startsMonth: 2
-  marketing: (m) -> if m <= 6 then 6000 otherwise if m <= 12 then 10000 otherwise 16000
-  months: 18
+### Make a row you can read aloud
 
-model = (a) ->
-  cash = a.startingCash
-  subs = a.startingSubscribers
-  rows = []
-  m = 1
-  while m <= a.months
-    mrr = subs * a.price
-    collected = Math.round mrr * (1 - a.processorFee)
-    fixed = a.fixedCosts.founder + a.fixedCosts.hosting + a.fixedCosts.legalAccounting
-    payroll = if m >= a.engineer.startsMonth then a.engineer.salary otherwise 0
-    expenses = fixed + payroll + a.marketing m
-    net = collected - expenses
-    cash += net
-    rows.push {
-      month: m
-      subs: subs
-      mrr: mrr
-      collected: collected
-      expenses: expenses
-      net: net
-      cash: cash
-    }
-    subs = Math.round subs * (1 - a.monthlyChurn) + a.marketing(m) / a.cac
-    m += 1
-  rows
-
-rows = model assumptions
-present "month\tsubs\tmrr\tcollected\texpenses\tnet\tcash"
-printRow = (row) ->
-  present [row.month, row.subs, row.mrr, row.collected, row.expenses, row.net, row.cash].join "\t"
-printRow row forEvery row in rows when row.month % 3 is 0 or row.month is 1
-
-lowest = rows.reduce (a, r) -> if r.cash < a.cash then r otherwise a
-
-shortfall = rows.find (r) -> r.cash < 0
-funded = if shortfall then shortfall.month - 1 otherwise rows.length
-
-positive = rows.find (r) -> r.net > 0
-present "lowest cash: " + lowest.cash + " (month " + lowest.month + ")"
-present "months funded: " + funded + " of " + rows.length
-present "first cash-positive month: " + if positive then positive.month otherwise "none"
-present "subscribers at month " + rows.length + ": " + rows[rows.length - 1].subs
-```
-
-Run it from the capstone folder.
-
-```bash
-./api/node_modules/.bin/mamba --strict docs/runway.mamba
-```
+Imagine three tutors each paying $5 for the ledger. That’s $15 gross. Take out our fictional 15-cent fee on **each** payment. We collect $14.55. Once the $12 is spoken for, we have $2.55 more to spend than we had at the start of that month.
 
 ```text
-month	subs	mrr	collected	expenses	net	cash
-1	47	564	547	13000	-12453	487547
-3	323	3876	3760	24000	-20240	445542
-6	642	7704	7473	24000	-16527	392515
-9	1065	12780	12397	28000	-15603	339920
-12	1454	17448	16925	28000	-11075	302492
-15	2023	24276	23548	34000	-10452	263174
-18	2559	30708	29787	34000	-4213	244737
-lowest cash: 244737 (month 18)
-months funded: 18 of 18
-first cash-positive month: none
-subscribers at month 18: 2559
+gross      = people paying this month × price
+collected  = gross − fees
+net        = collected − bills − money set aside
+balance    = last month’s balance + net
 ```
 
-Now read it against the deck. Slide 11 said "$500K reaches 3,000 Pro subscribers and cash-flow break-even in 18 months." The model says 2,559 subscribers at month 18 and a net of −$4,213 that month: close, not there, and still burning. Slide 10 said 500 subscribers at the end of year 1; the model says 1,454 at month 12, because the marketing budget on the assumptions sheet buys 150 to 250 new subscribers a month at a $40 CAC ($6,000 ÷ 40 through month 6, $10,000 ÷ 40 through month 12), and the slide was written before anyone did that multiplication. The narrative's path-to-profitability line said break-even at 2,234 subscribers. The monthly cost changed. The contribution per subscriber stayed at $11.64. That 2,234 was $26,000 divided by $11.64, and the model never has a $26,000 cost base after month 12; from month 13 the base is $34,000 (founder $5,000, hosting $1,200, legal $800, engineer $11,000, marketing $16,000), so break-even in that step is 2,921 subscribers, the last row of the table above. At 2,559 the model is 362 short, which is the −$4,213. The narrative's number was computed from a base the plan had already left behind, and that line changes along with the slide.
+Cover the last line. Can you tell how much we have on hand from the first three? Cover the third line instead. If we have $44 left, can you tell whether we’re gaining money or using it up?
 
-Three honest ways to reconcile, and the one a listener respects is whichever you can defend. Change the slides to match the model: "roughly 2,500 Pro subscribers by month 18, cash-flow break-even in month 21, with over $240K of the raise still in the bank." (Run the model to 24 months to see it: the first month with a positive net is 21, at 2,950 subscribers against the $34,000 base.) Change an assumption with evidence: if the content channel measured a $30 CAC last month, put $30 on the sheet with the source and rerun. Or change the plan: start the $16K marketing step at month 10 and rerun, and accept the lower minimum cash. What you may not do is leave 3,000 on the slide and 2,559 in the model.
+That distinction matters when you rehearse. “We can cover six months” and “the ledger pays for itself” need different rows of evidence. Even the $2.55 tells you little about profit. We haven’t charged for our time or included taxes, refunds or the cost of building the product.
 
-Then the downside, one input at a time. CAC $60 instead of $40: subscribers at month 18 fall to about 1,700, lowest cash about $163K, still funded for all 18 months. Churn 15 percent instead of 10: about 2,050 subscribers, lowest cash about $205K. Both go in the narrative as scenarios, and the sentence under them is the one that matters: "Each miss alone leaves more than $160K in reserve. With both $60 CAC and 15 percent churn, the same plan still funds all 18 months, ending with 1,368 subscribers and $135,983." That sentence is what an investor is actually asking for when they ask about runway.
+## The demonstration
 
-Here is the same model as a small model you can run here. It proves the runway arithmetic and that the base case and the deck disagree the way described. It does not prove any TaskForge input, and it says nothing about your capstone until you put your own assumptions sheet into `docs/runway.mamba` and run it on your machine.
+### Bring both plans to the same table
+
+Put a source and the date you adopted it beside each input. Here’s my sheet. Every dollar is **hypothetical**, including the opening balances. I’ve kept the two versions of the story in separate columns.
+
+| Input | Noble Houses | Village | Where it came from |
+| --- | --- | --- | --- |
+| Available at the start | $1,100 | $36 | Guild notices or the three-month limit in 11.1 |
+| New investment | $0 | $0 | Raise nothing in both versions |
+| Month 1 only | $600 review and $300 room | $0 | Pilot budget in 11.1 |
+| Month 3 only | $120 for booklets | $0 | 20 copies at $6 |
+| Every month | $7 + $4 + $1 | $7 + $4 + $1 | Hosted estimate in 11.1 |
+| Monthly price and fee | $5 and $0.15 | $5 and $0.15 | Monthly plan in 11.1 |
+| Paying customers | Zero throughout | Zero throughout | Free tests and no sales assumed |
+| Months to inspect | 12 | 12 | Our choice for the council |
+
+Remember the $500,000 from [The Noble Houses](/learn/11-2-the-noble-houses/)? We read the agreement and turned it down. Leave that money off both lists. The $50 annual pass also belongs to a different plan.
+
+Try month 1 yourself. It takes $912 from the pilot budget. Now find the last balance that can cover **one more** $12 month.
+
+![](trace:cashFirst)
+
+I get $188, $176, then $44. Month 5 ends with $20. By the end of month 6 we have $8. If we pay $7 for the app and put $1 in the envelope, which bill can’t we pay?
+
+### Let the script try
+
+Run this here first. On paper, work down the rows with a finger on `cash`. The script takes whole cents. A room costing $300 is `30_000`. Only `usd` turns cents into text for display.
 
 ```mamba run=checkpoint-11-4
-check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic message
-  present "PASS:", message
+pilot =
+  opening: 110_000
+  review: 60_000
+  room: 30_000
+  print: 12_000
+  app: 700
+  database: 400
+  reserve: 100
+  price: 500
+  fee: 15
+  payers: (month) -> 0
+  months: 12
+village = {pilot..., opening: 3600, review: 0, room: 0, print: 0}
 
-model = (a) ->
-  cash = a.startingCash
-  subs = a.startingSubscribers
+whole = (n) -> Number.isSafeInteger(n) and 0 <= n <= 1_000_000
+model = (p) ->
+  unless Number.isInteger(p.months) and 1 <= p.months <= 36
+    panic 'Choose 1 to 36 months'
+  amounts = [p.opening, p.review, p.room, p.print, p.app, p.database, p.reserve, p.price, p.fee]
+  forEvery amount in amounts
+    panic 'Check the cents' unless whole amount
+
+  cash = p.opening
+  monthly = p.app + p.database + p.reserve
   rows = []
-  m = 1
-  while m <= a.months
-    collected = Math.round subs * a.price * (1 - a.processorFee)
-    payroll = if m >= a.engineer.startsMonth then a.engineer.salary otherwise 0
-    expenses = a.fixed + payroll + a.marketing m
-    net = collected - expenses
+  forEvery month in [1..p.months]
+    count = p.payers month
+    panic 'Check the payer count' unless whole count
+    gross = count * p.price
+    collected = gross - count * p.fee
+    cost = monthly
+    cost += p.review + p.room if month is 1
+    cost += p.print if month is 3
+    net = collected - cost
     cash += net
-    rows.push {
-      month: m
-      subs: subs
-      net: net
-      cash: cash
-    }
-    subs = Math.round subs * (1 - a.monthlyChurn) + a.marketing(m) / a.cac
-    m += 1
-  rows
+    rows.push {month, count, gross, collected, cost, net, cash}
 
-summary = (rows) ->
-  lowest = rows.reduce (a, r) -> if r.cash < a.cash then r otherwise a
-  positive = rows.find (r) -> r.net > 0
-  shortfall = rows.find (r) -> r.cash < 0
-  monthsFunded: if shortfall then shortfall.month - 1 otherwise rows.length
-  lowestCash: lowest.cash
-  firstPositive: if positive then positive.month otherwise nothing
-  subsAtEnd: rows[rows.length - 1].subs
+  gap = rows.find (r) -> r.cash < 0
+  funded = if gap then gap.month - 1 otherwise rows.length
+  low = rows.reduce (a, b) -> if b.cash < a.cash then b otherwise a
+  last = rows[rows.length - 1]
+  {rows, funded, low, last}
 
-base =
-  startingCash: 500000
-  startingSubscribers: 47
-  price: 12
-  processorFee: 0.03
-  monthlyChurn: 0.1
-  cac: 40
-  fixed: 7000
-  engineer:
-    salary: 11000
-    startsMonth: 2
-  marketing: (m) -> if m <= 6 then 6000 otherwise if m <= 12 then 10000 otherwise 16000
-  months: 18
+usd = (cents :: Int) :: String -> (cents / 100).toFixed 2
+report = (label, plan) ->
+  {rows, funded, low, last} = model plan
+  present "#{label} · #{funded}/#{rows.length} months funded"
+  present "Lowest close · #{usd low.cash} in month #{low.month}"
+  present "Final month · #{last.count} paying · net #{usd last.net}"
+  present "Closing balance · #{usd last.cash}"
 
-b = summary model base
-check b.monthsFunded is 18, "base case: cash never goes below zero in 18 months"
-check b.lowestCash is 244737, "base case: lowest cash is 244737, in month 18"
-check b.firstPositive is nothing, "base case: no cash-positive month yet, so the slide cannot say break-even at 18"
-check b.subsAtEnd is 2559, "base case: 2559 subscribers at month 18, not the 3000 on the draft slide"
-tiny = summary model _.extend {}, base, {
-  startingCash: 100000
-
-}
-check tiny.monthsFunded is 5, "with $100K the same plan is funded for five months, not eighteen"
-dearer = summary model _.extend {}, base, {
-  cac: 60
-
-}
-check dearer.monthsFunded is 18 and dearer.lowestCash > 160000, "downside CAC $60: still funded, lowest cash above $160K"
-leakier = summary model _.extend {}, base, {
-  monthlyChurn: 0.15
-
-}
-check leakier.subsAtEnd < b.subsAtEnd, "downside churn 15%: fewer subscribers at month 18"
-present "base: funded " + b.monthsFunded + "/18, lowest cash " + b.lowestCash + ", subscribers " + b.subsAtEnd
-present "ok: checkpoint-11-4"
+a = model pilot
+b = model village
+panic 'Check pilot bills' unless a.rows[2].cash is 4400 and a.funded is 6
+panic 'Check zero' unless b.rows[2].cash is 0 and b.funded is 3
+report 'Pilot', pilot
+report 'Village', village
+present 'ok: checkpoint-11-4'
 ```
 
-In your local `docs/runway.mamba`, change `startingCash` to 300000 and predict the months funded before you run. Then put it back and change the marketing function so the third step starts at month 10. The slide you would have to rewrite after each change is the whole point of having the model.
+![](checkpoint:checkpoint-11-4)
+
+`rows[2]` holds month 3. The list starts at position zero while the month numbers start at one. Read the check for the Village. Now try changing `r.cash < 0` to `r.cash <= 0`. Which check fails? Restore the original comparison.
+
+Look at the two negative closing balances. Twelve monthly bills cost $144. Bran had $80 left for those bills after the pilot. The Village had $36. Can you get both shortfalls without running a loop?
+
+### See every month
+
+In the capstone root from [Warding the Kingdom](/learn/10-4-warding-the-kingdom/), look for `TESTING.md`, `check.mamba` and the root `package-lock.json`. Save the complete original block as `docs/runway.mamba`. Append this below its last line.
+
+```mamba
+ledger = (plan) ->
+  present 'Month · payers · gross · collected · cost · net · balance'
+  forEvery r in model(plan).rows
+    values = [r.gross, r.collected, r.cost, r.net, r.cash]
+    money = (usd value forEvery value in values)
+    present [r.month, r.count, money...].join " · "
+  return
+
+ledger pilot
+```
+
+From that root, run the following command after each addition to the file.
+
+```bash
+npx mamba --strict docs/runway.mamba
+```
+
+Read month 7 all the way across. The monthly change is −$12. The balance is −$4. If you started with another $4, **which** of those two numbers would change? What if the app cost $4 less every month instead?
+
+Try adding `report 'More at the start', {pilot..., opening: 110400}` and `report 'Cheaper app', {pilot..., app: 300}` on separate lines. The first $4 buys one more month. The cheaper app brings the monthly cost down to $8. How many months will the $80 cover now?
+
+### Three tutors try the monthly plan
+
+Move to the Village. Imagine the first three payments arrive in month 4, after the free test. The service could handle up to ten customers at these prices in our example. We’d still need ten minutes of support per customer each month.
+
+With three paying, how much could you put aside by the end of month 6? Suppose one leaves **before** the month 7 payment. How long until you can’t cover a bill?
+
+Append both alternatives. Each starts with a fresh copy of the Village inputs. Give the copy a different function for counting payments. The loop asks that function the same question every month.
+
+```mamba
+three = (month) -> if month < 4 then 0 otherwise 3
+loseOne = (month) -> if month < 7 then three(month) otherwise 2
+stay = {village..., payers: three}
+leave = {village..., payers: loseOne}
+
+report 'All stay', stay
+report 'One leaves', leave
+ledger leave
+panic 'Which bill failed?' unless model(leave).funded is 9
+panic 'Check cents' unless model(leave).last.cash is -615
+```
+
+![](checkpoint:cash-leave)
+
+Three payments a month leave us $7.65 after months 4 through 6. Two payments bring in $9.70, so from month 7 we lose $2.30 each month. The balances go $5.35, $3.05, **$0.75**, then −$1.55. The plan lasts nine months. All three staying would cover at least the twelve we checked.
+
+Three is the **break-even count** for an ordinary month at this price. Divide 1,200 cents by 485 cents and round up to a whole person. The result applies after the pilot bills are paid. In the Village case, month 3 ends at zero. All three payments have to arrive in time for month 4.
+
+Try rounding $14.55 to $15 and $9.70 to $10 before you carry the balances forward. Which month would you promise the council then? I get $9 saved by month 6 and $1 left after month 10. A few cents per person have bought us a whole imaginary month.
+
+Here’s why I wrote down the departure month too. Imagine losing 5% of the remaining customers every month. Start at three. Keep 95% and round to the nearest person. You’ll get three again, every month. Would you trust that prediction more than testing what happens if even one leaves?
 
 ## Where it breaks
 
 ![](diagram:session-11-4/fig2-diagnosis)
 
-### Deck and model disagree
+### The year ends with money in the drawer
 
-The deck says 3,000 subscribers and break-even at month 18; the script says 2,559 and no positive month. The cause is that the slide was written from a guess and the model from assumptions, and nobody rendered one from the other. The fix is a rule: the slide is a view of the model. Change the assumption, rerun, update the slide, every time, and before you record, read slides 10 and 11 out loud next to the script's last four lines. "The deck is roughly right" is not an answer in a room where someone has the spreadsheet open.
+Keep all three payers. Start them in month 5. If our first month were January, who would cover April?
 
-### Gross revenue treated as available cash
+```mamba
+late = (month) -> if month < 5 then 0 otherwise 3
+report 'Late start', {village..., payers: late}
+```
 
-The plan spends the month's MRR in the month it is booked. The cause is confusing revenue with cash: the processor takes its cut first, an annual plan is collected once, a refund reverses a line you already spent. The fix is the `collected` column, separate from `mrr`, with timing and fees applied, and a `cash` column that is the only one runway is read from. A profitable year that runs out of cash in June is a common way this ends, and the script already contains it if you read the cash row instead of the revenue row.
+Append that last block and run the file again. Read the **closing balance** before you read the first two lines of this report.
 
-### Rehearsal becomes memorization
+![](trace:cashScenarios)
 
-You can recite twelve slides and cannot answer "what if the price is wrong" without going back to slide six. The cause is rehearsing the script instead of the model. The fix is the question log: record, watch, write the five questions the recording would make an investor ask, answer each from the assumptions sheet with the source beside it, and practice the sentence you say when the answer is "not measured yet." The goal is to stay with the model when the script is gone.
+There’s $8.40 left at year end. We needed $12 in month 4 when we had zero. Eight months of $2.55 gains repair the arithmetic. Who agreed to wait for payment?
+
+Notice that `rows.find` remembers the first gap. Counting all the months with positive or zero balances gives credit for months we couldn’t have reached on the original plan. The lowest closing balance tells us how much more we’d have needed at the start to cover this schedule. In the late case that’s $12.
+
+### We made it to December
+
+Give the Village all five December subscriptions from [The Royal Court](/learn/11-3-the-royal-court/). Leave out the separate marketing experiment for now. Predict the **best** month for net cash and the **worst** month for the closing balance. Are they next to each other?
+
+Append `december = (month) -> if month is 12 then 5 otherwise 0` and on the next line `report 'Five', {village..., payers: december}`. Run the file again.
+
+November ends $96 short. December brings $25 gross, $24.25 after fees and $12.25 after the monthly allocation. We’d still be **$83.75 short**. How would the closing balance change if we also spent the $50 on marketing? Which line on the market slide would stay at an annual rate of $300?
+
+Keep a market estimate, a projection and an observation on separate lines. Find the first place in your slides where someone could mistake one for another.
+
+### We can show Tuesday marked Paid
+
+Pause the rehearsal on the word “show.” Open the two pictures from last session. In our [local rehearsal](/learn/10-4-warding-the-kingdom/), Bran could sign in. After restarting with a fresh practice database, we couldn’t sign him back in. Neither picture shows a saved lesson. If you’re working from drawings marked **planned**, keep that label visible and say which test is still open.
+
+Try saying this with the pictures still on screen. “I can get Bran to his own account. I can’t bring him back to Tuesday’s lesson yet. Here’s the first test I’d write.” What would have to survive a restart for you to change the second sentence?
 
 ## Your turn
 
-Open a terminal in the capstone repo and the deck in Google Slides.
+### Bring a plan you can change
 
-On the Village road every step is yours and none is skipped; the inputs come from The quest below. The sheet in step 1 is the $0-raise sheet, the two scenarios in step 3 are three paying users and a doubled hosting line, and step 4 reconciles `docs/operating-budget.md` and slide 4 instead of slides 10 and 11. Step 6 is a three-minute demo of four slides, the log in step 7 lives in `docs/stakeholder-brief.md` with two rows changed, and step 9 has its own git add line.
+Keep the examples and checks intact. Add an appendix to `docs/financial-narrative.md` with **Assumptions**, **Runway check** and **Scenarios**. Keep the story itself to one page. Date the sheet. Mark what you observed locally, what you estimated from a dated source, what you invented and what you haven’t measured. Leave personal finances and account details out.
 
-1. Write the assumptions sheet at the top of `docs/financial-narrative.md`, in the table shape from the demonstration, with every row marked observed, estimated, or hypothetical and a source where one exists. Read the 47-style numbers off your own Stripe test dashboard and database; if a number is test-mode, say so.
+Choose the version that matches `docs/funding-route.md`. You can use our figures throughout. If you change them, first write the start date, each due date, the cost per payment and what you’re leaving out. The little model expects nonnegative whole numbers up to a million per input, including amounts in cents. Its review and room fall in month 1, printing in month 3. For a different schedule change those lines too. If you offer a free plan with no payments, use zero for both price and fee and leave the paying count at zero. Keep the paid examples as separate exercises.
 
-2. Create `docs/runway.mamba` from the demonstration and replace every input in `assumptions` with your sheet. Then run it.
+**Noble Houses.** Append this block. The guild has just sent a quote for the room that’s 20% higher. Decide whether the pilot can still finish before you run it.
 
-   ```bash
-   ./api/node_modules/.bin/mamba --strict docs/runway.mamba
-   ```
+```mamba
+mine = {pilot...}
+quote = {mine..., room: 36_000}
+ledger mine
+report 'My plan', mine
+report 'New quote', quote
+report 'Three pay', {mine..., payers: three}
+report 'One leaves', {mine..., payers: loseOne}
+```
 
-   The last four lines are your runway check: `lowest cash:`, `months funded:`, `first cash-positive month:`, and `subscribers at month 18:`. Paste them into the narrative under a heading "Runway check" with the date.
+**Village.** Append this block instead. Only the $7 app line doubles. Predict how many months the same $36 will cover.
 
-3. Run two downside cases by changing one input each, acquisition cost and churn, and paste their last four lines under "Scenarios." Write the one sentence that says what the plan survives.
+```mamba
+mine = {village...}
+quote = {mine..., app: 1400}
+ledger mine
+report 'My plan', mine
+report 'New quote', quote
+report 'Three pay', {mine..., payers: three}
+report 'One leaves', {mine..., payers: loseOne}
+```
 
-4. Reconcile. Open slides 10 and 11 beside the script output. Rewrite the projection table from the model's month 12 and month 18 rows, rewrite the ask's milestone to what the model reaches, and change the status line in `docs/pitch-deck.md` from draft to reconciled with the date. If you changed an assumption instead of a slide, write what evidence justified it.
+Keep your own inputs in `mine`. For instance, `mine = {village..., opening: 4800}` would start with $48. Run `npx mamba --strict docs/runway.mamba`. Use the last four **reports**. Paste the four lines of “My plan” into **Runway check** with the date. Copy the three alternatives under **Scenarios** with the one difference that produced each. Compare “One leaves” with “Three pay.” Both use the original prices.
 
-5. Do the design pass, numbers first and design last: one font, two colors, left-aligned, 24-point minimum, one image or chart per slide, every chart labeled with period, unit, and actual versus projected.
+Find your numbers in this table if you used the originals. Each cell gives the months covered out of twelve and the final balance.
 
-6. Record the pitch: screen recording of the deck, your voice, your face in a corner if your tool allows it, and a thirty-second switch to the deployed capstone at its public URL for the product slide. Five minutes or less, all twelve slides. Start a timer you can see.
+| Case | Noble Houses | Village |
+| --- | --- | --- |
+| My plan | 6 · −$64 | 3 · −$108 |
+| New quote | 2 · −$124 | 1 · −$192 |
+| Three pay from month 4 | 12 · $66.95 | 12 · $22.95 |
+| One of those three leaves before month 7 | 12 · $37.85 | 9 · −$6.15 |
 
-   ```bash
-   mkdir -p docs/pitch
-   ls docs/pitch
-   ```
+What would you change? Give the council a decision and the row that convinced you. Here are two of mine.
 
-   Put the recording in `docs/pitch/` or upload it unlisted and put the link in `docs/pitch-deck.md`; a file over 100 MB does not belong in Git, so prefer the link.
+> **Noble Houses.** I’d keep the $300 room limit. At $360 we’d still have $116 after month 2 and owe $132 in month 3. I’d need a cheaper room or another $16 before I could promise the printer anything.
 
-7. Watch it back as the investor and score it in the rehearsal log section of `docs/pitch-deck.md`, copying this in:
+> **Village.** I’d plan for three months with nobody paying and check the app price before we start. At $14 for the app, we’d have $17 after the first month and need $19 for the next.
 
-   ```markdown
-   ## Rehearsal log
-   Recording: <link or docs/pitch/take-1.mp4>, <length m:ss>, <date>
+### Change the slide where the promise lives
 
-   | Question | 0-2 | Note |
-   |---|---|---|
-   | Clarity: could a stranger say what the product does by 0:30? | | |
-   | Problem: specific person, specific pain, evidence? | | |
-   | Demo: did the live product look real and work? | | |
-   | Numbers: were market, traction, and projections credible and sourced? | | |
-   | Ask: amount, uses, one milestone, matching the model? | | |
-   | Delivery: no reading, steady pace, eye on the camera? | | |
-   | Timing: under 5:00 with all twelve slides? | | |
+For each changed claim, keep the old sentence and write its replacement beside a source. Look for the same claim in the elevator pitch and the opening page of your narrative.
 
-   GLOW (one thing that worked and why):
-   GROW 1:
-   GROW 2:
-   GROW 3:
+**Noble Houses.** Open `docs/pitch-deck.md` and your twelve slides. On slide 10 I’d keep the original $80 and add the missing cost.
 
-   ## Expected questions
-   | Question | Answer | Source |
-   |---|---|---|
-   | | | |
-   ```
+> Pilot alone leaves $80. Including three months of hosting and saving leaves $44. With no sales, month 7 is $4 short.
 
-   A filled example, TaskForge, after a first take:
+Give slide 11 a decision and a deadline. I’d ask the other founder to approve **$1,056** of our $1,100 for the first three months after the build. That’s $1,020 for the pilot plus $36 for the service, with **$0** to raise. Can at least fifteen of the same twenty tutors save a lesson and check an earlier one without reminders in each of four weeks by the end of month 3? Keep the free trial separate from the three hypothetical paying customers. Read the ownership page. Which version applies if we turn down the investment?
 
-   ```markdown
-   ## Rehearsal log
-   Recording: https://example.org/recording, 5:41, this week
+**Village.** Open `docs/stakeholder-brief.md`, the four slides and `docs/operating-budget.md`. Check that the app, database and renewal lines agree with your script, down to the cent. Date them together. Keep the $0 additional local cost beside the separate hosted estimate. Write the runway in slide 4’s notes. What happens to your date if the app quote doubles?
 
-   | Question | 0-2 | Note |
-   |---|---|---|
-   | Clarity | 2 | the ten-word line landed at 0:12 |
-   | Problem | 1 | said "developers struggle"; P3's story was on the slide and not in my mouth |
-   | Demo | 2 | live site, planner generated a day in 6 seconds |
-   | Numbers | 1 | slide 10 still showed the draft table; model says 1,454 at month 12 |
-   | Ask | 1 | said 3,000; model says ~2,500 |
-   | Delivery | 1 | read slide 9 word for word |
-   | Timing | 0 | 5:41; slides 5 and 9 ran long |
+I’d keep this on the slide itself. “Two testers by the end of month 1 after the build. After a reload, can both find Tuesday and explain without a hint that we still need to check the payment?” There’s no price or request for money on this slide. Nobody has been invited.
 
-   GLOW: the switch to the live product at 1:50 was the most convincing forty seconds.
-   GROW 1: tell P3's story on slide 2 instead of the adjective.
-   GROW 2: render slide 10 and 11 from runway.mamba before take 2.
-   GROW 3: cut slide 9 to three rows and say the moat in one sentence.
+For both roads, mark your notes and narrative **Reconciled** with a date once they agree. Review the visual deck too. Try one sentence per slide, one readable type family and enough contrast to see the numbers from across the room. Put units, period and “hypothetical” on any projection. Can someone looking at the pictures tell which parts you’ve actually built?
 
-   ## Expected questions
-   | Question | Answer | Source |
-   |---|---|---|
-   | What is your CAC really? | $40 is hypothetical; the measured figure arrives after the month-1 ad test | assumptions sheet |
-   | Why not customer-fund this? | the pre-sale covers the pilot; the hire is what needs the raise | fundraising-research.md |
-   | What if churn is 15%? | ~2,050 subscribers at month 18, lowest cash ~$205K, plan survives | runway.mamba scenario 2 |
-   | Who else does this? | Planner A, B and C are fictional. Replace these with your three dated comparisons | slide 9 |
-   | What do you own after this round? | 60% with no pool, 52.8% with a 10% pool | cap-table.md |
-   ```
+### Take the chair at the far end
 
-8. Fix the three GROWs and record take 2. Score it the same way. The second table is the one that goes in the log, with the first kept above it so the change is visible.
+Set up a private recording of the slides and your voice. Capture just the presentation window. Hide notifications. Use only the cropped, fictional examples from last session. Try ten seconds and play it back. Keep the files outside Git and off sharing services. If recording isn’t available, time two spoken passes and keep a written account with timestamps. On paper, use a page for each slide and mark when you turn it.
 
-9. Export the deck as PDF to `docs/pitch-deck.pdf` and commit everything.
+Use a timer. Try this pace for take one.
 
-   ```bash
-   git add docs/runway.mamba docs/financial-narrative.md docs/pitch-deck.md docs/pitch-deck.pdf
-   git commit -m "docs: cash model, reconciled deck and narrative, rehearsal log"
-   git push
-   ```
+| Noble Houses · five minutes | Village · three minutes |
+| --- | --- |
+| 0:00–0:45 · Title, problem, solution | 0:00–0:30 · The tutor’s problem |
+| 0:45–1:30 · Show the product evidence | 0:30–1:00 · The fictional example and open question |
+| 1:30–2:40 · Market, price, traction | 1:00–2:00 · Walk the pictures and name the limits |
+| 2:40–3:30 · Team and alternatives | 2:00–2:40 · Who could try it and how you’d judge it |
+| 3:30–5:00 · Projections, decision and close | 2:40–3:00 · Repeat the date and pause for questions |
 
-   On the Village road the first line is `git add docs/runway.mamba docs/financial-narrative.md docs/stakeholder-brief.md docs/stakeholder-brief.pdf`, with the PDF exported from the four slides. Stage whichever files your road wrote and no others; `git add` refuses a path that does not exist and stages nothing at all.
+Take one should go all the way to the end. Leave mistakes in. Watch it back as the person whose decision you want. Could they answer the seven questions below from what you said and showed?
+
+Put this table in **Rehearsal log** in your road’s notes, below last session’s two short takes. Score 0 for missing or wrong, 1 for something a listener would have to guess about and 2 for a clear answer you can point to. Give the moment that earned each mark.
+
+```markdown
+### Take 1
+Date, private take label, recording or timed notes, length
+
+| Could I tell… | 0–2 | Time and evidence |
+| --- | --- | --- |
+| who needs the product by 0:30? | | |
+| what happened on Tuesday and which parts were invented? | | |
+| what the product can do today and where it stops? | | |
+| what the numbers count and where they came from? | | |
+| who needs to decide what, by when? | | |
+| what mattered on each slide without hearing it read aloud? | | |
+| that you covered every slide within the time? | | |
+
+GLOW · One moment to keep and why
+GROW 1 · A change I can check
+GROW 2 · A change I can check
+GROW 3 · A change I can check
+```
+
+Here’s part of my imaginary Village review. At 1:08 I said “Your work is saved.” The picture showed **Signed in as Bran**. I gave the product row a zero. At 2:37 I asked people to “give it a try.” Nobody could have told me when or what to try. I finished at 3:18.
+
+I’d keep the pause after the tutor nearly charged Finch twice. My three fixes would be to name the failed restart right on the sign-in picture, put the two-person return test on slide 4 and cut the half-minute history of the guild. What would you listen for at 1:08 on the second pass?
+
+### Interrupt yourself
+
+Write five questions under **Expected questions**. Give a short answer and a place in your files where you could check it. Include one thing you don’t know and say what would settle it. Here’s my first draft. Say each answer with the slides closed.
+
+| Question | Answer | Where I’d look in `docs/` |
+| --- | --- | --- |
+| Did Finch pay you $30? | In the story Finch paid the tutor for a lesson. The ledger earned nothing. | `fundraising-research.md` and `financial-narrative.md` |
+| Is Tuesday still there after a restart? | I haven’t saved a lesson. Even the practice account was gone on the second start. | `security-audit.md`, restart test |
+| How many people came back on their own? | Unmeasured. I’d check the same people on their next visits after the lesson list works. | `product-spec.md` and the test on my last decision slide |
+| Do two payments cover a month? | Two leave a $2.30 gap. Three leave $2.55 after the $12 allocation. | `runway.mamba`, the rows on either side of month 7 in `ledger leave` |
+| Which quote would change the plan? | A $360 room would leave the pilot $16 short in month 3. | `financial-narrative.md`, Noble Houses quote |
+
+On the Village road I’d replace the last row with “What happens if hosting changes?” and use the $19 total from the new quote alongside the original budget. On either road, try a sixth question from [the ownership exercise](/learn/11-2-the-noble-houses/). Would issuing shares to a collaborator bring in any of the cash you counted?
+
+Make your three changes. Run the model again if an input changed. Do take two and add a second scored table below the first. Put the timestamp of each fix beside the original GROW. If the last slide still comes after the timer, cut a sentence and try again. Keep the first and the final scores.
 
 ## The quest
 
 ![](diagram:session-11-4/fig3-evidence)
 
-One deliverable, the unit's, in the shape of your road. On both roads it is the reconciled deck and narrative with the runway check, in the capstone repo, and a recording you scored.
+Export your revised slides locally as `docs/pitch-deck.pdf` or `docs/stakeholder-brief.pdf`. Open the PDF by itself. Count the pages and check every figure you changed. Leave private presenter notes in your Markdown file. Look at the PDF properties, links and pictures too. Remove personal names, account details and private locations before including it in the project. Keep your editable slides and recordings private.
 
-**The Noble Houses road.** Concretely, `docs/pitch-deck.md` with the Slides link, the rehearsal log, and the expected questions; `docs/pitch-deck.pdf`; `docs/financial-narrative.md` with the assumptions sheet, the runway check, and two scenarios; `docs/runway.mamba`; and the recording, linked or in `docs/pitch/`. Score yourself honestly on this before you call it done.
+### Score the packet out of 100
 
-| Area | Points | Done means |
-|---|---|---|
-| Problem and solution (slides 2, 3) | 12 | One participant’s specific pain, credited by interview ID with evidence; one value proposition in plain words |
-| Product (slide 4 and the live switch) | 10 | Two real screenshots and a working live demo in the recording |
-| Market (slide 5) | 10 | Count times price, sources and dates beside the inputs, SOM said out loud |
-| Business model and traction (slides 6, 7) | 12 | Prices, CAC and LTV labeled by status; users, paying, MRR, and growth as separate lines |
-| Team and competition (slides 8, 9) | 8 | One credential, one unfair advantage; three real alternatives and a one-sentence moat |
-| Projections and ask (slides 10, 11) | 14 | Rendered from runway.mamba; the milestone on slide 11 matches the model's month-18 row |
-| Financial narrative | 12 | One printed page; assumptions sheet, runway check, two scenarios, survival sentence |
-| Recording and rehearsal log | 12 | Two takes, both scored; three GROWs fixed between them; under 5:00 on take 2 |
-| Expected questions | 10 | Five questions with an answer and a source each; at least one answered "not measured yet" |
+Pick your column. Give full points for evidence you can find, half for incomplete evidence and zero for missing or contradicted claims. Mark the first thing you’d repair in each unfinished row.
 
-Evidence that it is done:
+| Points | Noble Houses | Village |
+| --- | --- | --- |
+| 15 | Specific problem, evidence and solution in slides 1–3 | Specific problem, evidence and one open question in slides 1–2 |
+| 15 | Slide 4 shows the local result and where the proposed feature would go | Slide 3 shows the local result with two limits named and timed in the log |
+| 10 | Slides 5–7 distinguish market, pricing and traction | Reachable group, price assumption and evidence index in the brief |
+| 10 | Slides 8–9 describe who could deliver and three alternatives | Slide 4 asks for a count by a date and a measurable action with no dollar amount |
+| 15 | Slides 10–12 give a checked projection, decision, use of money and close | Budget matches the script and the runway in slide 4’s notes |
+| 15 | One-page story, dated inputs, runnable model, four-line report, three alternatives and a decision | Same checks with $0 raised, including the month someone leaves |
+| 10 | Two scored rehearsals, three fixes and twelve slides in at most 5:00 | Two scored rehearsals, three fixes and four slides in at most 3:00 |
+| 10 | Five answers with sources, including an open question and a test | Five answers with sources, including an open question and a test |
 
-- `./api/node_modules/.bin/mamba --strict docs/runway.mamba` prints the four check lines, and the same four lines appear under "Runway check" in the narrative with a date.
-- Slides 10 and 11 contain numbers that appear in that output, and `docs/pitch-deck.md` says reconciled with a date.
-- The rehearsal log has two scored tables and three GROWs that changed between them.
-- The expected-questions table has five rows with sources that are files in `docs/`.
-- `docs/pitch-deck.pdf` exists and the Slides link opens with view access.
-- Everything is committed and pushed.
+Now close the slides. If you’ve only got thirty seconds, tell Sera when the first bill would go unpaid, what would change the answer and what the tutor could actually do today.
 
-If the venture-fit paragraph from last session said no and you stayed on the Noble Houses road, the deliverable is the same. The deck pitches angels, grant committees, a bank, or a co-founder with the same twelve questions, and the model is the first thing any of them will ask to see.
+### Keep the work together
 
-**The Village road.** The same `docs/runway.mamba`, run with a raise of $0 and your real monthly cost, so it prints how long your own money and the product's revenue keep the live URL alive. Then a three-minute recorded stakeholder demo of the four slides and the product, instead of the five-minute pitch, scored against a rubric built for this road. Concretely: `docs/stakeholder-brief.md` with the Slides link, the rehearsal log, and the expected questions; `docs/stakeholder-brief.pdf`; `docs/financial-narrative.md` with the assumptions sheet, the runway check, and two scenarios; `docs/runway.mamba`; `docs/operating-budget.md` reconciled with the model; and the recording, linked or in `docs/pitch/`, the same folder name as the other road so Unit 12 looks in one place.
+Run `git status --short` from the capstone root. Check that the staging area is clear. Use **only your road’s pair**.
 
-The script does not change. The assumptions do, and here is the whole assumptions sheet for a Village version of TaskForge, so you can see every row that moves. The raise is $0, so starting cash is your own money, and the only costs are the ones on the bill:
+**Noble Houses**
 
-```markdown
-## Assumptions
-| Input | Value | Status | Source |
-|---|---|---|---|
-| Starting cash | $300 | hypothetical | own money set aside; the raise is $0 |
-| Starting subscribers | 0 | observed | Stripe is in test mode, so nobody has paid; say so |
-| Price | $5/month | hypothetical | the price in operating-budget.md |
-| Processor fee | 3% | placeholder | read the processor's pricing page |
-| Monthly churn | 5% | hypothetical | nobody has stayed long enough to measure |
-| CAC | $40 | unused | marketing is $0, so no paid acquisition; keep a nonzero number so the division stays defined |
-| Founder pay | $0 | observed | own time |
-| Hosting, model credits, tools | $12/month | observed | the total line of operating-budget.md, dated |
-| Legal and accounting | $0 | observed | |
-| Engineer | $0, starts month 99 | observed | no hire |
-| Marketing | $0 every month | observed | word of mouth |
-| Months | 36 | | the question is how long own money lasts, so run it past 18 |
+```bash
+git add docs/runway.mamba docs/financial-narrative.md
+git add docs/pitch-deck.md docs/pitch-deck.pdf
 ```
 
-Those rows become this `assumptions` object at the top of `docs/runway.mamba`, and nothing below it is touched:
+**Village**
 
-```mamba
-assumptions =
-  startingCash: 300
-  startingSubscribers: 0
-  price: 5
-  processorFee: 0.03
-  monthlyChurn: 0.05
-  cac: 40
-  fixedCosts:
-    founder: 0
-    hosting: 12
-    legalAccounting: 0
-  engineer:
-    salary: 0
-    startsMonth: 99
-  marketing: (m) -> 0
-  months: 36
+```bash
+git add docs/runway.mamba docs/financial-narrative.md
+git add docs/stakeholder-brief.md docs/stakeholder-brief.pdf docs/operating-budget.md
 ```
 
-`./api/node_modules/.bin/mamba --strict docs/runway.mamba` then ends with `lowest cash: -132 (month 36)`, `months funded: 25 of 36`, `first cash-positive month: none`, and `subscribers at month 36: 0`. Twenty-five months is the runway: $300 of own money at $12 a month, with nobody paying. That is the floor, and the floor is the number to know, because the model's only growth engine is paid acquisition and the Village spends nothing on it. Now the one scenario that matters on this road: change `startingSubscribers` to 3, the three people from `docs/research.md` who said they would pay, and run it again. `first cash-positive month: 1` and `months funded: 36 of 36`. Three users at $5 bring in $14.55 after the hypothetical 3% fee, rounded to $15 by this model, which clears a $12 bill. The Village's break-even is three paying users, not 2,921, and that sentence goes in the narrative under "Scenarios" with the second scenario beside it: the hosting line at twice the bill, which is what happens when Railway's usage doubles or the droplet is upgraded. The reconciliation on this road is between `docs/operating-budget.md` and the model: the hosting line in the script is the total line in the budget file, to the dollar, with the same date, and the months-of-runway line is written into slide 4's notes so the ask for testers has a deadline the ledger agrees with.
-
-One limit of the model shows on this sheet and not on the other road. The script updates subscribers with `Math.round(subs * (1 - monthlyChurn) + marketing / cac)`, and at three subscribers with 5% churn and no marketing that is `Math.round(2.85)`, which is 3, every month for 36 months, so the model never loses one of your three people even though the sheet says 5% of them leave each month. At 5% churn, a starting count of ten or fewer rounds back to itself. On the Noble Houses sheet 47 subscribers at 10% churn lose about five in the first month and the rounding is noise, and here it is the whole story. So run the scenario the rounding hides, by hand first. One of the three leaves in month 7. Months 1 to 6 collect $15 against $12, so cash climbs from $300 to $318. From month 7 two people pay $10, which is $9.70 rounded at the placeholder 3%, against $12, so the net line is -$2 and cash falls by $2 a month for the remaining 30 months, to $258 at month 36. To watch the script agree, add one line at the top of the loop in your own `docs/runway.mamba`, `subs = 2 if m is 7`, run it, and delete the line afterwards. `months funded` stays `36 of 36` because the $318 in hand covers thirty months of $2 losses. What changes is the sentence you wrote a paragraph ago: two users do not cover the bill, `lowest cash` moves from month 1 to month 36, and the product goes back to spending your money. Write the net line and the month-36 cash you get under "Scenarios" as a third row, and change the break-even sentence to "three paying users cover the bill; two do not". If you want `months funded` itself to move, make all three leave in month 7: the net line returns to -$12 and the script prints `32 of 36`. Write that number too.
-
-The recording is three minutes or less: the four slides, a switch to the live URL for at least sixty seconds in which you complete one real flow, and the limits said aloud at the moment they apply, not at the end. The rehearsal log table in Your turn step 7 is the same, with two rows changed: "Ask: a number of testers or users, a date, the thing you will measure, and no dollar figure?" and "Timing: under 3:00 with all four slides?" Score yourself on this before you call it done:
-
-| Area | Points | Done means |
-|---|---|---|
-| Problem (slide 1) | 15 | One participant’s specific pain in their own words, credited by interview ID with permission |
-| Evidence shown (slide 2) | 20 | Participant ids and the count on screen, not described; the reviewer can see the evidence, not hear about it |
-| What works today (slide 3 and the live switch) | 15 | Two real screenshots and one real flow completed on the live URL in the recording |
-| Limits said aloud | 10 | At least two things the product does not do yet, said in the recording at the moment they apply, with timestamps in the log |
-| The ask as users, not money (slide 4) | 15 | A number of testers or users by a date, the one thing you will measure, and no dollar figure anywhere on the slide |
-| Budget reconciled with the model | 15 | The hosting line in `runway.mamba` equals the total in `operating-budget.md`; the runway line from the script appears in the narrative and in slide 4's notes |
-| Recording and rehearsal log | 5 | Two takes, both scored; three GROWs fixed between them; under 3:00 on take 2 |
-| Expected questions | 5 | Five questions with an answer and a source each; at least one answered "not measured yet" |
-
-Evidence that it is done, on the Village road:
-
-- `./api/node_modules/.bin/mamba --strict docs/runway.mamba` prints the four check lines with a raise of $0, and the same four lines appear under "Runway check" in the narrative with a date.
-- The hosting line in `docs/runway.mamba` and the total in `docs/operating-budget.md` are the same number with the same date, and the scenarios section names the paying-user count that covers the bill and the row where one of the three leaves, with the net line it produces.
-- Slide 4 asks for people by a date, and its notes carry the runway line from the script.
-- The rehearsal log has two scored tables and three GROWs that changed between them, and take 2 is under three minutes.
-- The expected-questions table has five rows with sources that are files in `docs/`.
-- `docs/stakeholder-brief.pdf` exists and the Slides link opens with view access.
-- Everything is committed and pushed.
+Check `git diff --cached --name-only` and `git diff --cached`. Make sure the right PDF is there and no recordings, private links or unrelated files came along. When the review passes, run `git commit -m "Check the fictional cash plan and rehearse the council decision"` locally. On paper, keep your dated slides, calculations and both rehearsal logs together.
 
 ## Side quests
 
-Back-of-the-envelope numbers are the whole method behind `runway.mamba`, and the long-return mindset is why a second take scored honestly beats a first take described generously.
+- In [forEvery](/docs/basics/forevery/), find the loop with `when`. How would you print just the months where the balance fell below zero? Would that list tell you how long the original plan lasted if payments started late?
+- In [Ranges](/docs/basics/ranges/), try `[1..3]` and `[1...3]`. In which version would Bran get away without paying for the booklets? What would `[1..0]` do if we forgot to check the length of the plan?
+
+### Rehearse one line without opening the spreadsheet
+
+Use a separate fullstack starter for [Can the model answer both questions?](https://kofu.codecomeup.com/docs/models/#monthly-change). This is a one-month calculation. The capstone stays stopped.
+
+![](checkpoint:all-three)
+
+Press **One leaves**. Estimate the distance between the old and new amounts before you check it.
+
+![](checkpoint:two-left)
+
+Press the same button again. If you expected to lose another payment, read the argument passed to `choose`. How would you label the button so nobody has to look at the code?
 
 ## Before next session
 
-Unit 12 begins with [Sprint 1: Foundation](/learn/12-1-sprint-1-foundation/). It does not start a new app. It takes the capstone you have been deploying since 10-4 and runs four sprints to finish, harden, and polish it, then a recorded demo day. Reread `docs/product-spec.md` and `docs/sprint-plan.md` from Unit 8 before then, and write down the three features the pitch or the stakeholder brief promised that the product does not fully do yet; those become the first sprint's backlog.
+Bring your checked deck or brief, the narrative and `docs/runway.mamba` to [Sprint 1: Foundation](/learn/12-1-sprint-1-foundation/). Open `docs/product-spec.md`, `docs/user-stories.md`, `docs/sprint-plan.md` and `docs/system-design.md` beside the audit. Check the [Field Work](/learn/8-4-field-work/) update to v1.1 of the spec. If you still owe that review, date it and record what you could actually show.
 
-Nothing is running between sessions. The deployed capstone stays up at its public URL on its own, and the deck, the narrative, the model, and the recording live in `docs/` and in Google Slides. What carries forward into Unit 12 is `financial-narrative.md`, `runway.mamba`, `funding-route.md`, and the recording on both roads, with `pitch-deck.md` and `pitch-deck.pdf` on the Noble Houses road or `stakeholder-brief.md`, `stakeholder-brief.pdf`, `operating-budget.md`, and `ownership.md` on the Village road.
+Find the first promise in the rehearsal that the app couldn’t keep. Write the smallest test you’d accept as evidence that it now works. Leave the app stopped.
+
+Bran has corrected the eighty dollars. Sera’s still looking at the picture of him signed in.
+
+“Where’s Tuesday?”

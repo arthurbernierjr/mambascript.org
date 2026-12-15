@@ -63,7 +63,7 @@ present first.type, first.assignee.data
 present first.expression.type, first.expression.right.type
 ```
 
-Run this one in a project with the package installed. Expect `AssignOp total` followed by `PlusOp MultiplyOp`. Put parentheses around `2 + 3` and inspect `first.expression.left.type`. The new left child is `PlusOp`.
+For examples that import the compiler, follow [the field guide setup](/docs/reference/mambascript-guide/#before-you-type). Save just this block in `bill.mamba` and run `npx mamba bill.mamba`. Expect `AssignOp total` followed by `PlusOp MultiplyOp`. Put parentheses around `2 + 3` inside the source string and change `right` to `left` in the last line. Now expect `MultiplyOp PlusOp`.
 
 ## 3. Ask what the program means
 

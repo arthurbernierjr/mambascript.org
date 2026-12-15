@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-labelledby="title desc">
+  <title id="title">One request, two address books</title>
+  <desc id="desc">A terminal compares the contact names for members A and B. Both receive a successful response.</desc>
+  <defs>
+    <linearGradient id="mint" x2="1" y2="1"><stop stop-color="#aef5c9"/><stop offset="1" stop-color="#1aab95"/></linearGradient>
+    <pattern id="grid" width="29" height="29" patternUnits="userSpaceOnUse"><path d="M0 29V0H29" fill="none" stroke="#005a58" opacity=".35"/></pattern>
+  </defs>
+  <rect width="800" height="500" fill="url(#mint)"/><rect width="800" height="500" fill="url(#grid)"/>
+  <rect x="62" y="61" width="700" height="400" rx="25" fill="#024040" opacity=".7"/>
+  <rect x="46" y="44" width="700" height="400" rx="25" fill="#0c2029"/>
+  <path d="M46 119V69Q46 44 71 44H721Q746 44 746 69V119Z" fill="#193846"/>
+  <g fill="#7ef6c5"><circle cx="88" cy="82" r="9"/><circle cx="120" cy="82" r="9" opacity=".7"/><circle cx="152" cy="82" r="9" opacity=".4"/></g>
+  <g font-family="monospace" font-size="35" fill="#fff6dd">
+    <text x="209" y="94"><tspan fill="#80face" font-weight="bold">GET</tspan> /contacts/list</text>
+    <g font-size="29" fill="#9fe5fa"><text x="89" y="182">MEMBER A</text><text x="89" y="325">MEMBER B</text></g>
+    <g font-size="28" fill="#80face" text-anchor="end"><text x="702" y="182">200 OK</text><text x="702" y="325">200 OK</text></g>
+    <path stroke="#355566" stroke-width="2" d="M89 263H702"/>
+    <text x="89" y="233">["Bakery", "Florist"]</text>
+    <text x="89" y="383">[]</text><path fill="#80face" d="M151 351h17v37h-17Z"/>
+  </g>
+</svg>

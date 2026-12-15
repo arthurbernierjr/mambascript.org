@@ -14,8 +14,8 @@ docs:
   - /docs/basics/mambaview/
 say:
   - "a rule is a selector and a list of declarations, and it lives in a file the head links to"
-  - "when two rules disagree, compare the columns from the left: inline, then id, then class, then element"
-  - "a tie goes to whichever rule comes later in the file; !important is how you stop being able to fix it"
+  - "in this file, check importance first, then inline styles, then count ids, classes and elements from the left"
+  - "a tie goes to the later rule, so check the winner in DevTools before reaching for !important"
   - "padding is inside the box and gets painted; margin is outside and does not; border-box includes padding and borders in the width and leaves margins outside"
   - "style with classes; an id is for a link target and for a script, not for a color"
 ---
@@ -45,9 +45,9 @@ h1 {
 
 `h1` is the selector. `color` and `font-size` are properties. `#1a1a2e` and `2.5rem` are values. Forget the semicolon and the next line gets swallowed into this one, and both declarations fail, quietly. One declaration per line, while you are learning, so the failure has an address.
 
-`2.5rem` is worth a sentence now. A `rem` is the root font size, which is 16px unless someone changed it. `2.5rem` is 40px at that default, and it grows if a reader has asked their browser for larger type. A `px` does not. Use `rem` for type and for the space that should travel with type. Use `px` for a hairline border, where growing would look like a mistake. `65ch` is the width of about sixty-five zeros, which is as long as a line of text wants to be. You will put it on paragraphs.
+`2.5rem` is worth a sentence now. A `rem` is the root font size, usually 16px. `2.5rem` is 40px at that default, and it grows if a reader has asked their browser for larger type. A fixed size in `px` does not track that preference. Page zoom still scales both. Use `rem` for type and for the space that should travel with type. Use `px` for a hairline border, where growing would look like a mistake. `65ch` is the width of about sixty-five zeros, which is as long as a line of text wants to be. You will put it on paragraphs.
 
-There are three places a rule can live, and two of them are traps.
+There are three places to put CSS. Fig 1 follows a rule into the one you will keep.
 
 ![](diagram:session-2-2/fig1-rule-homes)
 
@@ -89,7 +89,7 @@ A column to the left dominates any number in the columns to its right. One class
 
 The practical consequence is a habit. **Style with classes.** They are reusable, and they sit in the weak column, so a later class can still be overridden by another class without a war. An id is unique on the page, which makes it a good anchor for a link and a good hook for a script, and a bad hook for a color, because the color then takes an id to override. Keep the id column empty in your stylesheets and you will rarely need `!important`.
 
-`!important` is the trapdoor in Fig 2. It wins, and the next person who needs to win against it, often you, next week, reaches for a second one. Source order can still break a tie, but you now have two sets of rules to compare. The legitimate use is a library you cannot edit, whose selector is stronger than anything you are willing to write. Your own code is not that library. If a rule is losing, the fix is a selector that honestly outranks the winner, or moving the winner. DevTools will show you the winner. Right-click the element, Inspect, and read the Styles panel. Struck through means it matched and lost. Not listed means the selector never matched, which is a typo or a file that is not linked.
+`!important` changes the first decision in Fig 2. It wins against the ordinary declarations here, and the next person who needs to win against it, often you next week, reaches for a second one. Inspect the element first. In the Styles panel, find the declaration that won. Can you remove an unnecessary rule, or move a tied rule later? Save the trapdoor for a deliberate override. In Session 2.4 you will use one to honor a reader’s request for less motion.
 
 ### The box
 
@@ -125,15 +125,15 @@ In that example the last `padding` declaration wins, leaving 16 pixels on each s
 
 The star is the universal selector. It matches elements. The next two selectors extend the reset to the `::before` and `::after` pseudo-elements. Put it at the top so you never have to think about the other contract again.
 
-Two more words, because they explain why a `span` will not take a width. **Block** elements (`p`, the headings, `section`, `header`, `div`) stretch to fill the line and start on a new one. **Inline** elements (`span`, `a`, `strong`, `em`) sit in the line and ignore `width`, `height`, and vertical margin. **Inline-block** sits in the line and accepts a width. `display: none` removes the element from the layout entirely, as if it were not in the tree. You will measure inline and inline-block in the box stage, so the definitions have numbers under them.
+Two more words, because they explain why a `span` will not take a width. **Block** elements (`p`, the headings, `section`, `header`, `div`) stretch to fill the line and start on a new one. **Inline** text elements (`span`, `a`, `strong`, `em`) sit in the line and ignore `width`, `height`, and vertical margin. **Inline-block** sits in the line and accepts a width. `display: none` removes the element from the layout entirely, as if it were not in the tree. You will measure inline and inline-block in the box stage, so the definitions have numbers under them.
 
 > **Note:** Three sentences to retire before the file. *Margin and padding are the same kind of space*: padding is inside and painted, margin is outside and empty. *If it does not apply, add !important*: it lost on specificity or it never matched, and DevTools will say which. *An id and a class are interchangeable ways to style*: an id sits in a column to the left of every class, so no number of classes outranks it, and it can exist only once, so a color hung on an id is a color you will have to fight.
 
 ## The demonstration
 
-Three stages, matching the three fights: painting a page, refereeing a conflict, and measuring a box. The CSS you save is in the blocks. The stages apply those declarations as inline styles, on purpose, so you can see an inline style beat the lesson page's own rules for the stage. That victory is the inline column, the one you are not going to use in `style.css`.
+Three walkthroughs. Predict the result before you press **Run live**, then check the numbers. The scripts paint inside an isolated frame with its own starter styles. The CSS you type into your files is in the CSS blocks.
 
-**Walkthrough 1: dress the about page.** In `html-css-foundations`, next to `about-me.html`, create `style.css`. In the head of the HTML, after the viewport line, add the link. Then this is the file. It is the curriculum's page, with the colors pulled forward into custom properties so the second exercise is a change and not a rewrite. Read it once before you type it, against Fig 4: every selector is aimed at a region you already built.
+**Walkthrough 1: dress the about page.** In `html-css-foundations`, open `about-me.html` from Session 2.1. Check that your name is an `h1` inside `header` and the links are a list inside `nav`. Give the placeholder links destinations like `href="#skills"` and put `id="skills"` on the matching section. Create `style.css` beside the page. Add the stylesheet link from above just after the viewport line. Read Fig 4 with your finger on the HTML. Which links will `nav a` reach? Which ones will it miss?
 
 ![](diagram:session-2-2/fig4-selector-map)
 
@@ -153,7 +153,7 @@ Three stages, matching the three fights: painting a page, refereeing a conflict,
     --color-surface: #ffffff;
     --color-text: #333333;
     --font-body: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-    --space-md: 16px;
+    --space-md: 20px;
     --space-lg: 32px;
 }
 
@@ -190,7 +190,7 @@ a:focus-visible {
 header {
     background-color: var(--color-primary);
     color: white;
-    padding: 20px 40px;
+    padding: var(--space-md) 40px;
 }
 
 header h1 {
@@ -205,7 +205,7 @@ nav ul {
 
 nav li {
     display: inline-block;
-    margin-right: 20px;
+    margin-right: var(--space-md);
 }
 
 nav a {
@@ -213,14 +213,15 @@ nav a {
     font-weight: 700;
 }
 
-nav a:hover {
+nav a:hover,
+nav a:focus-visible {
     color: white;
 }
 
 main {
     max-width: 800px;
     margin: 0 auto;
-    padding: var(--space-lg) 20px;
+    padding: var(--space-lg) var(--space-md);
 }
 
 section {
@@ -255,7 +256,7 @@ A few lines that do more work than they look. `header h1` is a descendant select
 
 `img { max-width: 100%; height: auto }` stops a portrait from blowing out the card. The height follows the width, so the picture does not stretch.
 
-The stage is that page's body. Press **Run live** and watch the defaults get replaced. Then read the two lines about the heading: before the script paints it, the heading keeps this lesson page's own heading color rather than taking one from the header, because a rule that names the heading directly beats anything it would inherit, and the two numbers differ even if both look pale on a dark panel. `header h1` in the file is that same repair, with white.
+This stage is a smaller cousin of your page. Its heading is an `h2`, with a color set directly by the frame’s stylesheet. A heading with its own color ignores the color it would inherit from `header`. Read the two values before and after the script paints the heading white. In your own file, untick `color: white` on `header h1` in DevTools. What color takes over? Tick it again.
 
 ```html stage=armor
 <header>
@@ -283,7 +284,7 @@ The stage is that page's body. Press **Run live** and watch the defaults get rep
     </section>
     <section id="contact">
         <h3>Contact</h3>
-        <p>The form from last session still works. This section is where the link lands.</p>
+        <p>Send a raven to the guild hall.</p>
     </section>
 </main>
 <footer>
@@ -315,11 +316,13 @@ _.each document.querySelectorAll("nav li"), (li) ->
 _.each document.querySelectorAll("nav a"), (a) ->
   a.style.color = "#00A868"
   a.style.fontWeight = "700"
-  a.style.textDecoration = "none"
-  a.addEventListener "mouseover", ->
+  a.style.textDecoration = "underline"
+  a.addEventListener "mouseenter", ->
+    a.style.textDecorationThickness = "2px"
     a.style.color = "#ffffff"
 
-  a.addEventListener "mouseout", ->
+  a.addEventListener "mouseleave", ->
+    a.style.textDecorationThickness = "auto"
     a.style.color = "#00A868"
 
 main = document.querySelector "main"
@@ -347,9 +350,11 @@ present "heading color after the inline style:", getComputedStyle(heading).color
 present "ok: armor"
 ```
 
+![](checkpoint:armor)
+
 On your machine, save the CSS and let Live Server reload. You should see the same transformation, and the hover will be a real `:hover` rather than the two listeners the stage needed, because an inline style has no way to say "only while the pointer is here." That inability is another reason the inline style is the wrong home.
 
-**Walkthrough 2: a fight, with a winner you can name.** Add this paragraph somewhere in the about page, and add the three rules at the bottom of `style.css`. Then delete them. They are a demonstration, not a design.
+**Walkthrough 2: a fight, with a winner you can name.** Add this paragraph inside the about section and these three rules at the bottom of `style.css`. Guess the winning color before you save.
 
 ```html
 <p class="intro-text" id="welcome-message">What color am I?</p>
@@ -361,9 +366,9 @@ p { color: green; }                 /* (0, 0, 1) */
 #welcome-message { color: red; }    /* (1, 0, 0) beats the class */
 ```
 
-Open DevTools, inspect the paragraph, and read the Styles panel from top to bottom. The id is applied. The class and the element are struck through. Take the id off the element and the class wins. Take the class off and the element wins. Restore the id and class. Put `!important` on the green, watch it beat the id, and then delete it and feel relieved.
+Inspect the paragraph in DevTools. The id wins red. Remove the id in the Elements panel and the class wins blue. Remove the class too and the element wins green. Reload to restore the HTML, then change the first rule to `p { color: green !important; }` in DevTools. Green beats the id. Remove the test paragraph and all three test rules from your files when you finish.
 
-The stage runs the same fight against this page's real stylesheet. `.muted` and `.lose` are both single classes, so they tie, and `.lose` comes later in this page's own stylesheet, so the line is red. The third line carries `.win` and `.lose`, and `.lose` is later than `.win` too, so it is red as well: same column, source order, no mystery. Then an inline style beats the class. Then the script replaces that color with an important inline declaration. Use the paragraph in your own file to see competing declarations. Then the script takes the inline style away and the class returns, which is the cascade being reversible, as long as you did not paint yourself into `!important`.
+The stage tests a tie. Its stylesheet has `.stage-root .muted`, `.stage-root .win` and `.stage-root .lose`, in that order. Each counts `(0, 2, 0)`. The last two paragraphs come out red because `.lose` is the last rule, even on the line where `win` comes last in the HTML. The script tries an inline color, replaces that same declaration with an important one, then removes it. Predict the color that comes back.
 
 ```html stage=specificity
 <p class="muted">A class, and nothing stronger.</p>
@@ -375,7 +380,7 @@ The stage runs the same fight against this page's real stylesheet. `.muted` and 
 paint = (el) ->
   getComputedStyle(el).color
 lone = document.querySelector "p.muted"
-present "one class, .muted:", paint lone
+present "only .muted on the paragraph:", paint lone
 fight = document.getElementById "welcome-message"
 present ".muted and .lose, and .lose is later in the file:", paint fight
 tied = document.querySelector ".lose.win"
@@ -383,13 +388,13 @@ present ".win and .lose, and .lose is later in this page's stylesheet:", paint t
 fight.style.color = "#E8D800"
 present "after an inline style, which beats both classes:", paint fight
 fight.style.setProperty "color", "#2FD48F", "important"
-present "after !important, the trapdoor:", paint fight
+present "inline value replaced and marked important:", paint fight
 fight.style.removeProperty "color"
 present "inline removed, the class is back:", paint fight
 present "ok: specificity"
 ```
 
-**Walkthrough 3: measure the box.** Give a `div` the class `demo-card`, inspect it, and watch the box-model diagram in DevTools light up padding, then border, then margin as you hover the diagram. Then toggle `box-sizing` in the Styles panel, live, without saving, and watch the width jump. The stage does the arithmetic in public.
+**Walkthrough 3: measure the box.** Put `<div class="demo-card">One potion</div>` in `main` and the rule below in `style.css`. Your reset has already given this box `border-box`. Inspect the box model, add `box-sizing: content-box` to `.demo-card` in DevTools and toggle it. Predict the border-to-border width each way. The stage measures content-box first, then border-box, and fits the finished card to your screen. Remove the test card and rule afterward.
 
 ```css
 .demo-card {
@@ -423,6 +428,7 @@ card.style.boxSizing = "content-box"
 present "content-box offsetWidth:", card.offsetWidth, "(300 content + 40 padding + 6 border)"
 card.style.boxSizing = "border-box"
 present "border-box offsetWidth:", card.offsetWidth, "(the 300 now includes padding and border)"
+card.style.maxWidth = "100%"
 chip = document.getElementById "chip"
 chip.style.display = "inline"
 chip.style.width = "280px"
@@ -437,11 +443,15 @@ present "inline-block, told to be 220px wide, actually:", blockish.offsetWidth
 present "ok: boxes"
 ```
 
+![](trace:sizing)
+
+![](checkpoint:boxes)
+
 Background on the card fills the padding and stops at the border. The margin is the gap around it, unpainted. The inline chip ignores its width. The inline-block one keeps it. Those two numbers are the display model from the idea, no longer a definition.
 
 ![](diagram:session-2-2/fig5-custom-properties)
 
-**The variables, since the file already uses them.** Fig 5 is the move that makes a palette a decision instead of a scavenger hunt. A custom property is a name you invent, stored on an element, visible to that element and everything inside it. Put the palette on `:root`, which is the document itself, and every rule can see it. `var(--color-accent)` is the call. Change the value in `:root` and every caller moves, which you should prove: set `--color-accent` to `#E8D800` in DevTools, on the `:root` rule, and watch the links. Nothing else was edited. That is the success criterion of the second exercise, and you can feel it in thirty seconds.
+**The variables, since the file already uses them.** Fig 5 is the move that makes a palette a decision instead of a scavenger hunt. A custom property is a name you invent, stored on an element, visible to that element and everything inside it. Put the palette on `:root`, the `html` element here, and every rule can see it. `var(--color-accent)` is the call. Change the value in `:root` and every caller moves, which you should prove: set `--color-accent` to `#E8D800` in DevTools, on the `:root` rule, and watch the navigation links. Nothing else was edited. That is the success criterion of the second exercise, and you can feel it in thirty seconds.
 
 The fonts come from somewhere else. Google Fonts gives you three `<link>` lines to paste in the head, above your stylesheet so the font is requested early. Pick one family for headings and one for body. This lesson page is not allowed to load them, its rules only load files from itself, so the stage cannot show Poppins. Your page can. The computed `font-family` lists the choices you requested. In Chrome DevTools, check **Rendered Fonts** under **Computed** to see which font actually drew the heading. If a fallback drew it, check the font request and the family name in your stylesheet.
 
@@ -466,7 +476,7 @@ The name in quotes is the family. The name after it, `sans-serif`, is the fallba
 
 ## Where it breaks
 
-CSS fails quietly. A bad property is dropped. A selector that matches nothing matches nothing. The page looks like you wrote no rule at all, which is why the first instinct is to write the rule again, louder. These four are the loud mistakes, and the stage measures two of them.
+CSS fails quietly. A bad property is dropped. A selector that matches nothing matches nothing. The page looks like you wrote no rule at all, which is why the first instinct is to write the rule again, louder. These four are the loud mistakes, and the stage measures three of them.
 
 ```html stage=broken
 <p class="one">First paragraph, with a big margin underneath.</p>
@@ -497,13 +507,13 @@ present "colour (with a u) was dropped. color before:", before, "color after:", 
 present "ok: broken"
 ```
 
-**Adjacent vertical margins can collapse in normal block flow.** Forty plus forty is forty. The gap between those two paragraphs is the larger of the two margins, not the sum. This is the spec, and it is the reason "I added more margin and nothing happened" is usually true: the neighbor already had a margin at least that big. Horizontal margins do not collapse. Padding never collapses. If you want forty pixels of painted space, use padding. If you want a reliable gap inside a column of cards, padding on the parent, or a single margin on one side of each child, will do what you meant. Collapse is also why the first and last child's margins can escape the parent and appear outside it, when the parent has no padding and no border of its own. A single pixel of padding on the parent stops the escape. You will hit this the first time a heading's margin shows up above the card it lives in.
+**Adjacent vertical margins can collapse in normal block flow.** Forty plus forty is forty. The gap between those two paragraphs is the larger of the two margins, not the sum. This is the spec, and it is the reason "I added more margin and nothing happened" is usually true: the neighbor already had a margin at least that big. Horizontal margins do not collapse. Padding never collapses. If you want forty pixels of painted space, use padding. If you want a reliable gap inside a column of cards, use a bottom margin on each card and zero out its top margin. Collapse is also why the first and last child's margins can escape the parent and appear outside it, when the parent has no padding and no border of its own. A single pixel of padding on the parent stops the escape. You will hit this the first time a heading's margin shows up above the card it lives in.
 
-**Inline elements ignore width.** The red chip was asked for 800 pixels and came back about as wide as its sentence. The request did not apply. `inline-block` or `block` is the fix, and the box stage already showed the number changing when the display changed: the short word "inline" stayed near 40 pixels when told to be 280, and the second span, styled as an inline-block, kept the 220 they were given. Setting a width on a `span` or an `a` and wondering why the layout ignored you is this.
+**Inline text ignores width.** The red chip was asked for 800 pixels and came back about as wide as its sentence. The request did not apply. `inline-block` or `block` is the fix, and the box stage already showed the number changing when the display changed: the short word "inline" stayed near 40 pixels when told to be 280, and the second span, styled as an inline-block, kept its 220 pixels. Setting a width on a `span` or an `a` and wondering why the layout ignored you is this.
 
 **A property the language does not have is dropped, with no error.** `colour` is not `color`. `font-color` is not a property. `background` is, `back-ground` is not. The declaration vanishes, the rest of the rule stands, and the computed value stays whatever it was. DevTools may flag an invalid declaration in a stylesheet. A rejected `style.setProperty` call can leave no declaration to inspect. Read the property name against a reference the first few dozen times. The spelling is American, and it is not going to meet you halfway.
 
-**The three checks, in this order, whenever a rule seems to do nothing.** One: is the file linked? View Source and look for the `<link>`. A `href` with a typo, or a stylesheet saved in the wrong folder, means zero of your rules exist, and no amount of specificity will save a rule that was never loaded. Two: does the selector match? Inspect the element. If your rule is not in the Styles panel at all, the selector is wrong: a misspelled class, a descendant written in the wrong order (`a nav` selects a nav inside a link, while `nav a` selects a link inside a nav), an id that is not on this element. Three: did it match and lose? It is in the panel and struck through. Read the rule above it that is not struck through. That is the winner. Beat it honestly, or remove it.
+**Three checks when a rule seems to do nothing.** First, did the browser get the stylesheet? Open Network, reload and find `style.css`. A missing request means check the link. A 404 means check the path. Second, did the selector match? Find your rule in Styles. `a nav` looks for a nav inside a link. `nav a` finds the links you meant. Third, what happened to the declaration? Look for invalid values and crossed-out declarations. Expand the property under Computed to find the winner. If the right value won, check whether the box can use it. Remember that inline chip.
 
 Two habits that are not in the stage because they are choices rather than parses. **Styling with an id**, then needing a variant, then reaching for `!important` because nothing else can beat the id. Start with the class and the fight never begins. **Copying a color in six places** instead of a custom property. The day you change the accent, you will find five of them. `:root` is the note the armorer kept on the slate.
 
@@ -513,9 +523,9 @@ Work in `html-css-foundations`, Live Server on, DevTools open. The stylesheet is
 
 **Exercise 1: a playground (20 minutes).** `css-playground.html` linked to `playground.css`. At least six different elements: headings, paragraphs, a link, a list, an image, a blockquote. At least one element selector, at least three class selectors, at least one descendant selector. Each of those elements carries at least three properties. The universal border-box reset is the first rule in the file. The page should be obviously not the browser's defaults: if a stranger can tell you wrote CSS, it passes. Checkpoint: inspect one element and point at your rule in the Styles panel. If it is not there, it is check one or check two.
 
-**Exercise 2: fonts and variables (20 minutes).** On `about-me.html`, add the Google Fonts links, then add `--font-heading` and `--font-body` to the `:root` you already have in `style.css`, and switch `body` and the headings to them. At least five custom properties, used with `var()` everywhere a color or a font or a spacing step repeats. Headings in one family, body in the other. Checkpoint: in DevTools, change `--color-accent` and watch every use of it move, without editing another line. Then check the heading’s rendered font to confirm the chosen family loaded.
+**Exercise 2: fonts and variables (20 minutes).** On `about-me.html`, add the Google Fonts links, then add `--font-heading` and update `--font-body` in the `:root` you already have in `style.css`, and switch `body` and the headings to them. At least five custom properties, used with `var()` everywhere a color or a font or a spacing step repeats. Headings in one family, body in the other. Checkpoint: in DevTools, change `--color-accent` and watch every use of it move, without editing another line. Then check Rendered Fonts. If you are offline, use two installed families and confirm which ones drew the text.
 
-**The potion shop (the rest of the session).** `potion-shop.html` and `potion-shop.css`. HTML first, all of it, then CSS. The requirements:
+**The potion shop (the rest of the session).** `potion-shop.html` and `potion-shop.css`. Build one `article` with `class="potion"` and an `h2` for the name. Finish the markup, then make two different potions from that pattern. Put all three inside a single `<div class="shelf">` in `main`. Next session you will arrange the shelf. Today, change the padding in `.potion` once and check that all three cards move.
 
 1. The stylesheet is external, linked from the head. No `style` attributes anywhere in the HTML. None.
 2. The border-box reset is the first rule.
@@ -523,7 +533,7 @@ Work in `html-css-foundations`, Live Server on, DevTools open. The stylesheet is
 4. A header with the shop's name and a navigation list. Dark background, light text, the links in a row.
 5. At least three product cards. Each has a name, a one-sentence description, a price, and the words "Add to cart" (text, not a working cart; the cart is a later unit). Each card has a background, padding, a border, a radius, and space between it and the next card.
 6. A heading font and a body font, both actually loading.
-7. At least one of each: an element selector, a class, an id, and a descendant. The id should be doing a job an id is for, a skip link or a named section, not a color you will want to reuse.
+7. Use an element selector, a class selector and a descendant selector in CSS. In the HTML, give the shelf `id="stock"` and point a nav link at `#stock`. Click it. Does the address end in `#stock`?
 8. Hover on the navigation links and on the cards. A color, an underline, or a background. Something a person can see change.
 9. A footer with its own background and centered text.
 10. `main` held to a `max-width` and centered with `margin: 0 auto`.
@@ -548,7 +558,7 @@ git push
 Before Session 2.3, pushed to `html-css-foundations`:
 
 - `about-me.html` restyled: external stylesheet, custom properties, two fonts, box-model spacing, hover. A page you would send someone.
-- `css-playground.html` meeting the selector counts.
+- `css-playground.html` linked to `playground.css`, meeting the selector counts.
 - `potion-shop.html` and `potion-shop.css` meeting the ten requirements, with no inline styles, validated by the three checks rather than by hope.
 
 Read the [Flexbox guide](https://css-tricks.com/snippets/css/a-guide-to-flexbox/) once, twenty minutes, and bookmark it. Read the [Grid guide](https://css-tricks.com/snippets/css/complete-guide-grid/) the same way. Then play [Flexbox Froggy](https://flexboxfroggy.com/) through the first fifteen levels. You are not learning a new language there. You are building the reflex for the property that puts things in a row, which is the entire next session. The frogs are on the list because the columns you have now, cards stacked down the page, are about to stop being enough.
@@ -557,7 +567,7 @@ Budget two to three hours if the shop did not get finished. Push before you clos
 
 ## Side quests
 
-Find an element in a MambaView template that you could reuse for each potion. Pick one class name for it and explain how that class lets one CSS rule style every copy.
+Open **Examples** in MambaView. Look at `ul '#menu.list'` and the HTML underneath. Which part became the class? Now find `td ".price"` in the receipt. Write the selector that would style every price in your shop if you gave each price that class. The rest of the receipt can wait.
 
 ## Before next session
 
@@ -567,6 +577,6 @@ Spend ten minutes in DevTools on a site you think looks expensive. Inspect the h
 
 Next time: Formation Magic. Flexbox for a row or a column, grid for both at once, and the page rearranging itself when the window gets narrow. The armor you made today does not get replaced. It gets arranged. Keep the potion shop open next session; its cards are about to sit next to each other.
 
-> **Say:** "A rule is a selector and a list of declarations, and it lives in a file the head links to. When two rules disagree, compare the columns from the left: inline, then id, then class, then element. A tie goes to whichever rule comes later in the file. !important is how you stop being able to fix it. Padding is inside the box and gets painted; margin is outside and does not; border-box includes padding and borders in the width and leaves margins outside. Style with classes. An id is for a link target and for a script, not for a color."
+> **Say:** "A rule names its targets and gives them declarations. In this file, check importance first, then inline styles, then compare ids, classes and elements from the left. A tie goes to the later rule. Padding is inside the border and gets painted. Margin is outside. Border-box counts the padding and border in the width. One class can dress a whole shelf. One id gives a link somewhere to land."
 
 The frame did not change. The numbers on the slate did. That is the whole of CSS, and you can referee it now.

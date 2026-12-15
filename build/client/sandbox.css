@@ -58,3 +58,13 @@
 .stage-root .win{color:var(--green-light)}
 .stage-root .lose{color:var(--red)}
 @media(max-width:500px){.stage-root{padding:14px}.stage-root form{flex-direction:column;align-items:stretch}.stage-root button{min-height:44px}.stage-root input{max-width:100%}}
+/* Fit document examples inside the lesson frame on a phone. Preserve spacing in
+   preformatted samples and give the sample its own scrollbar when necessary. */
+.stage-root img{max-width:100%;height:auto}
+.stage-root pre{max-width:100%;overflow-x:auto}
+.stage-root table{max-width:100%;overflow-wrap:anywhere}
+.stage-root :where(article,section,header,footer,figcaption,li,dd,p,h1,h2,h3){overflow-wrap:anywhere}
+@media(max-width:420px){
+  .stage-root :where(figure,blockquote){margin-inline:0}
+  .stage-root dd{margin-inline-start:1rem}
+}

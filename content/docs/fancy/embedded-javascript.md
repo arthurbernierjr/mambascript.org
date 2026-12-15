@@ -2,121 +2,92 @@
 title: Embedded JavaScript
 section: docs
 tier: fancy
-description: A backtick literal drops a piece of JavaScript into a MambaScript program, evaluated where it stands with the surrounding variables in reach; it is the escape hatch for the few things the language leaves out on purpose.
+description: Read a backtick literal, trace where it runs and check the value it returns to MambaScript.
 sessions: [3.15, 3.18]
 go-deeper: ["YDKJS: Scope & Closures ch2 — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/scope%20%26%20closures/ch2.md", "MDN: eval — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/eval", "Book: A1 Language Extras", "Reference: Comments, embedded JavaScript and macros"]
 ---
 # Embedded JavaScript
 
-MambaScript compiles to JavaScript, the language browsers and Node run. A *backtick literal* lets you write a
-piece of that target language directly inside a MambaScript program: `` mask = `0xFF & ~0x0F` ``. The text
-between the backticks is handed to the JavaScript engine where the line stands, and whatever it produces is
-the value of the expression. Local variables are visible to it. This is the hatch for the handful of things
-MambaScript deliberately does not have, such as loose equality, and for demonstrating how JavaScript itself behaves. It is not a way to write faster code, and a
-program full of backticks is no longer MambaScript.
+Why does the text `'1'` sometimes compare equal to the number `1` in JavaScript? A **backtick literal** lets you run a small piece of JavaScript inside MambaScript to study exactly that kind of difference. The compiler passes the text to JavaScript’s `eval` when execution reaches the line. The result becomes a value you can print, store or pass to a function.
 
-> **If you already know JavaScript:** the literal compiles to a direct `eval('…')` call, so it sees the
-> enclosing function's variables and inherits the surrounding strictness. A function expression inside it
-> must be wrapped in parentheses, or `eval` reads it as a declaration.
+> **If you already know JavaScript:** This is a direct call to `eval` in the surrounding scope. It can read local variables and inherits the surrounding JavaScript strictness. A backtick here does not create a template string.
 
 ## Syntax
 
-| Form | Meaning |
+| Form | What runs |
 |---|---|
-| `` `expression` `` | evaluate the JavaScript text; the result is the value |
-| `` `(function () { … })`() `` | a function expression needs parentheses, then it can be called like any value |
-| `` `2n ** 64n` `` | anything the engine understands, including syntax MambaScript has no spelling for |
+| `` result = `rate * 2` `` | The JavaScript expression reads the local variable `rate` |
+| `` bump = `(function (n) { return n + 1 })` `` | The parentheses make the function an expression. Its value goes into `bump`. |
+| `bump 41` | MambaScript calls the stored function |
 
-A backtick that is never closed is an error (MS1015). A backtick glued to a name (`` tag`x` ``) is MS1132,
-because that spot belongs to [tagged templates](/docs/fancy/tagged-templates/) written with quotes.
+Reserve this feature for a specific JavaScript behaviour you need to examine. Use fixed source that you have read. Keep input from a form or file as data. The embedded code can change the surrounding program, and some environments block `eval` entirely.
 
 ## Readable alternative
 
-Almost everything a backtick does has a MambaScript spelling. Use it, and keep the backtick for the lesson
-that is *about* JavaScript.
+If a form gives you a string and you expect the exact label `'1'`, compare two strings. If you need a numeric comparison, convert the text explicitly and decide which inputs you accept.
 
 ```mamba
-# the MambaScript way: words, strict comparison, Math
-present 1 is 1
-present Math.pow 2, 10
-
-# fancy: embedded-javascript: the backtick runs JavaScript's loose == to show what MambaScript left out (https://mambascript.org/docs/fancy/embedded-javascript)
-present `1 == '1'`
+label = "01"
+present label is "1"
+present Number(label) is 1
 ```
-It prints `true`, `1024` and then `true`. The agent skill writes the comment above every backtick literal.
+
+The first line of output is `false` because the labels differ. The second is `true` because both represent the same number. Converting to a number loses the leading zero, which may matter for an identifier.
 
 ## Examples
 
-```mamba
-mask = `0xFF & ~0x0F`
-present mask
-```
-It prints `240`: the expression is computed by the engine and the result stored like any other number.
+### Compare the same pair under two sets of rules
 
 ```mamba
-rate = 3
-present `rate * 2`
-```
-It prints `6`. The literal sees `rate` because it is evaluated where it stands, not in some separate room.
-
-```mamba
-bump = `(function (n) { return n + 1 })`
-present bump 41
-```
-It prints `42`. The parentheses turn the function into an expression; without them the engine would read
-`function` as the start of a declaration and return nothing.
-
-```mamba
-# This example also works with 2.0.0 and 2.0.1, which use Math.pow for powers.
 present 1 is '1'
+present 1 == '1'
 present `1 == '1'`
-huge = `2n ** 64n`
-present huge
-present `(() => { let x = 1; { let x = 2; } return x })()`
 ```
-It prints `false`, `true`, `18446744073709551616n` and then `1`. The last line shows block scoping, which
-MambaScript variables do not have; the BigInt example uses embedded JavaScript for compatibility with 2.0.0 and 2.0.1. Version 2.0.2 supports native BigInt powers directly.
 
-## Where it breaks
+This prints `false`, `false`, then `true`. Both MambaScript spellings require the types to match. Inside the backticks JavaScript applies loose equality and converts this string to a number for the comparison.
 
-**A function needs parentheses.** The engine evaluates the text as a *statement*, and a statement that starts
-with `function` is a declaration with no value.
+### Trace a local value
 
 ```mamba
-good = `(function () { return 'js' })`
-present good()
+double = (rate) ->
+  present `rate * 2`
+
+double 3
+double 5
 ```
-It prints `js`. Without parentheses, this anonymous function is invalid as a declaration and raises a `SyntaxError` during evaluation.
 
-**The surrounding mode matters.** This example uses the default CommonJS output. ES modules run in strict mode, where a plain function call has an undefined receiver. Keep embedded JavaScript limited to trusted source.
+The output is `6`, then `10`. Each call supplies a new local `rate`. The compiler preserves the expression as text and the engine evaluates it again on each call. For everyday use, simply write `present rate * 2`.
 
-```mamba
-present `(function () { return typeof this })`()
-```
-It prints `object`, where strict code would print `undefined`.
-
-**The type checker cannot see inside.** Whatever a backtick returns is `Any`. An annotation on the variable
-is kept, but nothing checks that the JavaScript honours it.
+### Inspect the result before trusting it
 
 ```mamba
 count :: Int = `'not a number'`
 present typeof count
+present Number.isInteger count
 ```
-It prints `string`, and `--strict` has nothing to say.
 
-**An unclosed backtick stops the compiler.** `` x = `1 + 1 `` with no closing backtick is MS1015, "unclosed
-JavaScript literal"; the message points at the opening backtick.
+This prints `string` and `false`, even under `--strict`. The type checker treats the embedded result as `Any`. A type annotation cannot convert it to an integer. Check the value before using it in arithmetic.
 
-**The fallback parser treats the text the same way.** Both parsers emit the same `eval`; there is nothing
-to choose. The text itself is never checked at compile time, so a typo inside the literal is a run-time
-error at the line that evaluates it.
+## Where it breaks
+
+**Distinguish compilation from execution.** A missing closing backtick stops MambaScript compilation (MS1015). A typo inside a closed literal can survive compilation and fail only when the line runs. If an error mentions an unknown name, check what is in scope at that line.
+
+**Wrap an anonymous function.** The parentheses around the function in the syntax table matter. Without them JavaScript tries to parse an anonymous function declaration, which raises a `SyntaxError` during evaluation.
+
+**Leave space after a name.** Writing `` tag`x` `` can trigger MS1132 in the default parser. Use [tagged templates](/docs/fancy/tagged-templates/) with quotes when you intend to call a tag.
+
+**Separate two meanings of strict.** The compiler flag `--strict` checks MambaScript types. JavaScript strict mode controls runtime rules such as what `this` means inside a plain function call. ES modules run in strict mode.
+
+## Your turn
+
+Return to the comparison example. Replace the quoted `'1'` with `'01'` in all three lines. Predict the last answer. Then try `'one'` instead. Which comparison changes?
+
+**Check your answer.** With `'01'` the answers stay `false`, `false`, `true`. With `'one'` all three are `false`. JavaScript’s loose comparison can convert the digits to 1, but the word produces `NaN`.
 
 ## In the course
 
-- 3.15 Types and coercion ([/learn/3-15-types-and-coercion/](/learn/3-15-types-and-coercion/)): the one
-  place the course runs loose `==`, through a backtick, to show why `is` is strict.
-- 3.18 Reading your compiled JavaScript ([/learn/3-18-reading-your-compiled-javascript/](/learn/3-18-reading-your-compiled-javascript/)):
-  what the `eval` in the output is and why it is rare.
+- [3.15 Types and Coercion](/learn/3-15-types-and-coercion/) explains why MambaScript compares text and numbers strictly.
+- [3.18 Reading Your Compiled JavaScript](/learn/3-18-reading-your-compiled-javascript/) teaches you to trace a value through generated code. Use the same approach to find the call to `eval` here.
 
 ## Go deeper
 

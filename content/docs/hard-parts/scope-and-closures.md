@@ -3,92 +3,102 @@ title: Scope and closures
 section: docs
 tier: hard-parts
 description: Where a name lives, how long it lives, and how a function remembers the names around it after everything else has moved on.
-sessions: [3.2, 3.3, 3.4]
+sessions: [3.2, 3.3, 3.4, 3.13]
 go-deeper: ["YDKJS: Scope & Closures (2nd ed.) ch1–ch8 — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/scope-closures/README.md", "MDN: Closures — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures", "Book: 03 Functions"]
 ---
 # Scope and closures
 
-A *scope* is the region of a program where a name means something. In MambaScript every function is a scope, and a new local name belongs to the whole function. Assigning to a visible outer name updates that variable. A *closure* is what you get when a function is written inside another function and then outlives it: the inner function keeps the names it could see, with their current values, for as long as it exists. Almost every bug that feels like "the variable changed when I was not looking" is a scope question, and almost every elegant trick with a function that remembers something is a closure.
+The Ravens just earned forty gold. The Owls check their balance. Does their report include any of the Ravens’ gold? Find the assignment in `makeGuild` that decides.
 
-> **If you already know JavaScript:** every MambaScript variable compiles to a `var` hoisted to the top of the nearest function; there is no `let`, `const`, block scope or temporal dead zone, and a first assignment is the declaration. Closures, `this`-free lexical lookup and the loop-closure problem work exactly as in JavaScript; `do (x) ->` is the IIFE that fixes the loop case.
+**Scope** tells you which variable a name reaches. Start in the function where the name appears, then look outward through the functions around it. A **closure** lets a function keep using those surrounding variables, even after its creator has finished. Session 3.2 calls that the backpack. Two functions can reach into the same backpack. Two calls to the factory can pack separate ones.
+
+> **If you already know JavaScript** — Local assignments here compile to function-scoped `var` declarations. The compiler chooses the target of a plain `=` as it encounters the code. An inner writer can get its own local if the outer assignment appears later. Put shared state above its writers. Use `do (x) ->` for an immediate call with a fresh parameter.
 
 ## Syntax
 
 | Form | Meaning |
 |---|---|
-| `name = value` | the first assignment declares a local unless an enclosing scope already owns `name` |
+| `name = value` | the first assignment declares a local unless the compiler has already established `name` in this scope or an enclosing one |
 | `(param) -> …` | a parameter is a name local to the function, even when an outer name matches |
-| `outer = -> inner = -> …` | the inner function sees every name of `outer`, and of the file around it |
-| `do -> …` | run a function immediately: a scope that leaks nothing |
-| `do (x) -> …` | the same, but with `x` copied into the new scope (the per-iteration fix) |
-| `do (x = 'shadow') -> …` | shadow an outer `x` on purpose with a fresh value |
-| `globalThis.name` | the one object every scope can reach; file-level names are not on it |
+| `outer = -> inner = -> …` | the inner function can use surrounding names unless it shadows them |
+| `do -> …` | run a function immediately, with room for its own locals and access to outer variables |
+| `do (x) -> …` | pass the current `x` into a fresh parameter (an object is still shared) |
+| `do (x = 'shadow') -> …` | supply the string `'shadow'` to the parameter, even when the outer `x` has a value |
+| `globalThis.name` | access a property of the global object explicitly |
 
 ## Examples
 
+### One counter per call
+
+Run each example on its own. If you carry a variable from one example into the next, you might accidentally give two functions access to the same count.
+
 ```mamba
-# the simplest closure: a function that remembers a count nobody else can touch
-makeCounter = ->
-  count = 0
+makeCounter = (start :: Number = 0) ->
+  count = start
   -> count += 1
 
-next = makeCounter()
-next()
-next()
-present next()
+hits = makeCounter()
+combos = makeCounter()
+present hits(), hits(), combos(), hits()
 present typeof count
 ```
-Prints `3` and then `undefined`: `count` lives on inside `next`, but no name outside `makeCounter` can reach it.
+Prints `1 2 1 3` and `undefined`. Only the calls to `hits` advance the first count. `typeof` lets us check for a name outside its scope without crashing the file. Try replacing `count = start` with `count = 0`, then move that line above the factory. All four calls now advance the same counter. You’ll see `1 2 3 4` and `number`.
+
+### Where was the function written?
 
 ```mamba
-# lexical scope: a function sees the names around where it was WRITTEN, not where it is called
 setting = 'outer'
 read = -> setting
-callFromElsewhere = (setting) -> read()
+callFromElsewhere = (setting :: String) :: String -> read()
 present callFromElsewhere 'inner'
 ```
-Prints `outer`. `read` was written next to the file-level `setting`, and that is the only `setting` it will ever see.
+Prints `outer`. Start inside `read` and follow the definition outward. The first `setting` you reach belongs to the file. Calling `read` inside a function with a different `setting` leaves that route unchanged.
 
 ```mamba
-# shadowing happens through parameters, never through assignment
+# The parameter protects the outer amount. The earlier total is shared.
 amount = 10
-double = (amount) ->
-  amount = amount * 2
-  amount
+double = (amount :: Number) :: Number ->
+  amount *= 2
 present double 4
 present amount
 
 total = 1
-bump = -> total = total + 10
+bump = -> total += 10
 bump()
 present total
 ```
-Prints `8`, `10` and then `11`. The parameter `amount` is a new name, so the outer one is untouched; the assignment inside `bump` finds the existing `total` and writes to it.
+Prints `8`, `10` and then `11`. The parameter `amount` hides the outer variable, so doubling four leaves ten untouched. The update in `bump` finds the existing `total` and changes it.
+
+### Give several methods access to the same private state
 
 ```mamba
-# the module pattern: a factory returns an API object over hidden state
-makeGuild = (name) ->
-  members = []
+makeGuild = (name :: String) ->
+  members :: String[] = []
   gold = 0
-  join: (hero) -> members.push hero; members.length
-  earn: (amount) -> gold += amount
+  join: (hero :: String) -> members.push hero
+  earn: (amount :: Number) -> gold += amount
   report: -> "#{name}: #{members.length} members, #{gold} gold"
 
 ravens = makeGuild 'Ravens'
+owls = makeGuild 'Owls'
 ravens.join 'Sera'
 ravens.join 'Bran'
 ravens.earn 40
 present ravens.report()
-present ravens.members
+present owls.report()
+present ravens.members, ravens.gold
 ```
-Prints `Ravens: 2 members, 40 gold` and then `undefined`: the three methods share one `members` and one `gold`, and neither is a property anyone can read from outside.
+Prints `Ravens: 2 members, 40 gold`, `Owls: 0 members, 0 gold` and `undefined undefined`. Each call runs `gold = 0` in a fresh scope. The returned methods share that guild's variables. Only the methods appear as properties. This is the same arrangement as the mana pool in 3.2, where `cast` and `rest` update the value that `getStatus` reads.
+
+### Make just one registry with `do`
 
 ```mamba
-# a singleton is the same factory run once with do
 Registry = do ->
   entries = make Map
-  register: (key, value) -> entries.set key, value; value
-  lookup: (key) -> entries.get key
+  register: (key :: String, value :: Number) ->
+    entries.set key, value
+    value
+  lookup: (key :: String) -> entries.get key
   count: -> entries.size
 
 Registry.register 'sword', 12
@@ -97,38 +107,62 @@ present Registry.lookup 'shield'
 present Registry.count()
 present typeof entries
 ```
-Prints `8`, `2` and `undefined`. `do ->` runs the function on the spot, hands back the object, and takes `entries` with it.
+Prints `8`, `2` and `undefined`. `do ->` runs the function once and returns an object. Each method still has access to `entries`. Call `Registry.register 'shield', 10` before the last lookup. Why does the price change while the count stays at two?
 
 ## How scope is decided
 
-Scope is settled when the program is compiled, not when it runs. The compiler walks each function, collects every name that is assigned anywhere inside it (including inside an `if`, a loop or an `attempt`), and declares new locals at the top of that function. Two consequences follow, and both are visible if you compile a file with `mamba -c -p`:
+Ask two questions. **Which variable did the compiler choose?** Then **what value does it hold when this line runs?** Use `mamba --strict -p file.mamba` to see the declarations.
 
-1. **There is one kind of variable.** You never write a declaration keyword. The first assignment to a name that no enclosing function already has is the declaration; every later assignment, in the same function or in a nested one, is a plain write to that same variable.
-2. **Lookup walks outward.** When a function reads a name it does not assign itself, the compiler looks in the enclosing function, then the one around that, up to the file. The nearest scope that has the name wins. If no scope has it, the name is left alone and becomes a *free reference*: if the runtime also lacks the name, reading it throws a `ReferenceError`, which is how misspelt names are caught.
-
-Because a nested function reads outer names rather than copying them, a closure always sees the *current* value:
+For a plain assignment with `=`, source order matters. Compare these two helpers, both called after the outer assignments run.
 
 ```mamba
-message = 'before'
+gold = 1
+setGold = -> gold = 9
+
+setGems = -> gems = 9
+gems = 1
+
+present setGold(), gold
+present setGems(), gems
+```
+Prints `9 9` and `9 1`. The compiler already knows about `gold` when it reaches `setGold`. In `setGems` it creates a local `var gems`. The later outer assignment can't change that decision. Move `gems = 1` above `setGems` and both lines print `9 9`.
+
+For a read, the nearest visible declaration wins. A function can read a variable assigned later in its enclosing scope. The value depends on when the reader runs.
+
+```mamba
 read = -> message
+message = 'before'
+present read()
 message = 'after'
 present read()
 ```
-Prints `after`. The closure holds the variable, not a snapshot of it.
+Prints `before` and `after`. The same reader sees both values.
+
+**An update needs something to update.** Here’s an easy detail to miss if you rewrite a line to make it shorter. Run this as a fresh file.
+
+```mamba
+increment = -> points += 1
+replace = -> points = points + 1
+points = 4
+present increment(), points
+present replace(), points
+```
+
+You get `5 5` and `NaN 5`. The `+=` update uses the enclosing `points`, which holds four by the time you call `increment`. The plain `=` in `replace` declares a local `points` because the outer assignment comes later. Even the read on its right reaches that local. Adding one to `missing` yields `NaN`. Move `points = 4` to the top and the second line becomes `6 6`. This is why we put the starting value first.
 
 ## Hoisting, as compiled
 
-Every variable exists from the top of its function, holding `missing` until its own line runs. There is no gap where reading a declared name throws:
+A declared local exists from the top of its function. It holds `missing` until the assignment runs.
 
 ```mamba
-before = typeof settledLater
+before = settledLater
 settledLater = 'now set'
 present before
 present settledLater
 ```
-Prints `undefined` and then `now set`. The name was declared (by the compiler, at the top), it just had no value yet.
+Prints `undefined` and then `now set`. The first line copies the value `missing` into `before`. The later assignment changes only `settledLater`.
 
-Functions are values, so a function is *not* callable before the line that assigns it. Only the variable is hoisted, never the body:
+What happens if you try to call that early value?
 
 ```mamba
 attempt
@@ -138,46 +172,74 @@ onFail e
 tooEarly = -> 'ready'
 present tooEarly()
 ```
-Prints `TypeError` and then `ready`. The usual arrangement is to define helpers first, or to put the entry point in a function that is called on the last line of the file, which is the shape every example repository follows.
+Prints `TypeError` and then `ready`. Define helpers first, or put the entry point in a function called on the last line of the file.
 
 ## Closures in loops
 
-A loop variable is one variable, declared once for the whole function, and it keeps its last value after the loop. A closure created in the loop body therefore shares that single variable with every other closure created there:
+A `forEvery` loop updates a single binding. Save three callbacks and ask each for the number **after** the loop finishes.
 
 ```mamba
 callbacks = []
-forEvery i in [1, 2, 3]
-  callbacks.push -> i
-present (cb() forEvery cb in callbacks)
-present i
-```
-Prints `[ 3, 3, 3 ]` and then `3`. All three callbacks read the same `i`, and by the time anyone calls them the loop has finished.
+forEvery turn in [1, 2, 3]
+  callbacks.push -> turn
 
-There are three fixes, and each is a use of the rule that a *parameter* is a fresh variable per call:
+present _.map callbacks, (read) -> read()
+present turn
+```
+
+Prints `[ 3, 3, 3 ]` and then `3`. All three callbacks read the same `turn`. Try assigning `turn = 7` just above the first `present`. The answers change together.
+
+When you want each button to keep its number, give each callback a different parameter to read. Compare three ways to supply it.
 
 ```mamba
-# fix one: do (i) copies the current value into a new scope on each pass
-callbacks = []
-forEvery i in [1, 2, 3]
-  callbacks.push do (i) -> -> i
-present (cb() forEvery cb in callbacks)
+turns = [1, 2, 3]
+captured = []
+forEvery turn in turns
+  do (turn) ->
+    captured.push -> turn
 
-# fix two: a callback parameter is already per call, so map and forEach have no sharing problem
-doubled = [1, 2, 3].map (n) -> -> n * 2
-present (cb() forEvery cb in doubled)
+mapped = _.map turns, (turn) ->
+  -> turn
 
-# fix three: a factory function that takes the value as a parameter
-makeReader = (value) -> -> value
-readers = (makeReader word forEvery word in ['a', 'b'])
-present (r() forEvery r in readers)
+makeReader = (number :: Number) ->
+  -> number
+readers = _.map turns, makeReader
+
+press = (read) -> read()
+present _.map captured, press
+present _.map mapped, press
+present _.map readers, press
 ```
-Prints `[ 1, 2, 3 ]`, `[ 2, 4, 6 ]` and `[ 'a', 'b' ]`.
 
-The same rule applies to anything that runs later: a timer, a promise handler, an event listener. `do (n) -> setTimeout (-> present n), 10` prints each `n` once; without `do` every timer prints the last one.
+All three lists give `[ 1, 2, 3 ]`. In the first, `do` calls an inline function once per visit. In the second, `_.map` calls the inline factory once per entry. In the third, we gave that factory a name so we can use it again. What matters is which parameter the returned function actually reads. Even inside `_.map` you can accidentally read an outer variable.
+
+Why did the captured callbacks in 3.2 give `[ 0, 1, 2 ]`? Its `while` loop stores each callback **before** incrementing the counter. Here we visit the values `1`, `2`, `3`.
+
+### Keep only the reminders you need
+
+A guild desk stores reminders for members who still owe dues. Use `when` to skip settled bills and a named factory to remember which member to contact.
+
+```mamba
+makeReminder = (name :: String) ->
+  -> "Dues for #{name}"
+
+members = [
+  {name: "Ava", due: 4}
+  {name: "Bo", due: 0}
+  {name: "Cy", due: 2}
+]
+reminders = []
+forEvery member in members when member.due > 0
+  reminders.push makeReminder member.name
+
+members[0].name = "Avery"
+present _.map reminders, (remind) -> remind()
+```
+Prints `[ 'Dues for Ava', 'Dues for Cy' ]`. Each factory call received the name string at the time of the visit. Pass the whole record and read its name inside the returned function if you want a future edit to appear in the message.
 
 ## Where it breaks
 
-**There is no block scope.** A name assigned inside an `if` body or a loop body belongs to the enclosing function and is readable after the block. If you meant a temporary, wrap the block in `do ->`.
+**An `if` or loop body alone creates no new scope.** A fresh local in the body belongs to the surrounding function. Use `do ->` to keep a new temporary inside a smaller function.
 
 ```mamba
 if yes
@@ -193,17 +255,18 @@ present typeof scratch
 ```
 Prints `visible after the block`, `123` and `undefined`.
 
-**Assignment never shadows.** Writing `name = …` inside a function when an outer `name` exists writes the outer one. This is the opposite of what a declaration keyword would do, and it is the most common surprise for people arriving from other languages. Use a parameter, or `do (name = value) ->`, when you want a fresh variable with the same name.
+**A new function can still change outer state.** Use a parameter to keep the same spelling for a temporary. Compare a plain `do` with one that takes a parameter.
 
 ```mamba
 value = 'outer'
+do -> value = 'changed'
 inner = do (value = 'shadow') -> value
 present inner
 present value
 ```
-Prints `shadow` and then `outer`.
+Prints `shadow` and then `changed`. The first `do` updated the outer variable. The second supplied its own `value`.
 
-**Comprehension and loop variables leak into the function, not out of it.** `squares = (k * k forEvery k in [1, 2, 3])` leaves `k` equal to `3` afterwards, in the same function. Inside a function it does not leak any further: hoisting is per function.
+**A comprehension can leave its loop variable behind.** Check the value of `k` after the comprehension. Then try to locate `onlyInside` from outside the function that creates it.
 
 ```mamba
 squares = (k * k forEvery k in [1, 2, 3])
@@ -217,7 +280,7 @@ present typeof onlyInside
 ```
 Prints `[ 1, 4, 9 ]`, `3` and `undefined`.
 
-**The `onFail` name is a variable of the enclosing function.** It is readable after the handler and reused by the next `attempt` in the same function. Give each handler a distinct name when two of them must not overwrite each other.
+**The `onFail` name belongs to the enclosing function.** A later handler using that same name can overwrite it. Give each handler a distinct name when two of them must not overwrite each other.
 
 ```mamba
 attempt
@@ -241,23 +304,23 @@ present typeof notDeclaredAnywhere
 ```
 Prints `local after all`, `undefined` and `undefined`.
 
-**A shadowed global stays reachable through `globalThis`.** A file-level `station = 'local'` hides a `globalThis.station` for the rest of the file, but the property is still there by its full name.
+**A shadowed global stays reachable through `globalThis`.** In the usual function wrapper, a file-level `station = 'local'` gives the file its own `station`. Read `globalThis.station` explicitly to reach the property on the global object.
 
-**Functions take their name from the variable.** There are no function declarations and no named function expressions; `helper = -> 1` gives the function the name `helper` for stack traces, and an anonymous `(-> 1).name` is the empty string. A recursive function refers to itself through its variable, which works because the variable is hoisted: `countdown = (n) -> if n is 0 then ['go'] otherwise [n].concat countdown(n - 1)`.
+**A variable can give a function a name.** With `helper = -> 1`, try printing `helper.name`. You’ll see `helper`. An anonymous `(-> 1).name` is the empty string. A recursive function can refer to itself through its variable once the assignment has run. For example, `countdown = (n) -> if n is 0 then ['go'] otherwise [n].concat countdown(n - 1)`.
 
-**A closure keeps its variables alive.** That is the point, and it is also a memory consideration: a closure that only needs a total should close over the total, not over the array it was computed from. Setting a closed-over variable to `nothing` releases what it pointed at.
+**A closure can keep data alive.** If a report only needs a total, calculate it before building the callback and capture that number. Reading a whole list inside the callback can keep the list reachable for the lifetime of the callback. Setting a closed-over variable to `nothing` drops one reference. Other references can still keep the value alive.
 
 ## In the course
 
-- 3.2 Spell Crafting (Functions, Scope, Closures, and Array Methods): the first closure, the counter, the callback that remembers — /learn/3-2-spell-crafting/
-- 3.3 The Proving Grounds (Destructuring, copying, counting, and three problems without a net): the counting `reduce` and the helpers you write inside a function — /learn/3-3-the-proving-grounds/
-- 3.4 Objects and Orcs (Object-Oriented Programming): the module pattern against the blueprint, and why `_private` is a convention while a closure is a guarantee — /learn/3-4-objects-and-orcs/
-- Unit 3 addition, "Scope and closures" (how MambaScript declares variables, hoisting as compiled, `do`, closures in loops): this page is its reading.
+- [3.2 Spell Crafting](/learn/3-2-spell-crafting/) introduces the counter and the callback that remembers.
+- [3.3 The Proving Grounds](/learn/3-3-the-proving-grounds/) puts helpers inside a function.
+- [3.4 Objects and Orcs](/learn/3-4-objects-and-orcs/) compares a module and a blueprint.
+- [3.13 Scope and closures](/learn/3-13-scope-and-closures/) tests hoisting, `do` and closures in an arena replay menu.
 
 ## Go deeper
 
-- You Don't Know JS: Scope & Closures, 2nd edition, chapters 1 to 8 (lexical scope, the scope chain, the global scope, the lifecycle of variables, limiting exposure, using closures, the module pattern) — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/scope-closures/README.md — You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0. The topics above follow its chapters; the explanations and code here are original.
-- MDN: Closures — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures
-- Smooth MambaScript, chapter 3, Functions — /book/03-functions/
-- Reference: Program structure, and `do` → call immediately — /docs/reference/#program-structure, /docs/reference/#do--call-immediately
-- Related pages: /docs/basics/variables-and-assignment/, /docs/basics/functions-and-defaults/, /docs/fancy/do/, /docs/hard-parts/this/
+- [You Don't Know JS, Scope & Closures, 2nd edition](https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/scope-closures/README.md), chapters 1 to 8. You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0. The explanations and examples here are original.
+- [MDN on closures](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures)
+- [Smooth MambaScript, chapter 3](/book/03-functions/)
+- [Program structure](/docs/reference/#program-structure) and [`do` → call immediately](/docs/reference/#do--call-immediately)
+- [Variables and assignment](/docs/basics/variables-and-assignment/), [Functions and defaults](/docs/basics/functions-and-defaults/), [`do`](/docs/fancy/do/) and [`@`](/docs/hard-parts/this/)

@@ -2,181 +2,218 @@
 title: Types and coercion
 section: docs
 tier: hard-parts
-description: The seven primitive types and objects, how a value silently becomes another kind when an operator asks, which values count as false, and why there is only one way to compare.
-sessions: [3.1, 3.3, 9.3]
+description: Trace conversions in arithmetic, conditions and comparisons. Check for absent values, NaN and numbers that only look alike on screen.
+sessions: [3.1, 3.3, 3.15, 9.3]
 go-deeper: ["YDKJS: Types & Grammar (1st ed.) ch1–ch4 — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/README.md", "MDN: Equality comparisons and sameness — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Equality_comparisons_and_sameness", "Book: 02 Basic MambaScript"]
 ---
 # Types and coercion
 
-Every value in a program has a *type*: it is a number, a piece of text, a truth value, and so on. At runtime a variable can hold a value of one type now and another later. An annotation lets the compiler check assignments before the code runs. *Coercion* is what happens when an operator receives a value of the wrong type and converts it rather than complaining: `'5' - 2` gives `3` because `-` wants numbers, and `'5' + 2` gives `'52'` because `+` prefers text. These conversions follow fixed rules, and the rules are learnable. MambaScript removes the single worst source of confusion, the loose equality operator, and keeps the rest exactly as the engine defines them, so that what you learn here is what every browser and server does.
+A race timer sends two lap times as strings, `'10'` and `'9'`. Which lap was quicker? Compare the strings with `<` and ten wins. Subtract one from the other and the difference is a perfectly reasonable second. The values stayed the same. The two operators asked different questions.
 
-> **If you already know JavaScript:** the types, `typeof`, truthiness, `ToNumber`/`ToString`/`ToPrimitive` and relational comparison are JavaScript's. `is`/`isnt` are `===`/`!==`; even the `==` spelling compares strictly. The existence check `x?` compiles to a nullish test. `"#{x}"` compiles to `'' + x`, so interpolation asks `valueOf` first, where a template literal would call `toString`. Chained comparisons `a > b > c` mean `a > b and b > c`.
+A **type** tells you what kind of value you have. **Coercion** is the conversion an operation performs on your behalf. To trace it, write down the operands and their types, work out what this operator needs, then carry the result and its type into the next operation.
+
+> **If you already know JavaScript** — `is` and `isnt` use strict equality and inequality. The alternative spellings `==` and `!=` are strict too. Watch for two differences when reading an expression. MambaScript chains comparisons mathematically, and `"#{value}"` uses string addition, which can ask an object for a different primitive than a JavaScript template literal would.
 
 ## Syntax
 
-| Form | Meaning |
-|---|---|
-| `typeof v` | the type name: `'string'`, `'number'`, `'bigint'`, `'boolean'`, `'undefined'`, `'symbol'`, `'object'`, `'function'` |
-| `a is b`, `a isnt b` | strict equality: same type and same value, no conversion |
-| `Object.is a, b` | like `is`, except `NaN` equals itself and `0` differs from `-0` |
-| `x?` | `x` is neither `nothing` nor `missing` |
-| `a ? b`, `a orElse b` | `a` unless it is `nothing` or `missing`, then `b` |
-| `String v`, `Number v`, `Boolean v` | explicit conversion to each primitive type |
-| `not not v` | explicit conversion to a truth value |
-| `a < b < c` | chained comparison: `a < b and b < c`, each operand read once |
-| `'k' of o`, `o has 'k'`, `x in list` | key membership (two spellings) and array membership |
+| Question | Form | What it does |
+|---|---|---|
+| What kind of value? | `typeof v` | Returns a type label as text |
+| Equal without conversion? | `a is b`, `a isnt b` | Compares strictly, or negates that answer |
+| Same, including `NaN`? | `Object.is a, b` | Treats two `NaN` values as equal and distinguishes the signs of zero |
+| Present? | `v exists`, `v?` | Excludes `nothing` and `missing` |
+| Which default? | `v orElse other`, `v ? other` | Uses `other` only for an absent value |
+| Which conversion? | `String v`, `Number v`, `Boolean v` | Requests text, a number or a truth value |
+| In order? | `a < b < c` | Tests adjacent pairs and stops at the first failure |
+| A key or a member? | `'k' of record`, `record has 'k'`, `v in list` | The first two search for a key, the third searches for a list value |
 
 ## Examples
 
-```mamba
-# the seven primitive types and object; nothing's historical oddity
-present typeof 'text', typeof 42, typeof 42n, typeof yes
-present typeof missing, typeof Symbol('tag'), typeof {}, typeof (->)
-present typeof nothing
-isNull = (v) -> not v and typeof v is 'object'
-present isNull(nothing), isNull({}), isNull(0)
-```
-Prints `string number bigint boolean`, then `undefined symbol object function`, then `object` (the famous exception: `typeof nothing` claims to be an object), then `true false false`.
+### Compare the laps
 
 ```mamba
-# is compares strictly; nothing is converted
-present '1' is 1
-present nothing is missing
-present 0 isnt ''
-present [] is []
-list = [1]
-present list is list
+first = '10'
+second = '9'
+present first < second
+present first - second
+present first + second
+times = _.map [first, second], Number
+present times[0] < times[1]
+present times[0] + times[1]
 ```
-Prints `false`, `false`, `true`, `false`, `true`. Primitives compare by value; objects compare by identity, so two separate empty arrays are not the same array.
+
+You get `true`, `1`, `109`, `false` and `19`. Both operands of the first comparison are strings. The character `1` comes before `9`, so the comparison ends before it even reaches the zero. Subtraction converts both strings to numbers. Addition joins the strings, producing the text `'109'`.
+
+The map converts each lap once and collects the results in a new list. The second comparison and sum now use numbers. This works for the two known lap times. If you also receive blank fields, check those first.
+
+### Read one complete lap
+
+The timer promises seconds as decimal digits with an optional fractional part. Accept surrounding whitespace, require a digit on each side of a decimal point and allow zero. A broken reading gets `nothing` so it can be excluded from the report.
 
 ```mamba
-# + is the odd one out: a string on either side means concatenation
-present 1 + '2'
-present '3' - 1
-present '3' * '4'
-present yes + 1
-present '5' + 3 - 2
-present +'3' + +'4'
+readLap = (raw) ->
+  return nothing unless typeof raw is 'string'
+  text = raw.trim()
+  return nothing unless /^[0-9]+([.][0-9]+)?$/.test text
+  seconds = Number text
+  return nothing unless Number.isFinite seconds
+  seconds
+
+entries = [' 9.5 ', '', '10s', '0', '1e2', nothing, 7]
+times = _.map entries, readLap
+present JSON.stringify times
+present _.filter times, (seconds) -> seconds exists
 ```
-Prints `12`, `2`, `12`, `2`, `51` and `7`. `'5' + 3` is `'53'`, then `'53' - 2` is `51`: left to right, one operator at a time. Unary `+` is the explicit "make this a number".
 
-```mamba
-# The falsy primitive values include BigInt zero.
-falsy = [missing, nothing, no, 0, -0, 0n, NaN, '']
-present falsy.some Boolean
-truthy = ['0', 'false', ' ', [], {}, -1, Infinity]
-present truthy.every Boolean
-present [0, 1, '', 'a', nothing].filter Boolean
-```
-Prints `false`, `true` and `[ 1, 'a' ]`. The string `'0'`, the string `'false'` and an empty array are all truthy; `filter Boolean` is the idiom for dropping the falsy ones.
+You’ll see `[9.5,null,null,0,null,null,null]` and `[ 9.5, 0 ]`. JSON writes `nothing` as `null`. The first guard keeps numbers and absent values away from `trim`. The pattern checks the entire spelling, including any units at the end. `Number.isFinite` catches an exceptionally long run of digits that overflows to infinity.
 
-```mamba
-# a realistic one: validating an order form, where every field arrives as text
-parsePrice = (text) ->
-  return nothing unless text? and text.trim() isnt ''
-  value = Number text
-  return nothing unless Number.isFinite value
-  value
-
-readQuantity = (text) ->
-  n = parseInt text, 10
-  if Number.isInteger(n) and n > 0 then n otherwise nothing
-
-form = {price: ' 12.50 ', quantity: '3 bags', coupon: ''}
-price = parsePrice form.price
-quantity = readQuantity form.quantity
-coupon = form.coupon or 'none'
-present [price, quantity, coupon]
-present parsePrice ''
-present parsePrice '12abc'
-total = if price? and quantity? then price * quantity otherwise 0
-present total
-```
-Prints `[ 12.5, 3, 'none' ]`, `null`, `null` and `37.5`. `Number ''` would give `0` (a trap), so the empty case is tested first; `parseInt` stops at the first bad character, which is what you want for `'3 bags'` and not what you want for a price.
+Change the rule to allow a leading plus sign by putting `[+]?` just after `^`. Test `'+7'`, `'+'` and `'7+'`. Only the first should get through. If the report needs to explain each rejection, use the [tagged results in the score workshop](/learn/3-15-types-and-coercion/#checkpoint-score-input).
 
 ## The types
 
-There are seven *primitive* types, string, number, bigint, boolean, undefined (`missing`), symbol and null (`nothing`), and one compound type, object, which includes arrays, functions, dates, regular expressions, maps and everything else you can put a property on. `typeof` names them, with two quirks worth memorising: `typeof nothing` is `'object'` (a bug from the first version of the engine that can never be fixed), and `typeof` of a function is `'function'` even though functions are objects.
+The seven primitive types are string, number, bigint, boolean, undefined (`missing`), symbol and null (`nothing`). The object type includes lists, records, dates and functions. Two answers from `typeof` need extra care.
 
-Arrays are objects, so `typeof [1, 2]` is `'object'`; use `Array.isArray`. For the full picture of what an object is, `Object::toString.call v` yields a tag such as `'[object Array]'`, `'[object Null]'` or `'[object Date]'`, which is the reliable way to tell built-in kinds apart.
+```mamba
+present typeof 'lap', typeof 10, typeof 10n, typeof yes
+present typeof missing, typeof Symbol('tag'), typeof nothing
+present typeof [], typeof {}, typeof (->)
+present Array.isArray([]), nothing is nothing
+```
 
-Values of a primitive type copy by value: `b = a` then `b += 1` leaves `a` alone. Objects copy by reference: two variables can point at the same array, and a function that receives an array receives the reference, so `arr.length = 0` empties the caller's array while `arr = [0]` only rebinds the local name.
+This prints `string number bigint boolean`, `undefined symbol object`, `object object function` and `true true`. `typeof nothing` gives the historical answer `'object'`. A function is a callable object with its own label. Use `value is nothing` for the null value and `Array.isArray value` for a list. `Object::toString.call value` can show a useful tag such as `'[object Array]'`, though a custom `Symbol.toStringTag` can change it.
 
-Primitives borrow methods from a wrapper object for the duration of one call (`'abc'.toUpperCase()`, `(255).toString 16`) without becoming objects. Creating the wrappers yourself with `make String 'x'` or `make Boolean no` is almost always a mistake: `typeof` says `'object'`, `is` no longer matches the primitive, and a `Boolean` object wrapping `no` is truthy.
+Assignment copies a value. For an object that value is a reference. After `copy = times`, both names reach the same list. Changing `copy[0]` changes the list both names see. Assigning a fresh list to `copy` leaves the first list alone. See [Values and types](/docs/basics/values-and-types/) for a saved report that demonstrates the difference.
+
+Primitive strings and numbers can use methods such as `'lap'.toUpperCase()` or `(255).toString 16`. You rarely need to construct a wrapper yourself. Try `wrapped = make Boolean no`. The wrapper is an object, so `Boolean wrapped` gives `yes` even though `wrapped.valueOf()` gives `no`.
 
 ## Coercion, rule by rule
 
-**To string.** `String v` and the `+` operator with a string operand. Numbers print as expected (`1e21` becomes `'1e+21'`), `nothing` is `'null'`, `missing` is `'undefined'`, arrays join their elements with commas and drop `nothing` and `missing` inside (`String [1, [2, 3]]` is `'1,2,3'`, `String [nothing]` is `''`), and a plain object is `'[object Object]'` unless it defines `toString`.
+### Arithmetic and text
 
-**To number.** `Number v`, unary `+`, and every arithmetic operator except `+`. `'42'` and `'  42  '` become `42`; `''` and `'   '` become `0` (the trap); `'42px'` becomes `NaN`; `yes` is `1`, `no` is `0`; `nothing` is `0` but `missing` is `NaN`; `'0x10'` is `16`. An ordinary array first becomes text. For instance, `[5]` becomes `'5'` and converts to `5`, while `[1, 2]` becomes `'1,2'` and converts to `NaN`. `parseInt` and `parseFloat` are different animals: they read the longest numeric prefix and ignore the rest, which is why `parseInt '42px'` is `42` and why you always pass the radix (`parseInt text, 10`).
-
-**To boolean.** The falsy list above is the complete rule. Nothing else is falsy: not `'0'`, not `[]`, not `{}`, not a function. `if value` tests this conversion; `not not value` and `Boolean value` make it explicit.
-
-**Objects to primitives.** When an object meets an operator, the engine asks it for a primitive. For `+` and arithmetic the hint is "default" or "number", and the object's `valueOf` is tried first, then `toString`; for `String v` the hint is "string" and `toString` goes first. An object may answer both questions differently, and `Symbol.toPrimitive` can take over both.
+For binary `+`, first get primitive values from any objects. If either primitive is a string, the operation tries to join the two text representations. Otherwise it attempts numeric addition. Subtraction, multiplication and division use numeric operands. BigInt arithmetic needs two BigInts. Unary `+` converts to an ordinary number and rejects a BigInt.
 
 ```mamba
-priced = {valueOf: -> 40, toString: -> 'forty'}
-present priced + 2
-present String priced
-present "#{priced}"
+present 1 + 2 + '3'
+present '1' + 2 + 3
+present '1' + (2 + 3)
+present '5' + 3 - 2
+present yes + 1, +'3' + +'4'
 ```
-Prints `42`, `forty` and `40`. The last line is the MambaScript-specific wrinkle: `"#{x}"` compiles to `'' + x`, so interpolation asks with the "default" hint and gets `valueOf`. A tagged template passes the original object to the tag, which chooses whether to convert it.
 
-**Relational comparison.** `<`, `>`, `<=`, `>=` compare two strings alphabetically (by character code, so `'10' < '9'` is `yes` and `'B' < 'a'`) and anything else as numbers (`'42' < 50`). A comparison involving `NaN` is false in every direction, so `'x' < 1`, `'x' > 1` and `'x' >= 1` are all `no`. `nothing >= 0` is `yes` because `nothing` becomes `0` for relational operators. The default `sort` compares as strings: `[10, 9, 1].sort()` gives `[1, 10, 9]`; always pass a comparator for numbers.
+Expect `33`, `123`, `15`, `51` and `2 7`. The first three results are strings. In the fourth expression `'5' + 3` gives `'53'`. Subtracting two converts that string back to a number. In the last expression each unary `+` converts one string before the sum.
 
-**`and` / `or` return an operand, not a boolean.** `'left' and 'right'` is `'right'`; `0 and 'x'` is `0`; `'' or 'default'` is `'default'`. This is why `name = input or 'anon'` works, and also why it replaces `0` and `''`. The existential default `input ? 'anon'` (or `input orElse 'anon'`) replaces only `nothing` and `missing`, so `0 ? 5` is `0`.
+`String` turns `nothing` into `'null'` and `missing` into `'undefined'`. An ordinary array joins its elements with commas. Absent elements contribute empty strings, so `String [1, nothing, missing, 4]` gives `'1,,,4'`. A plain record with the usual methods becomes `'[object Object]'`.
+
+### Converting to a number
+
+```mamba
+present Number(''), Number('  '), Number(' 42 '), Number '42px'
+present Number(yes), Number(no), Number(nothing), Number missing
+present Number('0x10'), Number('1e2'), Number '1_000'
+present Number([5]), Number [1, 2]
+```
+
+The lines read `0 0 42 NaN`, `1 0 0 NaN`, `16 100 NaN` and `5 NaN`. An ordinary list first produces a string. The one-item list gives `'5'`, while the pair gives `'1,2'`. If the contract says “text”, check that type before you convert. Even `nothing` can become a plausible lap time.
+
+`parseInt text, 10` and `parseFloat text` are useful when you want a numeric prefix. For `'7.5s'` those calls give `7` and `7.5`. Both ignore the unit. A whole-field reader can reject that spelling.
+
+### Truth and defaults
+
+```mamba
+falsy = [missing, nothing, no, 0, -0, 0n, NaN, '']
+truthy = ['0', 'false', ' ', [], {}, -1, Infinity]
+present _.some falsy, Boolean
+present _.every truthy, Boolean
+present _.compact [0, 1, '', 'lap', nothing]
+present (0 or 5), (0 orElse 5), ('ready' and 'go')
+```
+
+You get `false`, `true`, `[ 1, 'lap' ]` and `5 0 go`. The first list contains the falsy primitive values. Ordinary objects, including empty lists, are truthy. `Boolean v` and `not not v` show the truth value an `if` would use.
+
+`and` stops at a falsy left operand. `or` stops at a truthy left operand. In either case you get the operand where evaluation stopped. When zero or empty text should survive, use `orElse` for a default and an `exists` predicate to filter out absent entries.
+
+### Objects to primitives
+
+An object can supply `Symbol.toPrimitive` to handle a conversion request. Otherwise, for an ordinary record, the default and number hints try `valueOf` first, then `toString`. The string hint tries the methods in the opposite order. The first primitive answer wins.
+
+```mamba
+lap =
+  valueOf: -> 40
+  toString: -> 'forty seconds'
+present lap + 2
+present String lap
+present "#{lap}"
+```
+
+Expect `42`, `forty seconds` and `40`. The interpolation compiles to string addition using the default hint. Ask for `String lap` explicitly when you want the descriptive label.
+
+### Relational comparison
+
+After conversion to primitives, two strings compare in order by UTF-16 code units. With a string and an ordinary number, the comparison converts the string to a number. Thus `'10' < '9'` gives `yes` while `'10' < 9` gives `no`. BigInts have additional comparison rules. A symbol in a numeric comparison can throw. Any of `<`, `>`, `<=` or `>=` with a numeric `NaN` gives `no`.
+
+`3 > 2 > 1` means both adjacent comparisons hold. A call in the middle, as in `0 <= readTime() <= 60`, runs once. For ordinary numeric lists the default `sort()` compares string forms, so `[10, 9, 1].sort()` gives `[1, 10, 9]`. Supply `(a, b) -> a - b` as the comparator for ascending finite numbers.
 
 ## Why there is no loose equality
 
-Other languages in this family have a second equality operator that converts before comparing. Its rules are not transitive (`'' == '0'` is false while `0 == ''` and `0 == '0'` are both true), depend on the order of eight sub-rules, and let `[] == false` and `[1, 2] == '1,2'` be true. MambaScript does not have it. `is` is always strict, `isnt` is its negation, and the only "loose" test the language offers is `x?`, which uses a `!= null` check: it is `yes` for every value except `nothing` and `missing`.
+In JavaScript, a loose equality test can convert its operands before comparing them. MambaScript gives both `is` and `==` the strict meaning. If you intend to compare a lap string with a number, choose the conversion explicitly. A test for absence, `value exists` or `value?`, groups `nothing` and `missing` together even though they compare unequal.
 
-If a lesson is specifically about the loose rules, embedded JavaScript in backticks runs them: `` `'1' == 1` `` is `yes`. Nothing else in a MambaScript program will ever coerce for equality.
+```mamba
+present '1' is 1, nothing is missing, 0 isnt ''
+present [] is []
+present NaN is NaN, 0 is -0
+present Object.is(NaN, NaN), Object.is(0, -0)
+times = [NaN]
+present NaN in times
+present times.includes NaN
+present times.indexOf NaN
+```
 
-`Object.is` is the third kind of sameness. It agrees with `is` except for two values: `Object.is NaN, NaN` is `yes` where `NaN is NaN` is `no`, and `Object.is 0, -0` is `no` where `0 is -0` is `yes`. `Array::includes`, `Map` and `Set` use a fourth, "same value zero", which finds `NaN` and treats `0` and `-0` as equal; `indexOf` uses strict equality and cannot find `NaN`.
+The first two lines give `false false true` and `false`. Objects compare by identity. The two list literals create different lists. The next pair gives `false true` and `true false`. `Object.is` differs from strict equality for `NaN` and signed zero.
+
+The last three lines give `false`, `true` and `-1`. Both `in` and `indexOf` use strict equality for the entries here. The native `includes` method uses **SameValueZero**, which finds `NaN` and treats both signs of zero alike. Sets and map keys also use SameValueZero.
 
 ## Where it breaks
 
-**`NaN` is not equal to itself.** `notANumber is notANumber` is `no`; `[NaN].indexOf NaN` is `-1`. Test with `Number.isNaN v` (no conversion) rather than the global `isNaN`, which converts first and reports `isNaN 'text'` as `yes`.
+**The test converted the evidence.** Compare the raw and converted readings.
 
 ```mamba
-notANumber = 2 / 'two'
-present typeof notANumber
-present notANumber is notANumber
-present Number.isNaN notANumber
-present Number.isNaN 'text'
-present isNaN 'text'
-present [NaN].includes NaN
-present [NaN].indexOf NaN
+raw = 'late'
+value = Number raw
+present Number.isNaN(raw), Number.isNaN(value)
+present isNaN raw
+present typeof value, Number.isFinite value
 ```
-Prints `number`, `false`, `true`, `false`, `true`, `true`, `-1`.
 
-**Chained comparisons mean what they say, which is not what the symbols mean elsewhere.** `3 > 2 > 1` is `yes` in MambaScript because it is `3 > 2 and 2 > 1`. In JavaScript the same characters give `no`: `3 > 2` is `true`, which becomes `1`, and `1 > 1` is false. Read `a < b < c` as the mathematical statement; it is compiled that way, with `b` evaluated once.
+You get `false true`, `true` and `number false`. The global `isNaN` converts the string first. `Number.isNaN` examines its actual argument. `Number.isFinite` excludes both infinities too.
 
-**`+` with a string anywhere concatenates everything after it.** `1 + 2 + '3'` is `'33'` but `'1' + 2 + 3` is `'123'`. Convert first (`Number text`) when adding numbers that arrived as text.
+**Mapping a prefix reader gives unexpected answers.**
 
-**Interpolation is not `toString`.** As shown above, `"#{x}"` asks `valueOf` first. For an object with a custom `Symbol.toPrimitive`, interpolation passes the hint `'default'` where `String x` passes `'string'`. When the text form matters, write `String x` or call the method you mean.
+```mamba
+fields = ['1', '7', '11']
+present _.map fields, parseInt
+present _.map fields, (text) -> parseInt text, 10
+present _.map fields, Number
+```
 
-**`Number ''` is `0`, and `Number nothing` is `0`.** A blank input field and `nothing` both convert to zero. `Number missing` produces `NaN`. Check `text.trim() isnt ''` and `value?` before converting, as the order form above does.
+The first list is `[ 1, NaN, 3 ]`. The mapper supplies each index as the second argument. `parseInt` reads that argument as a base. Zero requests automatic selection, base one is invalid, and `'11'` in base two is three. The other two calls give `[ 1, 7, 11 ]`. Add `'12s'` to see where they disagree.
 
-**`parseInt` reads a prefix and turns its argument into a string first.** `parseInt 0.0000005` is `5`, because the number prints as `5e-7`. `['1', '7', '11'].map parseInt` gives `[1, NaN, 3]`, because `map` passes the index as the radix. Use `.map Number` for a plain conversion.
+**A symbol refuses string addition.** With `tag = Symbol 'ticket'`, `String tag` gives `'Symbol(ticket)'`. Adding an empty string to the symbol raises a `TypeError`.
 
-**Symbols refuse implicit conversion.** `sym + ''` throws a `TypeError`; `String sym` gives `'Symbol(tag)'`.
+**A key can be inherited.** Both `'toString' of record` and `record has 'toString'` find the inherited method on a plain record. Use `Object.hasOwn record, 'toString'` to check the record itself.
 
-**`in` is array membership, `of` and `has` are key membership.** `2 in [1, 2, 3]` is `yes`; `'k' of obj` and `obj has 'k'` ask about keys, including inherited ones. Mixing them up is silent, because both return a boolean.
-
-**JSON is a conversion with its own rules.** `JSON.stringify` drops `missing`, functions and symbols from objects, turns them into `null` inside arrays, and writes `Infinity` and `NaN` as `null`; `toJSON` on an object replaces what it sees. Do not expect a round trip to preserve them.
+**A saved lap changes on the way back.** `JSON.stringify [NaN, Infinity, missing]` gives the text `'[null,null,null]'`. Object fields with `missing`, functions or symbols as values normally disappear, while array entries with those values become `null`. Store explicit reasons for invalid readings if the distinction matters later.
 
 ## In the course
 
-- 3.1 Mana Basics (Variables, Data Types, Operators, and Control Flow): the primitive types, objects and how a program picks a road — /learn/3-1-mana-basics/
-- 3.3 The Proving Grounds (Destructuring, copying, counting, and three problems without a net): honest copies, by value and by reference — /learn/3-3-the-proving-grounds/
-- 9.3 Trial of Wits (Algorithm Patterns and Whiteboard Practice): the "what does this print?" questions, and why the answer is always a rule — /learn/9-3-trial-of-wits/
-- Unit 3 addition, "Types and coercion" (`is` is strict, truthiness, `NaN`, why `==` compares strictly): this page is its reading.
+- [3.1 Mana Basics](/learn/3-1-mana-basics/) introduces primitives, objects and conditions.
+- [3.3 The Proving Grounds](/learn/3-3-the-proving-grounds/) explores copies and shared references.
+- [3.15 Types and Coercion](/learn/3-15-types-and-coercion/) protects a scoreboard from invalid entries.
+- [9.3 Trial of Wits](/learn/9-3-trial-of-wits/) starts with a sorting puzzle. Why does the default sort put `10` before `9` in `[10, 9, 1]`? Try a numeric comparison and explain the change.
 
 ## Go deeper
 
-- You Don't Know JS: Types & Grammar, 1st edition, chapters 1 to 4 (types, values, natives, coercion) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/README.md — You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0. The topics follow its chapters; the explanations and code here are original.
-- MDN: Equality comparisons and sameness — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Equality_comparisons_and_sameness
-- Smooth MambaScript, chapter 2, Basic MambaScript — /book/02-basic-mambascript/
-- Reference: Operators, and Values — /docs/reference/#operators, /docs/reference/#values
-- Related pages: /docs/basics/values-and-types/, /docs/basics/comparisons/, /docs/basics/booleans/, /docs/fancy/chained-comparisons/, /docs/hard-parts/numbers-and-precision/
+- [You Don't Know JS, Types & Grammar, first edition](https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/README.md), chapters 1 through 4. You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0. The explanations and examples here are original.
+- [MDN on equality comparisons and sameness](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Equality_comparisons_and_sameness)
+- [Smooth MambaScript, chapter 2](/book/02-basic-mambascript/)
+- [Operators](/docs/reference/#operators) and [Values](/docs/reference/#values) in the reference
+- [Values and types](/docs/basics/values-and-types/), [Comparisons](/docs/basics/comparisons/), [Booleans](/docs/basics/booleans/), [Chained comparisons](/docs/fancy/chained-comparisons/) and [Numbers and precision](/docs/hard-parts/numbers-and-precision/)

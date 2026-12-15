@@ -6,15 +6,9 @@ description: The readable core of MambaScript, the forms that read like a senten
 ---
 # Language Basics
 
-Language Basics is the tier to learn first. Every feature here is the readable form of something a program
-needs: a value, a decision, a repetition, a named piece of work, a blueprint for many similar things, a
-way to wait, a way to fail safely, a way to split a program into files. The words were chosen to be read
-out loud (`forEvery order in orders`, `unless user exists`, `attempt` … `onFail`), so after these pages
-you can read any MambaScript program even where you could not yet write it.
+Start with a list of names. How would you greet each person, skip an empty entry and print the position beside the name? By the time you reach loops, you’ll have the pieces to do all three.
 
-Each page explains a feature and shows examples you can try.
-Read them in order the first time; the later pages lean on the earlier ones. The
-[course](/learn/) introduces the language in Unit 3 and uses it in later projects. Follow each page’s session links to practice.
+Read the first few pages in order. Each one introduces a word you’ll meet again. Then try the numbered list below and follow a [course](/learn/) link to use the same idea in a project.
 
 ## The pages
 
@@ -50,7 +44,7 @@ Read them in order the first time; the later pages lean on the earlier ones. The
 | [Standard library](/docs/basics/standard-library/) | `_`, Underscore ported to MambaScript, available when used |
 | [MambaView](/docs/basics/mambaview/) | HTML from nested tag functions |
 | [Command line](/docs/basics/command-line/) | `mamba` to run, compile, print and scaffold |
-| [Project templates](/docs/basics/project-templates/) | `create-mamba-app`: static site, API and full-stack starters |
+| [Project templates](/docs/basics/project-templates/) | `@codecomeup/create-mamba-app` and the static, API and full-stack starters |
 
 ## How to read this tier
 
@@ -62,5 +56,4 @@ guild = ['Ada', 'Bo', 'Cy']
 forEvery member, i in guild
   present "#{i + 1}. #{member}"
 ```
-It prints `1. Ada`, `2. Bo` and `3. Cy`: a list, a loop with an index, and a string with values inside
-it, which is most of what the first ten pages teach.
+You’ll see `1. Ada`, `2. Bo` and `3. Cy` on separate lines. The first index is zero. Remove `+ 1` and predict what number appears beside Ada. Then add `when member isnt 'Bo'` after `in guild`. Why does Cy keep the same number?

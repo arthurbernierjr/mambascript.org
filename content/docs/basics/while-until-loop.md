@@ -94,7 +94,7 @@ Prints `served order 1, 28 left`, `served order 2, 13 left`, `order 3 costs 20, 
 
 ## Where it breaks
 
-**A loop whose condition never changes runs forever.** The program hangs with no error. Make sure something in the body moves the condition toward `no`, or add a `bail` with a limit:
+**A loop can run forever if it never reaches an exit.** Before you press Run, point to the line that brings the test closer to stopping. A `while` stops when its test becomes false. An `until` stops when its test becomes true. If a retry can fail indefinitely, give it a limit.
 
 ```mamba
 tries = 0
@@ -103,7 +103,7 @@ loop
   bail if tries >= 3
 present tries
 ```
-Prints `3`. Every `loop` needs a `bail` it can reach.
+Prints `3`. This limit works because `tries` changes before the exit test.
 
 **`bail` inside a `consider` leaves the `consider`, not the loop.** The loop around it goes on:
 
@@ -116,6 +116,19 @@ while n < 3
   present n
 ```
 Prints `1`, `2`, `3`. Use an `if` instead of a `consider` for the test, or label the loop ([Labeled loops](/docs/fancy/labeled-loops/)).
+
+**Can a skipped turn stop your countdown?** The guild skips the unlucky number but still counts the turn. Predict which two numbers the guard will call out.
+
+```mamba
+turns :: Number = 3
+until turns is 0
+  current = turns
+  turns -= 1
+  keepGoing if current is 2
+  present current
+```
+
+You should hear `3`, then `1`. Trace the turn that starts at two. By the time `keepGoing` jumps back to the test, the counter has already dropped to one. If you moved the subtraction below the skip, every following turn would start at two.
 
 **A `while` used as a value collects.** When a function ends with a loop, the loop's results are returned. Add `return` when that list is not wanted:
 

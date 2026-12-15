@@ -44,10 +44,7 @@ Use the course links on each page to find a lesson where you can practise the id
 
 ## How to read this tier
 
-One page at a time, with the examples run and changed. Each **Go deeper** section points to further reading on that topic. Where MambaScript's output differs
-from strict-mode JavaScript (there is no `'use strict'`, every variable is a hoisted `var`, there is no
-`==`), the page says so in the words the test corpus uses, because each of those differences is pinned by
-a test in the compiler repository.
+Pick a result you can’t explain yet. Before you run this example, predict what the third call to `tick` will print. Then decide whether the next line can see `count`. Run it and compare the two answers.
 
 ```mamba
 makeCounter = ->

@@ -22,6 +22,8 @@ say:
 
 ## The hook
 
+Allow about 35 minutes for the guided labs after the reading. Give yourself another 90 minutes to two hours to build the journal you’ll save in Git next time.
+
 Last session you learned to talk to the machine. You made files and folders, wrote a journal entry with `echo`, and opened a project in VS Code without touching the mouse. That was your first foothold in the new world.
 
 Today you learn to **see**.
@@ -34,13 +36,24 @@ Then we go further than navigation. You will chain commands together with **pipe
 
 These are the skills that separate someone who can use a terminal from someone who understands it. By the end you will navigate anywhere, search inside files, build command pipelines, and make scripts executable. Your status screen is about to get a lot more detailed.
 
-As on day one, the page carries terminals. Each has a script you can replay with **Run in terminal**, then a prompt that is yours. Every box starts from the same clean home, `/home/adventurer`, with a few hidden files already in it, which matters today. Nothing you type here touches your machine. Make the mistakes here; then do everything again for real.
+As on day one, the page carries terminals. Each has a script you can replay with **Run in simulator**, then a prompt that is yours. Every box starts from the same clean home, `/home/adventurer`, with a few hidden files already in it, which matters today. Nothing you type here touches your machine. Make the mistakes here; then do everything again for real.
 
 ## The idea
 
 **The filesystem is a tree.** One tree. At the very top is `/`, called the root, and everything on the machine hangs from it: `/bin` holds programs, `/etc` holds system configuration, `/tmp` is scratch space, `/usr` and `/var` hold more programs and the logs. Somewhere under the root is your home directory: `/home/yourname` on Linux and WSL, `/Users/yourname` on a Mac. The shortcut `~` always means your home, wherever you are.
 
 ![](diagram:session-1-2/fig1-filesystem-tree)
+
+Here’s a slice of the simulator’s filesystem. Starting at `adventurer`, where would one `cd ..` land you? What about a second one?
+
+```text
+/
+├── home/
+│   └── adventurer/   ← you are here
+│       └── Desktop/
+├── tmp/
+└── usr/
+```
 
 Each folder below the root has a parent and can contain any number of children. At the root, `cd ..` leaves you in place. That single fact is the whole of navigation. If you can see the tree, every path is just a route through it, and there are two ways to write a route.
 
@@ -56,7 +69,14 @@ Three tiny names do most of the work. `.` is the directory you are in. `..` is i
 
 ![](diagram:session-1-2/fig2-reading-ls-la)
 
-A long-format line looks like noise the first time. Read it left to right, once, with the picture. The first character is the type: `d` for a directory, `-` for a plain file. The next nine are the permissions, which we take apart later today. Then a link count you can ignore for now, the owner, the group, the size in bytes, the last-modified date, and the name. That is all it ever is.
+Try reading this example. Which column tells you when the file changed?
+
+```text
+mode       links owner group bytes modified     name
+-rw-r--r-- 1     aria  guild 34    Apr 12 09:20 goblin.txt
+```
+
+The labels above the row are a reading aid. Your terminal prints just the row. The first character is the type: `d` for a directory, `-` for a plain file. The next nine are the permissions, which we take apart later today. Then a link count you can ignore for now, the owner, the group, the size in bytes, the last-modified date, and the name. That is all it ever is.
 
 **Hidden files** are hidden from ordinary listings. They can still contain private settings, so check their contents before sharing them. Any file whose name begins with a dot is skipped by plain `ls` to keep the listing tidy, because such files are almost always configuration: `.bashrc` and `.zshrc` set up your shell, `.gitignore` will matter next session, `.profile` runs when you log in. `ls -a` shows them. Count them in your own home today; there are more than you think.
 
@@ -80,7 +100,16 @@ Nothing is moved or saved when you pipe. The text streams from one program to th
 
 Four walkthroughs cover navigation, listings, pipelines and permissions. Press Run on each, then redo the parts that surprised you at the prompt.
 
-**Walkthrough 1: the navigation drill.** Build a small dungeon under your Desktop and explore it. If your home directory has no `Desktop` folder, run `mkdir -p ~/Desktop` first. Before each `pwd`, say out loud where you think you are. The picture is the map.
+**Walkthrough 1: the navigation drill.** Build a small dungeon under your Desktop and explore it. If your home directory has no `Desktop` folder, run `mkdir -p ~/Desktop` first. Before pressing Run, put your finger on `room-a` in the tree below. Predict where two `cd ..` commands will land you. Which branch leads to the boss from there?
+
+```text
+~/Desktop/navigation-practice/dungeon/
+├── floor-1/
+│   ├── room-a/    ← you are here
+│   └── room-b/
+└── floor-2/
+    └── boss-room/
+```
 
 ![](diagram:session-1-2/fig4-dungeon-moves)
 
@@ -117,6 +146,8 @@ Watch the prompt as much as the output: it shows your current folder after every
 
 **Walkthrough 2: the `ls` superpowers and the small tools.** Start at home, look at it properly, then build the `filesystem-quest` folder you will search in a moment.
 
+Watch for `*.txt`. Here the shell expands the unquoted `*` into matching filenames before `wc` gets its turn. Once the demo finishes, try `echo filesystem-quest/enemies/*.txt` at its prompt. Can you see the three names that `wc` counted lines in? Later, `grep "file"` looks for text inside files. The quotes keep that search term together.
+
 ```bash term=ls-powers
 cd ~
 ls
@@ -141,6 +172,8 @@ rm filesystem-quest/enemies/king-slime.txt
 ls filesystem-quest/enemies
 man ls
 ```
+
+![](checkpoint:ls-powers)
 
 The first three `ls` lines are the lesson in miniature: plain `ls` shows five folders; `ls -a` adds `.`, `..` and three dot-files that were there all along; `ls -la` shows each with its type, permissions, owner, size and date. Then the enemy files: `ls -l` gives you three ordinary files of 34 to 40 bytes, `-lS` reorders them biggest first, and `-R` walks the whole quest. `wc` reports lines, words and bytes, and `wc -l` with a glob counts every text file in the folder at once and totals them. `cp` makes a second slime, `mv` renames it, `rm` removes it; `ls` between each step confirms what happened. The `man ls` at the end is a shortened page; the real one is longer and leaves with `q`.
 
@@ -216,7 +249,9 @@ chmod 755 quest-start.sh
 ls -l quest-start.sh
 ```
 
-Read the story in order. The script is written with `echo` lines in *single* quotes, which matters: single quotes stop the shell from running `$(whoami)` now, so the words land in the file untouched and run later, when the script does. `cat` shows the file is exactly what you meant. `./quest-start.sh` (the `./` means "the one in this folder") fails with `Permission denied`, and `ls -la` shows why: `-rw-r--r--`, no `x` anywhere. `chmod +x` and the string becomes `-rwxr-xr-x`, three `x`, one per group. The same command now runs and prints a log with your name, your location, the date and the enemy list. The last four lines show the numeric form doing the same thing: `644` takes the `x` away, `755` puts it back.
+![](checkpoint:permissions)
+
+Read the story in order. The script is written with `echo` lines in *single* quotes, which matters: single quotes stop the shell from running `$(whoami)` now, so the words land in the file untouched and run later, when the script does. `cat` shows the file is exactly what you meant. `./quest-start.sh` (the `./` means "the one in this folder") fails with `Permission denied`, and `ls -la` shows why: `-rw-r--r--`, no `x` anywhere. `chmod +x` and the string becomes `-rwxr-xr-x`, three `x`, one per group. Those are the simulator’s example modes. A system that gives your group write access might show `-rw-rw-r--` (664) becoming `-rwxrwxr-x` (775). Check for execute permission in the owner’s first three slots. The same command now runs and prints a log with your name, your location, the date and the enemy list. The last four lines show the numeric form doing the same thing: `644` takes the `x` away, `755` puts it back.
 
 The first line of the script, `#!/bin/bash`, is called the shebang. It tells the system which program should read the file. Session 1.4 introduces a setup script, and 1.5 takes it apart; today the point is the lock and the key.
 
@@ -266,7 +301,7 @@ cd
 
 Two guided labs and an independent one. Rehearse in the boxes; do them for real in your own terminal, where the dot-files are yours and the folders stay.
 
-**Lab 1: Filesystem Explorer (25 minutes).** Start at home with `cd ~`. Run `ls -la` and count the hidden files, the ones starting with a dot; write that number down. Go to the root with `cd /` and `ls` the top-level folders; look, do not touch. Come home again with an **absolute** path typed in full, not `cd ~` (on a Mac that is `cd /Users/yourname`; on Linux and WSL `cd /home/yourname`). Then build the quest:
+**Lab 1: Filesystem Explorer (25 minutes).** Start at home with `cd ~`. Run `ls -la` and count the hidden files, the ones starting with a dot; write that number down. Go to the root with `cd /` and `ls` the top-level folders; look, do not touch. Come home again with an **absolute** path typed in full, not `cd ~` (on a Mac that is `cd /Users/yourname`; on Linux and WSL `cd /home/yourname`). Check `pwd` before building. If `filesystem-quest` already exists, inspect the files there before writing since the arrows below replace their contents.
 
 ```bash
 mkdir -p filesystem-quest/maps filesystem-quest/loot filesystem-quest/enemies
@@ -301,12 +336,26 @@ explorers-journal/
     notes.txt
     commands.txt
     discoveries.txt
+    grep-results.txt
   scripts/
     greet.sh
     system-info.sh
 ```
 
-`cd ~/explorers-journal` first; every path below is relative to it. In `day-02/notes.txt`, write at least five things you learned today with `echo` and `>>`. In `day-02/commands.txt`, list every new command from this session with a one-line description. In `day-02/discoveries.txt`, use pipes and redirection: save the output of `ls -la scripts` into it, then append a line count with `ls -la scripts | wc -l >> day-02/discoveries.txt`. Keep the listing inside your practice tree. A long listing can still contain your username and group, so remove those details before committing it. Write the two scripts with `echo` lines in single quotes:
+Run `cd ~/explorers-journal` and verify the folder with `pwd`. Bring yesterday’s work with you. Read both original notes first and check for anything you’d prefer to keep private. Use the following commands with fresh destination files. `cp` can overwrite an existing file.
+
+```bash
+cp ~/dev-environment-practice/notes/session-01.txt day-01/notes.txt
+cp ~/dev-environment-practice/notes/commands-learned.txt day-01/commands.txt
+cat day-01/notes.txt
+cat day-01/commands.txt
+```
+
+You should recognize your five observations and twelve commands. The originals are still in your practice folder. The next steps will create `discoveries.txt` and `grep-results.txt` for you.
+
+In `day-02/notes.txt`, record five things you learned using `echo` and `>>`. In `day-02/commands.txt`, describe the new commands in your own words. Include the word `file` where it fits so you can search your descriptions later.
+
+Write the following lines into **`scripts/greet.sh`**. You can use your editor or write one line at a time with `echo` and single quotes. Save the commands themselves so your script can look up the user and date each time it runs.
 
 ```bash
 #!/bin/bash
@@ -315,6 +364,8 @@ echo "Today is $(date)"
 echo "You are in: $(pwd)"
 echo "Keep going. You are doing great."
 ```
+
+Save this second script as **`scripts/system-info.sh`**.
 
 ```bash
 #!/bin/bash
@@ -327,11 +378,25 @@ echo "Date: $(date)"
 echo "=== End ==="
 ```
 
-Make both executable with `chmod +x`, run both, and check the output is what the script says. Finally, `grep` your `day-02/commands.txt` for the word `file` and save the results to `day-02/grep-results.txt`; if it finds nothing, check your spelling in the commands file.
+Run `chmod +x scripts/greet.sh scripts/system-info.sh`, then `ls -l scripts`. Check the owner’s `x` on both rows. Run `./scripts/greet.sh` and `./scripts/system-info.sh` from the journal folder. Check the printed location against `pwd`. Keep the output on your screen since it includes personal details.
+
+Now take the journal snapshot. First predict how many lines `ls -la scripts | wc -l` will count. In the simulator, two scripts give five lines. There’s a `total` line, a row for `.`, another for `..` and a row for each script. A hidden file on your machine can add another row.
+
+Save just the visible names and their count. The flag in `-1` is the digit one. It puts each name on its own line and keeps usernames and groups out of the journal.
+
+```bash
+ls -1 scripts > day-02/discoveries.txt
+ls -1 scripts | wc -l >> day-02/discoveries.txt
+cat day-02/discoveries.txt
+grep "file" day-02/commands.txt > day-02/grep-results.txt
+cat day-02/grep-results.txt
+```
+
+Look for `greet.sh`, `system-info.sh` and a count of 2 before starting any stretch goals. If the search finds nothing, check the spelling in your command descriptions and repeat the last two lines.
 
 Hints: `echo '#!/bin/bash' > scripts/greet.sh` writes the shebang line, then `>>` for the rest; single quotes keep `$(whoami)` from running too early; `chmod +x` before you try to run anything. Stretch goals: a third script `scripts/countdown.sh` that counts down from 5 using `sleep 1` between lines (the page terminal does not actually wait; your machine will); research `alias` and make a shortcut for a command you type a lot; and find out what the `$PATH` variable is and how the shell uses it to find `git` and `code` (the `which` command from Session 1.1 is the clue).
 
-> **Tip:** Build the tree, then `ls -R explorers-journal` before you write a single file. One `mv` moves a whole folder with its contents. Check the destination first.
+> **Tip:** From inside `explorers-journal`, build the tree and run `ls -R .` before you write a single file. One `mv` moves a whole folder with its contents. Check the destination first.
 
 ## The quest
 

@@ -1,480 +1,323 @@
 ---
 title: Regular Expressions
 subtitle: /re/g, heregex with comments and interpolation
-hook: "Patterns that read like a paragraph: a heregex with comments beside each piece, interpolating the words you already have."
+hook: "One extra word cost a player the final turn. Can you find the missing check in the replay?"
 read: 55
-artifact: "command-parser.mamba: readable patterns, escaped interpolation and adversarial cases"
+artifact: "command-parser.mamba with a tested command grammar, a literal name check and an arena input handler"
 docs:
   - /docs/hard-parts/regular-expressions/
   - /docs/fancy/heregex/
   - /docs/basics/strings/
 say:
-  - "A regex is a pattern with flags and stateful behavior in some modes."
-  - "A successful pattern match is only one part of validation; anchors, captures and stateful flags change what the result means."
+  - "A search can find a good command inside a bad one. Which characters did it leave behind?"
+  - "Capture the original spelling first. Make a separate key for the game to look up."
+  - "Run the same test twice on the same pattern and watch its lastIndex."
 ---
 
 ## The hook
 
-The arena accepts a command such as “cast ember”, and your first parser splits on a space. Now the input contains extra spaces, mixed case, an empty argument and a skill name with punctuation. A regular expression can describe a text shape precisely, but only if you know whether you are matching the whole input, searching part of it or extracting groups. This workshop builds a small command grammar, then attacks it with near misses before trusting it in the game.
+> The final round goes quiet. Ember costs your last point of mana. You type `cast ember now`, expecting the arena to explain the extra word. The spell goes off. Your teammate types a clean `cast ember` twice in practice. The second attempt fails. The referee wants to see the replay.
+
+Here’s what the first version of the replay contains. Try each short example in a fresh file or replace the contents of a scratch file as you go. Keep the checkpoint in its own file later.
+
+```mamba
+raw = 'cast ember now'
+[verb, target] = raw.split ' '
+present verb, target
+present raw
+```
+
+You get `cast ember` and then `cast ember now`. The split worked perfectly. Destructuring asked for two values, so the third word disappeared from the fields the game used. The replay would be impossible to explain if you had saved only those two fields.
+
+Try `'cast   ember'` next. The first space ends the verb. The very next space ends an empty field, so your target is now the empty string. Two reasonable edits by a player have uncovered two different mistakes in the same line of code.
+
+Today you’ll build a **parser**, a function that turns text into fields or explains why it couldn’t. You’ll also reproduce a second bug that makes identical commands pass and fail in turn. Both mistakes are easier to spot if you can show exactly what the game received and what it decided to keep.
 
 ## The idea
 
-A regex is a pattern with flags and stateful behavior in some modes. Anchors constrain where a match begins and ends; character classes describe accepted characters; quantifiers describe repetition; groups retain submatches. A heregex changes how you write the pattern, allowing whitespace and comments, but it does not change the runtime regex engine. Interpolated text becomes pattern text unless escaped. That is a useful feature for controlled fragments and a trap for literal user-supplied names.
+A **regular expression**, often shortened to **regex**, is a pattern for text. Imagine you’re the referee with two jobs. In the replay, find every mention of a spell. At the controls, accept one complete command. The first job rewards finding a few useful characters anywhere in a line. The second requires accounting for the entire line, even the little gap after the last word.
 
-Before opening the reference laboratory, make the prediction below in your own notes. Keep the prediction when it is wrong and add the correction beside it. A corrected prediction is evidence of a changed model; replacing it with the answer hides the part you need to practice.
+Write the rules before the pattern. For this round a player can type `cast` or `inspect`, followed by at least one ordinary space or tab and one target. A target consists of one or more English letters from A through Z in either case. Allow spaces and tabs at both ends. Reject every line break, even one at the end. There’s a limit of 32 UTF-16 code units in the original input. That’s the number a string’s `.length` reports. Every character we allow here costs one unit, including each space and tab.
 
-Predict the results of a whole-command pattern on a valid command, a valid prefix followed by junk, an empty argument and a mixed-case command. Then test a literal skill name containing a dot and predict the difference between escaped and unescaped interpolation. Finally call a global pattern’s test method twice on the same text and inspect lastIndex. A pattern can be correct while repeated use of the same stateful object changes the result.
+These are choices for this game. They give us small, predictable keys for a list of skills. A player’s own name could contain accents, spaces or punctuation, so keep display names out of this rule. For the spell catalogue, you’ll test a special name containing a dot separately.
+
+Write down your verdict on `CAST EmBer`, `inspect`, `cast ember now`, `castember` and a paste with `cast` on one line and `ember` on the next. For each rejection, point to the first broken rule. For each acceptance, write two versions of the target, one for looking it up and one for showing how the player typed it.
 
 ## The demonstration
 
-The following reading laboratory brings the relevant language rules and complete examples into one place. Work through one example at a time. For each, identify its inputs, the value it returns and any state it changes. The linked reference pages in Side quests remain available when you need a shorter lookup later.
+<span id="reading-laboratory-regular-expressions"></span>
 
-### Reading laboratory: regular expressions
+### Find a command in the replay
 
-A regular expression ("regex") is a small language for describing a shape of text: three digits, a dash, four digits; a word followed by a colon; anything between angle brackets. You write the pattern once and ask three questions with it: does this text match, where are the matches, and what should replace them? Most of the power sits in a dozen pieces that combine freely, and the tricky part is knowing how those pieces behave together. MambaScript adds one thing of its own, the *heregex*, a pattern spread across lines with comments, so that a serious pattern can be read as well as run.
-
-> **If you already know JavaScript:** `/pattern/flags` literals, every flag (`g i m s u y d v`), named groups, lookaround, `match`/`matchAll`/`replace`/`split`/`test`/`exec` and the `lastIndex` state are JavaScript's. The heregex `///…///` strips whitespace and `#` comments and allows `#{}` interpolation; an interpolated pattern compiles to a `RegExp` call. Division and a regex literal are told apart by context, as in JavaScript.
-
-### Syntax
-
-| Piece | Matches |
-|---|---|
-| `\d` `\w` `\s`, `\D` `\W` `\S` | a digit, a word character, whitespace; their opposites |
-| `.` | any character except a newline (with `s`, newlines too) |
-| `[a-z]`, `[^abc]` | one character from a set; one not in the set |
-| `*` `+` `?` `{n}` `{n,}` `{n,m}` | zero or more, one or more, optional, exact and ranged counts |
-| `*?` `+?` `??` | the same, but lazy (as few as possible) |
-| `^` `$` `\b` | start, end, word boundary (with `m`, `^`/`$` work per line) |
-| `(x)`, `(?:x)`, `(?<name>x)`, `\1` | capture, group without capturing, named capture, back-reference |
-| `(?=x)` `(?!x)` `(?<=x)` `(?<!x)` | lookahead, negative lookahead, lookbehind, negative lookbehind |
-| `a\|b` | either |
-| `/…/g` `i` `m` `s` `u` `y` | all matches; ignore case; per-line anchors; dot matches newline; code points; sticky |
-| `///  pattern  # comment  ///flags` | heregex: whitespace and comments ignored, `#{expr}` interpolated |
-| `make RegExp text, flags` | a pattern built from a string (double the backslashes) |
-
-### Examples
+Start at the replay desk. Your first clue is a message that contains a perfectly good command. Can the same message serve as input to the game?
 
 ```mamba
-# test, match and matchAll: the three ways to ask
-present /^\d{3}-\d{4}$/.test '555-1234'
-present 'x=1, y=22'.match /\d+/g
-present 'abc'.match /\d/g
-m = 'key: value'.match /^(\w+): (\w+)$/
-present m[0], m[1], m[2], m.index
-named = '2024-01-31'.match(/(?<y>\d{4})-(?<mo>\d{2})-(?<d>\d{2})/).groups
-present named.y, named.mo, named.d
-hits = Array.from 'a=1;b=2'.matchAll /(\w)=(\d)/g
-pairs = _.map hits, (hit) -> [hit[1], Number hit[2]]
-present pairs
+line = 'Ava wrote cast ember now'
+present /cast ember/.test line
+present /^cast ember$/.test line
+present /^cast ember$/.test 'cast ember'
 ```
-Prints `true`, `[ '1', '22' ]`, `null`, `key: value key value 0`, `2024 01 31` and `[ [ 'a', 1 ], [ 'b', 2 ] ]`. With `g`, `match` returns every whole match and no groups; without it, the first match with its groups and `index`; `matchAll` gives every match with groups and needs `g`.
+
+You’ll see `true`, `false`, `true`. The slashes mark the edges of a pattern in your program. They say nothing about the edges of the text you’re searching. The little roof `^` and the dollar sign `$` do that job. They’re called **anchors**. Without any flags here, the first requires the beginning of the input and the second requires the end. Neither one uses up a character.
+
+<span id="syntax"></span>
+
+### Build the gap between two words
+
+Build the middle one piece at a time. Put the two verbs between parentheses with a vertical bar between them, as in `(cast|inspect)`. The bar means either choice will do. Parentheses keep that choice together. Now both verbs have to obey the same rules about what comes before and after them.
+
+Square brackets offer a different kind of choice. Each `[ \t]` takes **one** ordinary space or tab. The space immediately after the opening bracket matters. The backslash and `t` are how you write a tab visibly. The plus in `[ \t]+` asks for one or more of those characters. The star in `[ \t]*` allows zero as well. Which one belongs between the verb and the target? Cover up the gap in `cast ember` with a finger. If zero characters were allowed there, `castember` would get through.
+
+The range `[a-z]` takes one lowercase letter. Give it a plus for a whole run of letters. Add `i` after the last slash to ignore case throughout this pattern. A letter after the closing slash is called a **flag**. You can test the complete rule now.
+
+<span id="examples"></span>
+
+### Judge five commands
 
 ```mamba
-# replace with a template or a function
-present 'John Smith'.replace /(\w+) (\w+)/, '$2, $1'
-present '2024-01-31'.replace /(?<y>\d+)-(?<m>\d+)-(?<d>\d+)/, '$<d>/$<m>/$<y>'
-present 'a1b22'.replace /\d+/g, (digits) -> "[#{digits.length}]"
-present 'snake_case_name'.replace /_(\w)/g, (wholeMatch, letter) -> letter.toUpperCase()
-present 'camelCaseName'.replace /[A-Z]/g, (letter) -> "_#{letter.toLowerCase()}"
-present '  a   b  '.trim().replace /\s+/g, ' '
+shape = /^[ \t]*(cast|inspect)[ \t]+([a-z]+)[ \t]*$/i
+samples = ['CAST EmBer', 'inspect', 'cast ember now', 'castember', 'cast\nember']
+forEvery raw in samples
+  status = if shape.test raw then 'accept' otherwise 'reject'
+  present status, JSON.stringify raw
 ```
-Prints `Smith, John`, `31/01/2024`, `a[1]b[2]`, `snakeCaseName`, `camel_case_name` and `a b`.
 
-```mamba
-# greedy versus lazy, and lookaround that matches position without consuming text
-present '<b>x</b><b>y</b>'.match(/<b>.*<\/b>/)[0]
-present '<b>x</b><b>y</b>'.match(/<b>.*?<\/b>/)[0]
-present 'price: $42, cost: $7'.match /(?<=\$)\d+/g
-present '1234567'.replace /\B(?=(\d{3})+(?!\d))/g, ','
-present /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}$/.test 'Passw0rdX'
-```
-Prints `<b>x</b><b>y</b>`, `<b>x</b>`, `[ '42', '7' ]`, `1,234,567` and `true`. `.*` eats as much as it can and backs off only when forced; `.*?` stops at the first closing tag. The password check is three lookaheads, each scanning from the start, followed by the length rule.
-
-```mamba
-# a heregex spreads a pattern over lines with comments, and interpolates
-word = 'Script'
-plural = ///
-  ^ #{word}   # the word itself
-  s? $        # optional plural
-///i
-present plural.test 'scripts'
-present plural.source
-
-phone = ///
-  ^ \(? (\d{3}) \)?   # area code, parentheses optional
-  [\s.-]?             # separator
-  (\d{3}) [\s.-]? (\d{4}) $
-///
-present phone.exec('(555) 123-4567')[1..3]
-```
-Prints `true`, `^Scripts?$` and `[ '555', '123', '4567' ]`. The whitespace and the comments vanish in the compiled pattern; what remains is exactly the one-line regex, but you can read it.
-
-```mamba
-# a realistic one: validating and tokenising order lines from a text file
-lineShape = ///
-  ^ (?<qty>\d+) \s* x \s*     # "3 x"
-  (?<item>[a-z]+(?:[ ]+[a-z]+)*) \s*  # words with spaces between them
-  @ \s* \$ (?<price>\d+(?:\.\d{2})?) $
-///i
-
-parseLine = (line :: String) ->
-  hit = lineShape.exec line.trim()
-  return nothing unless hit?
-  {qty, item, price} = hit.groups
-  {qty: Number(qty), item: item.toLowerCase(), cents: Math.round Number(price) * 100}
-
-lines = ['3 x Coffee @ $3.50', '2x bagel @ $2.75', 'free soup', '1 x soup @ $6']
-orders = _.map lines, parseLine
-present orders
-good = _.filter orders, (order) -> order exists
-present _.reduce good, ((sum, order) -> sum + order.qty * order.cents), 0
-```
-Prints the four parse results, `{ qty: 3, item: 'coffee', cents: 350 }`, `{ qty: 2, item: 'bagel', cents: 275 }`, `null`, `{ qty: 1, item: 'soup', cents: 600 }`, and then `2200`. Named groups make the destructuring read like a sentence, and the bad line becomes `nothing` rather than an exception.
+Only the first line gets `accept`. The quotation marks in the output come from `JSON.stringify`. They’re handy when you need to see invisible characters. The last input contains a real line break, and the printed version shows it as `\n`. Read the space just before the first bracket’s backslash again if an ordinary space failed your test.
 
 ### Reading a pattern
 
-A regex is read left to right, one piece at a time, and the engine tries to make the whole thing match starting at each position in the text in turn. Four ideas cover most of what happens:
+Walk through `' CAST   EmBer '` by hand. The start anchor places you just before the leading space. The star takes that space. The first set of parentheses takes `CAST` because the flag permits capitals. The required gap takes three spaces. The second set of parentheses takes `EmBer`, the last star takes one space and the end anchor succeeds.
 
-1. **Characters and classes** match one character each. `\d` is `[0-9]`, `\w` is `[A-Za-z0-9_]`, `\s` is any whitespace. A set `[aeiou]` matches one of its members; `[^…]` one character not in it. `.` matches anything but a newline.
-2. **Quantifiers** repeat the piece before them: `\d+` is one or more digits, `\d{3}` is exactly three, `s?` is an optional `s`. They are *greedy*: they take as much as possible and give back only when the rest of the pattern cannot match. A trailing `?` makes them *lazy*: as little as possible.
-3. **Anchors** match a position, not a character: `^` the start, `$` the end, `\b` the edge of a word. A pattern without anchors matches anywhere in the text, which is the most common cause of a validator accepting bad input.
-4. **Groups** `(…)` bundle pieces so a quantifier applies to all of them, and *capture* what they matched into numbered slots (`$1`, `hit[1]`) or named ones (`(?<year>…)`, `hit.groups.year`). `(?:…)` groups without capturing. `\1` inside the pattern means "the same text group 1 matched", which is how a doubled letter (`(\w)\1`) or matching quotes (`^(['"]).*\1$`) are written. Lookaround `(?=…)`, `(?!…)`, `(?<=…)`, `(?<!…)` tests what comes next or before without including it in the match.
+Now add `now` after the last space. The pattern still gets as far as the end of that space, but the end anchor can see three characters left over. No other way of dividing those characters between letters and spaces satisfies the rule. The entire attempt fails. That’s what was missing when we simply took the first two fields.
 
-The flags change the rules for the whole pattern: `g` finds every match instead of the first; `i` ignores case; `m` makes `^` and `$` work at each line break; `s` lets `.` match a newline; `u` works in code points so that `/^.$/u` matches a single code point, including some emoji, and `\p{L}` means "any letter"; `y` ("sticky") matches only at `lastIndex`, the tool for tokenisers.
+<span id="the-methods"></span>
 
-### The methods
+### Keep the two captures
 
-`re.test text` answers yes or no. `text.match re` returns the first match as an array with groups and `index`, or every whole match with `g`, or `nothing` when there is none (guard with `? []`). `text.matchAll re` (needs `g`) returns an iterator of full match objects; `Array.from` collects them. `text.replace re, replacement` replaces the first match (every match with `g`); the replacement is a template using `$1`, `$<name>`, `$&` (the whole match) and `$$`, or a function receiving the match and its groups. `text.split re` splits at matches, and keeps the separators when the pattern has a capture group. `re.exec text` is the low-level form: it starts at zero unless `g` or `y` is set. Those flags use `lastIndex` and update it after each call.
-
-A pattern built at run time uses `make RegExp text, flags`; backslashes in the string must be doubled (`'\\d+'`), and text that came from a user must be escaped first, or its `.` and `(` become pattern pieces:
+`test` just gave us a yes or a no. The referee also wants the two fields. Each pair of ordinary parentheses saves what it matched in a **capture**. Ask the input string for a `match` to retrieve them.
 
 ```mamba
-escapeRe = (text :: String) :: String -> text.replace /[.*+?^${}()|[\]\\]/g, '\\$&'
-present make RegExp(escapeRe 'a.b').test 'axb'
-present make RegExp(escapeRe 'a.b').test 'a.b'
-present make RegExp("^#{escapeRe '(x)'}$").test '(x)'
+shape = /^[ \t]*(cast|inspect)[ \t]+([a-z]+)[ \t]*$/i
+forEvery raw in [' CAST   EmBer ', 'cast']
+  hit = raw.match shape
+  if hit?
+    present JSON.stringify hit[0]
+    present hit[1], hit[2]
+  otherwise
+    present 'no command'
 ```
-Prints `false`, `true`, `true`.
 
-### Where it breaks
+The first two lines are `" CAST   EmBer "` and `CAST EmBer`. Slot zero holds everything the pattern matched, including padding. Slots one and two follow the opening parentheses from left to right. The capitals survived. Ignoring case changes how the engine compares letters, and the captures still contain the player’s spelling.
 
-**A `g` or `y` pattern remembers where it stopped.** A successful `test` or `exec` sets `lastIndex` to the end of the match. A failed search resets it to zero. Repeating a test on the same text can therefore change the answer. For validation, leave off `g` and `y` or reset `lastIndex` before each independent check.
+![](trace:commandSlots)
+
+The last line is `no command`. A failed match returns `nothing`, which appears as `null` if you print the result directly. Testing `hit?` before indexing lets you tell the player what went wrong instead of trying to look up a field on a missing result.
+
+### Collect every cast
+
+The replay desk needs a list of casts. Someone adds the global flag `g` to the pattern and uses `hit[1]` again. Predict the second line here.
 
 ```mamba
-g = /a/g
-present g.test 'a'
-present g.test 'a'
-g.lastIndex = 0
-present g.test 'a'
+log = 'cast ember, cast frost'
+first = log.match /cast ([a-z]+)/
+all = log.match /cast ([a-z]+)/g
+present first[1]
+present all[1]
+hits = Array.from log.matchAll /cast ([a-z]+)/g
+present _.map hits, (hit) -> hit[1]
 ```
-Prints `true`, `false`, `true`.
 
-**No anchors means "somewhere inside".** `/\d{3}-\d{4}/.test 'call 555-1234 now'` is `yes`. A validator needs `^…$`; with `m`, `^` and `$` match at every line, so leave off `m` to check the whole string.
+You’ll get `ember`, `cast frost` and the list `[ 'ember', 'frost' ]`. With `g`, `match` collects whole matches. The second entry is a whole command. To keep the capture for each command, `matchAll` gives you an iterator of individual matches. `Array.from` collects this short replay and `_.map` takes slot one from each entry. Keep that search at the replay desk. The input handler needs only one match.
 
-**Greedy `.*` crosses boundaries.** It matches across the second `<b>` in the example above and across newlines only with `s`. Prefer a negated class (`[^<]*`) or the lazy form (`.*?`) when the stopping point is a specific character.
+<span id="reading-laboratory-heregex"></span>
 
-**`match` without `g` returns groups; with `g` it returns matches.** Code that reads `hit[1]` after a `g` match gets the second whole match, not the first group. Use `matchAll` or `exec` when you want both.
+### Give each rule its own line
 
-**Escaping.** `.`, `*`, `+`, `?`, `(`, `)`, `[`, `]`, `{`, `}`, `|`, `^`, `$`, `\` and `/` need a backslash in a literal; in a string handed to `make RegExp` every backslash is doubled. `escapeRe` above handles user text.
+Your teammate wants to allow a second word in every skill name. Point to the part of the one-line pattern you would change. If it takes a few tries, give the next reader a place to leave notes. A **heregex** uses three slashes on either side so you can arrange the same pattern over several lines.
 
-**Catastrophic backtracking.** Nested quantifiers over overlapping classes, such as `/(a+)+$/` or `/(\w+\s?)*$/`, can take exponential time on a non-matching input and freeze a server (a "ReDoS"). Anchor the pattern, keep adjacent classes disjoint, avoid quantifying a group that itself ends in a quantifier, and never run a user-supplied pattern.
+<span id="syntax-2"></span>
 
-**`.groups` has no prototype.** The object returned for named groups is created with a null prototype, so `toEqual` and some serialisers treat it differently from a plain object; spread it (`{hit.groups...}`) when you need an ordinary one.
+Between pieces, formatting spaces and line breaks disappear. Outside a character class a `#` starts a comment through the end of its line, unless it opens an interpolation like `#{name}`. Put the closing slashes on their own line after a comment. Keep the ordinary space inside `[ \t]`. That one belongs to the class and survives.
 
-**A regex in a heregex comment is not a comment in a plain regex.** `#` only starts a comment inside `///…///`; in `/…/` it matches a hash sign. Inside a heregex, write `\#` to match a literal hash, and `[ ]` to match a literal space or `\s` for any whitespace, because bare whitespace is ignored.
-
-**Email, URL and name validators lie.** `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` is a reasonable shape check and no more; a complete address grammar is not a regex job. Validate the shape, then confirm by sending the mail.
-
-### Reading laboratory: heregex
-
-A *regular expression* is a pattern for matching text, written between slashes: `/cats?/i` matches "cat" or
-"cats" in either case. Real patterns grow long, and a long pattern on one line is unreadable by anyone,
-including the person who wrote it. A *heregex* (a "here regex", after heredoc strings) is the same pattern
-between triple slashes, `///…///`, where spaces and line breaks are ignored and `#` starts a comment. You
-can lay the pattern out one piece per line, say what each piece is for, and interpolate values with `#{}`.
-It is still a regular expression underneath, with all the subtlety that implies.
-
-> **If you already know JavaScript:** a heregex without interpolation compiles to an ordinary regex
-> literal with the whitespace and comments stripped; with interpolation it compiles to
-> `RegExp('…' + value + '…', 'flags')`.
-
-### Syntax
-
-| Form | Meaning |
-|---|---|
-| `/// pattern ///flags` | a regex; whitespace between pieces is dropped |
-| `# comment` inside | ignored up to the end of the line |
-| `#{expr}` inside | the value is spliced into the pattern text |
-| `\ ` (backslash, space) | a space that is part of the pattern |
-| flags `g i m s u y d v` | every JavaScript flag is accepted, on heregexes and plain regexes alike |
-
-### Readable alternative
-
-For a short pattern the plain `/…/` literal is shorter and just as clear. The heregex is for the pattern
-that needs explaining, and the comments are the explanation.
+<span id="readable-alternative"></span>
 
 ```mamba
-# a plain literal for a short pattern
-present /^cats?$/i.test 'Cats'
-
-# fancy: heregex: the pattern is laid out one piece per line, with comments and an interpolated word (https://mambascript.org/docs/fancy/heregex)
-word = 'cat'
-plural = ///
-  ^ #{word}   # the word itself
-  s? $        # an optional plural
+short = /^[ \t]*(cast|inspect)[ \t]+([a-z]+)[ \t]*$/i
+long = ///
+  ^ [ \t]*         # leading padding
+  (cast|inspect)   # the two actions available this round
+  [ \t]+           # at least one separator on this line
+  ([a-z]+)         # one skill key
+  [ \t]* $         # trailing padding and nothing else
 ///i
-present [plural.test('Cats'), plural.test 'dog']
+present long.source
+present long.flags
+present short.source is long.source
 ```
-It prints `true` and then `[ true, false ]`. The comment explains why this pattern needs a heregex.
 
-### Examples
+The first line is `^[ \t]*(cast|inspect)[ \t]+([a-z]+)[ \t]*$`, followed by `i` and `true`. The `source` property shows the pattern body. Check `flags` separately. If you dropped the final `i` while copying, the two bodies would still agree and the first mixed-case command would fail. Keep the one-word rule for this round. You now know which line to discuss when the rules change.
+
+<span id="examples-2"></span>
+
+### Test a two-line paste
+
+Before changing a rule, try a small experiment that could prove the new version too generous.
 
 ```mamba
-word = 'cat'
-plural = ///
-  ^ #{word}   # the word itself
-  s? $        # an optional s
-///i
-present plural.source
+lineOnly = /// ^ cast [ \t]+ ember $ ///
+anyGap = /// ^ cast \s+ ember $ ///
+forEvery raw in ['cast ember', 'cast\tember', 'cast\nember']
+  present JSON.stringify(raw), lineOnly.test(raw), anyGap.test raw
 ```
-It prints `^cats?$`: this is the pattern the engine actually sees, with every space and comment gone.
+
+The first two rows both end in `true true`. The last ends in `false true`. The convenient shortcut `\s` includes line breaks and other whitespace. Someone pasting two lines would spend their turn under the broader rule.
+
+<span id="where-it-breaks-2"></span>
+
+Try dropping the brackets and writing `/// ^ cast ember $ ///`. It accepts `castember`. The single space you can see in the source helped lay out the code and then disappeared. When a space carries meaning, write `[ ]` for exactly one ordinary space. Save an example with no gap in your tests so an edit that loses this distinction has a witness.
+
+<span id="reading-laboratory-strings"></span><span id="syntax-3"></span>
+
+### A dot in the spell catalogue
+
+A retired skill in the catalogue is called `a.b`. It’s a label you can look up, even though it falls outside the current command grammar. If the entire job is comparing two strings, `label is name` is enough. Suppose the catalogue also needs to embed that label inside a larger pattern. How do you carry its exact spelling across?
+
+Double quotes put the value of `#{name}` into a string. In a heregex the same operation puts its value into a pattern. The next reader of that value is a regex engine. It gives a dot a special meaning, so a single `x` can stand where the dot was.
+
+<span id="examples-3"></span>
 
 ```mamba
-email = ///
-  ^ [^@\s]+     # the local part: anything but @ and whitespace
-  @             # the at sign
-  [^@\s]+       # the domain
-  \. [a-z]{2,}  # a dot and a top-level domain
-  $
-///i
-present (email.test addr forEvery addr in ['ada@guild.org', 'not an email'])
+name = 'a.b'
+present "skill #{name}"
+present 'skill #{name}'
+loose = ///^ #{name} $///
+escapePattern = (text :: String) :: String -> text.replace /[.*+?^${}()|[\]\\]/g, '\\$&'
+exact = ///^ #{escapePattern name} $///
+present loose.source, exact.source
+forEvery label in ['a.b', 'axb', 'a.b!']
+  present label, loose.test(label), exact.test label
 ```
-It prints `[ true, false ]`. Each line of the pattern is one idea, and the comment beside it is what a
-reader needs.
 
-```mamba
-price = ///
-  \$ (\d+) \. (\d{2})   # dollars, a dot, exactly two cents digits
-///
-present '$12.50'.match(price)[1..2]
-date = ///
-  ^ (\d{4})  # year
-  - (\d{2}) $  # month
-///
-present '2026-12'.match(date)[1..2]
-```
-It prints `[ '12', '50' ]` and then `[ '2026', '12' ]`: the capture groups work as in any regex.
+First you see `skill a.b` and `skill #{name}`. The single quotes kept the braces. Next come `^a.b$` and `^a\.b$`. Both patterns accept `a.b`. Only the first accepts `axb`. Both reject the extra exclamation mark because of the end anchor.
 
-```mamba
-units = ['kg', 'lb']
-weight = ///^ (\d+) \s* (#{units.join '|'}) $///
-present '12 kg'.match(weight)[1..2]
-```
-It prints `[ '12', 'kg' ]`. The list of units is interpolated into the pattern, so adding a unit means
-adding to the list, not editing the pattern.
+<span id="where-it-breaks-3"></span>
 
-### Where it breaks
-
-**A space is not a space.** Whitespace is dropped, so `/// hello world ///` matches "helloworld". A space
-that belongs in the pattern is written `\ ` or `[ ]`. Use `\s` if a tab or line break should match as well.
-
-```mamba
-spaced = /// ^ hello \  world $ ///
-present [spaced.test('hello world'), spaced.source]
-```
-It prints `[ true, '^hello\\ world$' ]`.
-
-**`#` starts a comment, even when you meant the character.** To match a literal `#`, escape it: `\#`. The
-same goes for `#{`, which would start an interpolation.
-
-```mamba
-hashtag = /// \# (\w+) ///
-present '#mamba'.match(hashtag)[1]
-```
-It prints `mamba`.
-
-**Interpolated text is pattern text, not literal text.** A value spliced in is read by the regex engine, so a
-`.` or `+` in it means what it means in a pattern. Escape user-supplied text before interpolating it.
-
-```mamba
-escape = (text :: String) :: String -> text.replace /[.*+?^${}()|[\]\\]/g, '\\$&'
-raw = 'a.b'
-loose = ///^ #{raw} $///
-exact = ///^ #{escape raw} $///
-present [loose.test('axb'), exact.test('axb'), exact.test 'a.b']
-```
-It prints `[ true, false, true ]`: the unescaped `.` matched any character.
-
-**Every flag works, and only real flags.** `s` lets `.` cross a line break, `u` reads Unicode code points,
-`d` records match indices; an unknown letter after the closing slashes is MS1017.
-
-```mamba
-present [///a . b///.test('a\nb'), ///a . b///s.test('a\nb'), ///^ . $///u.test '😀']
-```
-It prints `[ false, true, true ]`.
-
-### Reading laboratory: strings
-
-A string is a piece of text: a name, a message, the contents of a file. You write one between quotes. Double quotes let you drop a value into the text with `#{…}`, so `"hello #{name}"` becomes `hello Ava` when `name` is `"Ava"`; single quotes skip interpolation but still process backslash escapes. Three quotes in a row start a heredoc, a block of text that can run over several lines and keeps its shape.
-
-> **If you already know JavaScript:** `"a #{b}"` compiles to `'a ' + b`, not to a template literal; `"""…"""` heredocs strip the common indentation; a string glued to a name with no space (`tag"…"`) is a tagged template.
-
-### Syntax
-
-| Form | Example | Notes |
-|---|---|---|
-| Single quotes | `'tea'` | literal; `#{}` is just text |
-| Double quotes | `"#{quantity} x #{item}"` | any expression inside `#{…}` |
-| Heredoc | `"""` … `"""` (or `'''`) | multi-line; common indentation removed; quotes inside need no escaping |
-| Escapes | `"\n"`, `"\t"`, `"\""`, `"\#{not interpolated}"` | the usual backslash escapes |
-| Joining | `first + " " + last` | `+` with a string on either side joins text |
-
-Everyday properties and methods include `.length` (a property, no parentheses), `.toUpperCase()`, `.toLowerCase()`, `.trim()`, `.split ","`, `.includes "x"`, `.startsWith "x"`, `.replace "a", "b"`, `.repeat 3`, `.padStart 5, "0"`. `text[0]` gives the first UTF-16 code unit. Some emoji use two or more units, so indexing can split one. Use `text[1..3]` for a slice (see [Arrays and slicing](/docs/basics/arrays-and-slicing/)).
-
-### Examples
-
-```mamba
-name = "Ava"
-present "hello #{name}"
-present 'hello #{name}'
-```
-Prints `hello Ava` and then `hello #{name}`. Only double quotes interpolate.
-
-```mamba
-item = "tea"
-quantity = 2
-price = 2.5
-present "#{quantity} x #{item} = $#{(quantity * price).toFixed 2}"
-present "#{item.toUpperCase()} has #{item.length} letters"
-```
-Prints `2 x tea = $5.00` and `TEA has 3 letters`. Anything goes inside `#{…}`: arithmetic, method calls, even an `if`.
-
-```mamba
-receipt = """
-  Night Owls Cafe
-    tea      2.50
-    cake     4.75
-  total      7.25
-  """
-present receipt
-```
-Prints the four lines with the two-space indentation of the source removed, so the first line is `Night Owls Cafe` and the item lines keep their extra two spaces. A heredoc strips only the indentation every line shares.
-
-```mamba
-line = "  Ava, 3, Night Owls  "
-[player, level, guild] = line.trim().split ", "
-present player, Number(level), guild
-present line.trim().toLowerCase().includes "night"
-present "-".repeat 10
-present "7".padStart 3, "0"
-```
-Prints `Ava 3 Night Owls`, `true`, `----------`, `007`. Splitting a line of text into fields and cleaning it up is most of what programs do with strings.
-
-```mamba
-players = [{name: "Ava", level: 3}, {name: "Bo", level: 12}]
-
-row = (player) ->
-  "#{player.name.padEnd 6}| level #{String(player.level).padStart 2}"
-
-present (row player forEvery player in players).join "\n"
-present "#{players.length} players, top level #{Math.max (p.level forEvery p in players)...}"
-```
-Prints two aligned rows, `Ava   | level  3` and `Bo    | level 12`, then `2 players, top level 12`. Building a line per record and joining them with `"\n"` is how a text table or a report is made.
-
-### Where it breaks
-
-**Single quotes never interpolate.** The most common string mistake is `'hi #{name}'`, which prints the braces. The compiler cannot know you meant otherwise, because sometimes you do:
-
-```mamba
-name = "Ava"
-present 'hi #{name}'
-present "hi #{name}"
-present "literal \#{name} with a backslash"
-```
-Prints `hi #{name}`, `hi Ava`, `literal #{name} with a backslash`. To put a real `#{` in a double-quoted string, escape it with a backslash.
-
-**A string plus a number joins text; a string times a number does arithmetic.** `"3" + 2` is `"32"`, `"3" * 2` is `6`. Convert on purpose:
-
-```mamba
-present "3" + 2
-present "3" * 2
-present Number("3") + 2
-present "3" + String 2
-```
-Prints `32`, `6`, `5`, `32`. When a value came in as text (from a form, a file, the command line) turn it into a number with `Number` before doing arithmetic.
-
-**A string that spans lines without heredoc quotes keeps the line break but not the shape.** A plain double-quoted string may continue onto the next line; the newline is kept and the indentation of the continuation is dropped:
-
-```mamba
-long = "first line
-second line"
-present long
-present long.split("\n").length
-```
-Prints `first line`, `second line`, `2`. Use a heredoc when the layout of the text matters.
-
-**Strings cannot be changed in place.** Methods such as `toUpperCase` return a new string and leave the original alone.
-
-```mamba
-word = "mamba"
-word.toUpperCase()
-present word
-word = word.toUpperCase()
-present word
-present word[0], word[-1], word[word.length - 1]
-```
-Prints `mamba`, `MAMBA`, `M undefined A`. Assign the result back to keep it, and remember that `word[-1]` is `missing`: use a slice (`word[-1..]`) or `word.at -1` for the last character.
-
-**`.length` is a property, not a method.** `name.length()` throws "not a function" when the program runs. Write `name.length`.
+Take the helper apart from right to left. In a replacement string, `$&` means the entire match. The two backslashes in the source string produce one actual backslash to go in front of that match. The square brackets list special characters to find, and `g` asks `replace` to handle every occurrence. That’s how a dot becomes a literal dot even when it appears twice. This helper is for a complete literal between these anchors. Other positions, including inside a character class, have different escaping rules.
 
 ### Checkpoint: command-parser
 
-The parser accepts one verb and one alphabetic target. The dotted name is a separate test of literal interpolation. Before pressing Run, predict which examples each pattern accepts and why.
+Put the pieces in `command-parser.mamba`. Our function takes a string. An early return catches oversized input before the engine starts, and a second catches a failed match. Both give the caller a reason. On success, keep the original line in `raw` and the original target in `spelling`. The lowercase fields let the game look up `EmBer` and `ember` under one key.
+
+Before you run it, predict what a single extra space will do to the 32-unit example. Then follow the last three tests with a pencil. One pattern object sees exactly the same command three times.
 
 ```mamba run=command-parser
 commandPattern = ///
-  ^ \s*
-  (cast|inspect)
-  \s+
-  ([a-z]+)
-  \s* $
+  ^ [ \t]*         # allow leading spaces and tabs
+  (cast|inspect)   # capture 1, the verb
+  [ \t]+           # require a gap on this line
+  ([a-z]+)         # capture 2, the target
+  [ \t]* $         # only spaces and tabs may follow
 ///i
-parseCommand = (text :: String) ->
-  match = text.match commandPattern
-  if match then {ok: yes, verb: match[1].toLowerCase(), target: match[2].toLowerCase()} otherwise {ok: no}
-panic 'valid command rejected' unless parseCommand(' CAST ember ').target is 'ember'
-forEvery text in ['', 'cast', 'dance ember', 'cast ember junk']
-  panic 'invalid command accepted' if parseCommand(text).ok
+
+parseCommand = (raw :: String) ->
+  return {ok: no, raw, reason: 'length'} if raw.length > 32
+  hit = raw.match commandPattern
+  return {ok: no, raw, reason: 'shape'} unless hit?
+  verb = hit[1].toLowerCase()
+  target = hit[2].toLowerCase()
+  {ok: yes, raw, verb, target, spelling: hit[2]}
+
+order = parseCommand ' CAST   EmBer '
+panic 'wrong fields' unless order.ok and order.verb is 'cast' and order.target is 'ember'
+panic 'changed spelling' if order.spelling isnt 'EmBer'
+present "accepted #{order.verb} #{order.target} (#{order.spelling})"
+panic 'tab rejected' unless parseCommand('inspect\tOwl').ok
+
+forEvery text in ['', 'cast', 'dance ember', 'cast ember now', 'cast\nember', 'cast a.b']
+  result = parseCommand text
+  panic 'invalid command accepted' if result.ok
+  present "rejected #{JSON.stringify text} (#{result.reason})"
+
+edge = 'cast ' + 'a'.repeat 27
+panic '32 rejected' unless parseCommand(edge).ok
+panic '33 accepted' if parseCommand(edge + ' ').ok
+present '32 accepted, 33 rejected'
+
 escapePattern = (text :: String) :: String -> text.replace /[.*+?^${}()|[\]\\]/g, '\\$&'
 name = 'a.b'
 exact = ///^ #{escapePattern name} $///
-panic 'literal interpolation failed' unless exact.test 'a.b'
-panic 'interpolation treated dot as wildcard' if exact.test 'axb'
+panic 'literal failed' unless exact.test 'a.b'
+panic 'dot was a wildcard' if exact.test 'axb'
+present 'literal a.b matched, axb rejected'
+
+cursor = /^cast ember$/g
+forEvery expected in [yes, no, yes]
+  found = cursor.test 'cast ember'
+  panic 'unexpected cursor result' if found isnt expected
+  present "test #{found}, lastIndex #{cursor.lastIndex}"
 present 'ok: command-parser'
 ```
 
+![](checkpoint:command-parser)
+
+Look for `accepted cast ember (EmBer)`, six shape rejections, a successful length check and the literal name result. The last three decisions are `true`, `false`, `true`. The final line, `ok: command-parser`, means all the assertions held, including the deliberately surprising middle result. If a `panic` stops the program, start with the input just above that check.
+
 ## Where it breaks
 
-A search pattern is not automatically a validator: without anchors it may accept a valid substring inside invalid input. A dot in interpolated text means any character unless escaped. A global or sticky regex maintains lastIndex, which can surprise repeated boolean checks. Complex nested repetition can perform badly on long near matches. Keep validation patterns simple, limit input length according to the application and test failure cases as seriously as accepted commands.
+<span id="where-it-breaks-4"></span>
+
+![](trace:commandCursor)
+
+**The second player loses a turn.** A global regex has a cursor called `lastIndex`. The first `test` succeeds and moves it to 10, just beyond the final `r` in `cast ember`. The second begins at 10. There’s no way to match the start anchor there. That failure sends the cursor back to zero, ready for the third attempt. The sticky flag `y` also uses a cursor and requires a match at that exact position. For independent commands, leave both flags off.
+
+**One good line hides a bad one.** Adding the multiline flag `m` makes the anchors work at line boundaries too. Now `/^cast ember$/m` can find a command in `'cast ember\nnow'`. A second way to lose evidence is to call `trim()` first. It removes a final newline and can bring a long input back under the limit. Give the parser the raw string. Once the parser has ruled on it, you can format the result for display.
+
+**A legal word can still be unavailable.** Try `cast moon` while the only unlocked skill is Ember. That text follows every rule on this page. Have the game check its own catalogue, mana and turn before it acts. Keep the feedback distinct. “Try cast followed by one word” helps with `cast`. “Moon is locked” helps with `cast moon`.
 
 ## Your turn
 
-Write a pattern for two allowed verbs and one alphabetic target, with optional surrounding whitespace but no trailing junk. Extract the verb and target only after checking that a match exists. Rewrite the pattern as a commented heregex and prove both versions accept the same fixture set. Then add a literal target containing punctuation and escape it before interpolation. Keep that literal-matching task separate from the command grammar.
+Move away from the worked version. The arena’s practice yard uses `train` and `rest`. Write a one-line pattern for those verbs and one alphabetic target, with the same spaces and tabs rule. Translate it into a commented heregex. Write down expected outcomes before running either version. Use these cases to get started.
 
-Work in a new `.mamba` file. Keep the first implementation small enough to trace by hand, then run it with `mamba --strict` and the file name. After it works, change one boundary input and predict the new output before running again. For browser behavior, compile the source to the JavaScript file loaded by your HTML; do not paste raw MambaScript into DevTools and mistake a syntax error for a failed language rule.
+| Input as a string | Expected | What it tests |
+|---|---|---|
+| `' Train   Owl '` | accept | mixed case and padding |
+| `'rest\tOwl'` | accept | a tab between fields |
+| `'train'` | reject | missing target |
+| `'restOwl'` | reject | missing gap |
+| `'retrain Owl'` | reject | extra prefix |
+| `'rest Owl now'` | reject | extra word |
+| `'train Owl\n'` | reject | final line break |
+| `'rest Owl2'` | reject | digit in a target |
+
+Run each pattern against the table. Check both against the expected verdict, even when they agree with each other. Two copies of the same typo can agree on every row. On successful matches, compare both captures with the words you typed. On failures, make sure your program can reach the next row without reading a missing capture.
+
+Now change just the catalogue label to `a+b`. Test `a+b` and `aaab`. A plus repeats the preceding piece, so the loose pattern accepts the second string. The exact pattern should accept only the first. Explain why adding the plus to the allowed command alphabet would solve a different problem.
+
+Run your saved checkpoint with `npx mamba --strict command-parser.mamba`. For a second reading, try `npx mamba --strict --parser peg command-parser.mamba`. The accepted fields, six rejections and sequence of cursor positions should agree. If you inspect the generated JavaScript as you did last session, find the fixed command pattern and the part that constructs a regex from the escaped name.
 
 ## The quest
 
-Build a command parser returning a tagged success or failure record. Accept cast and inspect with a target name drawn from a documented character set. Normalize case only where your command language intends it; do not silently change a display name that should preserve spelling. Reject empty input, missing targets, unknown verbs, trailing junk and excessively long input. Keep the raw command separate from the parsed fields. Your evidence includes a table of accepted and rejected examples, a heregex with a comment beside each important piece, an escaped literal interpolation test and a repeated-test experiment showing why a global validator is inappropriate. Integrate the parser into the arena through one input handler; only validated commands may mutate game state. End Unit 3 by rerunning the game’s win, lose and restart checks, then add the parser’s contract to the README so the next unit can expose the same rules through an API.
+Bring the command parser to the browser game you built in [The Arena](/learn/3-6-the-arena/). Keep `cast` and `inspect`. You choose what those actions do. In a memory game, `inspect owl` could report whether a pair has already been found and `cast hint` could spend one of a limited supply of clues. Make sure inspection respects what the player is allowed to see.
+
+1. **Define the contract.** Add a small table of accepted and rejected inputs to your README. Include empty input, a missing target, an unknown verb, trailing junk, a pasted line break and both sides of the length limit. Give one successful record with the original spelling and one failure with a reason. Tell a future caller which fields it can safely read after inspecting `ok`.
+2. **Connect one handler.** Keep the tests in your verification file. Bring the pattern and function into the game through your usual module or build setup. Pass the untouched field value to `parseCommand` on submission. If the result fails, show a helpful message and stop. For a successful parse, check the action against the current game rules. Only then call the same game action your other controls use.
+3. **Play a round with a witness.** Record the turn count and a resource such as hints or mana. Submit `cast ember now`. The message can change, but both counters should stay put. Try a valid command twice while it’s allowed and account for each change. Restart and submit once more. A doubled charge after restart is a clue that you attached a second handler.
+4. **Keep the evidence.** Save the commented heregex, the separate literal name test and the three cursor results beside your fixtures. Compile and bundle the edited source for the browser as you did for your arena. Play through a win, a loss and a restart. Verify that the original controls still work alongside the new one.
+
+### Put the player’s name in a link
+
+Find the player card in [Routes and loaders](https://kofu.codecomeup.com/docs/routing/). The address `/players/EmBer` carries just the target. The route checks one name and passes the lowercase version to the page. Predict what will happen when you refresh the same address. Would you trust a global pattern shared by every visitor?
+
+![](checkpoint:player)
 
 ## Side quests
 
-Read [Regular expressions](/docs/hard-parts/regular-expressions/), [Heregex](/docs/fancy/heregex/), [Strings](/docs/basics/strings/) when a specific rule needs a second pass. Choose the smallest example that answers your question, change one input and explain the result. The reference is a tool for resolving a question, not another checklist to scroll past.
+- Can the replay report where every target began? Use the match objects in [Regular expressions](/docs/hard-parts/regular-expressions/) and try the `d` flag. Check the first target against the positions you count by hand.
+- Could a label include a literal hash and a space? Use [Heregex](/docs/fancy/heregex/) to write a pattern for `# Ember` and test it against `#Ember`.
+- Why might a single emoji use two places in a length budget? Compare `.length` with `Array.from` in [Strings](/docs/basics/strings/). Keep the arena’s narrow alphabet while you investigate.
 
 ## Before next session
 
-String replacement calls the callback with the whole match before captured groups, so the unused first parameter is named `wholeMatch`. Binding `_` there would collide with the library namespace elsewhere in the same source. `matchAll` produces an iterator; materialize its finite matches with `Array.from`, then use `_.map` to build your records. The command tests retain invalid and unmatched input cases instead of assuming every match succeeds.
+Return to the referee’s replay. Explain why the extra word disappeared in the first implementation, which anchor catches it now and why a global test can change its mind. Use the actual values you printed to tell that story. Then show the case where the grammar accepts a skill that the game refuses.
 
-Explain whether each pattern validates a whole string or searches for a part. State which flags you chose and whether the regex object keeps progress between calls. Keep the rejected examples in your verification file. You now have a browser project and a language toolkit deep enough to move into Unit 4: the same MambaScript rules will run in Node.js, while request and persistence boundaries add new responsibilities.
-
-Your save point is the source file, the predictions and the evidence from the quest. Record which case failed first, what rule explained it and what changed. If you cannot explain the repair without reading the final code, repeat that case with different values before continuing. Commit the accepted source and notes in your own learning repository; keep generated inspection output clearly labeled so you know which file to edit next time.
+Save your source, table and observed outcomes together in your learning repository. Next session you’ll move beyond the browser. Imagine the same command arriving in a request with no form to guide the player. The parser expects a string. The caller will have to establish that much before it even asks about the first letter.

@@ -1,9 +1,9 @@
 ---
 title: Dungeon Trials
-subtitle: Supertest, a throwaway database, and the hall's real routes under test
-hook: "You proved the inbox by hand in 4-15 and wrote four statuses in a note. Today those four lines become four tests that send real requests through the real router into a database that exists only to be wiped."
-read: 60
-artifact: "hall-api split into app.mamba and server.mamba, a guildhall_test database that refuses to be anything else, and a Supertest suite for accounts, letters, and the pack on the add-tests branch"
+subtitle: Supertest, API Testing, and Integration Tests
+hook: "Bran wrote the letter. Ivo never saw it. Why should the hall give them exactly the same answer?"
+read: 90
+artifact: "The add-tests branch of hall-api with an importable Express app, a disposable replica set, Supertest checks for letters and packs, and a TESTING.md report"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,462 +12,655 @@ docs:
   - /docs/hard-parts/error-handling-design/
   - /docs/hard-parts/testing-with-jest/
 say:
-  - "Supertest listens on a port of its own and sends real HTTP; what you skip is your own listen call, not the network."
-  - "The test database is named in a second variable, ends in _test, and is wiped before every test."
-  - "Register, then log in, then send the token; a 403 for Ivo is the test, a 200 for Sera is the control."
+  - "You got a 403. Would Sera get one too?"
+  - "Before you clear a collection, show me who started that database."
+  - "Bran still has three. Which request told you that?"
 ---
 
 ## The hook
 
-In 4-15 you proved the inbox with three accounts and a list of statuses: 200 for Sera, 403 for Ivo, 403 for Bran, 404 for an id that matches nothing. You typed the curls, read the numbers, and wrote them into `HALL.md`. Unit 5 made you rerun those regression checks after the model changed the hall; Unit 6 moved the process onto a server. Those passes matter. They describe the revisions you checked, though, not every revision you will write. If a later change drops the recipient check, the old note will still say 403. Today the checks become a suite you can rerun with one command.
+Bran points at his screen and says, “I can’t read my own letter.”
 
-You split `server.mamba` in `~/projects/hall-api` into an `app.mamba` that builds the Express application and a `server.mamba` that connects and listens, so a test can import the app without binding port 4100. You point Jest at a database called `guildhall_test` that exists to be emptied. You install Supertest and send real HTTP requests, with real bearer tokens, through the real router. By the end, `npm test` in `hall-api` registers Bran, Sera, and Ivo, sends a letter, and checks those four statuses, on a branch called `add-tests`.
+“Show me where you clicked.”
 
-> *The dummy in the sparring ground never hit back. The dungeon has doors, and some of them are supposed to stay shut.*
+He’s got the link to **Sera’s** copy.
+
+You remember the rule. Bran can see what he sent in his outbox. Only Sera gets to open the letter in her inbox. So I ask Ivo to try the same link. Both men get `403 Forbidden`.
+
+Have we proved the rule?
+
+Suppose I replace the whole reader with one line that refuses everybody. I can pass both of your tests. Give me one more test that would catch me.
 
 ## The idea
 
-A unit test calls one function. An integration test sends a request through everything the function lives inside: the JSON parser, the CORS middleware, the bearer check, the route, the Mongoose model, the database, the JSON error handler, and back out as a status and a body. That whole path is where the hall's real bugs live. A route handler that works perfectly in isolation is still a mail leak if `requireUser` was never mounted in front of it, and no unit test can see that, because the mounting is not inside any function.
+### Let Sera try first
 
-Supertest is the tool that sends those requests. You hand it the Express app object, and `request(app).get('/api/inbox')` starts the app on an ephemeral port that the operating system picks, sends a real HTTP request over loopback, and resolves with the response. What you skip is your own `app.listen(4100)`, not the network. The request is real HTTP, which means `express.json()` really parses, headers are really headers, and a 403 is a 403 the way curl would see it.
+Look at your notes from [The Guild Hall](/learn/4-15-the-guild-hall/). Cover the right column and fill it in again. Each reader has a working login.
+
+| Who asks for what? | What should come back? |
+| --- | --- |
+| Sera, her letter | 200 and the words Bran sent |
+| Ivo, Sera’s letter | 403 and just the refusal |
+| Bran, Sera’s letter | 403 and just the refusal |
+| Sera, a valid ID with no matching letter | 404 and a different explanation |
+
+Sera’s first request is the **control**. If it works, we know the hall can return this kind of letter. Change the reader. Keep the sender, recipient and words the same. Each test will make a fresh copy so you can run it alone.
+
+In [Sparring Grounds](/learn/7-1-sparring-grounds/) you could call a function and compare its answer with a value. Today you need to know whether somebody actually put `requireUser` in front of the reader. An **integration test** exercises several parts together. We’ll send real HTTP through Express, let the account check inspect the header and let Mongoose look up the letter.
 
 ![](diagram:session-7-2/fig1-model)
 
-### The split: app.mamba builds, server.mamba listens
+Trace a request until you reach the first piece you wrote. Keep going. Where does the reader get an ID? Which part can return a 401 before the letter lookup runs?
 
-Your `server.mamba` today does four things in one file: builds the app and mounts the routes, defines the models, connects to MongoDB, and listens. A test needs the first two and must not do the last two. If importing `server.mamba` called `app.listen`, every test file would try to take port 4100, and Jest would either fail with `EADDRINUSE` or sit forever after the tests finish because a server is still open. So the file splits along that line.
+![](trace:trialsReader)
 
-`app.mamba` is everything up to, but not including, the connection and the listen. It ends with `share app`. The models stay registered inside it, because the routes need them.
+### Give the test its own keys
 
-```mamba
-# fragment: the end of app.mamba; everything above it is the hall you already wrote
-app.use (err, req, res, next) ->
-  if res.headersSent
-    return next err
-  status = err.status or 500
-  status = 400 if err.name in ["CastError", "ValidationError"]
-  status = 409 if err.code is 11000
-  res.status(status).json {error: if status is 500 then "server error" otherwise err.message}
-share app
-```
+I want to register Bran in six different tests with the same email. That means cleaning up. Where would you feel comfortable running `deleteMany {}`?
 
-`server.mamba` becomes short. It is the only file that reads `MONGODB_URI` and the only file that listens.
+A name like `guildhall_test` won’t tell you who owns the data. Instead, **each test file starts its own MongoDB process**. We’ll get its address directly from the object that started it. We’ll also ask the database for the random replica set name we chose before we clear any records. When the file’s done, we’ll stop that set.
 
-```mamba
-# server.mamba
-grab mongoose from "mongoose"
-
-grab app from "./app"
-
-main = ->
-  unless process.env.JWT_SECRET
-    panic "JWT_SECRET is required"
-  unless process.env.MONGODB_URI
-    panic "MONGODB_URI is required"
-  waitForIt mongoose.connect process.env.MONGODB_URI
-  forEvery modelName in mongoose.modelNames()
-    waitForIt mongoose.model(modelName).init()
-  port = Number process.env.PORT or 4100
-  app.listen port, ->
-    present "guild hall on #{port}"
-main().catch (err) ->
-  complain err
-  process.exit 1
-```
-
-Start the local hall with `node --require mambascript/register --env-file=.env server.mamba`. Keep the deployment command from Unit 6. Request `/api/items` with a token to check that route after the split, then stop it with Ctrl-C. Tests never need it running.
-
-### A database that can only be the test database
-
-Tests delete rows. They delete every row, before every test, so that each test starts from nothing. That is correct behavior against `guildhall_test` and a catastrophe against `guildhall`. The protection is not care. It is a rule in code: the test setup reads a second variable, `TEST_MONGODB_URI`, never `MONGODB_URI`, and it refuses to connect unless the database name ends in `_test`. There is no fallback. If the variable is missing, the suite throws before any test runs, with a sentence that says what to set. The suffix alone cannot prove a database is disposable. The setup also requires the exact local URI and checks the connected host and database before syncing indexes. Use a separate local instance or credentials restricted to a throwaway database, and verify the target before any cleanup.
-
-Use `127.0.0.1` rather than `localhost`, as you have since 4-6. On some machines `localhost` resolves to the IPv6 address first while `mongod` listens on the IPv4 one, and the resulting error, a connection refused after a long pause, has nothing to do with your tests.
-
-The setup file wipes every collection in `beforeEach`, not `afterEach`. The reason is practical. A hook that cleans after a test also cleans after a failing test, so by the time you open `mongosh` to look at what the route actually wrote, the rows are gone. Cleaning before each test leaves the last test's rows in place for inspection and still guarantees every test begins empty. The connection closes in `afterAll` so the Jest process can exit.
-
-Two settings matter later. `waitForIt mongoose.syncIndexes()` after connecting makes sure the unique index on `email` and the compound index on holdings exist before the first test runs; Mongoose builds indexes in the background after connect, and a duplicate-email test on a fresh database can race the index and pass a duplicate through. And `maxWorkers: 1` in the Jest config runs test files one after another. Jest normally runs files in parallel workers, and two files wiping one shared database at the same time produce failures that come and go: a 404 for a user the other file just deleted, an E11000 from a row the other file just inserted. Within one file, tests run in the order you wrote them. Across files, with workers, there is no order, and that is why the files must not share a live database at the same moment.
-
-### Every request is a promise
-
-Use `waitForIt` for every request inside each `->` test body. MambaScript emits the async function for you. If you neither return nor await a Supertest request, Jest can finish the test without executing the request or checking the response. This is the most dangerous bug in a test file because it does not look like a bug. The sabotage check from 7-1 is the defence: break the route, run, and make sure red appears.
-
-```mamba
-# fragment: the shape of every integration test in this unit
-it "answers 401 without a token", ->
-  res = waitForIt request(app).get "/api/inbox"
-  expect(res.status).toBe 401
-  expect(res.body).toHaveProperty "error"
-```
-
-`res.status` is the status code. `res.body` is the parsed JSON. `.send(obj)` attaches a JSON body and sets the content type. `.set('Authorization', 'Bearer ' + token)` attaches a header. `.expect(201)` is Supertest's own shortcut for asserting the status inline, useful inside helpers where a failure should stop the setup early.
-
-### Reading a red run
-
-A failing integration test prints more than a unit test does, and the extra lines are the ones that matter. The first block is Jest's: the `it` string, the matcher, `Expected` and `Received`. For a status assertion that is one line, `Expected: 403, Received: 200`, and it tells you which door is open. The second block is whatever your app logged during that test, because `present` and `complain` from inside a route are captured and printed under the test that triggered them. A 500 that you did not expect usually has its stack right there, three lines below the assertion, with the file and line in `app.mamba`. Read upward from the assertion, not downward from the top of the output.
-
-Two failures look alike and are not. `Received: 401` on a test that expected 200 means the token was missing or wrong before the route ever ran: the helper got `undefined` from the wrong response, the secret in `.env.test` does not match the one the app signs with, or `Authorization` was spelled `Authorisation`. `Received: 403` on the same test means the route ran and the recipient comparison refused you, which is a different file and a different cause. The status is the first word of the diagnosis. Make the `it` string say the status you expect so the two lines of a failure read as a sentence: is 403 for a stranger, received 200.
-
-### Authentication needs two identities
-
-A test that checks "logged in gets 200, logged out gets 401" has not tested authorization. The hall's rule is about which logged-in person, so every letter test needs at least Bran and Sera, and the 403 cases need Ivo. The helper that creates an account does what a person does: it registers, then it logs in, because the hall's register route answers 201 with the name and the email and does not hand out a token. The token comes from `/api/login`. A helper that reads `res.body.token` from the register response gets `undefined`, sends `Bearer undefined`, and every protected test becomes a 401 that looks like a broken middleware.
-
-Models are reachable by name once `app.mamba` has been imported. `mongoose.model('User')` returns the model registered under that name, wherever its file lives in your project. The helper uses that to look up the new account's `_id`, because a recipient id is what `POST /api/messages` takes. If your register route already returns the id, you can skip the lookup; the test should not care which way.
-
-### Test the contract at the HTTP boundary
-
-For a create route, assert the status, the shape of the body, and the persistence: the document exists afterwards, with the sender taken from the token and not from the body. For a validation failure, assert the 400 and that nothing was written. For a missing resource, distinguish a well-formed id that matches nothing, a 404, from a malformed id, which the hall's error handler turns into a 400 through the `CastError` branch. Do not assert on a stack trace or a Mongoose error string. Those are implementation details that will change when a library updates.
-
-Keep the database real. The point of this layer is to exercise routing, middleware, and persistence together. A test that mocks the model proves only that the handler returns 201 when `create` is replaced by a function that always succeeds. You own the model and the database is on your machine; there is nothing to protect by mocking it. The edge to mock, when you reach one, is a paid third party, and the hall has none.
-
-What you should be able to draw on a napkin: `app.mamba` exports, `server.mamba` listens. `TEST_MONGODB_URI` ends in `_test` or the suite refuses. Wipe before each test, close after all. Register, log in, send the token. Status, body, and what is on disk. Ivo's 403 is the test; Sera's 200 is the control that proves the door can open at all.
+Why a replica set just to read a letter? Look ahead to your two packs. The hall transfers oil in a [transaction](https://mongoosejs.com/docs/transactions.html). We need to see what happens when the debit works but the credit fails. A standalone database would make the route stop at 503. One local member is enough to practice this exercise. It gives us no redundancy.
 
 ## The demonstration
 
-Everything happens in `~/projects/hall-api`, on a branch, with `mongod` running on `127.0.0.1:27017` and no hall process running. Stop the hall with Ctrl-C if it is up.
+### Choose your desk
+
+**Rehearsal.** You can do the four predictions, trace the setup and run the checkpoint on this page. Write the two failures you’d expect to catch. Mark those predictions **modeled** and the real HTTP and database checks **unverified**.
+
+**Local run.** Work on a private laptop in Bash, with Node 24, MambaScript 2.0.3 and a supported local `mongod` executable as in [The Vault](/learn/4-5-the-vault/). The practice database has no login. Use a machine you control. No SSH, deployment, running database or client required. The server from [Opening the World Gate](/learn/6-4-opening-the-world-gate/) stays as you left it.
+
+Open your **laptop** copy of `hall-api`. Check for `server.mamba`, `accounts.mamba`, `item.mamba`, `trial.mamba` and `unread.mamba`. You need the combined hall with the unread and spend routes. Save any outstanding work separately. Start from your clean, reviewed version.
 
 ```bash
 cd ~/projects/hall-api
-git switch -c add-tests
-npm install --save-dev jest@30 supertest@7
+git status --short --branch
+git check-ignore .env
+node --version
+mongod --version
+npm ls mambascript mongoose express
 ```
 
-That is Jest 30 and Supertest 7 as development dependencies of the hall itself. The dojo's install does not carry over; each project has its own `node_modules`. Add the scripts and the config.
+Expect `.env` to be ignored. Stop if Git tracks it. Use a shell without exported database settings, signing keys or Node preload scripts. Keep the real `.env` closed. You’ll generate a temporary signing key in memory.
+
+```bash
+git switch -c add-tests
+npm install --save-dev --save-exact jest@29.7.0 supertest@7.3.2 mongodb-memory-server-core@10.4.3
+mkdir -p tests
+```
+
+If you’ve already created the branch, switch back with `git switch add-tests`. Keep the lockfile. The install you did in the practice project belongs to that project.
+
+### Split the file at the first connection
+
+Find `start = ->` near the end of `server.mamba`. Look above it. There’s one line you must leave behind at the top, `grab 'dotenv/config'`. That line reads local settings.
+
+Move everything **after** that line and **before** `start = ->` into a new `app.mamba`. Start with `grab express from 'express'` and finish with the existing error middleware. Keep all the imports, the transaction setting, both schemas, the route order and the exact public errors. Append this to `app.mamba`.
+
+```mamba
+ready = ->
+  waitForIt prepare()
+  waitForAll [Message.init(), Item.init(), Holding.init()]
+  return
+
+share {app, ready}
+```
+
+What moved into `ready`? The same preparation the server used to do after connecting. In `accounts.mamba`, `prepare` checks the signing key, waits for the user index and prepares a password hash for a missing account. Waiting for [model initialization](https://mongoosejs.com/docs/api/model.html#Model.init()) also means we can test duplicate registration on a brand new database.
+
+Here’s the whole remaining `server.mamba`. Check the first line **before** you read the rest. The accounts module captures its signing key when you load it.
+
+```mamba
+grab 'dotenv/config'
+grab mongoose from 'mongoose'
+grab {app, ready} from './app.mamba'
+
+start = ->
+  panic 'JWT_SECRET is required' unless process.env.JWT_SECRET
+  panic 'MONGODB_URI is required' unless process.env.MONGODB_URI
+  panic 'PAGE_ORIGIN is required' unless process.env.PAGE_ORIGIN
+  waitForIt mongoose.connect process.env.MONGODB_URI
+  waitForIt ready()
+  port = Number process.env.PORT or 4100
+  app.listen port, '127.0.0.1', (err) ->
+    panic err if err exists
+    present "listening on #{port}"
+
+start().catch (err) ->
+  complain if err.message is 'JWT_SECRET is required' then err.message otherwise 'Check MongoDB and local settings'
+  process.exit 1
+```
+
+The normal entry still reads its settings and listens on loopback. A test will import `app.mamba`. That import builds the routes and models without starting either connection. Don’t run `npm start` for this suite.
+
+### Decide which files Jest can see
+
+In `package.json` merge these entries into `scripts`. Keep your other commands. If `start` already runs this same entry with the MambaScript loader, leave it in place.
 
 ```json
 {
   "scripts": {
-    "start": "node --require mambascript/register --env-file-if-exists=.env server.mamba",
-    "test": "node --env-file=.env.test node_modules/jest/bin/jest.js"
+    "test": "MAMBA_TYPECHECK=error MONGOMS_SYSTEM_BINARY=\"$(command -v mongod)\" MONGOMS_RUNTIME_DOWNLOAD=false jest --runInBand --no-cache --noStackTrace",
+    "start": "node --require mambascript/register server.mamba"
   }
 }
 ```
 
-The test script uses Node's `--env-file` flag to load a separate test file before Jest starts. Existing shell variables take precedence over Node’s environment file. Check them before running the suite. `.env.test` is committed, because it contains nothing secret: a localhost database that ends in `_test`, a throwaway signing secret, and the page origin the CORS middleware expects. `.env` stays ignored. If your `.gitignore` says `.env*` rather than `.env`, add a line `!.env.test` under it, or the file never reaches GitHub and next session's CI run fails on the first line of `tests/setup.mamba`.
+The test command runs one file at a time and recompiles the source in strict mode. The shell finds your installed [MongoDB binary](https://typegoose.github.io/mongodb-memory-server/docs/api/config-options/). The runner has runtime downloads turned off. If the package warns about a version difference, compare `mongod --version` with the system version it reports. Confirm you’re using the intended supported binary before you continue.
 
-```dotenv
-# .env.test (committed; nothing in here is a secret)
-TEST_MONGODB_URI=mongodb://127.0.0.1:27017/guildhall_test
-JWT_SECRET=test-only-not-a-secret
-PAGE_ORIGIN=http://localhost:5173
-NODE_ENV=test
-```
+Create `jest.config.cjs`. This is Jest’s configuration. All your application and test sources stay in MambaScript.
 
 ```js
-// jest.config.cjs — runner configuration, source stays MambaScript
 module.exports = {
-  moduleFileExtensions: ['mamba', 'js', 'json', 'node'],
+  testEnvironment: 'node',
+  moduleFileExtensions: ['mamba', 'js', 'json', 'node', 'cjs', 'mjs'],
   transform: { '\\.mamba$': 'mambascript/jest' },
   testMatch: ['<rootDir>/tests/**/*.test.mamba'],
-  testEnvironment: "node",
-  setupFilesAfterEnv: ["<rootDir>/tests/setup.mamba"],
-  testPathIgnorePatterns: ["/node_modules/", "<rootDir>/e2e/"],
-  maxWorkers: 1,
-  testTimeout: 10000
+  setupFiles: ['<rootDir>/tests/settings.mamba'],
+  setupFilesAfterEnv: ['<rootDir>/tests/setup.mamba'],
+  testTimeout: 30000
 }
 ```
 
-The option is `setupFilesAfterEnv`, spelled exactly like that. Jest validates its config and prints a warning for an unknown key, then ignores it, so a typo here means the setup file never runs, Mongoose never connects, and every database test fails ten seconds later with `buffering timed out`. The `testMatch` pattern already limits this suite to `tests/**/*.test.mamba`. The `e2e/` ignore is an extra boundary if that glob changes later. Next session's Playwright fixtures use `*.spec.cjs` adapters to load compiled MambaScript, and run through their own `npm run test:e2e` script. They are not Jest tests.
+Look at the two [setup options](https://jestjs.io/docs/29.7/configuration#setupfilesafterenv-array). Jest runs `tests/settings.mamba` first for each test file. Write that now.
+
+```mamba
+grab {randomBytes} from 'node:crypto'
+
+if process.env.MONGODB_URI or process.env.TEST_MONGODB_URI or process.env.JWT_SECRET
+  panic 'Use a clean shell for the dungeon'
+
+unless process.env.MONGOMS_SYSTEM_BINARY
+  panic "Put mongod on PATH"
+
+process.env.JWT_SECRET = randomBytes(32).toString 'hex'
+process.env.PAGE_ORIGIN = 'http://localhost:5173'
+```
+
+It’s too late to pick the key in the first `it`. By then the app has already imported the accounts module.
+
+The second setup file can use Jest’s hooks. Give it a server to manage first. Create `tests/http.mamba`.
+
+```mamba
+grab {createServer} from 'node:http'
+grab request from 'supertest'
+grab {app} from '../app.mamba'
+
+server = createServer app
+api = -> request server
+share {server, api}
+```
+
+[Supertest](https://github.com/forwardemail/supertest#example) takes an Express app or an HTTP server. We give it a server so we can choose the host. Look for `listen` in the next file. [Port zero lets the operating system choose a free port](https://nodejs.org/api/net.html#serverlistenport-host-backlog-callback). The address keeps our API on loopback.
+
+### Open, clear, close
+
+Create `tests/setup.mamba`. Before you run anything, point to the only line that gets a database address. Trace that value back to the [temporary replica set](https://typegoose.github.io/mongodb-memory-server/docs/guides/quick-start-guide/).
 
 ```mamba
 grab os from 'node:os'
-# tests/setup.mamba
-grab mongoose from "mongoose"
-grab "../app"
+grab {once} from 'node:events'
+grab {randomBytes} from 'node:crypto'
+grab {MongoMemoryReplSet} from 'mongodb-memory-server-core'
+grab mongoose from 'mongoose'
+grab {ready} from '../app.mamba'
+grab {server} from './http.mamba'
 
-# registers the models
-uri = process.env.TEST_MONGODB_URI
-unless uri
-  panic make Error "TEST_MONGODB_URI is not set; refusing to run tests against an unknown database"
+name = 'trial' + randomBytes(8).toString 'hex'
+set = make MongoMemoryReplSet {
+  replSet: {name, count: 1, ip: '127.0.0.1', storageEngine: 'wiredTiger'}
+}
 
-dbName = (make URL uri).pathname.slice 1
-unless dbName.endsWith "_test"
-  panic make Error "TEST_MONGODB_URI must name a database ending in _test, got " + dbName
-unless uri is "mongodb://127.0.0.1:27017/guildhall_test"
-  panic make Error "Only the dedicated local guildhall_test URI is allowed"
 beforeAll ->
-  waitForIt mongoose.connect uri, {serverSelectionTimeoutMS: 5000, runtimeAdapters: {os: os}}
-  unless mongoose.connection.name is "guildhall_test" and mongoose.connection.host is "127.0.0.1"
-    panic make Error "Unexpected test database connection"
-  waitForIt mongoose.syncIndexes()
-  present "tests connected to #{mongoose.connection.host}/#{mongoose.connection.name}"
+  waitForIt set.start()
+  uri = set.getUri 'guildhall_test'
+  waitForIt mongoose.connect uri, {serverSelectionTimeoutMS: 5000, runtimeAdapters: {os}}
+  waitForIt ready()
+  server.listen 0, '127.0.0.1'
+  waitForIt once server, 'listening'
+  present 'Ready on the disposable replica set'
+
 beforeEach ->
-  collections = mongoose.connection.collections
-  forEvery name in _.keys collections
-    waitForIt collections[name].deleteMany {}
-  # Discard the loop result; cleanup has no value to return.
+  db = mongoose.connection
+  info = waitForIt db.db.admin().command {hello: 1}
+  unless db.name is 'guildhall_test' and db.host is '127.0.0.1' and info.setName is name
+    panic 'Wrong dungeon'
+  forEvery model in ['User', 'Message', 'Item', 'Holding']
+    waitForIt mongoose.model(model).deleteMany {}
   return
+
 afterAll ->
-  waitForIt mongoose.connection.close()
+  attempt
+    if server.listening
+      server.close()
+      waitForIt once server, 'close'
+  regardless
+    attempt
+      waitForIt mongoose.disconnect()
+    regardless
+      waitForIt set.stop()
+  return
 ```
 
-The explicit `runtimeAdapters.os` connection option works around the MongoDB driver's documented Jest VM issue in driver 7.6 and later. Without it, connection selection can time out with a misleading missing-client-metadata error even while ordinary Node connects successfully. Supplying Node's OS module avoids that dynamic-import boundary; it does not mock the database or bypass authentication. The five-second selection limit makes an actual connection failure visible before Jest's ten-second hook timeout. See the [driver's tracked issue and workaround](https://jira.mongodb.org/browse/NODE-7832).
+Read the [three hooks](https://jestjs.io/docs/29.7/setup-teardown) in order.
 
-Now the helper every letter test uses, and the first two test files.
+1. `beforeAll` starts one set for this file, connects, prepares the hall and waits for the listener. The library uses temporary disk space. It runs a real `mongod`.
+2. `beforeEach` asks [`hello`](https://www.mongodb.com/docs/manual/reference/command/hello/) for the set name. With the right database, host and name it clears just the four models. The indexes survive. The bare `return` discards the loop’s result.
+3. `afterAll` closes the listener, disconnects Mongoose and stops the set. Follow each `regardless` with your finger. What still runs if disconnecting fails?
+
+That `os` option is for [a MongoDB driver issue under Jest](https://jira.mongodb.org/browse/NODE-7832). The hall’s Mongoose 9 setup can otherwise report missing driver metadata inside the test runner. Use the [Node environment and real timers](https://mongoosejs.com/docs/jest.html).
+
+### Make one request before you make an account
+
+Start `tests/auth.test.mamba` with just this.
 
 ```mamba
-# tests/helpers.mamba
-grab request from "supertest"
+grab {api} from './http.mamba'
 
-grab mongoose from "mongoose"
+it 'refuses an anonymous reader with 401', ->
+  response = waitForIt api().get '/api/inbox'
+  expect(response.status).toBe 401
+  expect(response.body).toEqual {error: 'Log in again'}
+```
 
-grab app from "../app"
+```bash
+TEST_MONGODB_URI=refuse-me npm test -- --runTestsByPath tests/auth.test.mamba
+```
+
+You should see `Use a clean shell for the dungeon` and **zero tests**. That’s a deliberate refusal before an app or database starts. The throwaway word applies to this command alone. Now run `npm test`. Expect `Ready on the disposable replica set` and one passing test. No separate server terminal.
+
+![](checkpoint:guard)
+
+Which part gave you `Log in again`? Find the line in `accounts.mamba`. If somebody unmounts that router or moves the fallback above the inbox, an assertion for “some error” could miss a 404.
+
+### Get a real login
+
+Write `tests/helpers.mamba`. Read the two responses in `signUp`. Registration gives you an ID. Login gives you that same ID and a token. Only these invented accounts will use the temporary key.
+
+```mamba
+grab {randomBytes} from 'node:crypto'
+grab {api} from './http.mamba'
+
+account = (name :: String) ->
+  email = "#{name.toLowerCase()}@example.test"
+  password = randomBytes(20).toString 'hex'
+  {name, email, password}
 
 signUp = (name :: String) ->
-  email = name.toLowerCase() + "@example.com"
-  password = "correct-horse-battery"
-  waitForIt request(app).post("/api/register").send({name, email, password}).expect 201
-  login = waitForIt request(app).post("/api/login").send({email, password}).expect 200
-  user = waitForIt mongoose.model("User").findOne {email}
-  id: String(user._id)
-  token: login.body.token
-  name: name
-  email: email
-  password: password
+  data = account name
+  created = waitForIt api().post('/api/register').send(data).expect 201
+  login = waitForIt api().post('/api/login').send(data).expect 200
+  expect(login.body._id).toBe created.body._id
+  expect(typeof login.body.token).toBe 'string'
+  login.body
 
-struct BearerHeaders
-  Authorization :: String
+get = (user, path) ->
+  api().get('/api/' + path).set 'Authorization', "Bearer #{user.token}"
 
-bearer = (token :: String) :: BearerHeaders ->
-  Authorization: "Bearer " + token
-share {signUp, bearer}
+post = (user, path, data) ->
+  api().post('/api/' + path).set('Authorization', "Bearer #{user.token}").send data
+
+share {account, signUp, get, post}
 ```
 
-`helpers.mamba` is not picked up as a test because its name does not end in `.test.mamba`. The accounts file does not need the helper; it is the helper's own contract, written out.
+`.send` attaches a body. `.set` adds a header. `.expect 201` tells Supertest to fail if the setup request didn’t create anything. Our `get` and `post` helpers return the request so you can add an expectation before you wait for the answer.
+
+> **If you already know JavaScript**, `reply = waitForIt get sera, path` becomes `reply = await get(sera, path)` inside an async function. Jest waits for the promise returned by the test. Leaving a request on a line by itself in the middle of the function can let the test pass without ever sending it.
+
+Append the rest of `tests/auth.test.mamba`. Predict why a wrong password should be long enough to pass the length check.
 
 ```mamba
-# tests/auth.test.mamba
-grab request from "supertest"
+grab {account, signUp, get} from './helpers.mamba'
 
-grab app from "../app"
-describe "accounts", ->
-  bran =
-    name: "Bran"
-    email: "bran@example.com"
-    password: "correct-horse-battery"
-  it "registers an account and never returns the hash", ->
-    res = waitForIt request(app).post("/api/register").send bran
-    expect(res.status).toBe 201
-    expect(res.body).toMatchObject {name: "Bran", email: "bran@example.com"}
-    expect(JSON.stringify res.body).not.toMatch /passwordHash|\$2[aby]\$/
-  it "rejects a short password with 400", ->
-    res = waitForIt request(app).post("/api/register").send {bran..., password: "short"}
-    expect(res.status).toBe 400
-    expect(res.body).toHaveProperty "error"
-  it "answers 409 for a second registration with the same email", ->
-    waitForIt request(app).post("/api/register").send(bran).expect 201
-    res = waitForIt request(app).post("/api/register").send bran
-    expect(res.status).toBe 409
-  it "logs in and returns a token", ->
-    waitForIt request(app).post("/api/register").send(bran).expect 201
-    res = waitForIt request(app).post("/api/login").send {email: bran.email, password: bran.password}
-    expect(res.status).toBe 200
-    expect(typeof res.body.token).toBe "string"
-    expect(res.body.token.split ".").toHaveLength 3
-  it "answers 401 for a wrong password", ->
-    waitForIt request(app).post("/api/register").send(bran).expect 201
-    res = waitForIt request(app).post("/api/login").send {email: bran.email, password: "wrong-wrong-wrong"}
-    expect(res.status).toBe 401
-  it "answers 401 on a protected route without a token", ->
-    res = waitForIt request(app).get "/api/inbox"
-    expect(res.status).toBe 401
-    expect(res.body).toHaveProperty "error"
+it 'registers with 201 and only public account fields', ->
+  data = account 'Bran'
+  reply = waitForIt api().post('/api/register').send(data).expect 201
+  expect(Object.keys(reply.body).sort()).toEqual ['_id', 'email', 'name']
+  expect(reply.body).toMatchObject {email: data.email, name: 'Bran'}
+
+it 'refuses a short password with 400', ->
+  data = account 'Bran'
+  data.password = 'short'
+  reply = waitForIt api().post('/api/register').send(data).expect 400
+  expect(reply.body).toEqual {error: 'Check email and password length'}
+
+it 'refuses the second registration with 409', ->
+  data = account 'Bran'
+  waitForIt api().post('/api/register').send(data).expect 201
+  reply = waitForIt api().post('/api/register').send(data).expect 409
+  expect(reply.body).toEqual {error: 'Duplicate entry'}
+
+it 'accepts the login token at the inbox with 200', ->
+  bran = waitForIt signUp 'Bran'
+  reply = waitForIt get(bran, 'inbox').expect 200
+  expect(reply.body).toEqual []
+
+it 'rejects a wrong password of sufficient length with 401', ->
+  data = account 'Bran'
+  waitForIt api().post('/api/register').send(data).expect 201
+  data.password = account('Ivo').password
+  reply = waitForIt api().post('/api/login').send(data).expect 401
+  expect(reply.body).toEqual {error: 'Check email and password'}
 ```
 
+Run `npm test`. Six claims. The duplicate test registers the same person twice **inside one test**. If you moved that second request into its own test, which hook would change the answer?
+
+### Give Bran his outbox and Sera her letter
+
+Open `trial.mamba` and find the draft with somebody else’s sender ID. We’ll give the server a chance to make that same mistake. Then we’ll ask the database who actually sent the letter.
+
+Write `tests/messages.test.mamba`. Cover the nested `beforeEach` and predict what it needs from the outer one. Trace the hooks for Ivo’s test, starting in `tests/setup.mamba`.
+
 ```mamba
-# tests/messages.test.mamba
-grab request from "supertest"
+grab mongoose from 'mongoose'
+grab {signUp, get, post} from './helpers.mamba'
 
-grab mongoose from "mongoose"
+Message = mongoose.model 'Message'
+absent = '507f1f77bcf86cd799439011'
+body = 'The gate is shut.'
+bran = missing
+sera = missing
 
-grab app from "../app"
-grab {signUp, bearer} from "./helpers"
-describe "letters", ->
-  bran = missing
-  sera = missing
-  ivo = missing
+beforeEach ->
+  bran = waitForIt signUp 'Bran'
+  sera = waitForIt signUp 'Sera'
+  return
+
+it 'creates with 201 and stores the sender from the token', ->
+  draft = {sender: sera._id, recipient: sera._id, body}
+  reply = waitForIt post(bran, 'messages', draft).expect 201
+  expect(reply.body).toMatchObject {sender: bran._id, recipient: sera._id, body}
+  saved = waitForIt Message.findById reply.body._id
+  expect(String saved.sender).toBe bran._id
+
+it 'refuses blank text with 400 and stores nothing', ->
+  waitForIt post(bran, 'messages', {recipient: sera._id, body: '   '}).expect 400
+  expect(waitForIt Message.countDocuments()).toBe 0
+
+it 'refuses a missing account with 404 and stores nothing', ->
+  waitForIt post(bran, 'messages', {recipient: absent, body}).expect 404
+  expect(waitForIt Message.countDocuments()).toBe 0
+
+describe 'one letter from Bran to Sera', ->
+  path = missing
   beforeEach ->
-    bran = waitForIt signUp "Bran"
-    sera = waitForIt signUp "Sera"
-    ivo = waitForIt signUp "Ivo"
-  it "creates a letter with 201 and takes the sender from the token", ->
-    res = waitForIt request(app).post("/api/messages").set(bearer bran.token).send {recipient: sera.id, body: "The gate is shut."}
-    expect(res.status).toBe 201
-    expect(res.body).toMatchObject {sender: bran.id, recipient: sera.id, body: "The gate is shut."}
-    saved = waitForIt mongoose.model("Message").findById res.body._id
-    expect(String saved.sender).toBe bran.id
-  it "answers 400 for an empty body and writes nothing", ->
-    res = waitForIt request(app).post("/api/messages").set(bearer bran.token).send {recipient: sera.id, body: "   "}
-    expect(res.status).toBe 400
-    expect(waitForIt mongoose.model("Message").countDocuments()).toBe 0
-  it "answers 404 for a recipient that does not exist", ->
-    res = waitForIt request(app).post("/api/messages").set(bearer bran.token).send {recipient: "507f1f77bcf86cd799439011", body: "Anyone there?"}
-    expect(res.status).toBe 404
-  describe "reading one letter by id", ->
-    letterId = missing
-    beforeEach ->
-      res = waitForIt request(app).post("/api/messages").set(bearer bran.token).send {recipient: sera.id, body: "The gate is shut."}
-      letterId = res.body._id
-    it "is 200 for the recipient", ->
-      res = waitForIt request(app).get("/api/messages/" + letterId).set bearer sera.token
-      expect(res.status).toBe 200
-      expect(res.body.body).toBe "The gate is shut."
-    it "is 403 for a stranger, and the body stays private", ->
-      res = waitForIt request(app).get("/api/messages/" + letterId).set bearer ivo.token
-      expect(res.status).toBe 403
-      expect(res.body.body).toBeUndefined()
-    it "is 403 for the sender", ->
-      res = waitForIt request(app).get("/api/messages/" + letterId).set bearer bran.token
-      expect(res.status).toBe 403
-    it "is 404 for an id that matches nothing", ->
-      res = waitForIt request(app).get("/api/messages/507f1f77bcf86cd799439011").set bearer sera.token
-      expect(res.status).toBe 404
-  it "lists the letter in the recipient inbox and not in the sender inbox", ->
-    waitForIt request(app).post("/api/messages").set(bearer bran.token).send({recipient: sera.id, body: "The gate is shut."}).expect 201
-    seraInbox = waitForIt request(app).get("/api/inbox").set bearer sera.token
-    branInbox = waitForIt request(app).get("/api/inbox").set bearer bran.token
-    expect(seraInbox.status).toBe 200
-    expect(seraInbox.body).toHaveLength 1
-    expect(seraInbox.body[0].sender).toMatchObject {name: "Bran"}
-    expect(branInbox.body).toHaveLength 0
+    sent = waitForIt post(bran, 'messages', {recipient: sera._id, body}).expect 201
+    path = "messages/#{sent.body._id}"
+    return
+
+  it 'gives Sera the letter with 200', ->
+    reply = waitForIt get sera, path
+    expect(reply.status).toBe 200
+    expect(reply.body.body).toBe body
+
+  it 'refuses Ivo with 403', ->
+    ivo = waitForIt signUp 'Ivo'
+    reply = waitForIt get ivo, path
+    expect(reply.status).toBe 403
+    expect(reply.body).toEqual {error: 'Forbidden'}
+
+  it 'refuses Bran with 403', ->
+    reply = waitForIt get bran, path
+    expect(reply.status).toBe 403
+    expect(reply.body).toEqual {error: 'Forbidden'}
+
+  it 'answers 404 for a valid ID without a letter', ->
+    reply = waitForIt get(sera, "messages/#{absent}").expect 404
+    expect(reply.body).toEqual {error: 'No such message'}
+
+  it 'lists the letter only in the recipient inbox', ->
+    inbox = waitForIt get(sera, 'inbox').expect 200
+    other = waitForIt get(bran, "inbox?userId=#{sera._id}").expect 200
+    expect(inbox.body).toHaveLength 1
+    expect(inbox.body[0].sender).toEqual {_id: bran._id, name: 'Bran'}
+    expect(other.body).toEqual []
 ```
 
-Run `npm test`.
+Run `npm test -- --verbose`. You should have **14 passing tests**. Notice how much work is behind the two words `refuses Ivo`. We created two accounts, sent a letter, made a third account and asked for the exact ID returned by the create route.
 
-```text
-  console.log
-    tests connected to 127.0.0.1/guildhall_test
+Try the opposite of my first trick. In the laptop’s `app.mamba` find `readMessage`. Temporarily comment out **both** the `if String(message.recipient) isnt req.userId` line and its indented 403 return. Leave the missing-letter check alone. Keep this edit local and uncommitted.
 
-PASS tests/auth.test.mamba
-PASS tests/messages.test.mamba
-
-Test Suites: 2 passed, 2 total
-Tests:       14 passed, 14 total
-Snapshots:   0 total
-Time:        1.9 s
+```bash
+npm test -- --runTestsByPath tests/messages.test.mamba
 ```
 
-Fourteen is the example suite's count: six claims in `auth.test.mamba` and eight in `messages.test.mamba`. If you added claims of your own, yours is higher. The check is zero failed, which Jest shows by leaving `failed` off the line. The dojo from 7-1 is a separate repository and never counts here.
+Both Ivo and Bran should go red with `Expected: 403` and `Received: 200`. Sera still passes. Save a cropped private capture as `leak-caught.png`. Restore both lines, check the edit and repeat the command. All eight should pass.
 
-Read the four statuses inside `reading one letter by id`. They are the four lines from `HALL.md`, and now they run every time you type one command. The last test's `sender` assertion uses `toMatchObject` because the inbox populates the sender down to a name; if your inbox populates differently, the test is the place to notice, not the place to hide it.
+![](checkpoint:reader)
 
-Now the sabotage round, which is the whole reason the suite exists. Open `app.mamba`, find `readMessage`, and comment out the recipient comparison, the `if` that answers 403. Run `npm test`. Two tests go red, the stranger and the sender, with `Expected: 403, Received: 200`. That is the mail leak, caught by the suite. Put the comparison back. Green. Commit.
+### Try the reader on this page
 
-### A small model you can run here
-
-The page cannot start MongoDB, so here is a small model you can run here: a function that plays the role of the whole request path for a letter, with the same four exits the suite checks, plus a simplified version of the suffix check from `tests/setup.mamba`. It proves that the denied exits leave the store unchanged and that a validation failure is a different status from a permission failure. It does not prove anything about your hall; `npm test` in `hall-api` is that proof.
+The checkpoint models the decisions. It opens no network connections. Which row would catch a reader who refuses everybody? Which one would catch a reply that sends the right status along with the private letter?
 
 ```mamba run=checkpoint-7-2
-check = (condition :: Boolean, message :: String) ->
-  panic make Error message unless condition
-  present 'PASS:', message
+letter = {sender: 'Bran', recipient: 'Sera', body: 'The gate is shut.'}
 
-# The request path for POST /api/messages, as one function: token, then validation, then the write.
-sendLetter = (store, token, body) ->
-  unless token
-    return {status: 401, store}
-  text = if typeof body.body is "string" then body.body.trim() otherwise ""
-  if text is ""
-    return {status: 400, store}
-  unless store.users.includes body.recipient
-    return {status: 404, store}
-  letter =
-    sender: token.sub
-    recipient: body.recipient
-    body: text
-  status: 201
-  store:
-    users: store.users
-    letters: store.letters.concat [letter]
+read = (letter, reader) ->
+  return {status: 401, error: 'Log in again'} unless reader
+  return {status: 404, error: 'No such message'} unless letter
+  if reader isnt letter.recipient
+    return {status: 403, error: 'Forbidden'}
+  {status: 200, body: letter.body}
 
-empty =
-  users: ["bran", "sera", "ivo"]
-  letters: []
+check = (copy, reader, expected) ->
+  answer = read copy, reader
+  present reader, answer.status
+  panic 'Wrong status' unless answer.status is expected
+  if expected is 200
+    panic 'Missing words' unless answer.body is copy.body
+  otherwise
+    panic 'Private words escaped' if answer.body?
+    panic 'No explanation' unless answer.error
 
-noToken = sendLetter empty, nothing, {recipient: "sera", body: "The gate is shut."}
+check letter, 'Sera', 200
+check letter, 'Ivo', 403
+check letter, 'Bran', 403
+check nothing, 'Sera', 404
+check letter, nothing, 401
 
-check noToken.status is 401 and noToken.store is empty, "Denied request writes nothing"
-
-blank = sendLetter empty, {sub: "bran"}, {recipient: "sera", body: "   "}
-
-check blank.status is 400 and blank.store.letters.length is 0, "Validation is a distinct failure"
-
-sent = sendLetter empty, {sub: "bran"}, {recipient: "sera", body: "The gate is shut."}
-
-check sent.status is 201 and sent.store.letters[0].sender is "bran", "the sender comes from the token, not the body"
-
-# The read door: recipient only.
-readLetter = (letter, userId) ->
-  if String(letter.recipient) isnt String userId
-    return 403
-  200
-
-check readLetter(sent.store.letters[0], "sera") is 200 and readLetter(sent.store.letters[0], "ivo") is 403, "the recipient reads, the stranger is refused"
-
-# The guard from tests/setup.mamba: only a database that ends in _test may be wiped.
-allowedTestDb = (uri :: String) :: Boolean ->
-  name = uri.slice uri.lastIndexOf("/") + 1
-  name.endsWith "_test"
-
-check allowedTestDb("mongodb://127.0.0.1:27017/guildhall_test") is yes, "guildhall_test is allowed"
-check allowedTestDb("mongodb://127.0.0.1:27017/guildhall") is no, "the real database is refused"
-
-present "ok: checkpoint-7-2"
+present 'ok: checkpoint-7-2'
 ```
 
-In this browser model only, replace `name.endsWith "_test"` with `yes`. The final check fails because the model now accepts `guildhall`. Restore the condition. Keep the exact URI check in the real test setup.
+![](checkpoint:checkpoint-7-2)
+
+Change the 403 branch to return `{status: 403, body: letter.body}`. Run it. Which check spoke up before the final line could print? Restore the refusal and run once more.
 
 ## Where it breaks
 
 ![](diagram:session-7-2/fig2-diagnosis)
 
-### Production database used
+### Everybody gets the same answer
 
-The test run deletes rows, and the rows were the real ones, because the setup file read `MONGODB_URI` from the environment, or fell back to it when the test variable was missing, and that variable pointed at the hall's database. A test suite needs an explicit disposable database, named in a second variable, refused if the name does not end in `_test`. Print the host and the database name at startup so the first line of every run says where the wipes are going. The mistake is quiet. The suite "works." It works on the data you cannot replace.
+Start with the first failed expectation, including any failure inside `signUp`. If creating the letter failed, the reader never got a fair trial.
 
-If a cleanup ran against the wrong target, stop the suite. Check the host and database actually used before assuming which records were affected. Recover important data from a verified backup. Rebuild disposable fixtures only after you have confirmed the correct database and tested the guard.
+| First surprise | What to check |
+| --- | --- |
+| Zero tests and a settings refusal | Start a clean terminal. Never change the guard to accept a database address. |
+| No tests found | Check `tests/`, the `.test.mamba` ending and `npm test -- --listTests`. |
+| A buffering timeout | Check the setup filename and `setupFilesAfterEnv` spelling. Look for the earliest connection or binary error. |
+| All readers get 401 | Check the login response shape and the spelling of `Authorization` and `Bearer`. Don’t print the token. |
+| A signed-in reader gets 400 | Look for an invalid ID such as `undefined`. Did setup check the create response? |
+| Sera gets 404 | Compare `No such message` with the fallback `Not found`. Only one says the lookup finished. |
+| Sera gets 403 | Compare the saved recipient with the account whose token you used. |
+| Ivo gets 200 | Check the comparison in `readMessage` and the route that actually answered. |
 
-### Server never exits
+### The tests finish and the terminal doesn’t
 
-Jest reports the tests and then sits there, or prints `Jest did not exit one second after the test run has completed`. The app called `listen` at import time, or the database connection was never closed, so the event loop never empties. If two files import a listening `server.mamba`, the second one fails with `EADDRINUSE` instead. Build the app in a module that does not listen, import that module in tests, and close the connection in `afterAll`. If it still hangs, run `npx jest --detectOpenHandles` and it names the handle. A suite that does not exit will hang the CI job in line behind it next session. Hanging is a failure even when every assertion passed.
+Try `npm test -- --detectOpenHandles --runTestsByPath tests/auth.test.mamba`. Check for a stray import of `server.mamba` and trace the cleanup after a failing test. Keep the listener, connection and replica set together in your checklist. For a private stack trace remove `--noStackTrace` from the script temporarily. The numbers may refer to compiled code. Find the test by name.
 
-### Mock hides bug
+If you suspect a cleanup targeted a different database, stop immediately. Keep the evidence private and involve the database owner before attempting recovery. Don’t repeat the cleanup to see what happens.
 
-The route test mocks the model, the auth check, and the validator, and then asserts that the handler returned 200. All it proved is that the handler returns 200 when everything it calls is replaced. Keep one boundary real. If you are testing the route, let the validator run. If you are testing persistence, hit the disposable database. Mock the edge you do not own, such as a paid third party, and be suspicious of a test where every collaborator is a mock. That test can stay green through a broken query, a missing index, and a middleware that was never mounted.
+### A mock gave you the answer you wanted
+
+Imagine replacing `Message.findById` with a function that always hands you Sera’s letter. What would happen to the 404 test? Keep the real account router, model and database in this suite. There’s a cheaper place to check a rule such as “is this a whole number?” You used it last session.
 
 ## Your turn
 
-In `~/projects/hall-api`, on `add-tests`, with `mongod` running and the hall stopped.
+### Ask Bran how much he has left
 
-1. Split `server.mamba` into `app.mamba` and `server.mamba` as shown. Start the hall once with `npm start` and confirm the terminal prints `guild hall on 4100`. Request `/api/items` with a token to verify that this route still answers. The suite below checks the other routes. Stop it with Ctrl-C.
-2. `npm install --save-dev jest@30 supertest@7`, then add the `test` script, `.env.test`, `jest.config.cjs`, and `tests/setup.mamba`. Run `npm test` with no test files yet; Jest prints `No tests found, exiting with code 1`, which is correct.
-3. Test the refusal on a disposable local MongoDB instance with an empty database called `guard_probe`. Temporarily set `TEST_MONGODB_URI` to its local URI. With one test file in place, run `npm test` and look for `TEST_MONGODB_URI must name a database ending in _test, got guard_probe`. Restore the isolated `guildhall_test` URI. Never give a cleanup suite a database containing work you need.
-4. Add `tests/helpers.mamba`, `tests/auth.test.mamba`, and `tests/messages.test.mamba`. `npm test` ends with `Tests: 14 passed, 14 total`, or a higher count with no `failed` if you wrote extra claims.
-5. Comment out the recipient check in `readMessage`, run, and confirm exactly two tests fail with `Expected: 403` and `Received: 200`. Restore it. Screenshot that red run as `leak-caught.png`.
-6. Write `tests/pack.test.mamba` from the count evidence in `HALL.md`. One `beforeEach` signs Bran up and seeds the catalog through `POST /api/items/seed` with his token. Then: `GET /api/items` returns three items and no item has a `qty` property; `POST /api/pack/give` twice for lamp oil, amounts 2 and 1, leaves one holding with `qty` 3 in `GET /api/pack`, with `item.kind` equal to `potion`; give Bran three lamp oils in a fresh test, then verify that `POST /api/pack/spend` with amount 50 answers 409 and leaves three in the holding; `POST /api/pack/give` with amount 0 answers 400. The suite should end at `Tests: 18 passed, 18 total`: the fourteen from step 4 plus these four. Higher is fine if you kept extra claims; the check is that no `failed` appears on the line.
-7. Sabotage the spend: remove `qty: { $gte: amount }` from the filter in `spend`. Run. The 409 test goes red. Inspect the holding before the next cleanup to confirm its quantity fell below zero. Restore it.
-8. Commit on `add-tests` and push: `git push -u origin add-tests`.
+Bran has three flasks. He asks to spend fifty. A 409 is one observation. What’s the second request that proves he lost nothing?
+
+Write `tests/pack.test.mamba`. Use a fresh Bran for each test and seed with `POST /api/items/seed`. Find Lamp oil by name. Try the four tests yourself before reading my version.
+
+1. Read the three catalog kinds and check every row for an unwanted `qty`.
+2. Give two, then one. Look for a single holding with three and a populated potion.
+3. Give three. Try spending fifty. Compare the status **and the quantity from a new GET**.
+4. Give zero. Check both the refusal and the empty pack.
+
+```mamba
+grab {signUp, get, post} from './helpers.mamba'
+
+bran = missing
+item = missing
+beforeEach ->
+  bran = waitForIt signUp 'Bran'
+  seed = waitForIt post(bran, 'items/seed', {}).expect 201
+  oil = seed.body.find (row) -> row.name is 'Lamp oil'
+  item = oil._id
+  return
+
+it 'lists three kinds and no quantities in the catalog', ->
+  result = waitForIt get(bran, 'items').expect 200
+  kinds = result.body.map (row) -> row.kind
+  expect(kinds.sort()).toEqual ['clothing', 'gear', 'potion']
+  forEvery row in result.body
+    expect(row).not.toHaveProperty 'qty'
+  return
+
+it 'combines two gifts in one holding', ->
+  waitForIt post(bran, 'pack/give', {item, amount: 2}).expect 201
+  waitForIt post(bran, 'pack/give', {item, amount: 1}).expect 201
+  pack = waitForIt get(bran, 'pack').expect 200
+  expect(pack.body).toHaveLength 1
+  expect(pack.body[0]).toMatchObject {qty: 3, item: {_id: item, kind: 'potion'}}
+
+it 'returns 409 and keeps three after a spend of fifty', ->
+  waitForIt post(bran, 'pack/give', {item, amount: 3}).expect 201
+  reply = waitForIt post bran, 'pack/spend', {item, amount: 50}
+  pack = waitForIt get(bran, 'pack').expect 200
+  expect([reply.status, pack.body[0].qty]).toEqual [409, 3]
+  expect(reply.body).toEqual {error: 'not enough'}
+
+it 'refuses zero with 400 and leaves an empty pack', ->
+  waitForIt post(bran, 'pack/give', {item, amount: 0}).expect 400
+  pack = waitForIt get(bran, 'pack').expect 200
+  expect(pack.body).toEqual []
+```
+
+Run `npm test` for **18** passing tests. Now find `enough` inside `spend`. Temporarily remove just `, qty: {$gte: amount}` from the filter. Predict the two numbers you’ll see.
+
+```bash
+npm test -- --runTestsByPath tests/pack.test.mamba
+```
+
+The expected pair was `[409, 3]`. The faulty route gave us `[200, -47]`. We caught the stored balance before cleanup. Save the private crop as `negative-caught.png`. Restore the quantity condition immediately. Rerun the file and check all four tests pass.
+
+![](checkpoint:pack)
+
+![](trace:trialsPair)
+
+### Tell four refusals apart
+
+Write `tests/errors.test.mamba`. Use a working login for a malformed message ID and for a request with no body. Which error comes from the shared handler? Which comes from the route? For the two 401s, try a malformed token and then a well-formed token for a real practice account signed with a different random key. Keep its audience, expiration and algorithm valid. Check your version against mine.
+
+```mamba
+grab {randomBytes} from 'node:crypto'
+grab jwt from 'jsonwebtoken'
+grab {api} from './http.mamba'
+grab {signUp, get} from './helpers.mamba'
+
+it 'answers 400 for a malformed ID', ->
+  sera = waitForIt signUp 'Sera'
+  reply = waitForIt get(sera, 'messages/not-an-id').expect 400
+  expect(reply.body).toEqual {error: 'Check the id or request body'}
+
+it 'answers 400 for an absent request body', ->
+  bran = waitForIt signUp 'Bran'
+  req = api().post('/api/messages').set 'Authorization', "Bearer #{bran.token}"
+  reply = waitForIt req.expect 400
+  expect(reply.body).toEqual {error: 'Enter a message up to 2000 characters'}
+
+it 'answers 401 for a malformed token', ->
+  reply = waitForIt get({token: 'totally.fake.token'}, 'pack').expect 401
+  expect(reply.body).toEqual {error: 'Log in again'}
+
+it 'answers 401 for a token signed with another key', ->
+  bran = waitForIt signUp 'Bran'
+  waitForIt get(bran, 'pack').expect 200
+  other = randomBytes(32).toString 'hex'
+  options = {algorithm: 'HS256', audience: 'guild', expiresIn: '1h'}
+  token = jwt.sign {sub: bran._id}, other, options
+  reply = waitForIt get({token}, 'pack').expect 401
+  expect(reply.body).toEqual {error: 'Log in again'}
+```
+
+Run `npm test`. You should have **22** passing tests. Why would a token missing its audience make the last test less convincing?
 
 ## The quest
 
 ![](diagram:session-7-2/fig3-evidence)
 
-The deliverable is the `add-tests` branch of `hall-api` with a suite that proves the three evidence lines from 4-15 without a human reading a status: the inbox door, the kinds, and the count. Add one more file, `tests/errors.test.mamba`, for the failures the hall must answer on purpose: using a valid token for the first two requests, a malformed id on `GET /api/messages/not-an-id` is 400 through the `CastError` branch, a `POST /api/messages` with no body at all is 400, `GET /api/pack` with `Bearer totally.fake.token` is 401, and a token signed with a different secret is 401.
+### Bring back the last three stories
 
-Evidence to keep:
+Read `unread.mamba` and `trial.mamba` beside your new tests. You’ve carried the letters and the overspend forward. Give the following three stories a home in `tests/history.test.mamba`. Start with predictions. Then write one `it` per story. Use `signUp`, `get` and `post` from `./helpers.mamba`.
 
-- `npm test` output pasted into `TESTING.md` in the repo, with the `Tests:` line and the `tests connected to 127.0.0.1/guildhall_test` line.
-- `leak-caught.png`, the red run from step 5, and `negative-caught.png` from step 7, both linked from `TESTING.md`.
-- The guard refusal line from step 3, pasted in `TESTING.md` under a heading that says what you tried.
-- `app.mamba` exporting the app and `server.mamba` listening, both committed, with the hall still startable by `npm start`.
+| Story | Arrange and act | Read the evidence |
+| --- | --- | --- |
+| Sera opens the letter twice | Read the count, send a letter and preview it with GET. Let Bran try `POST /api/messages/:id/read`, then let Sera open it twice. | `GET /api/inbox/unread` gives 0, 1, 1, 0, 0. Bran got 403. Sera’s `readAt` stays the same. Bran’s outbox has no `readAt`. |
+| Two requests want the last oil | Give Bran one. Define `spend = -> post bran, 'pack/spend', {item, amount: 1}` and launch `[a, b] = waitForAll [spend(), spend()]`. | Compare the sorted statuses with `[200, 409]` and read the remaining zero. One run can’t tell you every possible order. Why must the filter still include the quantity? |
+| Sera’s pack is full | Give Bran two. Send Sera one with `post(bran, 'pack/transfer', {item, amount: 1, to: sera._id})`. Check 200 and both ones. Give Sera 98 more. Try the transfer again. | Check 409 and `Pack limit is 99`. Fetch **both** packs. Bran still has one. Sera still has 99. |
 
-Open `HALL.md` beside `TESTING.md`. Every status in the old note should now have a test whose `it` string says the same thing. Where it does not, write the test, not the sentence.
+The last two tests each need their own seed and oil ID, just as the pack tests did. A 503 on transfer means you haven’t tested a refused credit yet. Check that `MongoMemoryReplSet` started and that the app uses the same Mongoose connection as setup.
+
+Run each parser on the whole suite.
+
+```bash
+MAMBA_PARSER=fast npm test
+MAMBA_PARSER=peg npm test
+```
+
+For six account tests, eight letter tests, four pack tests, four error tests and three stories, look for these lines in **both** runs.
+
+```text
+Test Suites: 5 passed, 5 total
+Tests:       25 passed, 25 total
+```
+
+Extra tests are welcome. Count the named claims, check for skipped cases and wait for the prompt to return.
+
+![](checkpoint:suite)
+
+### Leave a report somebody can repeat
+
+Write `TESTING.md` on `add-tests`. Start with the prerequisites and the two commands. Include the clean-shell refusal, the readiness message, both totals and the three stories. For each temporary change record what you broke, the failed assertion and the result after repair. Say which **fresh request** proved the saved quantity. Compare the report with `HALL.md` and list any checks you still run by hand.
+
+Keep screenshots, real settings, tokens and logs outside Git. Stage the source explicitly and read the diff, especially both repaired conditions.
+
+```bash
+git check-ignore .env
+git status --short
+git add -- app.mamba server.mamba package.json package-lock.json jest.config.cjs TESTING.md
+git add -- tests/settings.mamba tests/setup.mamba tests/http.mamba tests/helpers.mamba
+git add -- tests/auth.test.mamba tests/messages.test.mamba tests/pack.test.mamba
+git add -- tests/errors.test.mamba tests/history.test.mamba
+git diff --cached --check
+git diff --cached
+```
+
+When the staged changes are safe to share, run `git commit -m "Test the hall against a disposable replica set"`. Verify `git status --short` and `git log --oneline -1`. If you’re using your own course remote, check the destination privately before `git push -u origin add-tests`. No deployment today.
+
+### Change just the origin
+
+Take the separate Kofu greeting starter to **Can a test see the refusal?** in [Server functions](https://kofu.codecomeup.com/docs/actions/). Keep the endpoint fixed. Predict the two status codes before you run the requests. Which reply shows the endpoint was working? Keep the token itself out of the report.
+
+![](checkpoint:session)
 
 ## Side quests
 
-Read [Error handling](/docs/hard-parts/error-handling-design/) and turn each intentional failure into an API assertion. Use [Testing with Jest](/docs/hard-parts/testing-with-jest/) to check that every asynchronous assertion is awaited and every fixture is isolated.
+In [Error-handling design](/docs/hard-parts/error-handling-design/), try **Can a 409 hide a successful debit?** Why does the *second* refusal change its explanation? In [Testing with Jest](/docs/hard-parts/testing-with-jest/), find an example where returning the last expression matters. What would our setup loop return without its final `return`?
 
 ## Before next session
 
-Next session a real browser logs in as Sera and reads Bran's letter on the hall's own page, and GitHub runs the same suite on a machine you never see. Install Playwright now so the browser download happens before the session. In `~/projects/hall-api`, run `npm install --save-dev @playwright/test`, then `npx playwright install chromium`, and make an empty `e2e/` directory. You will author its specs in MambaScript and compile them before Playwright runs; no JavaScript scaffold is needed. Run `npm test` once more to confirm the API suite still passes. Commit the package and lockfile changes on `add-tests`.
+Leave `hall-api` on `add-tests`. Finish with no test process running. Keep the matching laptop copy of `hall-client` alongside it. You won’t need to leave either app listening.
 
-Check `~/projects/hall-client` starts with `npm run dev` and prints `http://localhost:5173/`, then stop it. Nothing is left running after today: no hall, no client, no test process. The next session starts in `~/projects/hall-api` with `playwright.config.cjs` open.
+Supertest just read the sender’s name in JSON. Suppose the page renders the sender’s email instead. Which of your 25 tests would notice? In [The Gauntlet](/learn/7-3-the-gauntlet/) you’ll give that job to a browser. Keep browser tests outside `tests/`. A fresh machine running today’s suite will need the locked packages and `mongod` on its path. It won’t need your `.env`.

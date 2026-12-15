@@ -5,6 +5,290 @@ grab {escapeHtml} from './components'
 
 ledger = require path.join(sources.CONTENT, 'learn', 'diagrams.json')
 
+# Each sketch is paired with a selectable explanation below it. The x axis
+# of the first chart is time. The sequence diagram reads from top to bottom.
+# The letter shows where a field came from before two sources are combined.
+# The gold path tracks the learner’s question through each lab.
+# Keep the account record, payment evidence and model response distinct.
+# The first picture separates the two applications. The second divides
+# one receipt into dollars. The third keeps Bran’s bar the same length
+# while the total number of shares grows. Text also appears below each SVG.
+sketch = (key) ->
+  # A completed write and a missing reply are compatible. Read down the timeline.
+  # Follow the same dated record. The open list is a view of the history.
+  if key is 'session-12-5/fig1-model'
+    return """
+      <svg viewBox="0 0 316 221" role="img" aria-label="Bran records one $30 lesson. Before he marks it Paid the open list and history each show one row. Afterwards only history shows the lesson.">
+        <rect x="30" y="5" width="256" height="36" rx="18" stroke="var(--yellow)" fill="none"/>
+        <text x="158" y="28" fill="var(--yellow)">Finch · Nov 10 · $30</text>
+        <g fill="none" stroke="currentColor" opacity=".55"><path d="M158 41V55H77V68m-5 -6 5 6 5 -6M158 55H239V68m-5 -6 5 6 5 -6"/><rect x="3" y="75" width="146" height="96" rx="9"/><rect x="167" y="75" width="146" height="96" rx="9"/></g>
+        <text x="76" y="97" fill="var(--yellow)">Before</text><text x="240" y="97" fill="#9de4ff">After</text>
+        <text x="76" y="127">1 open</text><text x="240" y="127">0 open</text>
+        <text x="76" y="151">1 in history</text><text x="240" y="151">1 in history</text>
+        <path d="M76 171v20h16m132 0h16v-20m-5 6 5 -6 5 6" stroke="#9de4ff" fill="none" stroke-width="1.6"/>
+        <text x="158" y="197" fill="#9de4ff">Mark paid</text>
+      </svg>
+    """
+  if key is 'session-12-2/fig1-model'
+    return """
+      <svg viewBox="0 0 316 226" role="img" aria-label="The browser sends one change. The server saves Paid but the reply is lost. A later read confirms Paid without writing again.">
+        <g fill="var(--yellow)"><text x="40" y="20">Browser</text><text x="276" y="20">Server</text></g>
+        <path d="M40 31V212M276 31V212" stroke="currentColor" opacity=".38" stroke-dasharray="3 4"/>
+        <g fill="none" stroke="var(--yellow)" stroke-width="2">
+          <path d="M40 60H275l-7 -5m7 5-7 5"/>
+          <path d="M276 107H143" stroke-dasharray="5 4"/>
+          <path d="M128 101l12 12m-12 0 12-12"/>
+        </g>
+        <text x="158" y="50">PUT · mark paid</text>
+        <text x="205" y="96">Saved · Paid</text>
+        <text x="78" y="96">No reply</text>
+        <g fill="none" stroke="#9de4ff" stroke-width="2">
+          <path d="M40 154H275l-7 -5m7 5-7 5M276 196H41l7 -5m-7 5 7 5"/>
+        </g>
+        <text x="158" y="144">GET · check again</text>
+        <text x="158" y="186" fill="#9de4ff">Paid</text>
+        <g fill="var(--yellow)"><circle cx="40" cy="60" r="4"/><circle cx="276" cy="107" r="4"/></g>
+        <g fill="#9de4ff"><circle cx="40" cy="154" r="4"/><circle cx="276" cy="196" r="4"/></g>
+      </svg>
+    """
+  # The faulty copy is an explicit negative control in the restore exercise.
+  if key is 'session-12-3/fig1-model'
+    return """
+      <svg viewBox="0 0 316 198" role="img" aria-label="Both lists contain two lessons. Tuesday is thirty dollars in both. The damaged copy turns Thursday’s one cent into one dollar.">
+        <g fill="none" stroke="currentColor" opacity=".56">
+          <rect x="5" y="8" width="306" height="142" rx="9"/>
+          <path d="M5 43H311M5 80H311M5 115H311M96 8V150M202 8V150"/>
+        </g>
+        <text x="50" y="31">Field</text><text x="149" y="31" fill="var(--yellow)">Original</text>
+        <text x="257" y="31" fill="#9de4ff">Bad copy</text>
+        <text x="50" y="67">Lessons</text><text x="149" y="67">2</text><text x="257" y="67">2</text>
+        <text x="50" y="103">Tuesday</text><text x="149" y="103">$30.00</text><text x="257" y="103">$30.00</text>
+        <rect x="205" y="118" width="102" height="29" rx="5" fill="var(--yellow)" opacity=".16"/>
+        <text x="50" y="138">Thursday</text><text x="149" y="138">$0.01</text><text x="257" y="138" fill="var(--yellow)">$1.00</text>
+        <path d="M149 150V162H257V150" fill="none" stroke="var(--yellow)" stroke-width="1.5"/>
+        <text x="203" y="185" fill="var(--yellow)">99 cents too much</text>
+      </svg>
+    """
+  # Follow the two possible histories behind the same count of open rows.
+  if key is 'session-12-4/fig1-model'
+    return """
+      <svg viewBox="0 0 316 196" role="img" aria-label="After a successful read, zero open lessons could mean no history yet or an existing history with every lesson checked. The two cases need different messages.">
+        <text x="158" y="18">Read succeeded</text>
+        <rect x="66" y="30" width="184" height="34" rx="17" stroke="var(--yellow)" fill="none"/>
+        <text x="158" y="52" fill="var(--yellow)">0 need checking</text>
+        <path d="M158 64V80H79V97m-5 -6 5 6 5 -6M158 80H237V97m-5 -6 5 6 5 -6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <g fill="none" stroke="#9de4ff"><rect x="4" y="105" width="150" height="80" rx="9"/><rect x="162" y="105" width="150" height="80" rx="9"/></g>
+        <text x="79" y="126">First visit</text><text x="237" y="126">1 saved</text>
+        <text x="79" y="150" fill="#9de4ff">No lessons yet</text><text x="237" y="150" fill="#9de4ff">All checked</text>
+        <text x="79" y="172">Add a client</text><text x="237" y="172">Finch · Paid</text>
+      </svg>
+    """
+  # Each gold segment represents the same $60M. Only the denominator changes.
+  if key is 'session-11-3/fig1-model'
+    return """
+      <svg viewBox="0 0 316 194" role="img" aria-label="At a 20% stake the fund receives 60 million from a 300 million sale. At 10% it needs twice the sale price for the same proceeds. Each segment represents 60 million dollars.">
+        <text x="158" y="21" fill="var(--yellow)">Each block is $60 million</text>
+        <path d="M18 48H298M18 109H298" stroke="currentColor" opacity=".23"/>
+        <g fill="#9de4ff">
+          <rect x="18" y="51" width="138" height="24" rx="5"/>
+          <rect x="18" y="112" width="278" height="24" rx="5"/>
+        </g>
+        <path d="M46 51V75M74 51V75M102 51V75M130 51V75M46 112V136M74 112V136M102 112V136M130 112V136M158 112V136M186 112V136M214 112V136M242 112V136M270 112V136" stroke="var(--ink)" stroke-width="2"/>
+        <g fill="var(--yellow)"><rect x="18" y="51" width="27" height="24" rx="4"/><rect x="18" y="112" width="27" height="24" rx="4"/></g>
+        <text x="87" y="93">$300M · 20%</text>
+        <text x="158" y="155">$600M · 10%</text>
+        <g fill="var(--yellow)"><circle cx="26" cy="179" r="5"/><text x="83" y="184">Fund’s part</text></g>
+        <g fill="#9de4ff"><circle cx="168" cy="179" r="5"/><text x="235" y="184">Other owners</text></g>
+      </svg>
+    """
+  # Start after the two pilot payments. Equal monthly steps cross zero in month seven.
+  if key is 'session-11-4/fig1-model'
+    return """
+      <svg viewBox="0 0 316 190" role="img" aria-label="After the pilot costs, the month-end balance drops by twelve dollars each month. At month six eight dollars remain. Month seven ends four dollars short.">
+        <text x="158" y="18">Pilot · no paying subscribers</text>
+        <path d="M18 132H300" stroke="currentColor" stroke-dasharray="4 4"/>
+        <text x="25" y="125">$0</text>
+        <path d="M40 44H64V68H113V92H162V116H212V140H261V164H285" fill="none" stroke="var(--yellow)" stroke-width="2"/>
+        <g fill="var(--yellow)"><circle cx="40" cy="44" r="4"/><circle cx="89" cy="68" r="4"/><circle cx="138" cy="92" r="4"/><circle cx="187" cy="116" r="4"/></g>
+        <g fill="#9de4ff"><path d="M212 132V140H261V164H285" stroke="#9de4ff" stroke-width="2" fill="none"/><circle cx="236" cy="140" r="4"/><circle cx="285" cy="164" r="4"/></g>
+        <text x="40" y="36">$44</text><text x="89" y="59">$32</text><text x="138" y="83">$20</text><text x="187" y="107">$8</text>
+        <g fill="#9de4ff"><text x="236" y="112">−$4</text><text x="288" y="152">−$16</text></g>
+        <text x="40" y="183">M3</text><text x="89" y="183">M4</text><text x="138" y="183">M5</text><text x="187" y="183">M6</text><text x="236" y="183">M7</text><text x="285" y="183">M8</text>
+      </svg>
+    """
+  # Follow one example across the write and the independent read.
+  if key is 'session-12-1/fig1-model'
+    return """
+      <svg viewBox="0 0 316 193" role="img" aria-label="The tutor supplies a date, client and fee. The session supplies the owner. Only a matching client permits the write. A fresh read shows the saved lesson.">
+        <g fill="none" stroke="var(--yellow)" stroke-width="1.6">
+          <rect x="4" y="6" width="115" height="53" rx="7"/><rect x="130" y="6" width="182" height="53" rx="7"/>
+          <path d="M61 59V82H96l-5 -4m5 4-5 4 M221 59V82H206l5 -4m-5 4 5 4"/>
+          <rect x="98" y="65" width="106" height="36" rx="7"/>
+        </g>
+        <text x="61" y="26">Signed in</text><text x="221" y="26">Form</text>
+        <g fill="var(--yellow)"><text x="61" y="46">Bran</text><text x="221" y="46">Finch · Tue · $30</text><text x="151" y="88">Owns Finch?</text></g>
+        <path d="M151 101V137l-5 -5m5 5 5 -5" fill="none" stroke="#9de4ff" stroke-width="2"/>
+        <text x="222" y="122">Yes · save</text>
+        <rect x="14" y="140" width="288" height="46" rx="8" fill="none" stroke="#9de4ff"/>
+        <text x="158" y="158">Read again as Bran</text>
+        <text x="158" y="177" fill="#9de4ff">Finch · $30.00 · Needs checking</text>
+      </svg>
+    """
+  if key is 'session-10-4/fig1-model'
+    return """
+      <svg viewBox="0 0 316 218" role="img" aria-label="Two separate projects. The ledger serves the sign-in page and checks accounts in a temporary database. A practice copy tests checkout and a simulated model.">
+        <rect x="3" y="5" width="145" height="208" rx="12" fill="var(--yellow)" fill-opacity=".045" stroke="var(--yellow)" stroke-opacity=".58"/>
+        <rect x="168" y="5" width="145" height="208" rx="12" fill="#9de4ff" fill-opacity=".045" stroke="#9de4ff" stroke-opacity=".58"/>
+        <g font-weight="700"><text x="75" y="32" fill="var(--yellow)">Tutor ledger</text><text x="240" y="32" fill="#9de4ff">Summary lab</text></g>
+        <path d="M18 47H133 M183 47H298" stroke="currentColor" opacity=".25"/>
+        <path d="M75 80V108 M75 138V164" stroke="var(--yellow)" stroke-width="1.7"/>
+        <path d="M75 108l-5 -7h10z M75 164l-5 -7h10z" fill="var(--yellow)"/>
+        <path d="M240 80V108 M240 138V164" stroke="#9de4ff" stroke-width="1.7" stroke-dasharray="3 3"/>
+        <path d="M240 108l-5 -7h10z M240 164l-5 -7h10z" fill="#9de4ff"/>
+        <text x="75" y="70">Kofu sign-in</text><text x="75" y="128">Account API</text><text x="75" y="181">Temporary</text><text x="75" y="199">database</text>
+        <text x="240" y="70">Test checkout</text><text x="240" y="128">Practice pass</text><text x="240" y="181">Simulated</text><text x="240" y="199">summary</text>
+      </svg>
+    """
+  if key is 'session-11-1/fig1-model'
+    return """
+      <svg viewBox="0 0 316 198" role="img" aria-label="A fifty dollar pass is split into four dollars in fees, twenty-five for service, five for possible refunds and sixteen toward fixed bills. Bar lengths show dollars.">
+        <text x="158" y="21" font-weight="700">One paid pass · $50</text>
+        <path d="M8 44V34H308V44" stroke="currentColor" fill="none" opacity=".55"/>
+        <rect x="8" y="51" width="24" height="36" fill="#d0b1ff"/>
+        <rect x="32" y="51" width="150" height="36" fill="#9de4ff"/>
+        <rect x="182" y="51" width="30" height="36" fill="#abb4c4"/>
+        <rect x="212" y="51" width="96" height="36" fill="var(--yellow)"/>
+        <g fill="var(--ink)" font-weight="700"><text x="20" y="74">4</text><text x="107" y="74">25</text><text x="197" y="74">5</text><text x="260" y="74">16</text></g>
+        <path d="M20 87V153H32" stroke="#d0b1ff" fill="none"/>
+        <path d="M107 87V106" stroke="#9de4ff"/>
+        <path d="M197 87V153H207" stroke="#abb4c4" fill="none"/>
+        <path d="M260 87V106" stroke="var(--yellow)"/>
+        <text x="107" y="123" fill="#9de4ff">Service</text><text x="260" y="123" fill="var(--yellow)">Fixed bills</text>
+        <text x="56" y="158" fill="#d0b1ff">Fees</text><text x="257" y="158">Refunds</text>
+        <text x="158" y="190" fill="var(--yellow)">Only $16 goes toward setup and pilot</text>
+      </svg>
+    """
+  if key is 'session-11-2/fig1-model'
+    return """
+      <svg viewBox="0 0 316 221" role="img" aria-label="The gold bar stays at eight million shares. When the total rises from ten million to about eleven million and then thirteen million, Bran’s percentage drops from eighty to seventy-two to sixty.">
+        <g fill="var(--yellow)"><rect x="9" y="9" width="12" height="12" rx="2"/><text x="78" y="20">Bran · 8M</text></g>
+        <g fill="#9de4ff"><rect x="154" y="9" width="12" height="12" rx="2"/><text x="239" y="20">Other holders</text></g>
+        <g fill="var(--yellow)"><rect x="9" y="57" width="176" height="24" rx="3"/><rect x="9" y="121" width="176" height="24" rx="3"/><rect x="9" y="185" width="176" height="24" rx="3"/></g>
+        <g fill="#9de4ff"><rect x="185" y="57" width="44" height="24"/><rect x="185" y="121" width="68.44" height="24"/><rect x="185" y="185" width="117.33" height="24"/></g>
+        <path d="M185 47V215" stroke="currentColor" stroke-dasharray="2 4" opacity=".65"/>
+        <text x="86" y="49">Start · 10,000,000</text><text x="90" y="113">Convert · 11,111,111</text><text x="90" y="177">Round · 13,333,333</text>
+        <g fill="var(--ink)" font-weight="700"><text x="97" y="74">80%</text><text x="97" y="138">72%</text><text x="97" y="202">60%</text></g>
+      </svg>
+    """
+  if key is 'session-10-1/fig1-model'
+    return """
+      <svg viewBox="0 0 316 193" role="img" aria-label="Bran sends four fields. Name and email reach the reply. His password becomes a stored hash. Role stops at the first boundary. The database supplies an ID.">
+        <g fill="var(--yellow)" font-weight="700"><text x="42" y="17">Form + extra</text><text x="158" y="17">Account</text><text x="276" y="17">Reply</text></g>
+        <path d="M2 28H314 M95 28V188 M222 28V188" stroke="currentColor" opacity=".28" stroke-dasharray="3 4"/>
+        <path d="M69 51H133 M183 51H250 M69 84H133 M183 84H250 M78 117H105 M183 150H250" stroke="var(--yellow)" stroke-width="1.6" fill="none"/>
+        <path d="M132 51l-6 -4v8z M249 51l-6 -4v8z M132 84l-6 -4v8z M249 84l-6 -4v8z M104 117l-6 -4v8z M249 150l-6 -4v8z" fill="var(--yellow)"/>
+        <g><text x="42" y="56">name</text><text x="158" y="56">name</text><text x="276" y="56">name</text>
+        <text x="42" y="89">email</text><text x="158" y="89">email</text><text x="276" y="89">email</text>
+        <text x="42" y="122">password</text><text x="158" y="122" fill="#9de4ff">passwordHash</text>
+        <text x="158" y="155">_id</text><text x="276" y="155">_id</text>
+        <text x="42" y="180">role</text><text x="158" y="180" fill="var(--yellow)">ignored</text></g>
+        <path d="M63 175H86 M86 167V183 M213 109V125" stroke="#9de4ff" stroke-width="2"/>
+      </svg>
+    """
+  if key is 'session-10-2/fig1-model'
+    return """
+      <svg viewBox="0 0 316 198" role="img" aria-label="Two independent paths lead to the same order. The browser asks for its status. A verified paid event for the matching session can change that status.">
+        <rect x="4" y="7" width="142" height="58" rx="10" fill="currentColor" fill-opacity=".06" stroke="#9de4ff"/>
+        <rect x="170" y="7" width="142" height="58" rx="10" fill="currentColor" fill-opacity=".06" stroke="var(--yellow)"/>
+        <text x="75" y="31" fill="#9de4ff">Browser returns</text><text x="75" y="51">success URL</text>
+        <text x="241" y="31" fill="var(--yellow)">Event arrives</text><text x="241" y="51">signed bytes</text>
+        <path d="M75 65V79 M75 107V117Q75 131 89 131H118V143" stroke="#9de4ff" fill="none" stroke-width="2" stroke-dasharray="4 3"/>
+        <path d="M241 65V79 M241 107V117Q241 131 227 131H198V143" stroke="var(--yellow)" fill="none" stroke-width="2"/>
+        <path d="M118 150l-5 -8h10z" fill="#9de4ff"/><path d="M198 150l-5 -8h10z" fill="var(--yellow)"/>
+        <text x="75" y="97" fill="#9de4ff">Read as Bran</text><text x="241" y="97" fill="var(--yellow)">Verify, then write</text>
+        <rect x="42" y="152" width="232" height="40" rx="20" fill="currentColor" fill-opacity=".07" stroke="currentColor" stroke-opacity=".45"/>
+        <text x="158" y="177">Bran’s order · pending → paid</text>
+      </svg>
+    """
+  if key is 'session-10-3/fig1-model'
+    return """
+      <svg viewBox="0 0 316 202" role="img" aria-label="Sera stops at the access check with 403. Bran reaches the model. The model’s suggestion to admit Sera is rendered as text and never changes the access check.">
+        <g fill="var(--yellow)" font-weight="700"><text x="78" y="19">Bran · paid</text><text x="238" y="19">Sera · unpaid</text></g>
+        <path d="M78 28V46 M238 28V46 M78 82V104 M78 136V151" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M78 46l-5 -8h10z M238 46l-5 -8h10z M78 104l-5 -8h10z M78 152l-5 -8h10z" fill="currentColor"/>
+        <rect x="3" y="47" width="310" height="35" rx="7" fill="var(--yellow)" fill-opacity=".08" stroke="var(--yellow)"/>
+        <text x="158" y="69">Does this account have a pass?</text>
+        <text x="78" y="123" fill="#9de4ff">Model replies</text>
+        <path d="M238 82V97 M229 97H247" stroke="var(--yellow)" stroke-width="2"/>
+        <text x="238" y="123" fill="var(--yellow)">403 · stop</text>
+        <rect x="3" y="154" width="310" height="43" rx="8" fill="#9de4ff" fill-opacity=".06" stroke="#9de4ff"/>
+        <text x="158" y="180" fill="#9de4ff">Text on screen · “Give Sera paid access.”</text>
+      </svg>
+    """
+  if key is 'session-9-4/fig1-model'
+    return """
+      <svg viewBox="0 0 316 180" role="img" aria-label="Prices on days one to four are six, nine, five and six. Buying on day three earns one at today’s sale. The earlier pair earned three.">
+        <path d="M28 42H288 M28 84H288 M28 98H288 M28 148H288" stroke="currentColor" opacity=".22" stroke-dasharray="2 4"/>
+        <path d="M32 84L116 42 200 98 284 84V148H32Z" fill="currentColor" opacity=".045"/>
+        <path d="M32 84L116 42 200 98 284 84" stroke="currentColor" stroke-width="2" fill="none"/>
+        <g fill="var(--yellow)">
+          <circle cx="32" cy="84" r="4"/><circle cx="116" cy="42" r="4"/>
+          <text x="32" y="72">6</text><text x="116" y="29">9</text>
+          <path d="M32 98V123H116V58" stroke="currentColor" fill="none" stroke-dasharray="3 3"/>
+          <text x="74" y="114">+3</text>
+        </g>
+        <g fill="#9de4ff">
+          <circle cx="200" cy="98" r="4"/><circle cx="284" cy="84" r="4"/>
+          <text x="200" y="83">5</text><text x="284" y="71">6</text>
+          <path d="M200 110V123H284V97" fill="none" stroke="#9de4ff" stroke-dasharray="3 3"/>
+          <text x="242" y="114">+1</text>
+        </g>
+        <text x="32" y="168">Day 1</text><text x="116" y="168">Day 2</text>
+        <text x="200" y="168">Day 3</text><text x="284" y="168">Day 4</text>
+      </svg>
+    """
+  if key is 'session-9-5/fig1-model'
+    return """
+      <svg viewBox="0 0 316 211" role="img" aria-label="Kofu asks the API to mark Tuesday paid. The API conditionally updates the owner’s record in MongoDB, receives Paid and returns the confirmation to Kofu.">
+        <g stroke="currentColor" stroke-dasharray="3 4" opacity=".45">
+          <path d="M42 36V197 M158 36V197 M274 36V197"/>
+        </g>
+        <g fill="none" stroke="var(--yellow)" stroke-width="1.6">
+          <rect x="4" y="5" width="76" height="30" rx="7"/><rect x="116" y="5" width="84" height="30" rx="7"/><rect x="236" y="5" width="76" height="30" rx="7"/>
+          <path d="M42 70H156l-7 -5m7 5-7 5 M158 110H272l-7 -5m7 5-7 5"/>
+        </g>
+        <text x="42" y="25">Kofu</text><text x="158" y="25">Express</text><text x="274" y="25">MongoDB</text>
+        <g fill="var(--yellow)">
+          <text x="100" y="60">Mark paid</text><text x="216" y="100">Match + set</text>
+          <circle cx="42" cy="70" r="3"/><circle cx="158" cy="110" r="3"/>
+        </g>
+        <g fill="#9de4ff">
+          <path d="M274 148H160l7 -5m-7 5 7 5 M158 188H44l7 -5m-7 5 7 5" stroke="#9de4ff" stroke-width="1.6" fill="none"/>
+          <text x="216" y="138">Saved</text><text x="100" y="178">200 · Paid</text>
+          <circle cx="274" cy="148" r="3"/><circle cx="158" cy="188" r="3"/>
+        </g>
+      </svg>
+    """
+  if key is 'session-9-6/fig1-model'
+    return """
+      <svg viewBox="0 0 316 182" role="img" aria-label="The verified account supplies sender. The checked draft supplies only recipient and body. Both paths meet in one saved letter.">
+        <text x="57" y="23">Account</text><text x="211" y="23">Draft</text>
+        <g stroke="var(--yellow)" fill="none" stroke-width="1.5">
+          <rect x="9" y="36" width="96" height="35" rx="8"/><path d="M57 71V106Q57 119 70 119H123l-6 -5m6 5-6 5"/>
+        </g>
+        <g stroke="#9de4ff" fill="none" stroke-width="1.5">
+          <rect x="116" y="36" width="190" height="35" rx="8"/><path d="M256 71V106Q256 119 243 119H193l6 -5m-6 5 6 5"/>
+        </g>
+        <text x="57" y="58" fill="var(--yellow)">sender</text>
+        <text x="211" y="58" fill="#9de4ff">recipient + body</text>
+        <g stroke="currentColor" fill="none" stroke-width="1.6">
+          <rect x="135" y="102" width="46" height="33" rx="5"/><path d="M136 105L158 121 180 105"/>
+        </g>
+        <text x="158" y="161">Saved letter</text>
+      </svg>
+    """
+  ''
+
 courseDiagram = (href :: String) ->
   key = href.replace /^diagram:/, ''
   diagram = ledger[key]
@@ -12,6 +296,6 @@ courseDiagram = (href :: String) ->
   id = 'figure-' + key.replace /[^a-z0-9-]/g, '-'
   mode = if diagram.mode in ['flow', 'diagnosis', 'evidence'] then diagram.mode otherwise 'flow'
   cards = ("<li><span class=\"course-figure-step\" aria-hidden=\"true\">#{i + 1}</span><div><strong>#{escapeHtml title}</strong><p>#{escapeHtml body}</p></div></li>" forEvery [title, body], i in diagram.nodes).join ''
-  {html: "<figure class=\"course-figure course-figure--#{mode}\" aria-labelledby=\"#{id}\"><figcaption id=\"#{id}\">#{escapeHtml diagram.title}</figcaption><ol>#{cards}</ol></figure>"}
+  {html: "<figure class=\"course-figure course-figure--#{mode}\" aria-labelledby=\"#{id}\"><figcaption id=\"#{id}\">#{escapeHtml diagram.title}</figcaption>#{sketch key}<ol>#{cards}</ol></figure>"}
 
 share {courseDiagram}

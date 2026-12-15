@@ -2,13 +2,13 @@
 title: Migrating from TypeScript
 section: docs
 tier: hard-parts
-description: How a TypeScript program becomes a MambaScript program and back again: the two syntaxes side by side, the type-system table with what each type becomes, the measured speed of the two compilers, and runnable examples of every translation.
+description: Compare the same function in TypeScript and MambaScript. Translate a record, check an incoming value and decide what to test when a type has no exact equivalent.
 sessions: [9.1, 9.6]
 go-deeper: ["TypeScript Handbook — https://www.typescriptlang.org/docs/handbook/intro.html", "MDN: JavaScript data types and data structures — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures", "Book: 08 Object Orientation"]
 ---
 # Migrating from TypeScript
 
-TypeScript and MambaScript both compile to JavaScript. TypeScript keeps JavaScript syntax and can check types across a project. Its settings determine whether a type error prevents JavaScript output. MambaScript uses indentation and a smaller type system that checks each file individually. By default, type errors produce warnings. Use `--strict` to fail the build. Compare the tables below, then run the examples to see how a translation behaves.
+TypeScript and MambaScript both compile to JavaScript. TypeScript keeps JavaScript syntax and can check types across a project. Its settings determine whether a type error prevents JavaScript output. MambaScript uses indentation and a smaller type system. The CLI examples here check one file at a time. By default, type errors produce warnings. Use `--strict` to fail the build. Compare the tables below, then run the examples to see how a translation behaves.
 
 > **If you already know JavaScript:** a MambaScript annotation is `::` after the name (`age :: Int = 30`, `(a :: Int) :: String ->`), erased at compile time like a TypeScript one; `struct` is `interface`; `T?` is `T | null | undefined`; `T[]` is the same; `(A, B) -> R` is `(a: A, b: B) => R`; `Any` is `any`. There are no unions, literal types, narrowing, `keyof`, mapped or conditional types, enums, declaration files or `as`; the checker warns by default and fails only with `--strict`.
 
@@ -44,7 +44,7 @@ The two tables from the compiler's comparison. First the language, then the type
 | Arrays and functions | `T[]`, `(A, B) -> R`, `A * B -> R`, curried `A -> B -> C` | `T[]`, `(a: A, b: B) => R` |
 | Generics | `struct S<T>`, `blueprint C<A>`, `f<T> :: …`, instantiated at the call | full generics with constraints, inference, conditional and mapped types |
 | Numbers | `Int`, `Float`, `Number` form a chain; `BigInt` separate | `number`, `bigint` |
-| Unions, literals, narrowing, keyof, utility types | none (2.1 roadmap) | yes |
+| Unions, literals, narrowing, keyof, utility types | none | yes |
 | Declaration files, DefinitelyTyped | none; untyped JavaScript flows in as `Any` | `.d.ts` for the whole ecosystem |
 | Output | types leave no trace; the JavaScript is plain ES5-style with a few helpers | types erased; output target configurable |
 
@@ -237,11 +237,15 @@ Prints `{ id: 'o-1', total: '$16.00', paid: true }` and `[ 'Bran' ]`. This is th
 | `namespace N { … }` | `module N` with an indented body | a dotted type reference `N.T` reaches inside |
 | decorators, JSX | none | wrap the function value; MambaView for templates |
 
-The syntax of the code around the types follows [Migrating from JavaScript](/docs/hard-parts/migrating-from-javascript/): a TypeScript file is a JavaScript file with annotations, so the same table applies once the annotations are moved.
+For ordinary JavaScript expressions see [Migrating from JavaScript](/docs/hard-parts/migrating-from-javascript/). Check constructs like enums separately. Removing their types alone can change what runs.
 
 ## From MambaScript to TypeScript
 
-The reverse direction is what session 9.6 does to the guild hall, one boundary at a time with the Unit 7 test suite as the proof that nothing changed, and it is mostly mechanical: run `mamba -c` to get the JavaScript (readable, ES5-style, `var`-hoisted; see [Reading the compiled JavaScript](/docs/hard-parts/reading-the-compiled-javascript/)), rename `.js` to `.ts`, and put the annotations back. `Int`, `Float` and `Number` all become `number`; `String?` becomes `string | null | undefined` (or `string | null` where you know which); `struct` becomes `interface`; `A * B -> R` becomes `(a: A, b: B) => R`; `A -> B -> C` becomes `(a: A) => (b: B) => C`; `Any` becomes `unknown` at a boundary and `any` elsewhere; `()` becomes `void`; a `blueprint … implements S` becomes `class … implements S`. Check library declarations and narrow values you translated to `unknown` before reading their properties. TypeScript’s `strict` setting enables extra checks. MambaScript’s `--strict` turns existing type warnings into errors.
+Start with a test that exercises the public function. For the receipt above, keep the expected text `$16.00` and the unpaid customer list. Read [the generated JavaScript](/docs/hard-parts/reading-the-compiled-javascript/) if you’re unsure what the original function returns. The compiler removes annotations, so keep the MambaScript source beside you.
+
+Translate the order and receipt structs to interfaces. Use `string` for `String`, `boolean` for `Boolean` and `number` for `Int`. A TypeScript number can hold a fraction. If your app accepts only whole cents, keep that check when you read the order. For a nullable name, use `string | null | undefined` if the program accepts either kind of absence.
+
+Give untrusted data the type `unknown` until you have inspected it. Check the shape, then build an order with the fields you need. Run the same tests again. [The Runesmith’s Forge](/learn/9-6-the-runesmith-s-forge/) shows how a test can catch an extra field even when the type checker accepts the record.
 
 ## Speed
 
@@ -272,13 +276,13 @@ to repeat the experiment with the examples available locally.
 
 ## Tooling
 
-TypeScript has first-class editor support everywhere (its language service powers completion, refactoring and inline errors), DefinitelyTyped, ts-node, every bundler and framework. MambaScript 2.0 has `mamba` (run, compile, REPL, project scaffold), a `require` hook and an ES-module loader (`node --import mambascript/esm.js`), a jest transform (`mambascript/jest`), `mamba --json` diagnostics for editors, a webpack loader, syntax highlighting for Atom and VS Code, source maps, two interchangeable parsers (`--parser peg` as the fallback and oracle) and zero runtime dependencies. A language server, an LSP-based editor extension and `mamba lint` are on the 2.1 roadmap. The honest choice: pick TypeScript when the type system is the point (a large codebase, many contributors, typed libraries, editor-driven refactoring); pick MambaScript when readability is the point (code a learner or a client can read after an afternoon, with types where they help and warnings that do not stop you).
+Try a small port before choosing tools for the team. Use the TypeScript language service to find references to a field, then run the equivalent MambaScript example with `npx mamba --strict`. Try changing the type of a field supplied by a dependency. Which tool can see that declaration? Which test exercises the value at runtime? For compiler flags, see the [CLI reference](/docs/reference/).
 
 ## Where it breaks
 
 **Pasting TypeScript syntax.** `let`, `const`, `function`, `import` and `===` are syntax errors with a hint naming the MambaScript spelling (`let is JavaScript; MambaScript spells it differently`, MS1124). Two TypeScript forms are worse, because they compile: `x = 1 as Int` becomes the call `1(as(Int))`, and `(x: number) => x * 2` becomes an implicit object `{x: number}` applied to a bound function; both fail at run time, not at compile time. Translate the code with the JavaScript table first, then move the types.
 
-**A mistake does not stop the program.** In the default `warn` mode the message goes to standard error and the compiled JavaScript still runs. TypeScript developers expect a red build; use `--strict` (or `MAMBA_TYPECHECK=error`) in `check.js`, in the test script and in continuous integration.
+**A warning still lets the program run.** Use `npx mamba --strict app.mamba` to make a type error stop this command. In `app.mamba`, try the assignment below.
 
 ```text
 app.mamba:1:1  TypeError  age is declared as Int, but this value is String
@@ -293,20 +297,20 @@ app.mamba:1:1  TypeError  age is declared as Int, but this value is String
 
 **An object built from `Any` members may pass unchecked.** With `raw = JSON.parse json`, a function returning `{name: raw.name, level: raw.level}` can satisfy a `Player` return annotation even if the input lacks a level. Check every required property before returning, as the second example does.
 
-**A generic instantiated with an array type.** In version 2.0.2, `Box<String[]>` accepts `{value: ['one']}`. A numeric array such as `{value: [1]}` in that slot fails a strict build.
+**A generic instantiated with an array type.** In version 2.0.3, `Box<String[]>` accepts `{value: ['one']}`. A numeric array such as `{value: [1]}` in that slot fails a strict build.
 
 **What strict mode catches.** A string in an `Int[]` literal or a missing required member in a blueprint that uses `implements` will stop a strict build. Values inferred as `Any` still need runtime checks. See [Type checker gaps](/docs/reference/unsupported/#type-checker-gaps).
 
 **No declaration files.** `express()`, `mongoose.model` and every other library value is `Any`. The pattern is to annotate the functions you write around them, so the typed surface is yours.
 
-**Types are per file.** A `struct` produces no code, so it cannot be `grab`bed; repeat the declaration where it is needed, or keep a typed surface and its types together.
+**Where is the type checked?** A `struct` creates no runtime export for `grab`. Keep a parser and its input shape together. The separate `createProject` API can check named imports between supplied source files. It still needs your runtime checks for data coming from outside the project.
 
-**Output target.** TypeScript emits whatever target you choose; MambaScript emits ES5-style JavaScript with `var`, prototype-chained blueprints, a `null !=` test for `?`. An output-target option with `let`/`const`, native `??` and `?.` is on the 2.1 roadmap.
+**Read the output.** Run `npx mamba --strict -p app.mamba` on a valid function. Find the generated `return`. Which annotations survived? Compare with the JavaScript your TypeScript project emits.
 
 ## In the course
 
-- 9.1 Ancient Runes (TypeScript Fundamentals and Type Safety): a compiler that refuses, a parser that turns unknown JSON into a type you can trust, and the two ways Node 24 runs a `.ts` file; the session teaches the types in MambaScript with TypeScript for comparison — /learn/9-1-ancient-runes/
-- 9.6 The Runesmith's Forge (TypeScript Conversion and Design Doc): the guild hall converted in place, one boundary at a time, with the Unit 7 suite as the proof that nothing changed — /learn/9-6-the-runesmiths-forge/
+- [9.1 Ancient Runes](/learn/9-1-ancient-runes/) compares `interface Quest` with `struct Quest`. Follow a line of JSON through `readQuest` and `parseQuest` to see where the program checks the status a player actually sent.
+- [The Runesmith’s Forge](/learn/9-6-the-runesmith-s-forge/) keeps the API in MambaScript. Use the same request tests to protect a translation into another language.
 
 ## Go deeper
 

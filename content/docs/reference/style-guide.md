@@ -2,13 +2,14 @@
 title: Style guide
 section: docs
 tier: reference
-description: How to write MambaScript that reads well; the rules every example repo and template follows.
+description: Choose clear names, group related steps and write MambaScript that another reader can follow.
 ---
 
 # Style guide
 
-Readability is the point of the language, so the readable form wins every time two forms compile to
-the same JavaScript. Use this guide when reviewing a new project, a starter template or code produced by an assistant.
+Use this guide to review one choice at a time. In the first example, read the two
+conditions aloud. Which makes it easier to spot the role that grants access?
+Examples with two versions show alternatives. In a real program, keep just one.
 
 ## Words over symbols
 
@@ -17,11 +18,14 @@ Use `isnt` for strict inequality. You may also see `aint`, an equivalent alias. 
 The familiar spellings `==` and `!=` also compare strictly. The parser rejects `===` and `!==` with a hint.
 
 ```mamba
-# yes
+user = {role: 'admin'}
+grantAccess = (account) -> present account.role
+
+# Preferred
 if user exists and user.role is 'admin'
   grantAccess user
 
-# no
+# Alternative
 if user? && user.role == 'admin'
   grantAccess user
 ```
@@ -41,15 +45,20 @@ present _.first foods
 ```
 
 ```mamba
-# reads as a sentence: keep it
+users = [{name: 'Ari', active: yes}, {name: 'Dee', active: no}]
 names = (user.name forEvery user in users when user.active)
+present names
 
-# does not: spell it out
+orders = [{customer: 'Ari', total: 4}, {customer: 'Ari', total: 3}]
 totals = {}
 forEvery order in orders
   totals[order.customer] ?= 0
   totals[order.customer] += order.total
+present totals.Ari
 ```
+
+The first loop produces a list containing only Ari. The second builds a running
+total of 7. Separate lines make it easy to see where each customer starts at zero.
 
 ## Space-separated calls and implicit results
 
@@ -83,14 +92,24 @@ A brace-less trailing object followed by a postfix `if` binds the `if` to the la
 call. Braces make the intent plain.
 
 ```mamba
-save {name: name, age: age}         # yes
-save name: name, age: age           # fine until someone adds `if valid` at the end
+save = (item) -> present item.name
+valid = no
+save {name: 'Ari', age: 25} if valid
 ```
+
+Nothing prints. Set `valid` to `yes` and the call prints `Ari`. Remove the
+braces with `valid = no` and the call still runs in warning mode. The checker
+flags this surprise as [MS2011](/docs/reference/errors/#ms2011).
 
 ## No stacked postfix conditions, at most one soak per expression
 
 ```mamba
-# yes
+ready = yes
+paused = no
+tick = -> present 'tick'
+user = {address: {city: {name: 'Oak Park'}}}
+
+# Preferred
 if ready and not paused
   tick()
 
@@ -98,7 +117,7 @@ address = user?.address
 place = address?.city
 city = place?.name
 
-# no
+# Alternative
 tick() if ready unless paused
 city = user?.address?.city?.name
 ```
@@ -142,16 +161,27 @@ keys, labeled loops, embedded JavaScript, heregex interpolation, macros, executa
 reader learns it instead of guessing:
 
 ```mamba
-# fancy: labeled loops: bail rows leaves both loops at once (https://mambascript.org/docs/fancy/labeled-loops)
+grid = [[1, 2], [2, 4]]
+target = 2
+match = nothing
+# Leave both loops at the first match. https://mambascript.org/docs/fancy/labeled-loops/
 rows: forEvery row, r in grid
   forEvery cell, c in row
-    bail rows if cell is target
+    if cell is target
+      match = [r, c]
+      bail rows
+present match
 ```
+
+Expect `[ 0, 1 ]`. Replace `bail rows` with `bail`. Now only the inner
+loop stops, so the second match replaces the first and you see `[ 1, 0 ]`.
 
 ## Files and projects
 
 - One `blueprint` or one concern per file; `share` at the bottom, `grab` at the top.
-- `check.js` in every project: every `.mamba` compiles strictly under both parsers with identical
-  JavaScript. `npm test` runs Jest through `mambascript/jest`.
+- In a project with MambaScript installed, compare `npx mamba --strict -p app.mamba`
+  with `npx mamba --strict --parser peg -p app.mamba`. Use your own filename.
+  Check the output of the running program too. Projects using Jest can load
+  `.mamba` files through [the Jest transform](/ecosystem/jest/).
 - Types on the public surface (models, controllers, utilities), `Any` inside.
 - Two-space indentation; no tabs mixed with spaces; a blank line between top-level definitions.

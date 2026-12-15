@@ -1,9 +1,9 @@
 ---
 title: The Quest Slate
-subtitle: A MambaScript and Kofu todo on your API, with JWT auth
-hook: "The pieces meet. A todo list written with Kofu, a MambaScript JSON API in Express, a token from the login you already proved with curl. The screen waits for the server before it says saved."
+subtitle: A Kofu todo board with an authenticated MambaScript API
+hook: "Bran knows the number of Sera’s quest. Can he rename it? Build the board, then try the request his screen never gives him a button for."
 read: 65
-artifact: "A todo app: register, login, and CRUD against your API, with the token on each request"
+artifact: "A two-account todo app and a record of what survived a reload, a failed save and an attempted edit by the wrong owner"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,416 +12,349 @@ docs:
   - /ecosystem/kofujs/
   - /docs/basics/project-templates/
 say:
-  - "fetch sends the token in the Authorization header. The server still verifies it."
-  - "Show saved only after a 2xx. Keep the draft if the request fails."
-  - "The token is a credential. Do not print it, and do not put it in the URL."
+  - "Bran has a valid token and the right todo ID. What else must match?"
+  - "While the server is thinking, where is the only copy of the draft?"
+  - "When the page reloads, which two places still remember something?"
 ---
 
 ## The hook
 
-The fixture was a file you controlled. The slate is the first screen that has to believe someone else. A person registers, a person logs in, the server signs a token, and every later request carries that token back. The list on the screen is whatever `GET /api/todos` returns for that token, not whatever the component hoped was true a moment earlier. Show saved only after a 2xx. Keep the draft if the request fails. The token is a credential. Do not print it, and do not put it in the URL.
+Sera writes *Oil the hinges* on her slate. The keeper gives her a receipt with a number on it. Bran picks it up.
 
-`fetch` sends the token in the `Authorization` header. The server still verifies it. A header that Postman added for you is not a header your browser will invent. A token that verifies is an identity, and identity is not yet permission. The todo routes have to decide, per record, whether this account owns this row. A button you hid in Kofu is not that decision. The decision is a query that includes the owner.
+“I know the number,” he says. “Can I change it to *Bran was here*?”
 
-By the end of the session you can register two accounts against your own API, create a todo as the first, and watch the second account's list stay empty. A refresh after a real 201 still shows the todo, because it was stored. Clearing the token and loading again sends you to the login form. The row never says saved while the response is still in flight.
+You sign Bran in. His slate is empty. There’s no **Rename** button anywhere. Sera relaxes.
 
-> *The slate does not get to announce that the ink is dry. The vault does.*
+Then Bran opens a terminal.
+
+What would you want the server to check before it lets that edit through? Write down a prediction. By the end of this session you’ll send Bran’s request against your own practice board. You’ll also pull the plug on the API while Sera has a draft in her hands.
 
 ## The idea
 
-Three motions, in order. Login: `POST /api/login` with the email and the password, and keep the token that comes back. Load: `GET /api/todos` with the bearer header, and render the array. Change: `POST`, `PATCH`, or `DELETE`, and trust the response body, not the hope. The screen is a client of the contract you already proved with curl and Postman. It does not get a softer contract because it is made of components. Two things change on purpose. The slate's accounts use an `email` where the guild door used a `name`; that is the one field of the seal that changes, and the user schema below is written again for it. Error bodies from this API on are `{ "error": "..." }` where the guild door answered `{ "message": "..." }`; pick one key per project and keep it, and from here the key is `error`.
+In [The Second Circle](/learn/4-11-the-second-circle/) a file supplied the starting list. Two people who asked for it got the same quests. This time two people will ask **the same URL** for a list and get different answers.
 
-The two processes stay two processes. webpack serves the page, usually at `http://localhost:5173`. Express serves the API at `http://localhost:3000`. The Kofu bundle never imports a Mongoose model. The model lives in the server project, behind routes. The client knows paths, methods, status codes, and JSON shapes. That boundary is the point of having built the API before the screen. If a component file starts requiring `mongoose`, the boundary is gone and the browser cannot run the file anyway.
+Think back to [Seals and Signets](/learn/4-9-seals-and-signets/). Verifying a signed token tells the server which account a request represents. That’s **authentication**. Deciding whether that account may change a particular todo is **authorization**. Bran can pass the first check and still fail the second.
 
-Login is an event, so it lives in a submit handler, not during presentation. The handler posts JSON. The content type is `application/json`, which means `express.json()` on the server will parse it, the same parser you already mounted for the courier. A 200 returns `{ "token": "..." }`. You store that string. A 401 leaves the form as it is and shows a failure. You do not store a token you did not receive. The signing is the library you already used: `jsonwebtoken`, documented at [github.com/auth0/node-jsonwebtoken](https://github.com/auth0/node-jsonwebtoken). `jwt.sign` puts `sub` on the payload, set to the user id, and sets an expiry. `jwt.verify` checks the signature and the expiry with the same secret. The secret comes from the environment. The payload uses Base64url encoding. Anyone holding the token can read `sub`. They cannot change it without breaking the signature. So `sub` may be an id. It must not be the password, and it must not be the hash.
+Draw one row with three boxes. Put a number in the first box, *Oil the hinges* in the second and *Sera* in the third. The database calls those fields `_id`, `title` and `owner`. Both IDs will be MongoDB identifiers. Add a little checkbox called `done`.
 
-The header on every later request is `Authorization: Bearer` plus a space plus the token. One space. The scheme is the word `Bearer`. The middleware splits on that space, refuses a missing header with 401, and refuses a token `verify` rejects with 401. The same message for a missing header and a bad token is fine. A different message for "no such email" and "wrong password" is not fine, because it tells a stranger which emails are registered. Login's failure text is one sentence for both cases.
-
-Where the token lives matters. This slate keeps it in `sessionStorage` under a name you choose, and also in Kofu state so a login re-renders into the board. `sessionStorage` survives a refresh of the tab and dies when the tab closes. That is why a refresh after a real 201 can load the todo again: the token is still there, the board sends it, the database still has the document. It is also readable by any script that runs on this origin, so you still never write it into `present`, never interpolate it into a URL, and never put it in an error string you render. A query string such as `/api/todos?access_token=` followed by the token would be copied into server logs, browser history, and the `Referer` header when the browser asks for something else. The header is the place. The URL is not a place for a credential.
-
-The token determines which component lives on the page. Without one the parent presents the login form. With one it mounts Board, whose `komponentDidMount` reads the owner’s todos. The board owns each pending request. When the owner signs out, `komponentWillUnmount` cancels it. A rejected token also sends the user back to login. Check for a canceled signal before changing the screen, even when the server has already finished its work.
-
-Change waits. The create handler prevents the browser submit, posts `{ "title": draft }` with the bearer header and the JSON content type, and then looks at the status. If the status is not a 2xx, the handler sets a notice that the todo was not saved, and it returns. The draft state is untouched, so the field still holds what the person typed. If the status is 201, the handler reads the JSON the server sent, appends that object to the list, clears the draft, and only then may the screen say saved. The object you append is the server's object, with the server's id and the server's owner. It is not a homemade `{ title: draft, saved: yes }` you invented before the request left the machine. [The routing guide](https://expressjs.com/en/guide/routing.html) is still the description of which method does which job. `POST` creates. `PATCH` changes a title or a done flag. `DELETE` removes. `GET` reads. The client does not get to pick a different meaning.
-
-The owner check is the part you cannot see from a happy-path screenshot. The schema has `title`, `done`, and `owner`. `owner` is an ObjectId referencing the user, required, and indexed because every list is a find by that field. `create` sets `owner` from `req.userId`, the `sub` the middleware verified. It does not read `owner` from the body. A client that sends someone else's id is ignored. `GET /api/todos` is `Todo.find({ owner: req.userId })`. There is no route that lists every todo in the collection. `PATCH` and `DELETE` use `findOneAndUpdate` and `findOneAndDelete` with `{ _id: req.params.id, owner: req.userId }` together. If that filter matches nothing, the response is 404. A missing todo and a todo owned by someone else look the same to the caller. The other person does not learn that the id exists. The evidence you owe this session is the list evidence: a todo created by one account is not listed for another. Hit the update route with the other account's token as well, once, so you know the filter is on the write and not only on the read.
-
-CORS sits between the two ports, and it is a browser rule, not an Express hobby. The page's origin is `http://localhost:5173`. The API's origin is `http://localhost:3000`. Those are different origins. A request with `Authorization` and `Content-Type: application/json` is not a "simple" request, so the browser first sends `OPTIONS` and asks permission. If Express does not answer that preflight with `Access-Control-Allow-Origin` set to the page's origin, the browser never sends the `POST`, and a log inside the `POST` handler stays silent. The console in the browser is the one that speaks, and it says the request was blocked by CORS. Postman does not perform this check. The request worked in Postman. The same request fails in the browser. That pair is the diagnosis. The `cors` package answers the preflight. Mount `cors({ origin: 'http://localhost:5173' })` before the routes, and if webpack printed a different port, use the origin it printed. The package's `origin` option is the setting. Credentials and cookies are not how this slate authenticates. The token is on the header you set yourself, so you do not need a cookie mode to make the bearer token go out.
-
-A napkin you can check a request against: the handler reads `Authorization`, verifies, and sets `req.userId`. The query includes that id. The response status is the only thing that flips the screen from draft to saved. The token is in the header and in `sessionStorage`, and it is absent from the path and the query string. A second account is a different `sub`, and the find does not return the first account's rows.
+Now put your finger over the owner box. Could you find this row with the number on the receipt? Uncover the box. Could you find a row with **that number and Bran as owner**? That’s the entire trick behind the update and delete queries.
 
 ![](diagram:session-4-12/fig1-model)
 
-### The header, verified again
+### Agree on the six replies
 
-The middleware is small on purpose. It has one job.
+Write the method and path down the left side of a page. Cover the last column and predict which reply has no body.
 
-```mamba
-grab jwt from "jsonwebtoken"
+| Request | What the caller supplies | Success |
+|---|---|---|
+| `POST /api/register` | Email and password | 201 with the email |
+| `POST /api/login` | Email and password | 200 with a token |
+| `GET /api/todos` | Token | 200 with this owner’s array |
+| `POST /api/todos` | Token and title | 201 with the new todo |
+| `PATCH /api/todos/:id` | Token and a title, a boolean `done` or both | 200 with the updated todo |
+| `DELETE /api/todos/:id` | Token | 204 with an empty body |
 
-requireUser = (req, res, next) ->
-  header = req.get("authorization") or ""
-  parts = header.split " "
-  if parts.length isnt 2 or parts[0] isnt "Bearer" or parts[1] is ""
-    return res.status(401).json {
-      error: "missing token"
-    }
-  attempt
-    payload = jwt.verify parts[1], process.env.JWT_SECRET
-    if not payload or not payload.sub
-      return res.status(401).json {
-        error: "bad token"
-      }
-    req.userId = payload.sub
-    return next()
-  onFail err
-    return res.status(401).json {
-      error: "bad token"
-    }
-share {requireUser}
-```
+Replace `:id` with the todo’s `_id`. For the last four requests the client sends `Authorization: Bearer` followed by a space and the token. The server reads the verified account ID from the token’s `sub` claim. Where in that table did the caller get to choose an owner?
 
-`req.get` folds the header name, so `Authorization` and `authorization` both arrive. `jwt.verify` throws when the signature is wrong, when the token is expired, and when the secret does not match. The `onFail` is 401, not 500. A 500 here would tell the client that your code crashed. The token was simply not acceptable. You do not attach the decoded payload's email and then trust it for authorization. You attach the id. The database is where the row's owner lives.
+Two details change from the guild door. The sign-in field is `email` now. Errors carry an `error` field, as in `{"error":"not found"}`. A missing or rejected token on a protected route earns 401. A valid token with a well-formed todo ID that belongs to somebody else earns 404, the same reply you’d get for a missing todo.
 
-On the client the header is built in one place so a request cannot forget it by having been copied from a snippet that only set the content type.
+![](trace:slateSave)
 
-```mamba
-bearerHeaders = (token :: String, jsonBody :: Boolean) ->
-  headers =
-    Authorization: "Bearer " + token
-  if jsonBody
-    headers["Content-Type"] = "application/json"
-  headers
-```
+### What survives a refresh?
 
-`GET` does not need a JSON content type. `POST` and `PATCH` do. `DELETE` does not. Calling this function is the whole client-side contract. Logging `headers` during development will print the token into the console, which is the thing the session forbids. If a request fails, log the status and the path. Leave the header value out of the log.
+Take out the drawing you made for Ivo and Beryl. Draw a box for `App` and put a smaller `Board` inside it. Give `App` the login form and the token. Give `Board` the draft, the rows and the request in progress. When the token goes away, which box should disappear with it?
 
-### The owner, on the server
+A refresh starts both components from scratch. We’ll let the tab remember a practice token in [sessionStorage](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage). That lets `App` mount the board again. The board must still ask MongoDB for the list through Express. An unsent title lives only in the board’s memory.
 
-```mamba
-grab mongoose from "mongoose"
-todoSchema = make mongoose.Schema {
-  title: {
-    type: String
-    required: yes
-    trim: yes
-  }
-  done: {
-    type: Boolean
-    default: no
-  }
-  owner: {
-    type: mongoose.Schema.Types.ObjectId
-    ref: "User"
-    required: yes
-    index: yes
-  }
-}
-Todo = mongoose.model "Todo", todoSchema
-
-listTodos = (req, res) ->
-  todos = waitForIt Todo.find({
-    owner: req.userId
-  }).sort {
-    createdAt: 1
-  }
-  res.json todos
-
-createTodo = (req, res) ->
-  title = if req.body and typeof req.body.title is "string" then req.body.title.trim() otherwise ""
-  if title is ""
-    return res.status(400).json {
-      error: "title required"
-    }
-  todo = waitForIt Todo.create {
-    title: title
-    owner: req.userId
-  }
-  res.status(201).json todo
-
-updateTodo = (req, res) ->
-  title = if req.body and typeof req.body.title is "string" then req.body.title.trim() otherwise ""
-  if title is ""
-    return res.status(400).json {
-      error: "title required"
-    }
-  todo = waitForIt Todo.findOneAndUpdate {
-    _id: req.params.id
-    owner: req.userId
-  }, {
-    title: title
-  }, {
-    returnDocument: 'after'
-    runValidators: yes
-  }
-  unless todo
-    return res.status(404).json {
-      error: "not found"
-    }
-  res.json todo
-
-deleteTodo = (req, res) ->
-  todo = waitForIt Todo.findOneAndDelete {
-    _id: req.params.id
-    owner: req.userId
-  }
-  unless todo
-    return res.status(404).json {
-      error: "not found"
-    }
-  res.status(204).end()
-share {Todo, listTodos, createTodo, updateTodo, deleteTodo}
-```
-
-`createdAt` in the sort needs a timestamp. Add `{ timestamps: yes }` as the second argument to `make mongoose.Schema` if you want `createdAt` without declaring it. The sort can also be `_id` if you would rather not think about timestamps today. The ownership filter is the part that cannot be optional.
-
-Walk two accounts. Sera registers, then logs in. The login response carries a token whose `sub` is her id. She posts "Oil the hinges." The document's `owner` is her id. Bran logs in. His `GET /api/todos` runs `find({ owner: branId })`. Sera's document is not in the cursor. Bran pastes Sera's todo id into `PATCH /api/todos/:id` with his own bearer token. The filter requires both the id and Bran's id. Nothing matches. He receives 404. Sera refreshes and the title is still "Oil the hinges." That is the owner check. A version that does `findById` and then updates, with a comment that says you should also compare the owner, will forget the comparison the first time someone is in a hurry. Put the owner in the filter so there is no second step to forget.
-
-`done` can be a separate `PATCH` that sends `{ "done": true }` if you would rather not overload title. If you accept either field, validate the types. `done` has to be a boolean. A string `"false"` is not false. Reject what you do not understand with 400, and write nothing.
-
-### The moment the screen says saved
-
-```mamba
-createTodo = (draft, token) ->
-  attempt
-    response = waitForIt fetch '/api/todos', {
-      method: 'POST'
-      headers: bearerHeaders(token, yes)
-      body: JSON.stringify {title: draft.trim()}
-    }
-    unless response.ok
-      return {notice: 'not saved', draft}
-    row = waitForIt response.json()
-    {row, draft: '', notice: 'saved'}
-  onFail error
-    {notice: 'not saved', draft}
-```
-
-`response.ok` is true for 200 through 299. 201 is inside that range. 400, 401, 404, and 500 are not. There are two different failures here, and the `attempt` is for the second one. A response with `ok` false means the server answered and said no. No response at all means `fetch` rejected, because the API is stopped or the network is down, and without the `attempt` that rejection is unhandled and the notice never changes. You traced both failures first in [the waiting room](/learn/4-2-the-waiting-room/), with `client.mamba` against a 404 and against a stopped server, and the `attempt` plus the `unless` guard here are that same five-line pattern with the form's words on the notice. Both failures land on the same notice, `not saved`, and both keep the draft. The notice `saved` is on the far side of that check, and so is the `concat`. There is no optimistic row. Optimistic UI is a later refinement you earn by being able to roll it back. This session's bug is the row that claims success before the server has agreed. Keep the draft on failure so the person can edit and send again without retyping the whole line.
-
-`DELETE` often returns 204 and an empty body. `response.ok` is still the check. `response.json()` on an empty body throws, which you would then display as a failure after a success. For 204, check `ok` and skip the parser. The same `attempt` wraps the delete, so a rejected `fetch` is `not deleted` rather than an unhandled error. Remove the id from local state only after that check. If the 204 never comes, the row stays.
-
-The login form and the board are two renders of one parent. The parent holds `token`. When `token` is empty, it returns the login and register forms. When `token` is set, it returns the board. You do not need a router for that. A register handler posts to `/api/register`, and on 201 it can either ask the person to log in or, if you also return a token from register, store it the same way login does. Returning a token from register is a convenience. It is not a different security model. The password still goes through `bcrypt.hash` on the way into the user document, and `bcrypt.compare` on login, the seal from the previous session. The cost factor you already chose is the one to keep using. Do not drop it to make the demo feel faster.
+**Keep this exercise on localhost with fictional accounts and throwaway passwords.** Any script running on the page’s origin can read that storage. [OWASP’s session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) advises against storing real credentials there. Keep passwords, hashes, keys and tokens out of logs, URLs, screenshots and notes. Logging out here removes the local copy. A token already issued can still work until it expires.
 
 ## The demonstration
 
-Two folders, two terminals. Stop the guild door first, with Ctrl-C in its terminal, so nothing else answers on 3000. The API is a new small server beside the guild door, built the same way as the courier: from `~/projects`, run `mkdir slate-api && cd slate-api && npm init -y && npm install mambascript express dotenv mongoose bcryptjs jsonwebtoken cors`, then write `server.mamba` from the block below. The guild door stays as it was. The client is a fresh webpack app: from `~/projects`, run the [webpack setup from the primer](/learn/4-10-the-illusionist-s-primer/), naming the folder `slate-client`, then `cd slate-client && npm install`, the same way you made the primer, and leave the primer as it is. `~/projects/slate-api` and `~/projects/slate-client` do not share a `package.json`. The client uses `@codecomeup/kofu` from the primer. The server uses `express`, `mongoose`, `bcryptjs`, `jsonwebtoken`, `dotenv` and `cors`. Copying `node_modules` from one to the other is how you get a client that thinks it can talk to the database.
+### Set up a clean pair of projects
 
-The complete API follows. Mount CORS and JSON parsing before the routes and put the error handler last. At startup, verify the configuration, connect and wait for the indexes before accepting requests.
+Use Node.js 24, Bash and the local MongoDB you used in [The Vault](/learn/4-5-the-vault/). Start MongoDB. Stop the primer, the guild door and any earlier practice servers with Ctrl-C. Leave their files alone.
+
+We’ll use MambaScript and Kofu 2.0.3. If either version reports `ETARGET`, work through the paper predictions and runnable checkpoint while you wait for the releases. Save the two-account tests for the working app.
+
+In terminal A, create a new API project. Start with a separate practice database. The guild’s users have a unique index on `name`. Two slate users without a name could collide on that index even with different emails.
+
+```bash
+cd ~/projects
+mkdir slate-api
+cd slate-api
+git init
+printf 'node_modules/\n.env\n' > .gitignore
+printf 'MONGODB_URI=\nJWT_SECRET=\nPAGE_ORIGIN=\n' > .env.example
+npm init -y
+npm install --save-exact mambascript@2.0.3
+npm install express@5 dotenv@18 mongoose@9 bcryptjs@3 jsonwebtoken@9 cors@2
+```
+
+Run this once in that new folder. Clearing old exports matters because dotenv normally keeps a value the shell already supplied. Generate a fresh signing key and write it straight to the ignored file.
+
+```bash
+unset MONGODB_URI JWT_SECRET PAGE_ORIGIN PORT
+if git check-ignore -q .env && test ! -e .env
+then
+  (umask 077
+   key=$(openssl rand -hex 32) &&
+   printf 'MONGODB_URI=mongodb://127.0.0.1:27017/slate\nJWT_SECRET=%s\nPAGE_ORIGIN=http://localhost:5173\n' "$key" > .env)
+fi
+git status --short
+```
+
+Expect `.env.example` in the list and `.env` absent. If you already have a file, check its settings privately before continuing. Restarting the API later uses the same key.
+
+### Give the clerk a new register
+
+Create `accounts.mamba`. Follow the path you know from 4.9. Registration trims and lowercases the email. The little pattern checks the shape of a practice address. It can’t tell you who owns a mailbox. Leave the password exactly as typed. Keep the minimum of 15 Unicode code points and bcrypt’s limit of 72 UTF-8 bytes. For an easy trial, use 15 to 72 plain ASCII characters.
+
+Find the line that asks for the hash on login. Which hash gets checked if the email is unfamiliar? Then find the audience on both sides of the signature. A pass for this project should say `slate`.
+
+```mamba
+# file: accounts.mamba
+grab express from 'express'
+grab bcrypt from 'bcryptjs'
+grab jwt from 'jsonwebtoken'
+grab {randomBytes} from 'node:crypto'
+grab mongoose from 'mongoose'
+
+userSchema = make mongoose.Schema {
+  email: {type: String, required: yes, unique: yes}
+  passwordHash: {type: String, required: yes, select: no}
+}
+User = mongoose.model 'User', userSchema
+accounts = express.Router()
+cost = 12
+dummyHash = missing
+secret = process.env.JWT_SECRET
+
+prepareAccounts = ->
+  unless /^[a-f0-9]{64}$/.test secret or ''
+    panic 'Check JWT_SECRET'
+  waitForIt User.init()
+  dummyHash = waitForIt bcrypt.hash randomBytes(24).toString('hex'), cost
+
+credentials = (body) ->
+  return nothing unless typeof body?.email is 'string'
+  email = body.email.trim().toLowerCase()
+  password = body.password
+  return nothing unless /^[^@\s]+@[^@\s]+$/.test email
+  return nothing unless typeof password is 'string'
+  return nothing if Array.from(password).length < 15 or bcrypt.truncates password
+  {email, password}
+
+accounts.post '/register', (req, res) ->
+  input = credentials req.body
+  unless input
+    return res.status(400).json error: 'check email and password length'
+  passwordHash = waitForIt bcrypt.hash input.password, cost
+  waitForIt User.create {email: input.email, passwordHash}
+  res.status(201).json email: input.email
+
+accounts.post '/login', (req, res) ->
+  input = credentials req.body
+  denied = -> res.status(401).json error: 'invalid email or password'
+  return denied() unless input
+  user = waitForIt User.findOne({email: input.email}).select '+passwordHash'
+  stored = if user then user.passwordHash otherwise dummyHash
+  matched = waitForIt bcrypt.compare input.password, stored
+  return denied() unless user and matched
+  options = {algorithm: 'HS256', audience: 'slate', expiresIn: '1h'}
+  token = jwt.sign {sub: String(user._id)}, secret, options
+  res.set 'Cache-Control', 'no-store'
+  res.json {token}
+
+requireUser = (req, res, next) ->
+  refuse = ->
+    res.set 'WWW-Authenticate', 'Bearer'
+    res.status(401).json error: 'sign in again'
+  header = req.get('Authorization') or ''
+  parts = /^Bearer +([^\s]+)$/i.exec header
+  return refuse() unless parts
+  options = {algorithms: ['HS256'], audience: 'slate'}
+  payload = missing
+  attempt
+    payload = jwt.verify parts[1], secret, options
+  onFail err
+    panic err unless err areYouA jwt.JsonWebTokenError
+    return refuse()
+  unless Number.isInteger(payload.exp) and typeof payload.sub is 'string' and /^[a-f0-9]{24}$/.test payload.sub
+    return refuse()
+  req.userId = payload.sub
+  next()
+
+share {accounts, prepareAccounts, requireUser}
+```
+
+The library checks the signature, audience and expiry. Our guard also requires an expiry and a plausible account ID before setting `req.userId`. Keep the call to `next()` outside the verification block. A later database error deserves its own diagnosis.
+
+### Ask two questions in one query
+
+Create `todos.mamba`. Start at `owned`. Point to the value that came from the receipt and the one that came from the signed pass. Look for both in the **same database operation** on each write to an existing row.
+
+```mamba
+# file: todos.mamba
+grab express from 'express'
+grab mongoose from 'mongoose'
+
+todoSchema = make mongoose.Schema {
+  title: {type: String, required: yes, trim: yes}
+  done: {type: Boolean, default: no}
+  owner: {type: mongoose.Schema.Types.ObjectId, ref: 'User', required: yes, index: yes}
+}, {timestamps: yes}
+Todo = mongoose.model 'Todo', todoSchema
+todos = express.Router()
+
+readTitle = (body) ->
+  if typeof body?.title is 'string' then body.title.trim() otherwise ''
+
+todos.get '/', (req, res) ->
+  rows = waitForIt Todo.find({owner: req.userId}).sort {createdAt: 1, _id: 1}
+  res.json rows
+
+todos.post '/', (req, res) ->
+  title = readTitle req.body
+  unless title
+    return res.status(400).json error: 'title required'
+  row = waitForIt Todo.create {title, owner: req.userId}
+  res.status(201).json row
+
+owned = (req) -> {_id: req.params.id, owner: req.userId}
+
+todos.patch '/:id', (req, res) ->
+  body = req.body or {}
+  changes = {}
+  if body.title isnt missing
+    changes.title = readTitle body
+    unless changes.title
+      return res.status(400).json error: 'title required'
+  if body.done isnt missing
+    unless typeof body.done is 'boolean'
+      return res.status(400).json error: 'done must be a boolean'
+    changes.done = body.done
+  unless Object.keys(changes).length
+    return res.status(400).json error: 'nothing to update'
+  options = {returnDocument: 'after', runValidators: yes}
+  row = waitForIt Todo.findOneAndUpdate owned(req), changes, options
+  unless row
+    return res.status(404).json error: 'not found'
+  res.json row
+
+todos.delete '/:id', (req, res) ->
+  row = waitForIt Todo.findOneAndDelete owned req
+  unless row
+    return res.status(404).json error: 'not found'
+  res.status(204).end()
+
+share {Todo, todos}
+```
+
+On create, the server picks two values itself. It takes `owner` from `req.userId` and lets the schema supply `done: no`. The list uses the same owner and sorts by creation time. The schema’s `timestamps` setting supplies `createdAt`.
+
+An update has a subtle case. Imagine Sera choosing **Reopen**. The value of `done` is false. What would happen if the handler started with `if body.done`? Checking for `missing` lets a real false through. The string `"false"` still fails the boolean check. Only approved fields make it into `changes`. The option `returnDocument: 'after'` asks for the row the screen should show next.
+
+![](trace:slateScope)
+
+### Open the API
+
+Create `server.mamba`. Look for the single mount that puts all four todo routes behind `requireUser`. Express 5 forwards a rejected asynchronous handler to the error middleware at the bottom.
 
 ```mamba
 # file: server.mamba
 grab 'dotenv/config'
-grab express from "express"
-grab cors from "cors"
-grab bcrypt from "bcryptjs"
-grab jwt from "jsonwebtoken"
-grab mongoose from "mongoose"
+grab express from 'express'
+grab cors from 'cors'
+grab mongoose from 'mongoose'
+grab {accounts, prepareAccounts, requireUser} from './accounts.mamba'
+grab {Todo, todos} from './todos.mamba'
+
 app = express()
-pageOrigin = process.env.PAGE_ORIGIN or "http://localhost:5173"
-app.use cors {
-  origin: pageOrigin
-}
+port = Number process.env.PORT or 3000
+app.use cors {origin: process.env.PAGE_ORIGIN or 'http://localhost:5173'}
 app.use express.json()
-userSchema = make mongoose.Schema {
-  email: {
-    type: String
-    required: yes
-    unique: yes
-    lowercase: yes
-    trim: yes
-  }
-  passwordHash: {
-    type: String
-    required: yes
-  }
-}
-todoSchema = make mongoose.Schema {
-  title: {
-    type: String
-    required: yes
-    trim: yes
-  }
-  done: {
-    type: Boolean
-    default: no
-  }
-  owner: {
-    type: mongoose.Schema.Types.ObjectId
-    ref: "User"
-    required: yes
-    index: yes
-  }
-}, {
-  timestamps: yes
-}
-User = mongoose.model "User", userSchema
-Todo = mongoose.model "Todo", todoSchema
+app.use (req, res, next) ->
+  present req.method, req.path
+  res.set 'Cache-Control', 'no-store'
+  next()
 
-requireUser = (req, res, next) ->
-  header = req.get("authorization") or ""
-  parts = header.split " "
-  if parts.length isnt 2 or parts[0] isnt "Bearer" or parts[1] is ""
-    return res.status(401).json {
-      error: "missing token"
-    }
-  attempt
-    payload = jwt.verify parts[1], process.env.JWT_SECRET
-    unless payload and typeof payload.sub is "string" and /^[a-f0-9]{24}$/i.test(payload.sub)
-      return res.status(401).json {error: "bad token"}
-    req.userId = payload.sub
-    return next()
-  onFail err
-    return res.status(401).json {
-      error: "bad token"
-    }
-app.post "/api/register", (req, res) ->
-  email = if req.body and typeof req.body.email is "string" then req.body.email.trim().toLowerCase() otherwise ""
-  password = if req.body and typeof req.body.password is "string" then req.body.password otherwise ""
-  if email is "" or password.length < 8
-    return res.status(400).json {
-      error: "email and a password of 8 or more characters"
-    }
-  passwordHash = waitForIt bcrypt.hash password, 12
-  attempt
-    waitForIt User.create {
-      email: email
-      passwordHash: passwordHash
-    }
-  onFail err
-    if err.code is 11000
-      return res.status(409).json {
-        error: "email already registered"
-      }
-    panic err
-  res.status(201).json {
-    email: email
-  }
-
-app.post "/api/login", (req, res) ->
-  email = if req.body and typeof req.body.email is "string" then req.body.email.trim().toLowerCase() otherwise ""
-  password = if req.body and typeof req.body.password is "string" then req.body.password otherwise ""
-  user = waitForIt User.findOne {
-    email: email
-  }
-  match = if user then waitForIt bcrypt.compare password, user.passwordHash otherwise no
-  unless match
-    return res.status(401).json {
-      error: "invalid credentials"
-    }
-  token = jwt.sign {
-    sub: String user._id
-  }, process.env.JWT_SECRET, {
-    expiresIn: "2h"
-  }
-  res.json {
-    token: token
-  }
-
-app.get "/api/todos", requireUser, (req, res) ->
-  todos = waitForIt Todo.find({
-    owner: req.userId
-  }).sort {
-    createdAt: 1
-  }
-  res.json todos
-
-app.post "/api/todos", requireUser, (req, res) ->
-  title = if req.body and typeof req.body.title is "string" then req.body.title.trim() otherwise ""
-  if title is ""
-    return res.status(400).json {
-      error: "title required"
-    }
-  todo = waitForIt Todo.create {
-    title: title
-    owner: req.userId
-    done: no
-  }
-  res.status(201).json todo
-
-app.patch "/api/todos/:id", requireUser, (req, res) ->
-  body = req.body or {}
-  if body.done isnt missing and typeof body.done isnt "boolean"
-    return res.status(400).json {error: "done must be a boolean"}
-  if body.title isnt missing and typeof body.title isnt "string"
-    return res.status(400).json {error: "title must be a string"}
-  updates = {}
-  if typeof body.title is "string"
-    title = body.title.trim()
-    if title is ""
-      return res.status(400).json {
-        error: "title required"
-      }
-    updates.title = title
-  if typeof body.done is "boolean"
-    updates.done = body.done
-  if _.keys(updates).length is 0
-    return res.status(400).json {
-      error: "nothing to update"
-    }
-  todo = waitForIt Todo.findOneAndUpdate {
-    _id: req.params.id
-    owner: req.userId
-  }, updates, {
-    returnDocument: 'after'
-    runValidators: yes
-  }
-  unless todo
-    return res.status(404).json {
-      error: "not found"
-    }
-  res.json todo
-
-app.delete "/api/todos/:id", requireUser, (req, res) ->
-  todo = waitForIt Todo.findOneAndDelete {
-    _id: req.params.id
-    owner: req.userId
-  }
-  unless todo
-    return res.status(404).json {
-      error: "not found"
-    }
-  res.status(204).end()
+app.use '/api', accounts
+app.use '/api/todos', requireUser, todos
+app.use (req, res) ->
+  res.status(404).json error: 'unknown path'
 
 app.use (err, req, res, next) ->
-  if res.headersSent
-    return next err
-  status = if err.name is "CastError" then 400 otherwise err.status or 500
-  res.status(status).json {
-    error: if status is 500 then "server error" otherwise err.message
-  }
+  return next err if res.headersSent
+  if err.code is 11000
+    return res.status(409).json error: 'email already registered'
+  if err.name is 'CastError'
+    return res.status(400).json error: 'bad id'
+  if err.status >= 400 and err.status < 500
+    return res.status(err.status).json error: 'check request'
+  res.status(500).json error: 'server error'
 
 main = ->
-  unless process.env.JWT_SECRET
-    panic make Error "JWT_SECRET is required"
-  waitForIt mongoose.connect process.env.MONGODB_URI or "mongodb://127.0.0.1:27017/slate"
-  waitForIt User.init()
+  uri = process.env.MONGODB_URI
+  panic 'Check MONGODB_URI' unless uri
+  waitForIt mongoose.connect uri
+  waitForIt prepareAccounts()
   waitForIt Todo.init()
-  port = process.env.PORT or 3000
-  app.listen port, ->
-    present "listening on " + port
+  app.listen port, 'localhost', (err) ->
+    panic err if err exists
+    present "listening on #{port}"
 
 attempt
   waitForIt main()
 onFail err
   complain err.message
-  process.exit 1
+  waitForIt mongoose.disconnect()
+  process.exitCode = 1
 ```
 
-`bcrypt.compare` still runs when the user is missing only if you structure it carefully. The code above skips `compare` when there is no user, and still returns the same 401. Timing will differ. For this slate, the shared message is the requirement. You can later hash a dummy when the user is missing if you want the timing closer. Do not return a different status.
+Start it in terminal A.
 
-Start Mongo if it is not running. In `slate-api`, write a `.env` with three lines: `MONGODB_URI=mongodb://127.0.0.1:27017/slate`, `JWT_SECRET=` followed by a long random string, and `PAGE_ORIGIN=http://localhost:5173`. The database name matters. A `MONGODB_URI` still exported from the guild door's sessions may point at `guild_keeper`, whose `users` collection carries a unique index on `name` that slate users do not have, and the second register would fail with a 409 that blames the email. The `dotenv/config` import does not override a variable the shell already exports, so `unset MONGODB_URI` first if an earlier export is still in this shell. Then run `npx mamba server.mamba`. The listen line is the API being up. It is not the page. In the second terminal, `cd ~/projects/slate-client && npm run dev` prints `http://localhost:5173`, the origin the `.env` named.
+```bash
+npx mamba --strict server.mamba
+```
 
-Keep the primer’s mount file. In `src/App.mamba`, choose the development server when running webpack and a same-origin API for a combined deployment. The request helper handles 204 before decoding JSON. Pressing Rename borrows the composer for one record. The Cancel button abandons that edit without sending a request.
+Wait for `listening on 3000`. In terminal B, try the protected list before building a single button.
+
+```bash
+curl -i http://localhost:3000/api/todos
+```
+
+Expect 401, a `WWW-Authenticate: Bearer` header and `{"error":"sign in again"}`. Check A for `GET /api/todos`. If you get an empty array already, check the order of middleware on the todo mount.
+
+### Reuse the primer’s browser setup
+
+In B, start a fresh `slate-client` next to `slate-api`. We’ll borrow only the webpack setup, HTML shell and mount from your working `primer`. Its `package.json` and lockfile describe the dependencies. `npm ci` installs them in the new project.
+
+```bash
+cd ~/projects
+mkdir slate-client
+cd slate-client
+git init
+mkdir src tools public
+cp ../primer/package.json ../primer/package-lock.json ../primer/webpack.config.mamba ../primer/index.html .
+cp ../primer/tools/mamba-loader.mamba ../primer/tools/copy-public.mamba tools/
+cp ../primer/src/main.mamba src/
+printf 'node_modules/\n.build/\ndist/\n.env\n' > .gitignore
+npm pkg set name=slate-client
+npm install --package-lock-only
+npm ci
+```
+
+Change the title in `index.html` to **Quest slate**. If you don’t have the primer, follow [Build the browser project](/learn/4-10-the-illusionist-s-primer/#build-the-browser-project) with the folder name `slate-client` through `src/main.mamba`, then return here. The [project templates guide](/docs/basics/project-templates/#one-server-or-two) shows why `fullstack-lab` has a different setup.
+
+### Send a request from the right place
+
+The page lives at `http://localhost:5173`. A relative path such as `/api/todos` would send the browser straight back to webpack. Supply the API’s address in `src/request.mamba`.
 
 ```mamba
-# file: src/App.mamba
-grab {Komponent} from '@codecomeup/kofu/core'
-grab {main, h1, button, form, input, p, ul, li, span, komponent} from '@codecomeup/kofu/view'
+# file: src/request.mamba
+base = 'http://localhost:3000'
 
-base = if location.port is '5173' then 'http://localhost:3000' otherwise ''
-key = 'slateToken'
-
-request = (path, method, token, data, signal) ->
+request = (path, method, expected, token, data, signal) ->
   headers = {}
   if token
     headers.Authorization = "Bearer #{token}"
@@ -429,54 +362,74 @@ request = (path, method, token, data, signal) ->
     headers['Content-Type'] = 'application/json'
   body = JSON.stringify data
   response = waitForIt fetch base + path, {method, headers, body, signal}
-  unless response.ok
-    error = make Error 'Request refused'
+  unless response.ok and response.status is expected
+    error = make Error 'Unexpected response'
     error.status = response.status
     panic error
-  if response.status is 204 then nothing otherwise response.json()
+  return nothing if response.status is 204
+  response.json()
+
+share request
+```
+
+Read the arguments in order. Where are we going? Which verb? Which reply did the table promise? Does this call need a token, a body or a way to cancel it? When `data` is missing, `JSON.stringify` returns `undefined` and the request goes out without a body.
+
+As in [The Waiting Room](/learn/4-2-the-waiting-room/), `fetch` can resolve with an HTTP error. We check `response.ok` and the specific status we expected. A refusal carries its status into `onFail`. A broken connection can reject before we get any status. On a successful delete, stop at 204. What would a JSON parser do with zero bytes?
+
+The ports differ, so the browser applies [cross-origin resource sharing, or CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS). For JSON or an authorization header it can first send an `OPTIONS` request called a **preflight**. The API’s `cors` middleware answers with the allowed page origin. The browser can reuse a recent preflight result. The middleware knows nothing about Sera’s rows.
+
+### Give the board one request at a time
+
+Create `src/Board.mamba`. Read `save` first, then `run`. Put a finger on the first line allowed to clear a successful create. Everything above that line has to work while Sera can still see what she typed.
+
+```mamba
+# file: src/Board.mamba
+grab {Komponent} from '@codecomeup/kofu/core'
+grab {main, h1, button, form, input, p, ul, li, span} from '@codecomeup/kofu/view'
+grab request from './request'
 
 blueprint Board inheritsFrom Komponent
-  state: -> {rows: [], draft: '', editing: '', busy: no, notice: ''}
+  state: -> {rows: [], draft: '', editing: '', ready: no, busy: no, notice: 'Loading…'}
 
   komponentDidMount: -> @run 'GET'
   komponentWillUnmount: -> @controller?.abort()
 
   run: (method, id = '', data) =>
-    if @state.busy
-      return
+    return if @state.busy
     @controller = make AbortController()
     {signal} = @controller
-    @setState {busy: yes, notice: ''}
     path = if id then "/api/todos/#{id}" otherwise '/api/todos'
+    expected = {GET: 200, POST: 201, PATCH: 200, DELETE: 204}
+    notice = if method is 'GET' then 'Loading…' otherwise 'Waiting…'
+    @setState {busy: yes, notice}
     attempt
-      saved = waitForIt request path, method, @props.token, data, signal
-      if signal.aborted
-        return
+      result = waitForIt request path, method, expected[method], @props.token, data, signal
+      return if signal.aborted
       rows = @state.rows
-      keep = (row) -> row._id isnt id
-      replace = (row) -> if row._id is id then saved otherwise row
       consider method
         when 'GET'
-          @setState rows: saved
+          @setState {rows: result, ready: yes, notice: ''}
         when 'POST'
-          @setState {rows: rows.concat([saved]), draft: '', notice: 'saved'}
+          @setState {rows: rows.concat([result]), draft: '', notice: 'Saved'}
         when 'PATCH'
-          draft = if data.title then '' otherwise @state.draft
-          @setState {rows: _.map(rows, replace), notice: 'saved', draft, editing: ''}
+          replace = (row) -> if row._id is id then result otherwise row
+          draft = if @state.editing then '' otherwise @state.draft
+          @setState {rows: _.map(rows, replace), draft, editing: '', notice: 'Saved'}
         when 'DELETE'
-          @setState {rows: _.filter(rows, keep), notice: 'deleted'}
+          keep = (row) -> row._id isnt id
+          @setState {rows: _.filter(rows, keep), notice: 'Deleted'}
     onFail error
-      unless signal.aborted
-        if error.status is 401
-          @props.logout()
-        otherwise
-          notice = if method is 'DELETE' then 'not deleted' otherwise 'not saved'
-          @setState notice: if method is 'GET' then 'Load failed. Refresh to retry.' otherwise notice
+      return if signal.aborted
+      return @props.expired() if error.status is 401
+      notice = if method is 'DELETE' then 'Delete unconfirmed' otherwise 'Save unconfirmed'
+      if method is 'GET'
+        notice = 'Load failed. Refresh to retry.'
+      @setState {notice}
     regardless
-      unless signal.aborted
-        @setState busy: no
+      @setState {busy: no} unless signal.aborted
 
-  edit: (event) => @setState draft: event.target.value
+  edit: (event) => @setState {draft: event.target.value, notice: ''}
+  cancel: => @setState {editing: '', draft: '', notice: ''}
   save: (event) =>
     event.preventDefault()
     title = @state.draft.trim()
@@ -489,32 +442,65 @@ blueprint Board inheritsFrom Komponent
   row: (todo) =>
     id = todo._id
     locked = @state.busy or Boolean(@state.editing)
-    rename = => @setState {editing: id, draft: todo.title}
+    occupied = locked or Boolean(@state.draft)
+    rename = => @setState {editing: id, draft: todo.title, notice: ''}
     toggle = => @run 'PATCH', id, {done: not todo.done}
     remove = => @run 'DELETE', id
     li {key: id}, ->
       span todo.title
-      button {onclick: rename, disabled: locked}, 'Rename'
+      button {onclick: rename, disabled: occupied}, 'Rename'
       button {onclick: toggle, disabled: locked}, if todo.done then 'Reopen' otherwise 'Done'
       button {onclick: remove, disabled: locked}, 'Delete'
 
   present: ->
-    draft = @state.draft
-    busy = @state.busy
-    editing = @state.editing
     rows = @state.rows
+    draft = @state.draft
+    editing = @state.editing
+    ready = @state.ready
+    busy = @state.busy
     notice = @state.notice
-    cancel = => @setState {editing: '', draft: ''}
     main =>
       h1 'Quest slate'
       button {onclick: @props.logout}, 'Log out'
-      form {onsubmit: @save}, =>
-        input {'aria-label': 'Title', value: draft, disabled: busy, oninput: @edit}
-        button {type: 'submit', disabled: busy}, if editing then 'Save' otherwise 'Add'
-        if editing
-          button {type: 'button', onclick: cancel, disabled: busy}, 'Cancel'
       p {role: 'status'}, notice
-      ul => @row todo forEvery todo in rows
+      if ready
+        form {onsubmit: @save}, =>
+          input {
+            'aria-label': 'Title'
+            placeholder: 'New quest'
+            value: draft
+            disabled: busy
+            oninput: @edit
+          }
+          button {type: 'submit', disabled: busy}, if editing then 'Save' otherwise 'Add'
+          if editing
+            button {type: 'button', onclick: @cancel, disabled: busy}, 'Cancel'
+        if rows.length
+          ul => _.each rows, @row
+        otherwise
+          p 'Your slate is empty.'
+
+share Board
+```
+
+The empty array at startup can mean two things. The board might still be waiting, or the server might have confirmed an empty list. The `ready` flag lets us say **Your slate is empty.** only after the read succeeds. A failed read invites a refresh and keeps the composer closed.
+
+While a write is pending, the title field and row actions wait. Otherwise a reply for *Oil the hinges* could erase a new draft Sera had already started. **Rename** borrows the same field and records the row ID in `editing`. It waits for an empty field so it won’t overwrite a draft. **Cancel** abandons that edit locally.
+
+**Log out** stays available. When the board leaves, `komponentWillUnmount` aborts its pending request. The signal check also protects against a late result. Canceling a browser request can’t undo a write that the server has already made.
+
+### Decide which screen belongs here
+
+Create `src/App.mamba`. One form gives us two submit buttons. `event.submitter` tells us which button was used. Both actions send credentials, but only one reply should put a board on the page.
+
+```mamba
+# file: src/App.mamba
+grab {Komponent} from '@codecomeup/kofu/core'
+grab {main, h1, button, form, input, p, komponent} from '@codecomeup/kofu/view'
+grab request from './request'
+grab Board from './Board'
+
+key = 'slateToken'
 
 blueprint App inheritsFrom Komponent
   state: ->
@@ -526,25 +512,34 @@ blueprint App inheritsFrom Komponent
 
   logout: =>
     sessionStorage.removeItem key
-    @setState {token: '', password: '', notice: ''}
+    @setState {token: '', email: '', password: '', notice: ''}
+
+  expired: =>
+    @logout()
+    @setState notice: 'Sign in again.'
 
   enter: (event) =>
     event.preventDefault()
-    if @state.busy
-      return
+    return if @state.busy
     email = @state.email
     password = @state.password
     action = event.submitter?.value or 'login'
-    @setState busy: yes
+    expected = if action is 'register' then 201 otherwise 200
+    @setState {busy: yes, notice: 'Waiting…'}
     attempt
-      data = waitForIt request "/api/#{action}", 'POST', '', {email, password}
+      reply = waitForIt request "/api/#{action}", 'POST', expected, '', {email, password}
       if action is 'register'
         @setState notice: 'Registered. Log in.'
       otherwise
-        sessionStorage.setItem key, data.token
-        @setState {token: data.token, password: ''}
+        sessionStorage.setItem key, reply.token
+        @setState {token: reply.token, password: '', notice: ''}
     onFail error
-      @setState notice: 'Check your credentials'
+      notice = 'Could not reach the slate. Try again.'
+      consider error.status
+        when 400 then notice = 'Check email and password length.'
+        when 401 then notice = 'Check email and password.'
+        when 409 then notice = 'Email already registered.'
+      @setState {notice}
     regardless
       @setState busy: no
 
@@ -555,77 +550,160 @@ blueprint App inheritsFrom Komponent
     notice = @state.notice
     busy = @state.busy
     if token
-      return komponent Board, {token, logout: @logout}
-    address = (event) => @setState email: event.target.value
-    secret = (event) => @setState password: event.target.value
-    form {onsubmit: @enter}, ->
-      input {'aria-label': 'Email', type: 'email', value: email, oninput: address}
-      input {'aria-label': 'Password', type: 'password', value: password, oninput: secret}
-      button {value: 'login', disabled: busy}, 'Log in'
-      button {value: 'register', disabled: busy}, 'Register'
+      return komponent Board, {token, logout: @logout, expired: @expired}
+    address = (event) => @setState {email: event.target.value, notice: ''}
+    secret = (event) => @setState {password: event.target.value, notice: ''}
+    main =>
+      h1 'Quest slate'
+      p 'Use a practice email and a throwaway password of 15 to 72 ASCII characters.'
+      form {onsubmit: @enter}, ->
+        input {
+          type: 'email'
+          'aria-label': 'Email'
+          placeholder: 'Email'
+          value: email
+          disabled: busy
+          oninput: address
+        }
+        input {
+          type: 'password'
+          'aria-label': 'Password'
+          placeholder: 'Password'
+          value: password
+          disabled: busy
+          oninput: secret
+        }
+        button {value: 'login', disabled: busy}, 'Log in'
+        button {value: 'register', disabled: busy}, 'Register'
       p {role: 'status'}, notice
 
 share App
 ```
 
-Register two fictional accounts using the form. Registration leaves the login screen in place until you sign in. The board uses MongoDB’s `_id` for identity. Rename a row, toggle it, reload and inspect the result. Log in to your second account in a separate browser context. Verify that its list excludes the first account’s work, then verify that the server also refuses a change to that record. Hiding the row alone cannot prove ownership.
+On registration the form stays open for login. On login the token goes into the tab’s storage and the parent’s state. Look at `expired`. If the server rejects a pass, we remove the whole board, including any private draft. That’s a deliberate exception to keeping drafts through failed saves. The next person to sign in gets a fresh board.
 
-Try the failure on purpose. Stop the API and submit a todo. The notice says not saved. The draft is still in the field. Start the API and submit again. The notice says saved, and the row's text is the title the JSON returned. Refresh the browser. The board mounts because `sessionStorage` still has the token, and the row is there because MongoDB has the document. Log out. The form returns. Logging out removes the token locally. Test an actual 401 separately. In the browser’s storage panel, replace the practice token under `slateToken` with `invalid`, reload and confirm the API returns 401 and the form reappears.
+In B, run the build and then the development server.
 
-The checkpoint models the status gate, the header, the owner filter, and the refusal to put the token in the URL. The webpack app and the API are the real proof.
+```bash
+npm run build
+npm run dev
+```
+
+Open `http://localhost:5173`. Open the browser’s Network panel and filter for `/api/`. Keep it private. Read methods, paths and statuses. Skip login bodies and avoid copying request headers.
+
+### Put Sera’s receipt to the test
+
+1. Use `sera@example.test` and a fresh throwaway password. Choose **Register**. Expect 201 and **Registered. Log in.** Choose **Log in**. Find two 200s in order, first login and then the list. Which response made the empty message appear?
+2. Type *Oil the hinges*. If your Network panel offers throttling, choose a slow connection. Click **Add** once. Look for **Waiting…**, the draft still in place and no new row. After 201, expect **Saved**, one row and a clear field. Return the network to normal.
+3. In the response to the **todo create**, copy just the row’s `_id`. Leave `owner` alone. Refresh the page. Expect a GET with the same row and no second POST. Check that the GET has an `Authorization` header and the URL contains no token.
+4. In a separate private window or browser profile, register and sign in as `bran@example.test` with a different practice password. Use a new account with an empty list. Leave Sera signed in where she is. Bran’s GET should return 200 and `[]`.
+
+![](checkpoint:empty)
+
+We still haven’t answered Bran’s question. A missing button only tells us about the screen. Let’s send his request directly from a small MambaScript program using the very same request helper. In `slate-client`, beside `package.json`, create `check-owner.mamba`. It takes the email and todo ID as arguments and reads the practice password privately from standard input.
+
+```mamba
+# file: check-owner.mamba
+grab {readFileSync} from 'node:fs'
+grab request from './src/request.mamba'
+
+checkOwner = ->
+  [email, id] = process.argv.slice 2
+  unless /^[a-f0-9]{24}$/.test id
+    panic 'Copy the todo _id'
+  password = readFileSync 0, 'utf8'
+  {token} = waitForIt request '/api/login', 'POST', 200, '', {email, password}
+  rows = waitForIt request '/api/todos', 'GET', 200, token
+  present 'Visible rows', rows.length
+  panic 'Use the new account with an empty list' if rows.length
+  attempt
+    waitForIt request "/api/todos/#{id}", 'PATCH', 200, token, {title: 'Bran was here'}
+  onFail error
+    panic error unless error.status is 404
+    return present 'PATCH returned 404'
+  panic 'The owner check failed'
+
+attempt
+  waitForIt checkOwner()
+onFail error
+  complain error.message, error.status or ''
+  process.exitCode = 1
+```
+
+In terminal C, run this in Bash. Enter Sera’s todo ID at the first prompt and Bran’s password at the second. The pipe avoids putting a password in the command history. Use only your two practice accounts.
+
+```bash
+cd ~/projects/slate-client
+read -r -p 'Sera todo ID: ' todo
+IFS= read -r -s -p 'Bran practice password: ' practice
+printf '\n'
+printf '%s' "$practice" | npx mamba --strict check-owner.mamba bran@example.test "$todo"
+unset practice todo
+```
+
+Expect `Visible rows 0` and `PATCH returned 404`. Refresh Sera’s tab again. It should still say *Oil the hinges*. A typo in the ID can also earn a 404. Check that your ID matches Sera’s receipt and use **Rename** on her board to change the same row to *Oil the west hinges*. Confirm her PATCH to that ID returns 200. Which part of the database filter could Bran never supply just by knowing the number?
+
+### Lose the connection
+
+On Sera’s board choose **Done**. Refresh. The action on that row should now say **Reopen**. In terminal A, stop only Express with Ctrl-C. Leave webpack and MongoDB running.
+
+![](checkpoint:saved)
+
+Type *Buy rope* and choose **Add**. Expect **Save unconfirmed**, the draft still visible and no new row. We know the API was down before that click. In general, a reply can get lost after a successful write. If you’re unsure, check the saved list in a separate signed-in window before retrying.
+
+![](checkpoint:unconfirmed)
+
+Restart A with `npx mamba --strict server.mamba`. Wait for the listening message, then choose **Add** once. Refresh. Which records survived the server restart? Which text survived only because you kept Sera’s tab open?
+
+### What if the reply was the only thing you lost?
+
+Here’s a separate run you can study without making any changes to your slate. Sera pressed **Add** once for *Pack chalk*. This time the API was up. We interrupted the reply as it came back to the browser.
+
+![](checkpoint:lost)
+
+Sera copied her draft and refreshed the page. She never pressed **Add** a second time.
+
+![](checkpoint:reload)
+
+The two slates showed the same warning for different reasons. With the server stopped, *Buy rope* never reached it. Here the API had already saved *Pack chalk*. What evidence would you want before sending another request?
+
+### Check your predictions
+
+This checkpoint uses a pretend token and two rows in memory. Predict which edit the owner filter admits and what happens to the draft at 500. The browser and terminal tests are where you verify the actual application.
 
 ```mamba run=checkpoint-4-12
 check = (condition :: Boolean, message :: String) ->
   unless condition
     panic make Error message
-  present "PASS:", message
+  present 'PASS', message
 
-applySave = (draft :: String, status :: Number, body) ->
-  if status < 200 or status >= 300
-    return {
-      notice: "not saved"
-      draft: draft
-      rows: []
-    }
-  notice: "saved"
-  draft: ""
-  rows: [body]
-failed = applySave "Oil the hinges", 500, nothing
-check failed.notice is "not saved" and failed.draft is "Oil the hinges" and failed.rows.length is 0, "a non-2xx keeps the draft and adds no row"
-created = applySave "Oil the hinges", 201, {
-  _id: "t1"
-  title: "Oil the hinges"
-}
-check created.notice is "saved" and created.draft is "" and created.rows[0]._id is "t1", "a 201 is the moment the row is saved"
+save = (draft, status, row) ->
+  unless status is 201 and row?._id
+    return {draft, rows: [], notice: 'Save unconfirmed'}
+  {draft: '', rows: [row], notice: 'Saved'}
 
-describeRequest = (path :: String, token :: String) ->
-  url: path
-  authorization: "Bearer " + token
-  tokenInUrl: path.indexOf(token) isnt -1
-request = describeRequest "/api/todos", "eyJhbGciOi.payload.sig"
-check request.authorization is "Bearer eyJhbGciOi.payload.sig" and request.tokenInUrl is no, "the token is in the Authorization header and not the URL"
+title = 'Oil the hinges'
+receipt = {_id: 't1', owner: 'sera', title}
+failed = save title, 500, nothing
+check failed.draft is title and failed.rows.length is 0, 'Keep the draft on failure'
+created = save title, 201, receipt
+check created.draft is '' and created.rows[0]._id is 't1', 'Keep the server ID'
 
-visibleTo = (todos, userId) ->
-  _.filter todos, (todo) ->
-    todo.owner is userId
+token = 'practice-pass'
+path = '/api/todos'
+headers = {Authorization: "Bearer #{token}"}
+check headers.Authorization is 'Bearer practice-pass' and not path.includes(token), 'Keep the pass in the header'
 
-all = [{
-  _id: "t1"
-  owner: "sera"
-  title: "Oil the hinges"
-}, {
-  _id: "t2"
-  owner: "bran"
-  title: "Buy rope"
-}]
-seras = visibleTo all, "sera"
-check seras.length is 1 and seras[0]._id is "t1", "the list is filtered by the token user"
-
-canMutate = (todo, userId) ->
-  todo.owner is userId
-check canMutate(all[0], "bran") is no, "another account does not pass the owner filter"
-present "ok: checkpoint-4-12"
+rows = [receipt, {_id: 't2', owner: 'bran', title: 'Buy rope'}]
+visible = (user) -> _.filter rows, (row) -> row.owner is user
+matches = (row, id, user) -> row._id is id and row.owner is user
+check visible('bran').length is 1 and visible('bran')[0]._id is 't2', 'List only Bran’s rows'
+check matches(receipt, 't1', 'sera'), 'Sera can edit this row'
+check not matches(receipt, 't1', 'bran'), 'The receipt alone cannot authorize Bran'
+present 'ok: checkpoint-4-12'
 ```
+
+![](checkpoint:checkpoint-4-12)
 
 ## Where it breaks
 
@@ -633,66 +711,72 @@ present "ok: checkpoint-4-12"
 
 ### Saved too early
 
-The row says saved, and a reload shows the old text, or the row is gone. The setter ran before the response. You appended a local object, or you set the notice, and only then used `waitForIt` on the request, and the fetch came back 400 or failed to connect. The screen had already told the truth you wanted. Reload mounts the board, the board trusts the server, and the server never received a document.
-
-Move every state update that means "this exists" to the far side of `response.ok`. On the failure branch, return while the draft still holds the title. Read the status in the network panel. If it is red and the UI said saved, you are in this section even if the happy path works with the API running. Stop the API and submit. The UI's job in that moment is to keep the draft and withhold the word saved. A 201 with a body is the only path that appends, and the appended object is the parsed body, so a later `DELETE` has a real `_id`.
-
-A cousin of this bug parses JSON before checking the status. Error bodies are JSON too. You might append `{ error: 'title required' }` as if it were a todo. Check `ok` first. Parse second. Append third.
+Slow down the connection and look for the first moment the draft disappears. If that happens before the 201, follow `save` into `run`. Keep the draft until the request has returned the saved row. If deletion seems to fail even though the row disappears after a refresh, check for a successful 204 followed by an attempt to parse JSON.
 
 ### Missing header
 
-Postman worked and the browser got 401. `fetch` did not send `Authorization`. The API log is not silent. The request arrived, `requireUser` ran, and it answered 401 because the header was absent or was not `Bearer` plus a token. Postman's Authorization tab does not export itself into your component. A `fetch` you copied from a no-auth example sets `Content-Type` and nothing else.
-
-Look at the request headers in the browser's network panel. You should see `Authorization`. You should not see the token in the request URL. If the header is missing, check that the `request` helper received a token. If the header says `Bearer undefined`, the token state was empty and you fetched anyway. Mount the board only with a token. If the header is present and the status is still 401, the server may be verifying with a different secret, or the token is expired. That is a verify failure, not a missing header. The response body from your middleware tells you which branch you hit only if you kept the messages distinct. Keep `missing token` and `bad token` different while you are debugging, if you want that extra fact, and know that both are 401 to the person using the form.
+A protected GET returns 401. Check the header **name** in the Network panel. Did the board pass its token to `request`? If the header is there, check whether the pass expired or the API restarted with another key. Log in again. A 401 on **login itself** calls for checking the practice email and password.
 
 ### CORS
 
-The API log is silent and the browser reports a CORS failure. The page's origin is not allowed. A log inside `POST /api/todos` never runs, because the browser sent `OPTIONS` and disliked the answer, or sent nothing you are logging. Postman never showed you this. Curl never showed you this. Only the browser enforces it.
-
-Confirm the page's origin, scheme plus host plus port, character for character. `http://localhost:5173` and `http://127.0.0.1:5173` are different origins. The `cors` origin has to be the one in the address bar. Restart the API after you change it. A middleware mounted after the routes does not help the preflight if the preflight is answered by something else first, so put `cors` up with `express.json()`, before the routes. If the browser message names `Authorization` specifically, the preflight did not allow that header. The `cors` package reflects requested headers when you set `origin` and leave the header list at its default. Read the package readme before you add a second CORS plugin. Two of them fighting is a silent log with a confusing console.
-
-A request that reaches the route and returns 401 is not this section. CORS failures do not look like your JSON error body in the network response. The browser hides the body. That hiding is why "it works in Postman" and "the console says blocked" are the same bug.
+The browser reports CORS and A never logs the expected POST. Look for an OPTIONS request. Compare the address bar’s origin with `PAGE_ORIGIN`, including the scheme, host and port. `localhost` and `127.0.0.1` differ. Restart Express after editing `.env`. If the request actually went to port 5173, check `base` first. If you’re unsure whether Express is running, repeat the unauthenticated curl check. Curl can show that the API answered. Only the browser tests its CORS policy here.
 
 ## Your turn
 
-Build the slate as two projects.
+Repeat the proof without the step-by-step instructions. Use fresh fictional addresses if you want to start with two empty lists. Pass the second email to `check-owner.mamba` if you changed it.
 
-1. Server: register, login, and the four todo routes. `JWT_SECRET` comes from the environment. Passwords are hashed. The token's `sub` is the user id. Every todo route runs `requireUser`.
-2. `owner` is set from `req.userId` on create. List, update, and delete all include `owner` in the query. Send a second token at the first account's todo id and record the 404.
-3. Client: login form, then a board. The token is stored in `sessionStorage` and in state. Logout removes it. The initial read sends `Authorization: Bearer` and the token. No request URL contains the token.
-4. Create sets the notice to saved only after a 2xx, and appends the parsed todo. Stop the server, submit, and confirm the draft remains and the notice does not say saved.
-5. Register two users. Create a todo as the first. Log in as the second. The list is empty.
-6. Refresh after a successful create. The todo is still there. Clear the token. The login form is back.
-7. If the browser reports CORS, fix the origin until the API log shows the `GET`. Write down the origin you allowed.
+1. From the sign-in form, try a short password at registration, a valid registration, a duplicate and an incorrect login. Record 400, 201, 409 and 401. Sign in correctly. Name the field that becomes the owner and the middleware protecting all four routes.
+2. Create a row. Confirm the 201, the ID on the returned row and the next GET after refresh. Write down the allowed page origin and the header name. Explain why the token never appears in the URL.
+3. Use the second account to test both the list and a direct change to the first account’s row. Confirm the first account can still edit it. Try **Rename**, **Cancel**, **Done** and **Reopen**. Delete a spare row and verify the 204 and its absence after refresh.
+4. Stop the API before a save. Record the draft, message and row count, then restart and retry once.
+5. Choose **Log out** and reload. Expect the form and no protected GET. Log in again. In the browser’s storage panel, under Session Storage for the page origin, replace `slateToken` with `invalid`. Reload. This time look for a GET with 401, the removal of the stored value and **Sign in again.** Why did the two routes back to the form produce different network activity?
 
-Use curl for the owner check if that is faster than a second profile. Use the screen for saved-too-early. Both are part of the session.
 
-### Full-stack build, chapter 9: prove your own end-to-end flow
+### Full-stack build, chapter 9 · Prove your own end-to-end flow
 
-Run `fullstack-lab` from a fresh install and build. First verify the starter baseline: the counter changes and the API greeting loads. Then exercise the fictional record workflow you built in the earlier chapters. If you implemented accounts and persistence, verify ownership and restart behavior with separate fictional users.
+Stop both slate processes. Switch to the separate `~/projects/fullstack-lab` from 4.1. If you’re waiting for that starter, keep the test plan in your notes and continue to the slate quest.
 
-For each feature, record the observed result, its owning module and a reproduction command in `FULLSTACK-BUILD.md`. Include failed authentication, invalid input and a failed network request where those features exist. Mark anything unfinished explicitly; the minimal starter does not supply a complete account or commerce application.
+```bash
+cd ~/projects/fullstack-lab
+npm ci
+npm run check
+npm test -- --runInBand
+npm run build
+npm start
+```
 
-Keep this project separate from guild-door and the guild slate. Your evidence should show which boundaries you implemented and tested, without mixing their databases or credentials.
+Open the printed address. Change the counter and request the greeting. Look for **Hello from MambaScript** unless you deliberately changed it. Walk one fictional record from your own form or HTTP request through the controller and model and back. Try invalid input and a failed network request. If you added sign-in, test a failed login and a second account’s access. If you added persistent storage, restart the server and read the record again.
+
+Finish the end-to-end row of `FULLSTACK-BUILD.md`. For each feature give the owning module, a repeatable command or click sequence and the result you observed. Mark unfinished parts explicitly. Keep your additions distinct from the starter’s greeting and counter. Stop the lab and return to `~/projects/slate-client`.
 
 ## The quest
 
 ![](diagram:session-4-12/fig3-evidence)
 
-Write `SLATE.md` in `~/projects/slate-client`, and refer to the API by project name.
+Write `SLATE.md` in `slate-client`. Name `slate-api` and give Sera enough evidence to answer Bran.
 
-- Owner. The two accounts, the title the first created, and what the second account's `GET /api/todos` returned. Include the status you got when the second token called `PATCH` or `DELETE` on the first id.
-- 401. What you did to clear the token, and what the screen showed on the next load.
-- Reload. The status of the create, then what a browser refresh showed, and why that row exists after the MambaScript memory was wiped.
-- Header. One sentence confirming `Authorization` is present in the network panel and the token is absent from the URL.
-- The failure you forced by stopping the API: the notice text and whether the draft survived.
+- **Owner.** Record the fictional accounts, title, second account’s GET result and the two PATCH statuses for the same ID. Name both fields in the database filter.
+- **Reload.** Give the create status and what came back on refresh. Explain separately where the token and the record survived. Include your 204 test.
+- **Header.** Give the allowed page origin, the header name and the path you saw without a token in it.
+- **Failure.** Record the notice, draft and row count with the API stopped, then the result after retrying.
+- **401.** Compare clearing the token with supplying a rejected one. Which action caused a request? What did the person see?
 
-Commit both projects. Leave `.env` uncommitted; add it to `.gitignore` the way the guild door did. A `.env.example` with the key names and empty values is the file that belongs in git. The slate is the pattern the next session repeats with a different noun. You are not done with it until the three evidence lines are true of the running screen, not only of the code you meant to write.
+Keep credentials and raw network captures out of the file. Review `git status` in both projects. Commit the source, dependency files and ignore rules in each, the blank `.env.example` in the API and your proof program and notes in the client. Keep `.env` local.
+
+### Separate the caller from the card
+
+In [Kofu server functions](https://kofu.codecomeup.com/docs/actions/), run **One card, three readers**. You’ll pass a practice viewer directly to a function. This lets you study the owner check without running the login screen.
+
+![](checkpoint:readers)
+
+Then try **Test the owner separately** in [Database integration](https://kofu.codecomeup.com/docs/database/). What if Sera had two tabs open and both started with yesterday’s copy? Compare the revision check with the owner check. Only the database exercise uses revisions.
 
 ## Side quests
 
-Hiding a delete button leaves the route open, a token only establishes identity, and the todo route still has to decide whether this account owns this row, so read the broken-access-control sheet and the authentication-versus-authorization sheet before you ship a screen that only checks that some token exists.
+Open [Security Basics · AuthN and AuthZ](https://codecomeup.com/side-quests/system-design/concepts/security-basics-authn-authz/). Give Bran a valid pass in your sketch. Write the name of the function that accepts his pass and the name of the function that builds the filter for his edit.
+
+Now open [A01 · Broken Access Control](https://codecomeup.com/side-quests/security/owasp/a01-broken-access-control/). Cross out the **Delete** button. Which line of server code still protects Sera if Bran sends the request directly? Compare your answer with [OWASP’s authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html).
 
 ## Before next session
 
-Next session you build the same contract again, as a spellbook, with the todo repository closed. The fields change. The header, the owner filter, and the rule about waiting for a 2xx do not. Before you sit down, draw the todo request from memory on paper: method, path, who sets `owner`, which status means saved, where the token goes. If you cannot draw it, reread `SLATE.md`, not the whole server. The point of the next hour is to find out whether the contract is yours or whether the files were yours. Open the todo project only when a specific error names a layer, and open the doc for that layer.
+Close both projects. Draw one request from memory with its method, path, header, body, owner filter and success status. In [The Second Contract](/learn/4-13-the-second-contract/), the keeper hands you a spellbook. A spell has a name, a school and a level. Which parts of your drawing can you keep?

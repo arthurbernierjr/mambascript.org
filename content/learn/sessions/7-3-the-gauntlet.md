@@ -1,9 +1,9 @@
 ---
 title: The Gauntlet
-subtitle: Playwright on the hall's own page, and a GitHub Actions workflow that runs every suite on push
-hook: "Nobody uses the hall with curl. Sera uses the page. Today a browser you never touch logs in as Sera and reads Bran's letter, and then GitHub runs that same journey, and every Jest file, on a machine you will never see."
-read: 60
-artifact: "A Playwright journey through the hall's login and inbox, a config that starts hall-api on 4100 and hall-client on 5173, and a GitHub Actions workflow with a MongoDB service that runs Jest and Playwright on every push"
+subtitle: Playwright, E2E Testing, and CI Basics
+hook: "Sera got the letter. Somebody called undefined wants her to bring a lantern. Which of your 25 tests would complain?"
+read: 90
+artifact: "A Chromium journey through the hall, a reviewed copy of the client at a known revision, and a GitHub Actions workflow for Jest and Playwright"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,430 +12,548 @@ docs:
   - /docs/hard-parts/asynchrony/
   - /docs/hard-parts/testing-with-jest/
 say:
-  - "A browser test describes a journey a person would recognise: log in as Sera, see the letter from Bran."
-  - "Find elements the way a person does, by role and label; wait for the evidence, never for a number of seconds."
-  - "CI is the same command on a machine that has nothing of yours on it; the lockfile and the service container are what make it the same."
+  - "Show me the test that knows what Sera saw."
+  - "I can pass your missing-inbox check without clicking a thing."
+  - "Which version of the page went through the gauntlet?"
 ---
 
 ## The hook
 
-The suite from last session proves the API's doors. It says nothing about the page. The login form could post to the wrong path, the inbox could render the sender's email instead of the name, a Kofu inbox component could mount before the token is stored, and every Supertest file would stay green, because none of them opens a browser. Sera does not send HTTP. She types into a field and clicks a button, and what she sees afterwards is the only thing she will judge the hall by.
+“Who’s undefined?”
 
-Today a browser does that for her. Playwright drives a real Chromium against `hall-client` on 5173, which talks to `hall-api` on 4100, which writes to a disposable database. The test registers Bran and Sera through the API, has Bran send a letter the same way, and then logs in as Sera through the page and asserts the letter is on the screen with Bran's name beside it. Then you write a workflow file, and GitHub runs Jest and Playwright on a fresh Ubuntu machine every time you push. By the end, the Actions tab shows a green check next to your latest commit on `add-tests`, and you have read the logs of at least one red one.
+Sera turns her screen around.
 
-> *The gauntlet is not a harder dummy. It is the whole corridor, with the doors you built, run by someone who does not know where they are.*
+![](checkpoint:wrong)
+
+Bran checks his outbox. “That’s mine.”
+
+You open the last run from [Dungeon Trials](/learn/7-2-dungeon-trials/). Twenty-five tests passed. You even have one that checks the sender’s name. Find it in `tests/messages.test.mamba`. Read the last thing that test ever saw.
+
+Now look at the line Sera read.
+
+Somewhere between those two lines Bran lost his name. Today you’re going to make it happen on purpose.
 
 ## The idea
 
-An end-to-end test is a journey a person would recognise, performed by a browser you control from code. It is the top of the pyramid: the slowest and most expensive kind of test, and the only kind that proves the pieces work together through the surface a person actually uses. You write a few of them, for the journeys that would embarrass you if they broke: log in, read the inbox, send a letter. You do not write one for every button.
+### Put the browser where Sera sits
 
-Playwright is the runner. It launches Chromium, Firefox, or WebKit, hands your test a `page` object, and every action on that page waits for the element to be ready before acting. `waitForIt page.getByRole('button', { name: 'Log in' }).click()` waits until a button with that accessible name exists, is visible, and is enabled, and then clicks it. `waitForIt expect(locator).toBeVisible()` retries until the element is visible or the timeout passes. There is no sleep in a well-written Playwright test, because the assertion itself is the wait.
+An **end-to-end test** takes an action all the way through a working system and checks the outcome. For Sera that means signing in, finding Bran’s letter, opening it and seeing what survives a reload. [Playwright](https://playwright.dev/docs/library) lets a MambaScript program drive Chromium through those steps. Chromium runs your Kofu page. The page makes its own requests to Express. Mongoose talks to a fresh MongoDB replica set.
+
+Which part could we do before Sera sits down?
 
 ![](diagram:session-7-3/fig1-model)
 
-### Describe the journey in the user's words
+We can register both players and have Bran send the letter through Supertest. You already know how to prove the letter arrived at the API. We’ll give Sera a fresh browser page with no saved login. Starting her journey with a token already in storage would let a broken login form pass.
 
-Choose one complete action with a visible outcome. Sera logs in and sees the letter Bran sent her. That sentence names the actor, the action, and the evidence, and it is the `test` title. The test should cross as many screens as the journey needs and no more. One giant script that logs in, sends a letter, spends a potion, and transfers a sword tests nothing after the first failure, because Playwright stops at the first broken step and everything after it goes unobserved.
+| Sera’s move | Evidence to ask for | What could still be wrong? |
+| --- | --- | --- |
+| Log in | The login POST got 200 | The page could throw away the token. |
+| Find the letter | One unread and Bran’s name beside his words | The Open button could do nothing. |
+| Open it | The status shows the letter and the count drops to zero | The page could have changed just its own count. |
+| Reload | The same letter and zero unread, without signing in again | We’ve only checked this tab. |
 
-Use Playwright’s `request` fixture to register Bran and Sera and send the letter before the browser opens. Check each response along the way. A failed registration points straight to setup. If login fails later, inspect the page and the API calls it made.
+Now try a wrong password. I propose a single check. “The inbox is missing.”
 
-Sera's user id is inside her token. The hall signs `{ sub: userId }`, and the middle segment of a JWT is base64url-encoded JSON that anyone can read. Decoding it in the test is a legitimate way to get the recipient id for `POST /api/messages` without a database connection, and it is a reminder that a token is not a secret container; it is a signed, readable claim.
+Can you pass that check without typing a thing?
 
-### Find elements the way a person does
+![](trace:gauntletWait)
 
-Playwright's locators have an order of preference, and the order is about how a person finds things, not about what is easy for a script. `getByRole('button', { name: 'Log in' })` finds the button by what it is and what it says, the way a screen reader and a sighted person both do. `getByLabel('Email')` finds the input by its label or its `aria-label`, which is how your hall client's inputs are labelled since 4-12. `getByText('The gate is shut.')` finds the letter by its words. `getByTestId` is the fallback when an accessible name is honestly duplicated. A CSS selector such as `.form input:nth-child(2)` is the last resort, because it breaks when the markup changes for reasons that have nothing to do with the journey.
+### Tell me what changed
 
-Locators are strict. If `getByRole('heading', { name: 'Inbox' })` matches two headings, the action fails with an error that lists both, rather than silently picking the first. That strictness is a feature. A page with two elements that a person could confuse is a page with a usability problem, and the test found it. When the match is legitimately plural, a list of letters for example, scope the locator with `.filter({ hasText: 'The gate is shut.' })` and assert on the one row.
+The inbox is missing before you start. Wait for the login POST to come back with 401. Then look for **Check email and password** in the page’s status message. Now checking that the form stayed and the inbox didn’t appear tells us something.
 
-A role-based locator also exposes what the page is missing. If the hall client has no heading that says Inbox, the test cannot find one, and the fix is to add `<h2>Inbox</h2>` to the client, not to reach for a CSS path. The test is asking the page to say what it is. That is a product improvement the browser test made you do.
+A [locator](https://playwright.dev/docs/locators) tells Playwright how to find something on the current page. Ask for the field labelled **Email** or the button named **Open**. If two Open buttons match a click, Playwright refuses to choose. Which letter did you mean? Find that row first and ask for its button.
 
-### Wait for evidence, not for time
+A click waits until the button can take the action. The click can finish while the request it started is still in flight. A [web assertion](https://playwright.dev/docs/test-assertions) such as `toHaveText` checks the locator again until the words appear or time runs out. A two-second pause tells you only that two seconds passed.
 
-A fixed `waitForTimeout(2000)` assumes the page will be ready inside a guessed interval. On a slow CI runner it is too short and the test flakes. On your laptop it is too long and the suite is slow for no reason. Await a condition instead: the heading is visible, the row contains the text, the response to `/api/login` arrived with a status. Playwright's `expect` matchers retry until they pass or time out, so `waitForIt expect(page.getByText('The gate is shut.')).toBeVisible()` is both the assertion and the wait. For a negative journey, a wrong password, wait for the thing that proves the attempt happened, the 401 response, and then assert that the inbox heading has a count of zero. An assertion that something is absent passes trivially before the page has done anything, unless you first wait for the evidence that it tried.
+### Let a second machine try
 
-### Two servers, started by the config
+**Continuous integration**, or CI, runs checks on changes to shared code. We’ll teach GitHub Actions to take one commit of `hall-api`, install the locked packages and run Jest and the browser journey. Imagine getting that commit on a machine that has never seen your desk.
 
-The journey needs two processes: `hall-api` on 4100 and `hall-client` on 5173. Playwright's `webServer` option takes an array, one entry per process, and starts each one before the tests and stops it after. Each entry has a `command`, a `url` to poll for readiness, a `cwd` relative to the config file, and an `env` block merged over your shell's environment. The API entry sets `MONGODB_URI` to `guildhall_e2e`, a second throwaway database, and `PAGE_ORIGIN` to the client's origin so the CORS middleware admits the browser. The client entry uses the fixed webpack dev-server port from Unit 4. Both entries refuse to reuse an existing server, so an unrelated local process cannot silently become the test target.
+Where would it find `hall-client`?
 
-Both entries set `reuseExistingServer: false` locally and in CI. Stop any existing copy of the app before the test. If Playwright reports a busy port, identify the process using it and confirm that the test configuration points at the disposable database.
+The two projects have separate Git histories. The [checkout action](https://github.com/actions/checkout/tree/v6#checkout-multiple-repos-private) can read the current repository with GitHub’s built-in token. That token doesn’t give it access to a second private repository. We’ll bring over the few client files the test needs and record their revision. Do this only with your own course projects in a private repository where the same people may read both.
 
-### CI is the same command on a machine that has nothing of yours on it
-
-Continuous integration means a machine you do not own runs your test commands on every push and every pull request, and reports the result next to the commit. GitHub Actions is the version built into the site your repos already live on. A workflow is a YAML file under `.github/workflows/`. It names the events that trigger it, the jobs to run, and for each job a fresh virtual machine, the steps to check out the code, install Node, install dependencies, and run the tests. The machine starts empty. It has no `.env`, no `node_modules`, no MongoDB, and no idea what port your hall uses. Everything it needs has to be in the repository or in the workflow.
-
-Three pieces make the run reproducible. `npm ci` installs exactly the versions in `package-lock.json`, and fails if the lockfile and `package.json` disagree, which is what you want from a machine whose job is to notice drift. A `services` block starts a MongoDB container next to the job, reachable at `127.0.0.1:27017`, the same address `.env.test` already names. And `working-directory` tells every `run` step which folder to work in, because `hall-api` and `hall-client` are two repositories and the job checks each one out into its own folder. Without that line, `npm ci` runs at the workspace root, finds no lockfile, and the whole job fails before a single test.
-
-This workflow names major versions of its actions and MongoDB image. Those tags can still change. For reproducible builds, use reviewed commit hashes for actions and a digest for the image. When a step fails, the log is the evidence. Expand it, read from the first red line, and compare it with the same command on your machine. A difference between the two is the finding.
-
-What you should be able to draw on a napkin: arrange through the API, act through the browser, assert on what a person sees. Roles and labels, never CSS paths. Await evidence, never seconds. Two servers from one config, on 4100 and 5173, against `guildhall_e2e`. A workflow that checks out, installs from the lockfile, starts MongoDB, runs `npm test`, installs a browser, runs `npm run test:e2e`, and keeps the report when it fails.
+If Bran pushes a change to the client tomorrow, which page will the next API run test? Hold on to that question.
 
 ## The demonstration
 
-In `~/projects/hall-api`, on `add-tests`, with Playwright installed from last session. `mongod` is running. The hall and the client are both stopped; the config starts its own copies.
+### Choose your desk
 
-Create `playwright.config.cjs` with this content.
+**Rehearsal.** Trace Sera’s four moves, try the checkpoint below and mark the first line you expect to fail when Bran loses his name. Record this as **modeled**. Browser and hosted results stay **unverified** until you have them.
 
-```js
-// playwright.config.cjs — runner configuration; tests are authored in MambaScript
-const { defineConfig, devices } = require('@playwright/test');
-const API = 'http://localhost:4100';
-const PAGE = 'http://localhost:5173';
-module.exports = defineConfig({
-  testDir: './e2e',
-  testMatch: '**/*.spec.cjs',
-  timeout: 30000,
-  workers: 1,
-  retries: process.env.CI ? 1 : 0,
-  reporter: [['list'], ['html', { open: 'never' }]],
-  use: { baseURL: PAGE, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: [{
-    command: 'node --require mambascript/register server.mamba',
-    url: API + '/api/items',
-    reuseExistingServer: false,
-    env: {
-      MONGODB_URI: 'mongodb://127.0.0.1:27017/guildhall_e2e',
-      JWT_SECRET: 'e2e-only-not-a-secret',
-      PAGE_ORIGIN: PAGE,
-      PORT: '4100',
-      NODE_ENV: 'test'
-    }
-  }, {
-    command: 'npm run dev',
-    cwd: '../hall-client',
-    url: PAGE,
-    reuseExistingServer: false
-  }]
-});
+**Local run.** Use Bash on your private laptop with Node 24, MambaScript and Kofu 2.0.3, the working hall from 7.2 and a supported `mongod` on your path. Leave the deployed hall alone. Stop your local hall processes first. Use the same clean shell as last time, with no exported database addresses, signing keys or preloaded scripts. Keep `.env` closed. This practice database has no login.
+
+**Hosted run.** You can do the browser work without a remote. To run the workflow you’ll need your own private course repository on GitHub with Actions enabled and runner time available. Use a private local practice copy with no remote if you can’t share the client there. If a package or browser download is unavailable, do the rehearsal and leave the affected checks unverified. A local pass can’t verify package availability on GitHub. Only a completed Actions run verifies the hosted workflow.
+
+### Pick the page
+
+Start in the laptop’s `hall-api` on clean `add-tests`. Check that the matching `hall-client` is beside it on clean `main`. Look for the unread heading from [Advanced Incantations](/learn/5-2-advanced-incantations/), the draft counter from [Summoned Familiars](/learn/5-3-summoned-familiars/) and the local address from [Opening the World Gate](/learn/6-4-opening-the-world-gate/).
+
+```bash
+cd ~/projects/hall-api
+git status --short --branch
+git -C ../hall-client status --short --branch
+git check-ignore .env
+node --version
+mongod --version
+npm test
 ```
 
-Playwright inspects fixture parameter syntax before it runs a test. MambaScript lowers a destructured parameter to assignments, which Playwright cannot recognize as its fixture declaration. Keep the journey bodies in MambaScript and use the small JavaScript adapter below for registration. Add these scripts to the existing scripts object in `package.json`:
+Expect the five suites and 25 tests from 7.2, plus any you added. Stop on an unexpected result. Open the two package manifests and their lockfiles. Resolve references to private folders or local archives in the original projects before you copy anything. A runner can’t install from your laptop.
+
+Before copying, review the exact files below in `hall-client`, including the lockfile and build scripts. Leave out deployment scripts, screenshots, private settings and any files the browser build doesn’t need. In `hall-api`, use an unused `e2e/client` directory. Run one command at a time and stop if any fails.
+
+```bash
+mkdir -p e2e
+mkdir e2e/client
+revision=$(git -C ../hall-client rev-parse main)
+set -o pipefail
+git -C ../hall-client archive "$revision" -- \
+  .gitignore package.json package-lock.json webpack.config.mamba index.html \
+  tools/mamba-loader.mamba tools/copy-public.mamba \
+  src/main.mamba src/App.mamba src/Hall.mamba | tar -xf - -C e2e/client
+printf '%s\n' "$revision" > e2e/client/revision.txt
+npm --prefix e2e/client ci
+npm install --save-dev --save-exact playwright@1.65.2
+npx playwright install chromium
+```
+
+[Git archive](https://git-scm.com/docs/git-archive) reads the commit you named. What happens to an edit you haven’t committed? The same revision goes in `e2e/client/revision.txt`. It stays outside the served `dist` folder. This copy stays fixed even if the original moves on. When you update it, review the same files at the new revision, replace the snapshot and record the new revision together.
+
+Keep the existing scripts in the API’s `package.json`. Merge this entry into `scripts`.
 
 ```json
 {
   "scripts": {
-    "build:e2e": "mamba -c --bare --strict --cjs -o .e2e e2e/*.mamba",
-    "test:e2e": "npm run build:e2e && playwright test --config playwright.config.cjs"
+    "test:e2e": "npm --prefix e2e/client run build && MAMBA_TYPECHECK=error MONGOMS_SYSTEM_BINARY=\"$(command -v mongod)\" MONGOMS_RUNTIME_DOWNLOAD=false node --require mambascript/register e2e/hall.mamba"
   }
 }
 ```
 
-Keep the existing `start` and `test` scripts. Add `.e2e/`, `test-results/` and `playwright-report/` to `.gitignore`. Every run recompiles the journey source before the adapter imports it, so the browser cannot quietly test yesterday's generated file. The glob also compiles additional specs in `e2e/`. Only the `.spec.cjs` adapter is discovered by Playwright. The [Playwright configuration reference](https://playwright.dev/docs/test-configuration) documents discovery and server startup; the compiler's [command-line guide](/docs/basics/command-line/) explains `-c` and `--strict`.
+The first command builds the copied page. The second runs our MambaScript program with the same compiler checks and MongoDB settings as Jest. We’re using the Playwright **library** with its assertions. Our program starts the services, decides the order and reports the results. There’s no separate Playwright test runner to configure.
 
-`testDir` is `./e2e`, so Playwright never looks in `tests/`, and last session's `testPathIgnorePatterns` keeps Jest out of `e2e/`. The two runners share a repository and ignore each other's folders. One browser project keeps the run short; adding Firefox and WebKit would run each journey three times in total.
+### Arrange a letter
 
-The journey file. The accessible names it uses are the ones the hall client has carried since 4-12: inputs labelled `Email` and `Password`, a button that says `Log in`, and a list of letters. If your client has no heading over the inbox, add `<h2>Inbox</h2>` now; the test is going to ask for it.
+Create `e2e/hall.mamba`. Put the next five blocks in this one file, in order. Keep the settings import first. The accounts module reads its signing key when it loads.
 
 ```mamba
-# e2e/inbox.mamba
-grab {expect} from '@playwright/test'
+grab '../tests/settings.mamba'
+grab {once} from 'node:events'
+grab {createServer} from 'node:http'
+grab {resolve} from 'node:path'
+grab express from 'express'
+grab mongoose from 'mongoose'
+grab {MongoMemoryReplSet} from 'mongodb-memory-server-core'
+grab {chromium} from 'playwright'
+grab {expect} from 'playwright/test'
+grab {ready} from '../app.mamba'
+grab {server, api} from '../tests/http.mamba'
+grab {account, post} from '../tests/helpers.mamba'
 
-journeys = []
+words = 'Bring a lantern.'
+seed = ->
+  sera = account 'Sera'
+  bran = account 'Bran'
+  recipient = waitForIt api().post('/api/register').send(sera).expect 201
+  waitForIt api().post('/api/register').send(bran).expect 201
+  login = waitForIt api().post('/api/login').send(bran).expect 200
+  draft = {recipient: recipient.body._id, body: words}
+  waitForIt post(login.body, 'messages', draft).expect 201
+  sera
+```
 
-test = (name, body) ->
-  journeys.push {name, body}
+`account` from 7.2 makes a fictional address and a fresh random password. `api` points Supertest at our own HTTP server. Which response gave Bran the address for his letter? Find `recipient.body._id`. We can use the ID from registration without opening anybody’s token.
 
-API = "http://localhost:4100"
+Why didn’t we use the familiar `signUp` helper? Look inside it. Its assertion uses Jest’s global `expect`. Jest won’t be here. The `.expect 201` above belongs to the Supertest request itself.
 
-PASSWORD = "correct-horse-battery"
+### Be ready for a fast reply
 
-idFromToken = (token :: String) ->
-  payload = JSON.parse Buffer.from(token.split(".")[1], "base64url").toString()
-  payload.sub
+Append `enter`. Before you read past `pending`, decide what would happen if you put `waitForIt` on that assignment.
 
-signUp = (request, name :: String) ->
-  email = "#{name.toLowerCase()}-#{Date.now()}@example.com"
-  registered = waitForIt request.post API + "/api/register", {
-    data:
-      name: name
-      email: email
-      password: PASSWORD
-  }
-  expect(registered.status()).toBe 201
-  login = waitForIt request.post API + "/api/login", {
-    data:
-      email: email
-      password: PASSWORD
-  }
-  expect(login.status()).toBe 200
-  {token} = waitForIt login.json()
-  {name, email, token, id: idFromToken token}
-test "Sera logs in and sees the letter Bran sent her", ({page, request}) ->
-  bran = waitForIt signUp request, "Bran"
-  sera = waitForIt signUp request, "Sera"
-  sent = waitForIt request.post API + "/api/messages", {
-    headers: {Authorization: "Bearer " + bran.token},
-    data:
-      recipient: sera.id
-      body: "The gate is shut."
-  }
-  expect(sent.status()).toBe 201
-  waitForIt page.goto "/"
-  waitForIt page.getByLabel("Email").fill sera.email
-  waitForIt page.getByLabel("Password").fill PASSWORD
-  waitForIt page.getByRole("button", {name: "Log in"}).click()
-  waitForIt expect(page.getByRole "heading", {name: "Inbox"}).toBeVisible()
-  letter = page.getByRole("listitem").filter {hasText: "The gate is shut."}
-  waitForIt expect(letter).toBeVisible()
-  waitForIt expect(letter).toContainText "Bran"
-test "a wrong password keeps the door shut", ({page, request}) ->
-  sera = waitForIt signUp request, "Sera"
-  waitForIt page.goto "/"
-  waitForIt page.getByLabel("Email").fill sera.email
-  waitForIt page.getByLabel("Password").fill "not-the-password"
-  loginResponse = page.waitForResponse (res) ->
-    res.request().method() is "POST" and res.url().endsWith "/api/login"
-  waitForIt page.getByRole("button", {name: "Log in"}).click()
-  expect((waitForIt loginResponse).status()).toBe 401
-  waitForIt expect(page.getByRole "heading", {name: "Inbox"}).toHaveCount 0
-  waitForIt expect(page.getByRole "button", {name: "Log in"}).toBeVisible()
-test "a refresh keeps Sera signed in", ({page, request}) ->
-  sera = waitForIt signUp request, "Sera"
-  waitForIt page.goto "/"
-  waitForIt page.getByLabel("Email").fill sera.email
-  waitForIt page.getByLabel("Password").fill PASSWORD
-  waitForIt page.getByRole("button", {name: "Log in"}).click()
-  waitForIt expect(page.getByRole "heading", {name: "Inbox"}).toBeVisible()
+```mamba
+enter = (page, user) ->
+  waitForIt page.goto process.env.PAGE_ORIGIN
+  waitForIt page.getByLabel('Email').fill user.email
+  waitForIt page.getByLabel('Password').fill user.password
+  pending = page.waitForResponse (reply) ->
+    reply.url() is 'http://localhost:4100/api/login' and reply.request().method() is 'POST'
+  waitForIt page.getByRole('button', {name: 'Log in'}).click()
+  response = waitForIt pending
+  response.status()
+```
+
+The call to [waitForResponse](https://playwright.dev/docs/api/class-page#page-wait-for-response) starts listening immediately. The promise lets us collect the result later. If we waited there, we’d never reach the click that causes the reply. If we started listening after the click finished, a fast response could already have passed.
+
+The page lives at `http://localhost:5173`. Its login request goes to `http://localhost:4100`. The browser may first ask permission with an OPTIONS request to the very same URL. Point at the word that keeps that reply out of our test.
+
+> **If you already know JavaScript**, `response = waitForIt pending` becomes `response = await pending`. The compiler makes `enter` asynchronous. Which other function will have to wait for its status?
+
+### Open the letter and reload
+
+Cover the lines below the click. Predict where Sera will see the words again and what will happen to the unread count after the reload.
+
+```mamba
+checkInbox = (browser, sera) ->
+  page = waitForIt browser.newPage()
+  expect(waitForIt enter page, sera).toBe 200
+  shelf = (label) -> page.getByRole 'heading', {name: label, exact: yes}
+  waitForIt expect(shelf 'Inbox · 1 unread').toBeVisible()
+  sender = page.getByText "Bran · #{words}", {exact: yes}
+  waitForIt expect(sender).toBeVisible()
+  waitForIt page.getByRole('button', {name: 'Open', exact: yes}).click()
+  waitForIt expect(page.getByRole 'status').toHaveText words
+  waitForIt expect(shelf 'Inbox · 0 unread').toBeVisible()
   waitForIt page.reload()
-  waitForIt expect(page.getByRole "heading", {name: "Inbox"}).toBeVisible()
-share {journeys}
+  waitForIt expect(shelf 'Inbox · 0 unread').toBeVisible()
+  waitForIt expect(sender).toBeVisible()
+  present 'PASS Bran · 1 unread → opened → 0 after reload'
 ```
 
-Create the registration adapter. It names exactly the fixtures the MambaScript bodies receive; it does not contain application behavior or assertions.
+The first check compares a number. The others wait for the page. Find the two places we look for **Bring a lantern.** The inbox already showed the words before Sera clicked. Asking for that text anywhere on the page would let a broken Open button pass. The status message and the changed heading give us two new observations.
 
-```js
-// e2e/inbox.spec.cjs — Playwright fixture bridge
-const { test } = require('@playwright/test');
-const { journeys } = require('../.e2e/inbox.js');
-for (const { name, body } of journeys) {
-  test(name, async ({ page, request }) => {
-    await body({ page, request });
-  });
-}
+Why can we use `sender` again after the reload? The locator can look up the text in the new document. We also asked for a single Open button. Today’s setup gave Sera exactly one letter.
+
+Look at these three moments in the run you’re about to make. Which words appear twice as soon as Sera opens the letter?
+
+![](checkpoint:before)
+
+![](checkpoint:opened)
+
+![](checkpoint:after)
+
+### Give the wrong password a fair trial
+
+Append this check. Which part of the account changes when you call `account 'Sera'` again?
+
+```mamba
+checkRefusal = (browser) ->
+  page = waitForIt browser.newPage()
+  expect(waitForIt enter page, account('Sera')).toBe 401
+  waitForIt expect(page.getByRole 'status').toHaveText 'Check email and password'
+  waitForIt expect(page.getByLabel 'Email').toBeVisible()
+  present 'PASS 401 · login form still visible'
 ```
 
-Run `npm run build:e2e`, then `npx playwright test --config playwright.config.cjs --list`. The list must contain the three journey names before you start a browser run. If it reports a fixture parameter such as `param$`, the config is trying to discover a compiled body instead of this adapter.
+The email is still Sera’s. Her registered password stayed in the first account object. We’ve supplied a different random one. [Each new page here](https://playwright.dev/docs/api/class-browser#browser-new-page) gets its own browser context, so the first page’s signed-in state can’t help this one. We read the HTTP status from the Express reply. Where did we check that the page showed the words?
 
-The emails carry a timestamp so a second run does not collide with the first on the unique index; `guildhall_e2e` is never wiped by these tests, and that is fine, because nothing in them depends on the database being empty. The first test arranges everything through `request`, then the browser begins at `page.goto('/')`, which resolves against `baseURL`. The second test waits for the POST response, ignoring any OPTIONS preflight, before asserting that the inbox did not appear, so the negative assertion cannot pass early. The third test is the `sessionStorage` rule from 4-12, checked by a machine.
+### Start what you’ll stop
+
+Append the last block. Find the only source of a database address. Then trace the cleanup if the first assertion fails.
+
+```mamba
+listen = (service, port) ->
+  service.listen port, '127.0.0.1'
+  waitForIt once service, 'listening'
+
+close = (service) ->
+  if service.listening
+    service.close()
+    waitForIt once service, 'close'
+
+run = ->
+  replica = make MongoMemoryReplSet {
+    replSet: {count: 1, ip: '127.0.0.1', storageEngine: 'wiredTiger'}
+  }
+  site = express()
+  site.use express.static resolve(__dirname, 'client/dist')
+  web = createServer site
+  attempt
+    waitForIt replica.start()
+    waitForIt mongoose.connect replica.getUri('hall_browser')
+    waitForIt ready()
+    waitForIt listen server, 4100
+    waitForIt listen web, 5173
+    sera = waitForIt seed()
+    browser = waitForIt chromium.launch {args: ['--host-resolver-rules=MAP localhost 127.0.0.1', '--no-proxy-server']}
+    attempt
+      waitForIt checkInbox browser, sera
+      waitForIt checkRefusal browser
+    regardless
+      waitForIt browser.close()
+  regardless
+    attempt
+      waitForAll [close(web), close(server)]
+    regardless
+      attempt
+        waitForIt mongoose.disconnect()
+      regardless
+        waitForIt replica.stop()
+
+run().catch (err) ->
+  complain err.message
+  process.exitCode = 1
+```
+
+The set runs one temporary database member. The code gets its address from the object that started it. The loopback listeners serve the real API and only the built page. Chromium resolves `localhost` here to the same IPv4 address as the listeners. The page still uses the origin allowed by `tests/settings.mamba`.
+
+Each `regardless` gives the next cleanup a turn. The outer handler sets a failing exit code so a shell can tell the difference between a failure and a passing run. A failure in the first journey stops the second one. Don’t count a check you never reached.
 
 ```bash
 npm run test:e2e
+ls e2e/client/dist
 ```
+
+After the webpack output, look for both lines and a return to the prompt. The build should contain `app.js` and `index.html`.
 
 ```text
-Running 3 tests using 1 worker
-
-  ✓  1 [chromium] › e2e/inbox.spec.cjs:5:3 › Sera logs in and sees the letter Bran sent her (2.4s)
-  ✓  2 [chromium] › e2e/inbox.spec.cjs:5:3 › a wrong password keeps the door shut (1.1s)
-  ✓  3 [chromium] › e2e/inbox.spec.cjs:5:3 › a refresh keeps Sera signed in (1.6s)
-
-  3 passed (9.8s)
+PASS Bran · 1 unread → opened → 0 after reload
+PASS 401 · login form still visible
 ```
 
-Timings and registration line numbers vary. Run it again with `npm run test:e2e -- --headed` and watch the window: the form fills itself, the button clicks itself, and the letter appears. `npm run test:e2e -- --ui` opens an inspector where you can step through each action and see the page at that moment. `npx playwright show-report` opens the HTML report from the last run, and when a test fails, the report has a trace: every action, every network request, and a screenshot at the moment of failure.
+![](checkpoint:green)
 
-Now the sabotage round. In `hall-client`, change the inbox to render `message.sender.email` instead of `message.sender.name`. Run the suite. The first test fails on `toContainText('Bran')` with the row's actual text in the message, and the report has a screenshot of the wrong inbox. Put the name back. That is a bug the API suite cannot see, caught.
+### Take away Bran’s name
 
-### The workflow
-
-Start with the smallest file that runs the Jest suite on GitHub, and watch it go green before you add the browser job. It lives in `hall-api`, under `.github/workflows/test.yml`.
-
-```yaml
-# .github/workflows/test.yml
-name: Tests
-
-on:
-  push:
-    branches: [main, add-tests]
-  pull_request:
-    branches: [main]
-
-defaults:
-  run:
-    working-directory: hall-api
-
-jobs:
-  api:
-    runs-on: ubuntu-latest
-    services:
-      mongodb:
-        image: mongo:8
-        ports:
-          - 27017:27017
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          path: hall-api
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: hall-api/package-lock.json
-      - run: npm ci
-      - run: npm test
-```
-
-Read it top to bottom. It runs on a push to `main` or `add-tests` and on a pull request into `main`. Every `run` step works inside `hall-api`, because `checkout` was told to put the repository in a folder of that name, so the layout on the runner matches the layout under `~/projects` on your machine. The `services` block starts `mongo:8` and publishes 27017, which is the address in the committed `.env.test`. `setup-node` installs Node 24 and caches npm downloads keyed on the lockfile. `npm ci` installs from the lockfile. `npm test` is the same command you type.
+Open **the copy** at `e2e/client/src/Hall.mamba`. Find the span inside the inbox loop. Change just `letter.sender.name` to `letter.sender.email`. Leave the API alone. Which test will fail first?
 
 ```bash
-mkdir -p .github/workflows
-git add .github/workflows/test.yml
-git commit -m "Run the Jest suite on push"
-git push
+npm test
+npm run test:e2e
 ```
 
-Open the repository on GitHub and click the Actions tab. A run is listed with your commit message. Click into it, then into the `api` job, and expand `npm test`. The output is the one you saw locally, ending in `Tests: 18 passed, 18 total`, with `tests connected to 127.0.0.1/guildhall_test` above it, printed by a machine in a data center that did not exist two minutes ago. Eighteen is the example suite's count: fourteen from the accounts and letters files of 7-2 and four from the pack file. If you wrote `tests/errors.test.mamba` for 7-2's quest, yours is 22, and it is higher again if you kept claims of your own. The check is zero failed, which Jest shows by leaving `failed` off the line. The three browser journeys from today run under `npm run test:e2e` and never appear in this count.
+Jest should stay green. In the browser failure, look for `getByText('Bran · Bring a lantern.'` and `Expected: visible`. If you saw a login failure you haven’t reached this experiment yet.
 
-Try the client build from a fresh checkout. From `hall-client`, run `npm ci` and `npm ls @codecomeup/kofu`. You should see Kofu 2.0.2. If the project depends on a local archive, reinstall with `npm install --save-exact @codecomeup/kofu@2.0.2`. Commit the updated manifest and lockfile together and repeat the clean install before adding the browser job.
+![](checkpoint:missing)
 
-Then add the browser job. It needs both repositories, because the journey needs the client. The second `checkout` fetches `hall-client` into its own folder, so `cwd: '../hall-client'` in the Playwright config resolves the same way it does at home.
+Open `inbox` in `app.mamba`. It asks for the sender’s name. The email never came back. That’s how Sera got mail from `undefined`. Keep a private crop of the failed expectation as `wrong-sender.png`. Restore `letter.sender.name` in the copy and run the browser command again. Check that both lines return.
+
+### Can you catch the mistake on this page?
+
+These are observations somebody wrote down. We can check their order and whether a single button can be chosen. The exercise can’t start Chromium, MongoDB or a hosted job.
+
+```mamba run=checkpoint-7-3
+check = (ok :: Boolean, claim :: String) ->
+  panic claim unless ok
+  present 'PASS', claim
+
+events = ['form', 'listening', 'click', '401', 'notice', 'form still here']
+before = (first, second) ->
+  a = events.indexOf first
+  b = events.indexOf second
+  a >= 0 and b > a
+
+check before('form', 'click'), 'The form was ready'
+check before('listening', 'click'), 'The listener was ready'
+check before('click', '401'), 'The POST got a refusal'
+check before('401', 'notice'), 'The page showed the refusal'
+check before('notice', 'form still here'), 'We checked the form again'
+
+buttons = [
+  {name: 'Open', letter: 'Bring a lantern.'}
+  {name: 'Refresh', letter: ''}
+]
+matches = (button forEvery button in buttons when button.name is 'Open')
+check matches.length is 1, 'Exactly one Open button'
+check matches[0].letter is 'Bring a lantern.', 'We chose Bran’s row'
+present 'ok: checkpoint-7-3'
+```
+
+![](checkpoint:checkpoint-7-3)
+
+Delete only `'401'` from the list. Can the later message rescue a missing observation? Restore it. Give both buttons the name `'Open'`. Look for the first failed check and say which letter you would need to specify. Restore the example.
+
+![](trace:gauntletBranch)
+
+### Take the same commands to GitHub
+
+Create `.github/workflows/test.yml` in `hall-api`. Use `mkdir -p .github/workflows` if needed. Before typing the file, find the step that will fail if you forget to include the client revision. Which steps will the runner skip?
 
 ```yaml
-# fragment: add under jobs: in .github/workflows/test.yml
-  e2e:
-    runs-on: ubuntu-latest
-    needs: api
-    services:
-      mongodb:
-        image: mongo:8
-        ports:
-          - 27017:27017
+name: Hall tests
+on:
+  push:
+    branches: [add-tests, main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  hall:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
         with:
-          path: hall-api
-      - uses: actions/checkout@v5
-        with:
-          repository: ${{ github.repository_owner }}/hall-client
-          path: hall-client
-      - uses: actions/setup-node@v5
+          persist-credentials: false
+      - name: Check client snapshot
+        run: test -s e2e/client/revision.txt
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: |
-            hall-api/package-lock.json
-            hall-client/package-lock.json
-      - run: npm ci
-      - run: npm ci
-        working-directory: hall-client
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
-      - uses: actions/upload-artifact@v5
-        if: ${{ !cancelled() }}
+          package-manager-cache: false
+      - name: Install both projects
+        run: |
+          npm ci
+          npm --prefix e2e/client ci
+      - name: Get mongod without starting a service
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL https://pgp.mongodb.com/server-8.0.asc -o server.asc
+          gpg --dearmor -o server.gpg server.asc
+          sudo install -m 644 server.gpg /usr/share/keyrings/hall.gpg
+          echo 'deb [arch=amd64 signed-by=/usr/share/keyrings/hall.gpg] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse' |
+            sudo tee /etc/apt/sources.list.d/hall.list
+          sudo apt-get update
+          apt-get download mongodb-org-server
+          dpkg-deb -x mongodb-org-server_*.deb mongo
+          echo "$RUNNER_TEMP/mongo/usr/bin" >> "$GITHUB_PATH"
+      - name: Jest
+        run: |
+          test "$(command -v mongod)" = "$RUNNER_TEMP/mongo/usr/bin/mongod"
+          mongod --version
+          npm test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Chromium
+        run: |
+          npm run test:e2e > "$RUNNER_TEMP/browser.log" 2>&1
+          grep -Fx 'PASS Bran · 1 unread → opened → 0 after reload' "$RUNNER_TEMP/browser.log" > journey.txt
+          grep -Fx 'PASS 401 · login form still visible' "$RUNNER_TEMP/browser.log" >> journey.txt
+          cat journey.txt
+      - uses: actions/upload-artifact@v6
         with:
-          name: playwright-report
-          path: hall-api/playwright-report/
+          name: hall-journey
+          path: journey.txt
           retention-days: 7
 ```
 
-`needs: api` makes the browser job wait for the API job and skip when it is red, so a broken route does not also cost you a browser run. `playwright install --with-deps chromium` downloads the browser and the system libraries it needs on Ubuntu. GitHub sets `CI=true` on every runner, which sets `retries` to 1. The config keeps `reuseExistingServer` off in both environments. The upload step runs even when the tests fail, because the report is most useful then; its `path` is relative to the workspace, not to `working-directory`, which only applies to `run` steps. If `hall-client` is a private repository, the second checkout needs a token with read access to it, passed as `token: ${{ secrets.HALL_CLIENT_TOKEN }}`; the GitHub docs on checking out a second repository show the exact form.
+Read this [workflow](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) in four passes.
 
-Push again. Two jobs this time, one after the other. When the second one finishes, the run's summary page lists `playwright-report` under Artifacts. Download it once, unzip it, and open `index.html` to see that it is the same report `show-report` opens locally.
+1. **When does it run?** A push to `add-tests` or `main` starts it. A pull request targeting `main` can start it too. After you open that pull request a push can give you two runs. The job has read access to repository contents. It checks out only `hall-api`.
+2. **What’s on the machine?** [setup-node](https://github.com/actions/setup-node/tree/v6) selects Node 24. The first [npm ci](https://docs.npmjs.com/cli/v11/commands/npm-ci/) installs from the API lockfile. The second uses the client lockfile. The separate dojo project stays on your desk.
+3. **Who starts MongoDB?** Follow the [Ubuntu 24.04 repository instructions](https://www.mongodb.com/docs/v8.0/tutorial/install-mongodb-on-ubuntu/) as far as the signed package list. We [download](https://manpages.debian.org/bookworm/apt/apt-get.8.en.html) and [extract](https://manpages.debian.org/bookworm/dpkg/dpkg-deb.1.en.html) the server package on the runner. Writing its executable directory to [GITHUB_PATH](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-system-path) puts it on the path for later steps. The job checks the path. Our tests still start and stop their own sets. Keep these system setup commands inside the hosted workflow.
+4. **What can we read afterwards?** Jest runs first. [Chromium and its dependencies](https://playwright.dev/docs/browsers) come next. Bash stops the step on a failing command. Only a successful browser run with both exact lines can produce our [artifact](https://github.com/actions/upload-artifact/tree/v6), a file saved with the run. The raw browser log stays on the temporary machine. If the browser fails, reproduce it locally to see the detail.
 
-### A small model you can run here
+The lockfiles fix the application package versions. The runner image, major action tags and MongoDB 8.0 packages can change. Record the actual versions when you investigate a difference. Teams that need a specific action revision can [pin its full commit ID](https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions).
 
-The page cannot launch a browser or a runner, so here is a small model you can run here: a trace of the journey as a list of observed events, in the order a browser test produces them, and a strict locator over a tiny page. It proves that the success assertion comes after the confirmation it depends on, that the action comes after readiness, that a missing event is visible in the trace rather than silently assumed, and that a locator matching two elements is refused. It does not prove anything about your hall or your workflow; `npm run test:e2e` and the Actions tab are that proof.
-
-```mamba run=checkpoint-7-3
-check = (condition :: Boolean, message :: String) ->
-  panic make Error message unless condition
-  present 'PASS:', message
-
-# The journey, as the events a browser test observes, in order.
-trace = ["page loaded", "form visible", "login clicked", "login response 200", "inbox heading visible", "letter row visible"]
-
-index = (name :: String) ->
-  trace.indexOf name
-
-check index("login response 200") >= 0 and index("inbox heading visible") > index("login response 200"), "Success follows confirmation"
-check index("form visible") >= 0 and index("login clicked") > index("form visible"), "Action follows readiness"
-check index("letter row visible") > index("inbox heading visible"), "the letter is asserted after the inbox exists"
-check index("waited 2000 ms") is -1, "Missing evidence is visible"
-
-# A strict locator over a tiny page: a match of two is an error, not a guess.
-nodes = [
-  {role: "heading", name: "Inbox"}
-  {role: "button", name: "Log in"}
-  {role: "listitem", text: "The gate is shut. Bran"}
-  {role: "listitem", text: "Lamp oil 3"}
-]
-
-getByRole = (role, options) ->
-  matches = _.filter nodes, (n) ->
-    n.role is role and (not options or not options.name or n.name is options.name)
-  if matches.length isnt 1
-    panic make Error "strict mode: #{matches.length} elements match #{role}"
-  matches[0]
-
-check getByRole("button", {name: "Log in"}).name is "Log in", "a unique role and name resolves to one element"
-
-strict = no
-attempt
-  getByRole "listitem"
-onFail err
-  strict = /2 elements/.test err.message
-
-check strict, "a locator that matches two elements is refused"
-
-row = _.filter nodes, (n) ->
-  n.role is "listitem" and n.text.includes "The gate is shut."
-
-check row.length is 1 and row[0].text.includes("Bran"), "a filtered row carries the sender name"
-
-present "ok: checkpoint-7-3"
-```
-
-Move `'login response 200'` to the end of the trace and run again. The first check fails: the heading was asserted before the response confirmed anything. That is the flaky test, written out as data.
+Wait to push until you’ve tried the next two checks yourself.
 
 ## Where it breaks
 
 ![](diagram:session-7-3/fig2-diagnosis)
 
-### Flaky timing
+### The letter arrived too late
 
-The journey fails once every several runs because it looked for the result on a timer. The runner was slow, the timer expired, and the assertion ran against the old page. Wait for the thing you mean: the heading, the row, the response. A fixed sleep is either too short on a bad day or a tax on every good day. If you cannot name an observable condition, the test does not know what success is yet. Write that condition down before you write a sleep, and then write the condition instead. `retries: 1` on CI is a bandage for infrastructure hiccups, not a cure; the first failure's trace still deserves a look, and if the same test retries every run, it is this bug.
+Read the first failed expectation. Did `enter` get a response? The listener needs the exact method, host, port and path. If you got 200 but no heading, read the five requests in the `load` branch of `Hall.mamba`. The heading depends on all five. Compare `PAGE_ORIGIN` with the address the page actually used. Keep tokens, request bodies and headers out of your notes.
 
-### Selector breaks
+If a test passes sometimes with the same code, you’ve found a **flaky test** or an intermittent problem in the hall. Give it a specific observation to wait for. Save the first failure even if the next run passes. A bigger sleep won’t tell you which request was late.
 
-The test clicks `.btn.btn-primary.css-1a2b3c`, and a styling change breaks the suite even though the button still works. Select by role and accessible name, the way a person finds it: the button named Log in. A stable test id is the fallback when the accessible name is legitimately duplicated. A generated class is neither. If the test breaks when you reword the button, that is a useful break, because the words are part of the journey. If it breaks when a CSS module hash changes, it was coupled to the wrong thing. When Playwright reports `strict mode violation` and lists two matches, do not add `.first()`; look at the page and decide which element should not be there, or scope the locator with a filter that says which one you mean.
+### The locator found two buttons
 
-### CI differs locally
+Read both matches. If two letters have Open buttons, try `row = page.getByRole('listitem').filter {hasText: words}` and ask `row` for its button. What if both letters say exactly the same thing? Use the sender too, or change the setup to make the intended letter identifiable. Choosing the first row would quietly turn the sort order into part of your test.
 
-The suite passes on your laptop and fails in the Actions tab, or the other way around. The difference is the environment: a lockfile that was not committed, a `.env.test` that `.gitignore` swallowed, a client repository the job never checked out, a port the config assumed, a browser that was never installed on the runner. Read the first red line of the failing step and run the same command on your machine. Not a cousin of it, the same one: `npm ci` rather than `npm install`, `npm run test:e2e` rather than `--headed`. Commit the lockfile, commit `.env.test`, name the second repository in the workflow, and pin the action and image versions. Passing locally is a claim about your machine until the command and the environment match.
+### The run never got to Chromium
+
+- **Address in use.** Stop only your own earlier server. Leave the fixed ports and the test database settings alone. The harness should fail if it can’t start its own listener.
+- **Executable missing.** Check the installed Playwright version and rerun its browser install. For a MongoDB warning, compare the reported system binary with `mongod --version` and confirm the intended supported binary is on your path.
+- **Red step on GitHub.** Open the failed run, then `hall`, then the first failing step. A missing snapshot, an unavailable package or a failed Jest test can all prevent a browser run. If the failure is in **Chromium**, repeat the two clean installs and the browser command locally at the same commit. A passing browser with a changed PASS line can still fail the two exact text checks.
 
 ## Your turn
 
-In `~/projects/hall-api`, on `add-tests`. Stop any running hall or client first; the config starts its own.
+### Give me two more observations
 
-1. Confirm the Playwright install from last session: `npm ls @playwright/test` shows the locked version and `npx playwright install chromium` reports the browser ready. Create `e2e/` if needed.
-2. Write `playwright.config.cjs`, add the two package scripts, and create `e2e/inbox.mamba` as shown. Run `npm run build:e2e` and check for `.e2e/inbox.js`. The next steps add the registration adapter and run the browser.
-3. Open `hall-client` and check the accessible names the journey needs: an input with `aria-label="Email"`, one with `aria-label="Password"`, a button whose text is `Log in`, a heading that says `Inbox`, and letters rendered as `<li>` items that include the sender's name. Add what is missing. These are product changes, and they are small.
-4. Add the `e2e/inbox.spec.cjs` adapter, then run `npm run test:e2e`. The last line is `3 passed`. Run `npm run test:e2e -- --headed` once and watch it.
-5. Make the client show the sender's email instead of the name, run, and confirm the first test fails on `toContainText('Bran')`. Run `npx playwright show-report`, open the failed test, and find the screenshot. Put the name back. Save the screenshot as `wrong-sender.png`.
-6. Commit your reviewed package scripts, ignored-output rules, Playwright configuration, journey source and adapter. Push any client fixes to the branch checked out in CI. Write the `api` job of `.github/workflows/test.yml`, commit, push, and open the Actions tab. The job is green and `npm test` ends in `Tests: 18 passed, 18 total`, or your own higher count with no `failed` on the line. If it is red, read the first failing step before you change anything.
-7. Add the `e2e` job, push, and wait for both. Download `playwright-report` from the run summary and open it.
-8. Break the workflow on purpose: change `cache-dependency-path` to `package-lock.json` without the folder, push, and read the error `setup-node` prints about not finding the lockfile. Fix it, push, green. That red run is the one you will recognise for the rest of your career.
+Close the example for a moment. In `e2e/hall.mamba` write your own checks for both predictions. Use only visible controls and the evidence from the login attempt.
+
+1. After the reload in `checkInbox`, put three spaces in **Message**. What should **Send** do? Change the draft to **Bring two.** Check again. Leave the recipient empty and don’t submit. Read `canSend` if the second answer surprises you.
+2. After the status and email checks in `checkRefusal`, look for any heading that begins with **Inbox**. How many should match? Explain why the same check at the beginning of the test could give you a misleading pass.
+
+Compare with mine. Insert the first block just before the first `present 'PASS…'` and the second before the other one. Indent these lines two spaces inside their functions.
+
+```mamba
+  send = page.getByRole 'button', {name: 'Send', exact: yes}
+  draft = page.getByLabel 'Message'
+  waitForIt draft.fill '   '
+  waitForIt expect(send).toBeDisabled()
+  waitForIt draft.fill 'Bring two.'
+  waitForIt expect(send).toBeEnabled()
+```
+
+```mamba
+  waitForIt expect(page.getByRole 'heading', {name: /^Inbox/}).toHaveCount 0
+```
+
+The second draft is the control. A button that was permanently disabled would pass the first assertion. What does the second assertion tell you about the difference between enabling a button and accepting a letter?
+
+```bash
+MAMBA_PARSER=fast npm run test:e2e
+MAMBA_PARSER=peg npm run test:e2e
+```
+
+Look for the same two lines in both runs. You strengthened the claims inside the journeys. You didn’t start a third journey.
+
+### Check the handoff
+
+Give a partner your workflow, or read it aloud to yourself with the commands covered. Name the repository, both lockfiles, the step that checks the MongoDB path and the two lines someone can download. Then check your answers against the file.
+
+Verify that the copy still matches the recorded client. The last command should print nothing.
+
+```bash
+revision=$(cat e2e/client/revision.txt)
+git -C ../hall-client show "$revision:src/Hall.mamba" | diff - e2e/client/src/Hall.mamba
+```
+
+Do the same for any other snapshot file you touched. Fix differences before committing. Keep the original project on its own branch.
 
 ## The quest
 
 ![](diagram:session-7-3/fig3-evidence)
 
-The deliverable is a green run on `add-tests` that includes both jobs, and a browser test you can explain line by line. Add one more journey before `share {journeys}` in `e2e/inbox.mamba`: Sera opens her pack and sees `Lamp oil` with a quantity, after the test gives it to her through `POST /api/items/seed` and `POST /api/pack/give` with the `request` fixture. Assert on the row, not on a URL, because the hall client has no router and the URL never changes.
+### Catch a missing file
 
-Evidence to keep:
+Sera wants to know which client version you tested. Suppose your workflow looks for `e2e/revision.txt`. The file really lives one directory deeper.
 
-- `actions-green.png`, a screenshot of the Actions tab with both jobs passing on a commit from `add-tests`.
-- `actions-red.png`, the screenshot from step 8, with the failing step expanded, and one sentence in `TESTING.md` naming the cause.
-- `wrong-sender.png` from step 5, linked from `TESTING.md` under a heading that says what the API suite could not have seen.
-- `.github/workflows/test.yml` with both jobs, and `playwright.config.cjs` with the two-entry `webServer` array, committed.
-- The `playwright-report` artifact downloaded once and opened; a line in `TESTING.md` saying where to find it on a future run.
+First, try both paths from `hall-api`. Write your predictions beside the commands. You can do this part even without GitHub.
+
+```bash
+test -s e2e/revision.txt && echo found || echo missing
+test -s e2e/client/revision.txt && echo found || echo missing
+```
+
+Expect `missing`, then `found`. Commit only the reviewed work. Add a short section to `TESTING.md` with the install commands, both browser runs, the expected and observed failure when you hid Bran’s name, and the result after the repair. Explain how to identify the client revision. Keep credentials, raw logs, browser traces and screenshots private and outside Git. Review any excerpt before sharing it.
+
+```bash
+git check-ignore .env e2e/client/node_modules/ e2e/client/.build/ e2e/client/dist/
+git status --short
+git add -- package.json package-lock.json TESTING.md .github/workflows/test.yml
+git add -- e2e/hall.mamba e2e/client/revision.txt e2e/client/.gitignore
+git add -- e2e/client/package.json e2e/client/package-lock.json
+git add -- e2e/client/webpack.config.mamba e2e/client/index.html
+git add -- e2e/client/tools/mamba-loader.mamba e2e/client/tools/copy-public.mamba
+git add -- e2e/client/src/main.mamba e2e/client/src/App.mamba e2e/client/src/Hall.mamba
+git diff --cached --check
+git diff --cached
+```
+
+Confirm all four ignored paths, the restored sender name and the correct workflow path. Stage only files you’re allowed to include in this repository. Review every staged file, including both lockfiles. Then commit with `git commit -m "Check Sera’s inbox in Chromium and run the hall suites in CI"`.
+
+### Read a real run
+
+**With Actions**, verify the destination privately. Push with `git push -u origin add-tests`. Open **Actions → Hall tests → hall** for that commit. Find the number of passing Jest tests and the two Chromium lines. Download **hall-journey** from the run summary. Read `journey.txt`. Match it to your local run. If any step failed, diagnose it before the next experiment.
+
+On your own practice branch, change **only** the path in **Check client snapshot** to `e2e/revision.txt`. Leave the file itself where it is. Review the one-line diff, stage just `.github/workflows/test.yml`, commit and push. Which step went red? Was Jest run? Restore the correct path, review, commit and push. Find the two passing steps again on the repaired commit. Keep private crops called `actions-red.png` and `actions-green.png` with identifying details removed.
+
+**Without Actions**, keep the reviewed workflow and your two local path checks. Mark hosted execution and artifact download **unverified**. The local shell can demonstrate the missing file. Only a hosted run can tell you what happened on GitHub.
+
+Finish `TESTING.md` with what you observed, what you only predicted and which client revision the evidence belongs to. On the hosted path include the failing step, the cause, the repaired run and where to find the artifact during its retention period. Review and commit the report. If you’re on the hosted path, push it and check that final run too.
+
+### What can a heading prove?
+
+In a separate fullstack greeting project, follow **Would the button work for Sera?** in [Kofu hydration](https://kofu.codecomeup.com/docs/hydration/). If you remove the click handler, will the browser still show the first heading? Which of these lines could you print?
+
+![](checkpoint:greet)
 
 ## Side quests
 
-Read [Asynchrony](/docs/hard-parts/asynchrony/) and trace why the login-response promise is created before the click. The [Playwright configuration reference](https://playwright.dev/docs/test-configuration) is the source for test discovery and server lifecycle settings.
+- In [Asynchrony](/docs/hard-parts/asynchrony/), run **Which login did we see?** Give both attempts a 401. Can two tests now agree while one watched the wrong attempt?
+- Give Sera two bottles of Lamp oil through the API. In `seed`, before the final `sera`, log her in with Supertest. Give `post` her login body, `'items/seed'` and `{}`. Find the oil ID in the returned array and call `pack/give` with `{item: oil._id, amount: 2}`. Expect 201 on each new write in this fresh set. After Sera logs in through the page, find a list item containing **Lamp oil 2** and check its **Spend one** button. Why would searching the whole page for **Lamp oil** tell you too little? Read the Catalog and Pack loops side by side.
+- Revisit [Testing with Jest](/docs/hard-parts/testing-with-jest/). Which of today’s observations belongs in a route test as well? Which requires a rendered page?
 
 ## Before next session
 
-Next session is the last of the unit: you rank what could actually hurt a person using the hall, make sure each risk has a test at the cheapest layer that can catch it, run everything from a clean clone, open the pull request from `add-tests` to `main`, and write the evidence report that goes with it. Prepare the list now. Create `TESTPLAN.md` in `hall-api` with three headings, Unit, API, and Browser, and under each one list what is already tested and what you know is not. Be honest about the gaps; the next session is built on that list, and a list with no gaps is a list that was not read against the code.
+In `hall-api` on `add-tests`, start `TESTPLAN.md` with the headings **Unit**, **API** and **Browser**. Put the dojo in its own project. Under each heading name a checked claim and a gap. Here’s one to start with. If the client changed yesterday and nobody refreshed our snapshot, what would a green workflow mean today?
 
-Nothing is left running after today. The Actions workflow runs on GitHub's machines when you push, not on yours. The deployed hall from Unit 6 is untouched by any of this; the workflow tests a fresh copy of the code, never the live process. The next session starts in `~/projects/hall-api` on `add-tests` with `TESTPLAN.md` open.
+Finish with the listeners and temporary replica set stopped. Keep your private evidence where you can find it. In [Clearing the Training Dungeon](/learn/7-4-clearing-the-training-dungeon/) you’ll rank the gaps, try the whole suite in a clean clone and decide what belongs in the pull request.

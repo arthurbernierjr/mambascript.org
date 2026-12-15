@@ -1,7 +1,7 @@
 ---
 title: waitForIt
 subtitle: Joining promises with waitForAll and handling asynchronous errors
-hook: "The function that waits becomes async by itself; one word in the right place and the callbacks are gone."
+hook: "Aria’s score comes back before her name. Can you put both on the board even if one request fails the first time?"
 read: 55
 artifact: "async-board.mamba: controlled promise flow, ordered results and explicit failures"
 docs:
@@ -14,467 +14,308 @@ say:
 
 ## The hook
 
-The scoreboard now comes from somewhere that does not answer immediately. Your first attempt prints a promise where the scores should be. Your second starts a request and immediately reads the still-empty result. Neither is a mysterious timing curse. A promise is a future outcome, and the program needs to say which work depends on that outcome. Today you will make waiting explicit, distinguish independent work from dependent work and keep a failure from being mistaken for an empty successful board.
+Aria just finished with twelve points. The announcer adds a point for beating the clock and reads the total straight off the board.
+
+“Congratulations, Aria, you scored **[object Promise]1**.”
+
+Try it in a scratch file. Run `npx mamba --strict scratch.mamba`. The score desk has the right number. Can you find the line where we lose it?
+
+```mamba
+loadScore = -> Promise.resolve 12
+score = loadScore()
+present score + 1
+present score areYouA Promise
+present waitForIt score
+```
+
+You’ll see that strange payout, then `true`, then `12`. The last line uses the very same `score` as the first. We can still get the twelve. Where would you put `waitForIt` to pay out thirteen? Try your edit before you scroll.
+
+Today you’re wiring up the **Refresh** button for the arena. One desk supplies the player’s profile and another supplies the score. Either reply could arrive first. There’s a badge for ten points or more, and if the score desk goes offline, Aria would quite like a chance to try again.
 
 ## The idea
 
-A function containing waitForIt becomes asynchronous and returns a promise. Its caller must account for that promise too. Waiting pauses the asynchronous function’s continuation, not the whole runtime. Independent operations can start together and be joined with waitForAll; dependent operations must wait for the prerequisite value. The order of a result array follows the inputs, not completion timing. Error handling belongs around the awaited operation when the failure happens asynchronously.
+A **promise** is an object you can ask about the outcome of a job. While you’re waiting for the outcome the promise is *pending*. If the job succeeds, the promise is *fulfilled* with a value. If the job fails, it’s *rejected* with a reason. Either way, the promise has *settled*. That particular outcome is final.
 
-Before opening the reference laboratory, make the prediction below in your own notes. Keep the prediction when it is wrong and add the correction beside it. A corrected prediction is evidence of a changed model; replacing it with the answer hides the part you need to practice.
+`Promise.resolve 12` gives us a promise that’s already fulfilled. It’s a handy stand-in for the score desk because we control the entire experiment. We can even unplug the network. The surprise in the opening example is that the number was ready the whole time. We tried to add one to the object carrying the score. JavaScript turned the object into text and stuck the one on the end.
 
-Trace a fulfilled promise, a rejected promise and two independent promises started before they are awaited together. Label each line as “runs now”, “continues after resolution” or “handles rejection”. Then predict whether a plain attempt around an unawaited promise catches its later rejection. The distinction is between calling the function successfully and the operation succeeding later. Keep those two moments separate in your notes.
+Try `points = waitForIt score` followed by `present points + 1`. The first line says “continue here when this succeeds and call the result `points`.” You can keep both names. `score` still holds a promise and `points` holds twelve. If the job fails, the wait raises the reason right there instead of assigning a number.
+
+### Plan the calls before you plan the waits
+
+Draw three boxes on paper. Write **Read profile**, **Read score** and **Award badge** in them. Draw an arrow from a box to any box that needs its answer. The game already knows which player you’re looking up. Does the score desk need the profile desk’s reply to get started? Could you decide the badge before the score comes back?
+
+Now add **Show summary**. For this version the judges require a name, a score and a badge decision before the new board can go up. Circle the jobs you could start the moment somebody presses Refresh. Draw a cross through the score box. Which other boxes could still finish? Which results could you safely put on screen?
+
+Keep that drawing handy. The order of lines in your file tells you which jobs you *ask for* first. The arrows tell you where you need an *answer* before you can move on.
 
 ## The demonstration
 
-The following reading laboratory brings the relevant language rules and complete examples into one place. Work through one example at a time. For each, identify its inputs, the value it returns and any state it changes. The linked reference pages in Side quests remain available when you need a shorter lookup later.
+Use a fresh scratch file for each block. You’ll get more out of the experiments if you write the output you expect first. When a line lands in the wrong place, underline the call that let something else run.
 
-### Reading laboratory: waitforit
+### Reading laboratory: waitForIt
 
-Some work takes time: reading a file, asking a server, waiting a second. Such a job hands back a promise, a placeholder for a value that is not ready yet. `waitForIt promise` pauses the current function until the value arrives and gives you the value itself, so `text = waitForIt readFile "menu.txt", "utf8"` reads like any other assignment. A function that contains `waitForIt` becomes a waiting function automatically and itself returns a promise; the caller writes `waitForIt` again to get the result. Start independent jobs together, then use `waitForAll [a, b, c]` to wait for their promises.
+#### Syntax
 
-> **If you already know JavaScript:** `waitForIt` is `await`; any function whose body contains it is emitted as `async function` (there is no `async` keyword); `waitForAll xs` is `await Promise.all(xs)`; a top-level `waitForIt` wraps the program in an async function (or is a top-level `await` in an ES module); `waitForIt` in a constructor is a compile error.
-
-### Syntax
-
-| Form | Meaning |
-|---|---|
-| `value = waitForIt promise` | pause here; `value` is what the promise delivers |
-| `waitForIt job()` | pause until `job` finishes, ignore its value |
-| `f = -> … waitForIt … ` | `f` is now a waiting function: calling it returns a promise |
-| `results = waitForAll [jobA(), jobB()]` | start all, wait for all, get a list of results in the same order |
-| `attempt` + `waitForIt job()` + `onFail err` | a failed job becomes an error you catch the usual way |
-| `forEvery x in list` + `waitForIt step x` | one at a time, in order |
-| `(waitForIt promise).member` | `waitForIt` binds like a unary operator; parenthesise to reach into the result |
-| `make Promise (resolve, reject) -> …` | make your own promise around a callback-style job |
-
-`waitForIt` may sit at the top level of a file; the whole program then waits where it must. It cannot sit inside a `blueprint` constructor.
-
-### Examples
+Meet the bonus calculator. Read the body of `withBonus` as if you were the calculator. Then cover the body with your hand and read the bottom four lines as the caller. What kind of thing does the caller get back on the first line?
 
 ```mamba
-wait = (ms :: Number, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
+withBonus = (points :: Number) ->
+  present 'At the desk'
+  earned = waitForIt Promise.resolve points
+  present 'Adding one'
+  earned + 1
 
-greeting = waitForIt wait 10, "hello after 10 ms"
-present greeting
+ticket = withBonus 12
+present 'Back in the arena'
+present ticket areYouA Promise
+present waitForIt ticket
 ```
-Prints `hello after 10 ms`. `wait` wraps a timer in a promise; `waitForIt` turns the promise back into its value.
+
+![](trace:bonus)
+
+The calculator starts immediately. The first wait pauses **this call to the calculator**. Control goes back to the arena, which prints its message and `true`. The arena reaches its own wait. Only then do you see `Adding one` and `13`.
+
+Putting `waitForIt` in the function body makes the function asynchronous. Its final expression still does the addition. The caller receives a promise for the result. That explains why there are two waits here. The calculator needs the earned points. The arena needs the bonus total.
+
+#### Examples
+
+Move the last line just above `present 'Back in the arena'`. Predict which message moves past `Adding one`. Run it, then put the line back. Did the calculator change at all? The caller gets to choose how much work to do before it needs the answer.
+
+Now ask both desks for help. This time the desk functions write down when they start and when their answers are ready. The list of messages is a **trace**. It gives us a way to compare two plans without trying to time a very fast computer.
 
 ```mamba
-wait = (ms :: Number, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
+events = []
+readDesk = (desk :: String, answer) ->
+  events.push "start #{desk}"
+  value = waitForIt Promise.resolve answer
+  events.push "ready #{desk}"
+  value
 
-loadPlayer = (name :: String) ->
-  waitForIt wait 5
-  {name, level: name.length}
+name = waitForIt readDesk 'profile', 'Aria'
+points = waitForIt readDesk 'score', 12
+present events.join ' -> '
+present name, points
 
-p = loadPlayer "Bo"
-present p areYouA Promise
-present waitForIt p
-present waitForIt loadPlayer "Ava"
+events = []
+profile = readDesk 'profile', 'Aria'
+score = readDesk 'score', 12
+[player, total] = waitForAll [profile, score]
+present events.join ' -> '
+present player, total
 ```
-Prints `true`, `{ name: 'Bo', level: 2 }`, `{ name: 'Ava', level: 3 }`. Because `loadPlayer` waits inside, it hands back a promise; the caller waits for it in turn.
+
+Both plans print `Aria 12`. Cover that line and compare the first two events in each trace.
+
+| Plan | First event | Second event | Third event | Fourth event |
+|---|---|---|---|---|
+| Wait after each call | start profile | ready profile | start score | ready score |
+| Start both, then join | start profile | start score | ready profile | ready score |
+
+In the second plan the two calls start the jobs. `waitForAll` **joins** their promises, meaning it waits for both successes and puts the answers in a list. The square brackets on the left unpack that list. The first answer goes to `player` and the second goes to `total`.
+
+Swap just the names inside the brackets on the **right**. You should now see `12 Aria`. Check the trace again. Did the score desk start any earlier? Restore the original order. You’ll use the same trick to check the scoreboard when the faster answer comes back second in the list.
+
+#### Where it breaks
+
+The player’s score of zero from last session deserves a place on the board. An offline desk deserves an error message. We can tell the cases apart even if both would miss out on Gold.
 
 ```mamba
-wait = (ms :: Number, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
+scoreFor = (online :: Boolean) ->
+  attempt
+    panic 'Score offline' unless online
+    points = waitForIt Promise.resolve 0
+    {ok: yes, points}
+  onFail error
+    {ok: no, reason: error.message}
 
-start = Date.now()
-forEvery i in [1..3]
-  waitForIt wait 20
-inTurn = Date.now() - start
-
-start = Date.now()
-waitForAll [wait(20), wait(20), wait 20]
-together = Date.now() - start
-
-present "one after another took longer: #{inTurn > together}"
-present waitForAll (wait 1, n * n forEvery n in [1, 2, 3])
+forEvery online in [yes, no]
+  result = waitForIt scoreFor online
+  if result.ok
+    present "Points earned: #{result.points}"
+  otherwise
+    present result.reason
 ```
-Usually prints `one after another took longer: true` and `[ 1, 4, 9 ]`. Elapsed times can vary under load. A loop with `waitForIt` runs its rounds one at a time; the calls inside the array start the jobs and `waitForAll` waits once, which is faster when the jobs do not depend on each other.
 
-```mamba
-wait = (ms :: Number, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
-
-fetchStock = (item :: String) ->
-  waitForIt wait 1
-  panic "no such item: #{item}" if item is "unicorn"
-  {item, count: item.length}
-
-attempt
-  present waitForIt fetchStock "tea"
-  present waitForIt fetchStock "unicorn"
-onFail err
-  present "caught: #{err.message}"
-```
-Prints `{ item: 'tea', count: 3 }` and `caught: no such item: unicorn`. A failure inside a waiting function arrives at the `waitForIt` that is waiting for it, where `attempt` / `onFail` catches it like any other error.
-
-```mamba
-grab {readFile, writeFile, unlink, mkdtemp, rmdir} from "fs/promises"
-grab {tmpdir} from "os"
-grab {join} from "path"
-
-wait = (ms :: Number) -> make Promise (resolve) -> setTimeout resolve, ms
-
-blueprint OrderBook
-  constructor: (@file) ->
-    @orders = []
-  load: ->
-    attempt
-      text = waitForIt readFile @file, "utf8"
-      @orders = JSON.parse text
-    onFail err
-      panic err unless err.code is "ENOENT"
-      complain "starting fresh: #{err.code}"
-      @orders = []
-    @
-  add: (order) ->
-    @orders.push order
-    waitForIt writeFile @file, JSON.stringify @orders
-    @
-  total: -> _.reduce @orders, ((sum, order) -> sum + order.total), 0
-
-folder = waitForIt mkdtemp join(tmpdir(), "orders-demo-")
-file = join folder, "orders.json"
-book = make OrderBook file
-waitForIt book.load()
-waitForIt book.add {id: 1, total: 12.5}
-waitForIt book.add {id: 2, total: 30}
-again = waitForIt (make OrderBook file).load()
-present again.orders.length, again.total()
-waitForIt unlink file
-waitForIt rmdir folder
-```
-Prints a warning `starting fresh: ENOENT` (the file did not exist yet) and then `2 42.5`. Reading and writing a file are slow jobs; the methods that do them wait, the top level waits for the methods, and the second `OrderBook` proves the data really reached the disk. The example uses a new temporary folder. Only a missing file starts an empty book. Other read errors and malformed JSON propagate to the caller. A successful run removes the file and the folder.
-
-### Where it breaks
-
-**Forgetting `waitForIt` gives you the promise, not the value.** Nothing warns you; the value just looks wrong when printed or compared:
-
-```mamba
-wait = (ms :: Number, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
-load = -> waitForIt wait 1, 5
-
-present load() areYouA Promise
-present waitForIt load() + 1
-present load() + 1
-```
-Prints `true`, `6`, `[object Promise]1`. If a value prints as `[object Promise]` or a comparison is always `no`, a `waitForIt` is missing.
-
-**`waitForIt` binds tightly, like `not` or `-`.** `waitForIt load().name` waits for `load().name`, which is `missing`; parenthesise to reach into the result:
-
-```mamba
-wait = (ms :: Number, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
-load = -> waitForIt wait 1, {name: "Ava"}
-present (waitForIt load()).name
-```
-Prints `Ava`.
-
-**An `attempt` around a call catches synchronous exceptions but can miss a later rejection.** The failure happens after the `attempt` has already finished:
-
-```mamba
-wait = (ms :: Number) -> make Promise (resolve) -> setTimeout resolve, ms
-fail = ->
-  waitForIt wait 1
-  panic "late failure"
-
-attempt
-  waitForIt fail()
-onFail err
-  present "caught #{err.message}"
-```
-Prints `caught late failure`. Without the `waitForIt` on `fail()`, the attempt would end at once and the failure would become an "unhandled rejection" that stops the program.
-
-**Waiting in a loop is sequential.** Three waits of 20 ms take about 60 ms or more. When the jobs do not depend on each other, collect them and `waitForAll` them; when they do (each step needs the last result), the loop is right.
-
-**`waitForAll` fails as soon as one job fails.** The combined promise rejects. Other operations can still finish, and you can inspect their individual promises if you kept them. When you need every outcome, successes and failures alike, use `Promise.allSettled` and look at each `status`:
-
-```mamba
-wait = (ms :: Number, value) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
-fail = ->
-  waitForIt wait 1
-  panic "nope"
-settled = waitForIt Promise.allSettled [wait(1, "ok"), fail()]
-present (s.status forEvery s in settled)
-```
-Prints `[ 'fulfilled', 'rejected' ]`.
-
-**A constructor cannot wait.** `waitForIt` inside `constructor:` is a compile error, because `make` must hand back the object at once. Put the slow part in a method (`load`) and call it after `make`, as the `OrderBook` example does.
-
-**Code after a `waitForIt` runs later than code that follows the call.** A plain line after `present waitForIt slowJob()` waits; but inside a function, the caller's next line runs before the function's second half if the caller did not wait. The [Asynchrony](/docs/hard-parts/asynchrony/) page walks through the order of events.
+You get `Points earned: 0` and `Score offline`. The `ok` field tells the display which fields it can read. Inspect the failure branch carefully, though. We raised the error ourselves **inside** the `attempt`. Have we proved that we could catch a job that failed later? Let’s make the desk do the failing.
 
 ### Reading laboratory: asynchrony
 
-On one event loop, the current piece of synchronous code runs to completion. When it asks for something slow, a file, a network reply, a timer, it hands over a function to be called *later* and carries on with the next line. "Later" is organised by the *event loop*, which keeps a queue of work and runs each piece to completion before starting the next. A *promise* is an object standing in for a value that will exist later; `waitForIt` pauses one function until a promise settles, without pausing anything else, so that asynchronous code reads top to bottom like ordinary code. The hard part is the ordering: knowing which of several pending pieces runs first, and what happens to an error thrown after the function that scheduled it has already returned.
-
-> **If you already know JavaScript:** `waitForIt` is `await`, and any function containing it is emitted `async` automatically; `waitForAll xs` is `await Promise.all(xs)`; `attempt`/`onFail`/`regardless` are `try`/`catch`/`finally` across awaits. A top-level `waitForIt` wraps a CommonJS program in an async function and becomes a true top-level `await` in ES-module output. Microtask and timer ordering are the engine's, unchanged.
-
-### Syntax
-
-| Form | Meaning |
-|---|---|
-| `waitForIt promise` | pause this function until `promise` settles; the value is the result, a rejection is thrown |
-| `f = -> waitForIt …` | a function that contains `waitForIt` returns a promise, always |
-| `waitForAll [p, q]` | wait for every promise in the list; results in input order; fails on the first rejection |
-| `make Promise (resolve, reject) -> …` | wrap a callback-style job as a promise |
-| `Promise.resolve v`, `Promise.reject err` | adopt the value or promise `v`, or reject with `err` |
-| `Promise.race`, `Promise.allSettled`, `Promise.any` | first to settle; every outcome; first to fulfil |
-| `attempt` / `onFail e` around a `waitForIt` | catch a rejection like an ordinary error |
-| `forEvery waitForIt x from source` | walk an asynchronous stream of values |
-| `setTimeout fn, ms`, `queueMicrotask fn` | a timer callback; a job that runs before any timer |
-
-### Examples
+#### Syntax
 
 ```mamba
-# now and later: the lines after a timer run first
-later = (value, ms :: Number = 1) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
+readScore = ->
+  present 'Checking'
+  waitForIt Promise.resolve 'connected'
+  panic 'Score offline'
 
-log = []
-setTimeout (-> log.push 'later'), 0
-log.push 'now'
-present log
-waitForIt later nothing, 5
-present log
-```
-Prints `[ 'now' ]` and then `[ 'now', 'later' ]`. The timer callback cannot run until the current run of code has finished, however short its delay.
-
-```mamba
-# waitForIt makes a function asynchronous by itself, and its result is a promise
-later = (value, ms :: Number = 1) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
-
-compute = (n :: Number) ->
-  base = waitForIt later n
-  base * 2
-
-p = compute 4
-present p areYouA Promise
-present waitForIt p
-```
-Prints `true` and then `8`. Nothing in `compute` says "async"; the `waitForIt` inside is enough.
-
-```mamba
-# sequential awaits wait one at a time; waitForAll runs them together
-later = (value, ms :: Number = 1) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
-
-start = Date.now()
-a = waitForIt later 'a', 30
-b = waitForIt later 'b', 30
-sequential = Date.now() - start
-
-start = Date.now()
-[c, d] = waitForAll [later('c', 30), later 'd', 30]
-together = Date.now() - start
-
-present a + b, c + d
-present sequential >= 55
-present together < 55
-```
-Usually prints `ab cd`, `true`, `true`. A busy event loop may change those timing comparisons. Two 30 ms waits in a row cost about 60 ms; the same two started together cost about 30.
-
-```mamba
-# errors cross the gap: a rejection becomes an ordinary exception at the waitForIt
-later = (value, ms :: Number = 1) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
-failLater = (message :: String, ms :: Number = 1) -> make Promise (unusedResolve, reject) -> setTimeout (-> reject make Error message), ms
-
-trail = []
-outcome = ->
-  attempt
-    v = waitForIt later 'got it'
-    trail.push v
-    waitForIt failLater 'then failed'
-    trail.push 'unreachable'
-  onFail e
-    trail.push "caught #{e.message}"
-  regardless
-    trail.push 'cleanup'
-  trail
-present waitForIt outcome()
-```
-Prints `[ 'got it', 'caught then failed', 'cleanup' ]`. The same three words that handle a synchronous error handle an asynchronous one.
-
-```mamba
-# a realistic one: load a player's orders with a timeout, in parallel, and report every outcome
-later = (value, ms :: Number = 1) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
-failLater = (message :: String, ms :: Number = 1) -> make Promise (unusedResolve, reject) -> setTimeout (-> reject make Error message), ms
-
-fetchOrders = (player :: String) ->
-  consider player
-    when 'Sera' then later ['sword', 'potion'], 5
-    when 'Bran' then failLater 'vault offline', 2
-    otherwise later [], 40
-
-withTimeout = (promise, ms :: Number) ->
-  Promise.race [promise, failLater "timed out after #{ms}ms", ms]
-
-loadAll = (players :: String[]) ->
-  attempts = (withTimeout fetchOrders(player), 20 forEvery player in players)
-  results = waitForIt Promise.allSettled attempts
-  forEvery result, i in results
-    if result.status is 'fulfilled'
-      present "#{players[i]}: #{result.value.length} orders"
-    otherwise
-      present "#{players[i]}: #{result.reason.message}"
-  return
-
-waitForIt loadAll ['Sera', 'Bran', 'Kestrel']
-```
-Prints `Sera: 2 orders`, `Bran: vault offline` and `Kestrel: timed out after 20ms`. All three requests start at once; `allSettled` waits for each to finish one way or the other, so one failure does not hide the others.
-
-### The event loop and the two queues
-
-One event loop runs one scheduled callback at a time. A busy loop inside a timer delays other timers on that thread. Workers on other threads can still run. Concurrency comes from *interleaving*: two chains of steps take turns, one step each, as their callbacks come due.
-
-For these examples, group the pending work into two categories. **Microtasks** (promise reactions, `queueMicrotask`) run as soon as the current piece of code finishes, all of them, before the loop looks at anything else. **Timers and I/O callbacks** (`setTimeout`, network replies) run only after the microtask queue is empty. A `then` attached to adopt the value or promise `v`, or reject with `err` still runs later, never synchronously, and a `setTimeout` with a delay of zero still runs after every pending microtask:
-
-```mamba
-log = []
-log.push 'start'
-setTimeout (-> log.push 'timer 1'), 0
-Promise.resolve().then(-> log.push 'micro 1').then -> log.push 'micro 1b'
-Promise.resolve().then -> log.push 'micro 2'
-setTimeout (-> log.push 'timer 2'), 0
-asyncPart = ->
-  log.push 'async body'
-  waitForIt nothing
-  log.push 'after await'
-asyncPart()
-log.push 'end of sync'
-waitForIt make Promise (resolve) -> setTimeout resolve, 5
-present log
-```
-Prints `[ 'start', 'async body', 'end of sync', 'micro 1', 'micro 2', 'after await', 'micro 1b', 'timer 1', 'timer 2' ]`. Read it slowly: the synchronous part of `asyncPart` runs at once, up to its first `waitForIt`; the microtasks run in the order they were queued, with `micro 1b` queued only when `micro 1` finishes; the timers come last, in order.
-
-### Promises
-
-A promise is a placeholder for a future value with three states: pending, fulfilled with a value, or rejected with a reason. Once settled it never changes: a second `resolve` is ignored, and `then` on a settled promise still hands over the same value. Those two guarantees are what callbacks never gave you. A callback-taking function can call you back twice, never, synchronously when you expected later (the "Zalgo" problem), or with an error you have no way to catch; a promise settles at most once and may stay pending. It can settle immediately, but its handlers run asynchronously. A throw inside a handler rejects the promise returned by `then`.
-
-Promises chain. Each `then` returns a new promise; returning a plain value passes it along, returning a promise makes the chain wait for it, and throwing turns the chain into a rejection that skips every later `then` until a `catch`, which may recover by returning a value. `finally` runs either way and preserves the outcome unless its handler throws or returns a rejected promise. Anything with a `then` method (a "thenable") is adopted by `Promise.resolve` and by `waitForIt`.
-
-The combinators: `Promise.all` (all results, in input order, fail-fast), `Promise.allSettled` (every outcome as `{status, value}` or `{status, reason}`), `Promise.race` (the first to settle, which is how a timeout is written), `Promise.any` (the first to fulfil; an `AggregateError` if none does).
-
-### waitForIt, and what it compiles to
-
-`waitForIt` compiles to native `await`. A function that contains it is emitted as an `async function`, which means three things: it always returns a promise; `waitForIt p` inside it suspends the function until `p` settles and then yields `p`'s value or throws its reason; and the code after a `waitForIt` runs as a microtask, after the caller has continued. The caller is never blocked; only this one function pauses.
-
-Because the function returns a promise, a caller that wants the value can use `waitForIt` or attach a handler with `then`, so the keyword tends to spread upward through the call chain until it reaches the top of the file. At the top level, a `waitForIt` wraps a CommonJS program in an immediately-called async function, and in an ES module becomes a genuine top-level `await`.
-
-Precedence is that of a unary operator: `(waitForIt p).name` and `waitForIt a + b` do what they say. Comprehensions, `consider` and `attempt` used as values that contain a `waitForIt` become awaited async function calls. A `waitForIt` inside a `blueprint` constructor is a compile error, because a constructor cannot return a promise.
-
-`waitForAll list` is `waitForIt Promise.all list`: a way to join promises for work you have already started. A loop that awaits each item in turn is the other choice, and the right one when the order matters or the items must not run at the same time:
-
-```mamba
-later = (value, ms :: Number = 1) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
-
-inOrder = (ids :: Number[]) ->
-  seen = []
-  forEvery id in ids
-    seen.push waitForIt later id * 10, 10 - id
-  seen
-
-allAtOnce = (ids :: Number[]) -> waitForAll (later id * 10, 10 - id forEvery id in ids)
-
-present waitForIt inOrder [1, 2, 3]
-present waitForIt allAtOnce [1, 2, 3]
-```
-Prints `[ 10, 20, 30 ]` twice. `inOrder` takes about 24 ms; `allAtOnce` takes about 9, and `waitForAll` keeps the input order even though the third promise settled first.
-
-### Where it breaks
-
-**An error thrown later cannot be caught by the `attempt` that scheduled it.** By the time a timer or a promise handler runs, the `attempt` block around `setTimeout` has long since finished. Catch inside the callback, or return a promise and `waitForIt` it inside the `attempt`.
-
-```mamba
-later = (value, ms :: Number = 1) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
-
-caughtOutside = no
-caughtInside = nothing
+ticket = readScore()
+present 'Loading'
 attempt
-  setTimeout (->
-    attempt
-      panic 'inside the timer'
-    onFail e
-      caughtInside = e.message
-  ), 1
-onFail
-  caughtOutside = yes
-waitForIt later nothing, 5
-present caughtOutside
-present caughtInside
+  points = waitForIt ticket
+  present "Points earned: #{points}"
+onFail error
+  present error.message
+regardless
+  present 'Refresh enabled'
 ```
-Prints `false` and `inside the timer`.
 
-**Forgetting to wait.** `orders = fetchOrders 'Sera'` without `waitForIt` gives you a promise, not a list, and `orders.length` is `undefined`. If a value "is a Promise" when you print it, the `waitForIt` is missing.
+Expect `Checking`, `Loading`, `Score offline` and `Refresh enabled`. Notice where the call sits. It’s outside the `attempt`. We got a promise back just fine. Later, `panic` inside the asynchronous function rejects that promise. The wait **inside** the `attempt` raises the error there, so we skip the points message and enter `onFail`. The `regardless` block gives us one place to restore the button.
 
-**Awaiting in a loop when you meant all at once.** `forEvery id in ids` with a `waitForIt` in the body runs the requests one after another. That is correct for a rate-limited API or when each step needs the previous result; for independent requests use `waitForAll`.
+Replace `panic 'Score offline'` with `0`. Which two lines of output stay at the top, and which line still comes last? In your notes, mark where you would exchange a failed ticket for a new one. Waiting a second time on the first ticket would give you exactly the same failure.
 
-**A rejected promise nobody waits for.** A promise that rejects with no `onFail`, no `catch` and no `waitForIt` is an *unhandled rejection*, which Node reports and, by default, uses to end the process. Every promise you create should end in a `waitForIt` inside an `attempt`, or a `.catch`.
+#### Examples
 
-**Closures in a loop capture the shared variable.** `forEvery n in [1, 2, 3]` then `setTimeout (-> present n), 1` prints `3` three times. Capture per iteration with `do (n) ->`, exactly as on the [scope page](/docs/hard-parts/scope-and-closures/).
+Try this tiny race. One desk has to wait for a timer. The other desk has a score ready to go. Put your finger on the line where the name gets requested, then on the line where the name becomes available.
 
 ```mamba
-later = (value, ms :: Number = 1) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
+profile = make Promise (resolve) ->
+  present 'Profile requested'
+  setTimeout (->
+    present 'Profile ready'
+    resolve 'Aria'
+  ), 0
 
-results = []
-forEvery n in [1, 2, 3]
-  do (n) -> setTimeout (-> results.push n * 2), 1
-waitForIt later nothing, 5
-present results.sort()
+score = Promise.resolve 12
+present 'Score requested'
+present waitForIt score
+[name, points] = waitForAll [profile, score]
+present name, points
 ```
-Prints `[ 2, 4, 6 ]`.
 
-**`then` with two handlers does not protect the first.** `p.then onOk, onError` catches rejections of `p`, not errors thrown inside `onOk`. Prefer `waitForIt` inside `attempt`, where the whole body is covered.
+`make Promise` runs the indented function immediately. It supplies a function named `resolve`. We keep it for the timer to call when the name is ready. `setTimeout` takes a function and a delay in milliseconds. A delay of zero still gives the current code a chance to finish first.
 
-**Shared state and the last writer.** Two requests that both write `state.answer` finish in the order the network decides, not the order you started them. Collect results with `waitForAll` and assign once, or key them by request.
+#### The event loop and the two queues
 
-**Run-to-completion is a promise and a threat.** On one event loop, a long synchronous computation can delay timers, requests and clicks. Shared state can still change between two awaits. Chunk long work with `setTimeout … 0` between slices, or move it to a worker thread.
+Read the output from the race in three groups. First you see `Profile requested` and `Score requested`. Next comes `12`. The rest of the code after a wait on an already fulfilled promise runs in a small scheduled job called a **microtask**. The event loop lets those jobs run before it takes up the timer callback. That’s why `Profile ready` comes after the twelve even though we scheduled the timer first.
+
+The last line is `Aria 12`. You already saw the score once. It’s still available to the join. For real network replies, either desk could finish first. You can depend on the position of each result in the joined list in both cases.
+
+![](trace:photoFinish)
+
+#### Promises
+
+Suppose the score desk rejects its promise before the profile is ready. The join can already tell that it won’t get two successes, so it rejects. The timer is still scheduled. In our checkpoint we’ll keep the profile promise and wait for it in the error handler so you can see the late reply arrive. That extra wait serves the experiment. You can report a failed score to a player as soon as you know about it.
+
+#### waitForIt, and what it compiles to
+
+Run `npx mamba --strict --cjs -p scratch.mamba` on the race. Find `await score` and `await Promise.all` in the JavaScript. Each is a point where the current function can pause. Try the same command on the bonus calculator and look for `async function`. Which line in your source made the compiler put `async` there?
 
 ### Checkpoint: async-board
 
-This checkpoint makes a small part of the lesson executable. Read every assertion before pressing Run. The final ok line is reached only after those assertions pass; it is not a substitute for the independent quest below.
+Read the two calls to `summary` near the bottom. On the first attempt the score desk is offline. Will `caught` or `profile ready` come first? On the retry, predict the order of both ready messages and the exact line the announcer will read. Then press **Run**.
 
 ```mamba run=async-board
-events = []
-loadName = -> Promise.resolve 'Aria'
-loadScore = -> Promise.resolve 12
-summary = ->
-  events.push 'start'
-  pendingName = loadName()
-  pendingScore = loadScore()
-  [name, score] = waitForAll [pendingName, pendingScore]
-  events.push 'joined'
-  "#{name}: #{score}"
-verify = ->
-  result = waitForIt summary()
-  panic 'wrong summary' unless result is 'Aria: 12'
-  failure = attempt
-    waitForIt Promise.reject make Error 'offline'
-    'unexpected'
+loadProfile = (events) ->
+  events.push 'start profile'
+  waitForIt make Promise (resolve) -> setTimeout resolve, 0
+  events.push 'profile ready'
+  'Aria'
+
+loadScore = (events, online :: Boolean) ->
+  events.push 'start score'
+  points = waitForIt Promise.resolve 12
+  panic 'Score offline' unless online
+  events.push 'score ready'
+  points
+
+summary = (online :: Boolean) ->
+  events = []
+  profile = loadProfile events
+  score = loadScore events, online
+  attempt
+    [name, points] = waitForAll [profile, score]
+    events.push 'joined'
+    {ok: yes, line: "#{name}: #{points}", events}
   onFail error
-    error.message
-  panic 'rejection missed' unless failure is 'offline'
-  panic 'flow wrong' unless events.join(',') is 'start,joined'
-  present 'ok: async-board'
-verify().catch (error) -> panic error
+    events.push 'caught'
+    waitForIt profile
+    {ok: no, reason: error.message, events}
+
+first = waitForIt summary no
+panic 'missed failure' if first.ok
+panic 'wrong reason' if first.reason isnt 'Score offline'
+failedTrace = first.events.join ' -> '
+panic 'wrong failure order' if failedTrace isnt 'start profile -> start score -> caught -> profile ready'
+present first.reason
+present failedTrace
+
+retry = summary yes
+panic 'expected a promise' unless retry areYouA Promise
+board = waitForIt retry
+panic 'retry failed' unless board.ok
+panic 'wrong slots' if board.line isnt 'Aria: 12'
+trace = board.events.join ' -> '
+expected = 'start profile -> start score -> score ready -> profile ready -> joined'
+panic 'wrong order' if trace isnt expected
+present trace
+present board.line
+present 'ok: async-board'
 ```
+
+![](checkpoint:async-board)
+
+The first trace ends with `caught -> profile ready`. The only job that can fail in this simulation is the score read. That’s why it’s safe to wait for the profile in the handler. The second trace ends with `score ready -> profile ready -> joined`. A new call to `summary` created two new jobs and its own empty list of events. The successful board should read `Aria: 12` before `ok: async-board` appears.
+
+In a copy, change `[profile, score]` to `[score, profile]`. Find the first check that complains. Repair the code, then move the wait for the profile to just before the score call by writing `waitForIt profile` on a line of its own. Can you explain why the failure test catches that edit even though the score desk is still offline?
 
 ## Where it breaks
 
-An unawaited promise can reject after the surrounding synchronous block finishes. Waiting on a function reference does not call it. Sequentially awaiting independent work can delay the result unnecessarily, while starting dependent work early can use missing data. waitForAll rejects when a member rejects; it does not automatically cancel the other operations. Name the policy you need: all results required, independent per-item failures, or an explicit cancellation mechanism supplied by the operation.
+**The button displays a function.** Try `present (waitForIt loadScore) is loadScore` in the opening example. You’ll see `true`. Waiting can’t supply the missing call. Use `loadScore()` to ask for the points. The empty parentheses matter when there are no arguments.
+
+**A good name disappears.** Imagine the profile desk returns a record. In `waitForIt profile.name` the program looks for `name` on the promise first. Write `player = waitForIt profile` and then use `player.name`. The shorter spelling is `(waitForIt profile).name`.
+
+**The error handler never runs.** A plain call inside `attempt` can return a promise and leave the block before anything goes wrong. Put the wait where you want the error handled. If you pass the promise up to another function, check where that caller waits. A rejection left without a handler can end a Node program.
 
 ## Your turn
 
-Create three promise-returning functions using fixed fictional values and one deliberate rejection. First await them sequentially and record the flow, then start the independent successful operations together. Preserve input order in the displayed results. Catch the rejected operation inside an async function and return a tagged failure. At the outer boundary, handle the returned promise so your program cannot finish silently before reporting its outcome.
+Start `async-board.mamba` with the demonstration closed. Give your two desks a new player and score. Add a third function that always rejects after a wait. Keep all three jobs local. Run `npx mamba --strict async-board.mamba` after each change.
 
-Work in a new `.mamba` file. Keep the first implementation small enough to trace by hand, then run it with `mamba --strict` and the file name. After it works, change one boundary input and predict the new output before running again. For browser behavior, compile the source to the JavaScript file loaded by your HTML; do not paste raw MambaScript into DevTools and mistake a syntax error for a failed language rule.
+1. Call each in turn, waiting after each call. Put the deliberate failure last. Have the surrounding asynchronous function return a failure record with `ok: no` and a reason. Wait for that result at the top of the file and print the reason. Save the trace.
+2. Change just the first two jobs to start together. Join them in profile, score order. Make the profile wait for a timer so the score wins. Underline the first place where your two traces differ. Add a `panic` check that would catch a swapped pair of results.
+3. Make the third job fail first in the sequential version. Predict which desks will open if one `attempt` covers all three waits. Run it, then move the failed job back. What would have to change if the judges wanted a report from every desk?
 
 ## The quest
 
-Build an asynchronous arena summary from separate profile and score functions. The two reads are independent, so start them together and join them. A third function, awardBadge, depends on the returned score and must run afterward. Add one simulated rejection and decide whether the whole summary fails or whether a named partial result is allowed. Do not label a failed score read as zero points. Your evidence includes the event trace, the final value, the order of joined results, the rejection path and a successful retry started as a new operation. Use in-memory promises rather than a real service so another learner can reproduce your results without credentials or network access. Integrate the function into a copied game screen with loading, success and failure states; disable repeated submission while the same operation is pending, and restore the control when it settles.
+### The badge ceremony
+
+Give the arena a working **Refresh** button on a copy of your game screen. Begin with a good result already showing. The next player is Aria. Use the same in-memory jobs as in your practice file so a teammate can reproduce every case offline.
+
+**Decide what counts as a complete result.** The judges need a name and a valid score. Keep the validation rules from last session. For this game, `awardBadge` takes the validated score and returns a promise for `Gold` at ten or more points and `Entered` below ten. Call it after the join. Record when it starts. Your trace should prove that the score was available first.
+
+**Choose how to handle failure.** Either leave the last complete board in place or show a clearly labelled partial result with the player’s name and `Score unavailable`. Write down your choice before implementing it. The partial version needs a way to recover the profile if the join fails. Try keeping the original promises and using `waitForIt Promise.allSettled [profile, score]` to inspect both outcomes. Look at each `status` before reading a `value` or a `reason`.
+
+**Wire up the screen.** When a refresh starts, set a busy flag, disable the button and show `Loading…`. Ignore a second request while busy. Wait inside `attempt`, handle the failure and use `regardless` to clear the flag and enable the button. If your helper returns a record with `ok: no`, inspect that field yourself. Returning the record successfully won’t trigger `onFail`.
+
+Compile the browser source into the JavaScript file your copied page loads. Give the profile timer a delay of about a second while testing the screen so you have time to try the button twice. Check your trace for a second pair of requests.
+
+| Test | Evidence to save |
+|---|---|
+| Score desk offline | A reason, no badge call and a usable retry button |
+| Restore the desk and retry with 12 | Two new reads, the ordered pair, then `Aria: 12` and `Gold` |
+| Return 0 | A successful score of zero and `Entered` |
+| Return 9, then 10 | The badge changes exactly at ten |
+| Return the text `'12'` | Validation catches the bad value before the badge call |
+
+Have a teammate call out one case at random. Show them the trace, the final value and the screen. Can they tell a successful zero from a failed request without opening your source?
+
+### Take the greeting desk offline
+
+Try the two buttons in [Kofu’s Server functions guide](https://kofu.codecomeup.com/docs/actions/). A blank name reaches the server, which asks you to enter a name. Now go offline in the browser’s Network panel with the page still open. Click **Send Ari**. Does the server get to judge the name this time?
+
+![](checkpoint:retry)
+
+Go back online and try again. You should see “Welcome, Ari”. Find the line in the helper that makes a fresh request. The same button can run that line again because the first attempt let go of the busy flag. On a fast connection you may barely see the waiting message. Slow the connection in the Network panel to catch it, then restore your usual settings.
 
 ## Side quests
 
-Read [waitForIt](/docs/basics/waitforit/), [Asynchrony](/docs/hard-parts/asynchrony/) when a specific rule needs a second pass. Choose the smallest example that answers your question, change one input and explain the result. The reference is a tool for resolving a question, not another checklist to scroll past.
+- In [waitForIt](/docs/basics/waitforit/), find the café’s order book. Why does the second order have to wait for the first write? Read the saved orders with a second book and check the total.
+- In [Asynchrony](/docs/hard-parts/asynchrony/), find the order deadline. Predict which job can still finish after a timeout and check the evidence. What would you need from the job itself to cancel it?
+- Preview [scope and closures](/docs/hard-parts/scope-and-closures/). Sketch what would happen if every call to `summary` shared a single list of events. Which check in the checkpoint would notice?
 
 ## Before next session
 
-Timer helpers leave their payload generic because these examples intentionally resolve strings, numbers and records, while annotating the millisecond parameter as `Number`. The unused Promise executor argument is named `unusedResolve`, never `_`. Promise executor callbacks use the actual `resolve`/`reject` API; `reject make Error message` supplies an error object to that API, whereas ordinary synchronous failures use `panic message`. `Promise.race`, `Promise.allSettled` and the microtask `.then` experiment remain because they teach operations distinct from `waitForAll`.
+Save your source, predictions, traces and screen tests together in your learning repository. Commit the working version with a sentence explaining your failure policy. Keep any generated JavaScript you inspected clearly labelled.
 
-Explain what the async function returns before its awaited values are ready. Point to the caller that consumes that promise. State why all-settled behavior and cancellation are separate choices from waitForAll. Save the deterministic event trace; it will make a better debugging tool than arbitrary delays when your application begins using real APIs.
+Walk somebody through a retry in under a minute. Point to the promise the caller receives, the line where the two independent jobs meet and the first line that needs a real score. Explain how waiting for every outcome differs from cancelling unfinished work.
 
-Your save point is the source file, the predictions and the evidence from the quest. Record which case failed first, what rule explained it and what changed. If you cannot explain the repair without reading the final code, repeat that case with different values before continuing. Commit the accepted source and notes in your own learning repository; keep generated inspection output clearly labeled so you know which file to edit next time.
+Here’s a question to carry into the next session. When the first profile’s timer finally runs, how does it know which list of events belongs to that particular attempt?

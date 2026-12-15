@@ -1,9 +1,9 @@
 ---
 title: Objects and Orcs
 subtitle: Object-Oriented Programming with MambaScript Blueprints
-hook: "One blueprint, five hundred knights, and the word that keeps losing its character."
+hook: "Two wolves start with 40 HP. You hit one. Why did both health bars move?"
 read: 45
-artifact: "monster-manual.mamba: a Monster class, five subclasses, a three-phase Boss and a battle loop"
+artifact: "monster-manual.mamba: a Monster blueprint, five monster types, a three-phase Boss and a battle loop"
 docs:
   - /docs/basics/blueprints/
   - /docs/basics/inheritsfrom-and-super/
@@ -12,57 +12,39 @@ docs:
 say:
   - "an object is state plus behaviour"
   - "a class is a blueprint, an instance is a thing built from it"
-  - "methods live once, on the prototype"
+  - "ordinary blueprint methods live on the prototype"
   - "@ follows the call for -> and the surrounding receiver for =>"
   - "inheritsFrom adds one more link to the chain"
 ---
 
 ## The hook
 
-Pause the game for a second and look at what is in your bag.
+Two wolves enter the arena with 40 HP each. You hit the first for 12. The second howls, and its health bar drops to 28 too. Where would you look first?
 
-After three sessions you have variables, branches, functions that take functions, closures that remember, the array methods that turn a list into another list, and a finished spellbook that proved it. (Loops have appeared twice without an introduction; they get one below, before this session leans on them.) That is a real toolkit. If I handed you a spreadsheet of orc names and asked for the ones over level ten, sorted, you would be done before I finished the sentence.
+Remember the two arrays that shared one Ember in 3.3. Two names can still point to one creature. This time you want **separate health and shared moves**. By the end of the session you’ll build a Monster Manual and use the same damage rule on a wolf, a slime and a boss that gets fiercer as its health drops.
 
-Now I hand you something different. Not a list of names. A *character*. She has a name, a class, hit points, a maximum, an attack stat, a bag of skills, and a flag that says whether she is still standing. She can take damage. She can heal. She can tell you how she is doing. Where does all of that live?
-
-Your first instinct, and it is a good one, is five variables: `ariaName`, `ariaHp`, `ariaMaxHp`, `ariaAttack`, `ariaSkills`. Fine for one hero. Now the dungeon master says there are five hundred players logged in. Five hundred times five variables, and a `takeDamage` function for every one of them, because each copy needs to know which `hp` it is subtracting from.
-
-Look at the picture of that for a moment, because the whole session is a reaction to it.
-
-> *You respawned with a sword and a notebook. Today you learn why every serious player carries blueprints instead.*
-
-In every RPG ever made there are character classes. Warrior, Mage, Healer, Assassin. Each class has the same *shape* (a name, HP, a set of moves) and different *values* and different *abilities*. That is, almost word for word, what object-oriented programming is. You describe the shape once. You stamp out as many characters as you need. Each one carries its own numbers and shares the moves.
-
-By the end of this session you will have warriors hitting mages, healers patching up the wounded, and a boss that gets angrier as its health drops. On the way you will meet the receiver shorthand `@`, watch it break in front of you, and learn the four rules that make it predictable. Keep your terminal open. Every code block below with a **Run** button runs right here in the page.
+Open `~/projects/mamba-fundamentals`. Use **Run** for the examples. For your own changes, copy a panel into `practice.mamba` and run `npx mamba --strict practice.mamba`. The two short examples without Run buttons work in that file too.
 
 ## The idea
 
-There is one idea in this session and three ways of saying it.
+Your mana pool in 3.2 already combined **state** (the balance) and **behaviour** (casting and resting). A **factory** is a function that creates an object like that pool. Each call can keep its own state in a closure.
 
-**An object is state plus behaviour, kept together.** State is the data: `hp: 200`. Behaviour is what the thing can do: `takeDamage 50`. Before today you kept those apart: data in variables, behaviour in functions that took the data as arguments. An object glues them so that `hero.takeDamage 50` reads like a sentence and the function already knows whose `hp` to touch.
+A **blueprint** describes a class of objects. An **instance** is one object made from it. A constructor sets up the instance’s own fields. Ordinary methods on the blueprint live on a shared object called the **prototype**. Here’s the split you’ll test in the third demonstration.
 
-That is the whole idea. Everything else is about how to make *many* of them without copying.
+| Where to look | What you’ll find |
+| --- | --- |
+| `conan` | His own HP, attack, defence and rage |
+| `Warrior.prototype` | The warrior’s `attackTarget` and `berserk` |
+| `Character.prototype` | Shared `takeDamage`, `heal`, `getStatus` and the base `attackTarget` |
+| `Object.prototype` | General methods such as `toString` |
 
+Start at the top and stop at the first matching name. Where will `conan.attackTarget` stop? What about `conan.heal`? If the search reaches the end of the chain, marked by `nothing`, a missing property reads as `missing`.
 
-Imagine drawing a grid of character cards by hand. Five hundred players, and on every single card there is a copy of the same `attack()` function. It works. It is also a trap, and here is the trap in one sentence: **a bug in `attack()` is now five hundred bugs.** You fix card 017 and card 018 is still wrong. Memory is the small cost; the big cost is that nobody can say what "the attack function" is any more, because there are five hundred of them.
+Writing `blueprint Warrior inheritsFrom Character` links the two prototypes. A method with the same name in the child **overrides** the inherited one. A child method can call the matching parent method with `super`. In `conan.heal 5` the method lives up the chain, yet it changes Conan. The object receiving this call is called the **receiver**, written `@` inside the method.
 
-So the second way of saying the idea is: **a class is a blueprint, an instance is a thing built from it.**
+### Taking turns
 
-
-Imagine the shared instructions on a yellow sheet. That sheet is the blueprint. It says: every `Character` has a name, hp, and an attack value, and every `Character` can `takeDamage`, `heal`, and `attackTarget`. The three cards on the right are instances, built from the sheet with the `make` keyword. Notice what is on the cards and what is not. Each card has its *own* name and its *own* numbers. Not one of them carries a copy of `takeDamage`. The methods are written once, on the blueprint, and every card can reach them.
-
-How can a card reach a method it does not have? That is the third way of saying the idea, and it is the one that makes JavaScript different from Java or C#. **MambaScript blueprints compile to JavaScript constructor functions and linked prototypes.**
-
-
-Each instance here has a hidden link to an object called its prototype. When you call `conan.berserk target`, JavaScript looks on `conan` first. Not there. It follows the hidden link to `Warrior.prototype`. There it is: one hop, done. When you ask `conan.toString()`, the walk is longer: `conan`, no; `Warrior.prototype`, no; `Character.prototype`, no; `Object.prototype`, yes. That is where the "free" methods every object seems to have come from. They are not free, they are at the top of the chain. The chain ends at `nothing`, and if the walk gets there, you get `missing`.
-
-When you write `blueprint Warrior inheritsFrom Character`, the compiler creates a child constructor and links its prototype to the parent prototype. Inheritance adds that link; it does not copy every parent method onto every instance. `super()` inside an overriding method invokes the parent implementation of that same method. You can recognize constructor functions and prototypes in generated JavaScript without needing to write those mechanics yourself.
-
-> **Say:** "An object is state plus behaviour. A class is the blueprint, an instance is the thing built from it. Methods live once, on the prototype, and instances reach them through the chain."
-
-One more tool before we build, because you will reach for it in the lab. A **factory function** is a plain function that builds and returns an object. No `blueprint`, no `make`, no `@`. Combined with a closure from Session 3.2, a factory gives you something classes cannot give you as easily: state that is truly private, because it lives in the closure and nothing outside can touch it. The factory below creates new methods for each object so they can share that object’s private state. The returned plain object has no factory-specific prototype for `areYouA` to identify. Use classes when you want many instances or inheritance; use a factory when you want a small object with a secret.
-
-The loop runs a block more than once. `forEvery i in [0...3]` walks zero, one and two; the exclusive range leaves out three. `forEvery orc in orcs` walks array values without a manual counter. `while hero.isAlive and not monster.isDefeated` repeats until the condition becomes false. Something in the body must change that condition, or the fight never ends. `keepGoing` skips the rest of one pass and `bail` leaves the loop. Prefer an array method when you are describing a transformation; prefer a loop when early exit or changing battle state makes the steps clearer.
+Use `forEvery` when the collection or count is known. `[0...3]` supplies 0, 1 and 2, while `[1..3]` includes both ends. A `while` loop checks its condition before every pass. What will make the fight stop? In this drill, predict the dummy’s final HP and which orc reaches the last print. `keepGoing` skips the rest of one pass. `bail` exits the loop.
 
 ```mamba run=loops
 i = 0
@@ -87,11 +69,11 @@ forEvery orc in orcs
 present "ok: loops"
 ```
 
-Three passes, three orcs, three hits, and then a `keepGoing` that skips the Brute and a `bail` that stops before the Chieftain. That is the whole vocabulary; the quest's battle is the `while` with the hero and the monster in the condition.
+The dummy takes three hits and ends at −5. Only Grunt prints “still fighting.” The line ending in `forEvery orc in orcs` runs `announceCharge orc` for each name. Try adding `when orc isnt "Brute"` to the end of that line. Which charge disappears?
 
 ## The demonstration
 
-Four files, in the order you would write them at the desk. Run each one.
+Four independent examples build toward the battle. First predict what a hit of 50 and a heal of 20 do to a hero who starts with 200 HP.
 
 ### 1. A single hero, as an object literal
 
@@ -133,20 +115,17 @@ present hero.defend(), "| alive flag:", hero.isAlive
 present "ok: hero"
 ```
 
-Two things to say out loud while this runs. First, `hero.takeDamage 50` passes just one argument. Inside the method, `@` refers to `hero`, the object before the dot. Second, bracket notation is not a style choice. `hero[stat]` works because `stat` is a variable holding the string `'attack'`; `hero.stat` would look for a property literally called `stat` and find nothing.
+Look for 150 HP, then 170. `thanos hero.isAlive` deletes that property, so the last lookup prints `undefined`. Keep the flag in your battle. First, `hero.takeDamage 50` passes just one argument. Inside the method, `@` refers to `hero`, the object before the dot. Second, bracket notation is not a style choice. `hero[stat]` works because `stat` is a variable holding the string `'attack'`; `hero.stat` would look for a property literally called `stat` and get `missing`.
 
 ### 2. An inventory, where the keys are data
 
-The inventory is the moment bracket notation stops being optional. Item names arrive at runtime; you cannot write `items.HealthPotion` for something a player typed.
+Item names arrive at runtime. Use `@items[itemName]` to look up a name such as “Health Potion”. Predict how many potions will remain after the removal. Assume positive whole quantities for this exercise.
 
 ```mamba run=inventory
 inventory =
   items: Object.create nothing
   add: (itemName, quantity = 1) ->
-    if @items[itemName]
-      @items[itemName] += quantity
-    otherwise
-      @items[itemName] = quantity
+    @items[itemName] = (@items[itemName] or 0) + quantity
     "Added #{quantity}x #{itemName}. Total: #{@items[itemName]}"
   remove: (itemName, quantity = 1) ->
     unless @items[itemName]
@@ -175,20 +154,20 @@ panic "inventory lookup failed" unless inventory.has("Sword") and not inventory.
 present "ok: inventory"
 ```
 
-`Object.create nothing` makes a dictionary without inherited properties. `Object.hasOwn` checks whether a name is a key. The last pair should print `true false`. The `in` operator would search a list for a value instead. `Object.entries` turns the inner object into an array of `[name, qty]` pairs, and from there `_.map` formats each pair and `join` combines the labels. That is the pattern you will use for the rest of your life: objects hold the state, arrays carry it through a transformation.
+![](checkpoint:inventory)
+
+`Object.create nothing` makes a dictionary without inherited properties. `Object.hasOwn` checks whether a name is a key. Six potions remain. The last pair should print `true false`. The `in` operator would search a list for a value instead. `Object.entries` turns the inner object into an array of `[name, qty]` pairs, and from there `_.map` formats each pair and `join` combines the labels. That is the pattern you will use for the rest of your life: objects hold the state, arrays carry it through a transformation.
 
 ### 3. The blueprint, and three classes built on it
 
-Now the five hundred knights. We write the shape once as a class, then stamp out instances with `make`.
+Read this in three passes. First locate the fields set by `Character`. Then find the extra state in each child. Finally trace the first hit. Conan attacks for 20, Merlin defends for 5 and starts at 80 HP. Predict the new HP before you run it.
+
+To check the two-wolves puzzle with our warriors, look at `conan` and `rival`. Which should be equal, their identities or their `takeDamage` methods?
 
 ```mamba run=characters
 blueprint Character
-  constructor: (name, hp, attack, defense = 0) ->
-    @name = name
-    @hp = hp
-    @maxHp = hp
-    @attack = attack
-    @defense = defense
+  constructor: (@name, @hp, @attack, @defense = 0) ->
+    @maxHp = @hp
     @isAlive = yes
     @level = 1
     @xp = 0
@@ -206,6 +185,7 @@ blueprint Character
   attackTarget: (target) ->
     target.takeDamage @attack
   gainXP: (amount) ->
+    return "#{@name} is down!" unless @isAlive
     @xp += amount
     if @xp >= @level * 100
       @level += 1
@@ -257,10 +237,15 @@ blueprint Healer inheritsFrom Character
 conan = make Warrior "Conan"
 merlin = make Mage "Merlin"
 elara = make Healer "Elara"
+rival = make Warrior "Rowan"
+present "same warrior?", conan is rival
+present "same move?", conan.takeDamage is rival.takeDamage
 present conan.getStatus()
 present merlin.getStatus()
 present conan.attackTarget merlin
 present merlin.castFireball conan
+present "after the fireball:", conan.hp, rival.hp
+panic "shared health" unless conan.hp is 105 and rival.hp is 150
 present elara.healAlly merlin
 present conan.gainXP 120
 present Object.hasOwn(conan, "hp"), Object.hasOwn conan, "berserk"
@@ -272,7 +257,9 @@ present conan areYouA Warrior, conan areYouA Character, merlin areYouA Warrior
 present "ok: characters"
 ```
 
-Read the last block of output slowly, because it is the corresponding demonstration printed by the engine itself. `hp` is *own* data on `conan`; `berserk` is not, it is on `Warrior.prototype`. Each `getPrototypeOf` is one hop up the chain, and the final one prints `null`, the runtime spelling of `nothing`. `areYouA` is just asking "is this prototype anywhere in the chain?"
+A parameter such as `@name` puts the argument on the instance, just like `@name = name` in the body. The two warriors are different instances and share one `takeDamage` method. Merlin drops to 65 HP. His fireball costs Conan 45 HP, leaving Conan at 105 and Rowan at 150. Create mutable fields such as `@loot = []` separately in each constructor so two monsters don’t share an array by accident.
+
+Trace the prototype table against the final output. `hp` is *own* data on `conan`; `berserk` is not, it is on `Warrior.prototype`. Each `getPrototypeOf` is one hop up the chain, and the final one prints `null`, the runtime spelling of `nothing`. `areYouA` is just asking "is this prototype anywhere in the chain?"
 
 Three rules of the `blueprint` syntax you will trip on in the lab:
 
@@ -280,13 +267,12 @@ Three rules of the `blueprint` syntax you will trip on in the lab:
 - An override is a method with the same name. If you want the parent's behaviour *plus* something, call `super()` inside that overriding method, the way `Mage.getStatus` does.
 - Use `make Warrior 'Conan'` to create an instance. Calling the generated constructor as a plain function skips instance creation. Depending on the receiver and execution mode, that can throw or write to the wrong object.
 
-For these constructors, `make` does four things in order. It creates a fresh empty object. It points that object's hidden prototype link at `Warrior.prototype`. It runs the constructor with `@` set to the new object. Then it hands the object back to you. Nothing in that list is magic; it is the same four steps the engine ran before 2015, when the blueprint had to be spelled by hand:
+For these constructors, `make` does four things in order. It creates a fresh empty object. It points that object's hidden prototype link at `Warrior.prototype`. It runs the constructor with `@` set to the new object. Then it hands the object back to you. Here’s the same pattern written by hand. Compare it with the blueprint above.
 
 ```mamba
 Knight = (name, hp) ->
   @name = name
   @hp = hp
-  return
 # fancy: prototype mutation: inspect the shared method link (https://mambascript.org/docs/fancy/prototype-patching/)
 Knight.prototype.attack = (target) ->
   "#{@name} swings at #{target.name}"
@@ -301,7 +287,7 @@ One design note before the lab, because the lab invites you to overuse the tool 
 
 ### 4. A factory with a secret
 
-Same idea without the ceremony, and with something a class cannot easily offer: a value that nothing outside can read.
+A closure can keep a value off the returned object. Predict what the direct read prints, then compare it with the method calls. The password is a toy example. Anyone who reads this source can see it.
 
 ```mamba run=factory
 createHero = (name, level) ->
@@ -318,7 +304,7 @@ present kai.revealWeakness "guildmaster"
 present "ok: factory"
 ```
 
-And, for the record, the same `Player` written twice, once with state and once as a pure function, so you can see that neither is "the right way":
+Now compare two ways to award ten points. Which one changes the original?
 
 ```mamba
 blueprint Player
@@ -327,25 +313,34 @@ blueprint Player
     @score = 0
   addPoints: (n) ->
     @score += n
-    return
+    @score
+activePlayer = make Player "Kai"
+present activePlayer.addPoints 10
 addPoints = (player, n) ->
   {player..., score: player.score + n}
 player =
   name: "Mario"
   score: 0
-player = addPoints player, 10
+updated = addPoints player, 10
+present player.score, updated.score
 ```
 
-The explicit bare `return` in `addPoints` deliberately exposes no result: that method updates the existing player. The separate function ends in a new record and returns that record implicitly. Its caller must keep the result to keep the new score.
-
-Objects with state and behaviour (characters, users, UI widgets) want classes. Pipelines that turn data into other data want plain functions. Most real codebases use both, in the same file, without apology.
+The method changes the existing player and returns the new score, 10. The plain function returns a new record. You should see the old and new values, 0 and 10, together.
 
 ## Where it breaks
 
-**The word that keeps losing its character.**
+**Who receives the call?**
 
-Everything above leaned on `@`, MambaScript’s shorthand for the current receiver. For an ordinary `->` function, the call determines that receiver: method call, explicit call or binding, constructor call, or plain call. A bound `=>` preserves the surrounding receiver instead. In strict JavaScript, a detached call supplies `missing` as its receiver. Without strict mode the runtime can supply the global object instead. The compiler’s `--strict` flag checks types and does not change this runtime rule. Neither behavior supplies the hero you intended.
+Copying the function into `loose` keeps its code. Does that also keep Aria? Predict the first four greetings before pressing Run.
 
+| Expression | Receiver for the ordinary `->` function |
+| --- | --- |
+| `hero.introduce()` | The hero before the dot |
+| `loose()` | No hero supplied |
+| `hero.introduce.call other` | The explicitly supplied object |
+| `make Knight "Brienne"` | A fresh instance |
+
+`bind` creates a function that keeps the chosen receiver for later calls. A bound arrow `=>` captures its surrounding receiver when created.
 
 ```mamba run=this-rules
 # Compare the detached receiver with the original hero.
@@ -359,7 +354,7 @@ loose = hero.introduce
 attempt
   present loose()
 onFail e
-  present "Rule 2 broke:", e.constructor.name, "-", e.message
+  present "Detached call:", e.constructor.name, "-", e.message
 bound = hero.introduce.bind hero
 present bound()
 present hero.introduce.call {name: "an impostor"}
@@ -382,25 +377,23 @@ present party.rallyFixed()
 present "ok: this-rules"
 ```
 
-Watch the output. Rule 1 works. Rule 2 calls `loose` without a receiver. A strict function throws a `TypeError` while reading `@name`. A non-strict function reads the global object’s `name`, which may be empty or absent. The method lost its character. Rule 3 ties it back on with `bind`. Rule 4 is what `make` has been doing for you all session.
+![](checkpoint:this-rules)
 
-Then the real-world version. `rallyBroken` passes an ordinary `->` callback to `map`; the callback’s call has no party receiver. `rallyFixed` passes a bound `=>` callback created inside the method, preserving that method’s `@`. Both arrows are functions and both have implicit return. Their important difference here is receiver binding, not whether the function is short. Use the bound arrow only when preserving the surrounding receiver is part of the operation.
+Look for Aria, a missing name or an error, Aria again, then the impostor. In a strict JavaScript function, reading `@name` on a detached call can throw a TypeError. In a non-strict function the global object can supply a blank or absent name. This worker may print just “I am”. The local CLI can print “I am undefined”. MambaScript’s `--strict` checks types and leaves those runtime rules alone.
 
-Keep this rule handy when you wire up callbacks.
+`rallyBroken` uses an ordinary callback with no party receiver. `rallyFixed` creates its `=>` inside the method, so it keeps the party’s `@`. Both arrows return their last expression. Try changing only the callback arrow in your copy. Can you make both rallies print “For the realm!”?
 
-- Ordinary object methods use `introduce: ->` so a call such as `hero.introduce()` supplies the hero receiver. A blueprint method can use `=>` deliberately when you need a bound callback; understand the per-instance binding rather than applying a blanket ban.
-
-> **Note:** Founder-brain shortcut: `@` is the word "here". Its meaning depends entirely on where you are standing when you say it, and a function that has been picked up and carried somewhere else is standing somewhere else.
+An ordinary blueprint method can be shared on the prototype. A bound blueprint method gets a binding per instance. Use one when a callback needs to keep that instance even after you pass the method around.
 
 ## Your turn
 
-Two short builds before the quest. Keep the Run output from the demos open beside you.
+Give these builds a separate practice block after reading. Keep the files in `~/projects/mamba-fundamentals` and run each with `npx mamba --strict` followed by the filename.
 
-**1. The pet (15 minutes).** In `pet.mamba`, write a `pet` object literal with `name`, `species`, `hunger`, `happiness` and `energy`, each stat between 0 and 100. Give it four methods. `feed()` lowers hunger and raises energy. `play()` raises happiness, raises hunger, lowers energy. `sleep()` raises energy and lowers happiness a little. `getStatus()` returns one readable line. Clamp every stat with `Math.max` / `Math.min` so nothing goes below 0 or above 100. Call each method a few times and watch the numbers move. If a method ever prints `NaN`, you reached for a property that is not there; check your spelling against the literal.
+**1. The pet (15 minutes).** In `pet.mamba`, write a `pet` object literal with `name`, `species`, `hunger`, `happiness` and `energy`, each stat between 0 and 100. Give it four methods. `feed()` lowers hunger and raises energy. `play()` raises happiness, raises hunger, lowers energy. `sleep()` raises energy and lowers happiness a little. `getStatus()` returns one readable line. Clamp every stat with `Math.max` / `Math.min` so nothing goes below 0 or above 100. Start hunger at 1 and energy at 99, then feed twice. Check the lower and upper limits. Play until one stat hits a limit, sleep and print the status again. If a method ever prints `NaN`, you reached for a property that is not there; check your spelling against the literal.
 
 **2. The RPG class system (35 minutes).** In `rpg-classes.mamba`, write a base `Character` with `name`, `hp`, `maxHp`, `attack`, `defense`, `level`, `isAlive` and the three methods `takeDamage`, `heal`, `getStatus`. Then at least three subclasses from this list: Warrior, Mage, Archer, Healer, Assassin, Paladin, Necromancer. Every child constructor must call `super` with stats that fit the role, add at least one unique property (rage, mana, arrows, stealth), add at least one unique method (berserk, fireball, snipe, backstab), and override at least one parent method. Build one of each and run a three-round battle (a counting `forEvery` over the rounds), printing every character's status after each round.
 
-Success looks like: the battle runs with no errors, the three classes behave visibly differently, and you can point at one line and say "that is the override."
+Use `forEvery round in [1..3]`. Name one override in each subclass. The Healer in the demo still needs one to meet this exercise. Print the status of a second instance before and after the first takes damage. Explain why only one changed.
 
 > **Tip:** Print `Object.getPrototypeOf(yourInstance) is YourClass.prototype` once. The printed result should be `true`, the runtime spelling of `yes`.
 
@@ -408,34 +401,35 @@ Success looks like: the battle runs with no errors, the three classes behave vis
 
 > *Deep in the Forbidden Archives you find an ancient bestiary, its pages blank. "The monsters have escaped," the Archivist says. "Catalogue them. All of them. And be warned: the Boss on the final page has three phases, each more dangerous than the last."*
 
-**The Monster Manual.** Create `monster-manual.mamba` and build the bestiary.
+**The Monster Manual.** Build `monster-manual.mamba` in three passes. Run `npx mamba --strict monster-manual.mamba` after each pass.
 
-1. A base `Monster` blueprint with `name`, `type`, `hp`, `maxHp`, `attack`, `defense`, `speed`, `loot` (an array of strings) and `isDefeated`.
-2. Methods: `takeDamage(amount)`, `attackTarget(target)`, `dropLoot()` (returns one random item from `loot` once the monster is defeated) and `getStatus()`.
-3. At least five subclasses, for example Slime, Wolf, Skeleton, Dragon, DarkKnight. Each one gets a special attack with its own damage formula.
-4. A `Boss` subclass with a `phase` property. Below 50% HP it enters phase 2; below 25% it enters phase 3; later phases hit harder. Check the threshold inside `takeDamage`, right after the HP changes, because that is the one place every hit passes through.
-5. Simulate a battle: one hero against three monsters, then the boss. Print the whole play-by-play.
+1. **Start with one monster.** Give `Monster` a name, type, HP, maximum HP, attack, defence, speed, a list of loot names and an `isDefeated` flag. Use the field names `name`, `type`, `hp`, `maxHp`, `attack`, `defense`, `speed` and `loot`. Write `takeDamage`, `attackTarget`, `dropLoot` and `getStatus`. Clamp HP at zero and set the flag there. Return `nothing` for a live monster or empty loot. Otherwise choose an index with `Math.floor(Math.random() * @loot.length)`.
+2. **Specialise the moves.** Add Slime, Wolf, Skeleton, Dragon and DarkKnight or five types of your own. Give each a distinct special attack and test it once. Add a sixth child, `Boss`. Override `takeDamage` and call `super amount` before checking the remaining HP. Start in phase 1, enter phase 2 below half health and phase 3 below a quarter. Test the lowest threshold first. Make later phases hit harder.
+3. **Run the encounter.** Copy the hero blueprint you need from `rpg-classes.mamba` into this file. Separate files run independently. Give the hero an `attackTarget` method if needed. Fight three monsters in turn and then the boss. Use `while hero.isAlive and not monster.isDefeated`. Check for defeat again after the hero’s hit, before the reply. End the encounter when the hero falls. Print both HP totals, the boss phase and any loot. Make sure each round can reduce at least one HP total.
 
-Hints that save an hour: `Math.floor(Math.random() * @loot.length)` picks the loot index; a `while hero.isAlive and not monster.isDefeated` loop runs the fight; and if the boss never changes phase, you probably wrote the check *before* subtracting HP.
+Test the boss alone first. Give it 100 HP and zero defence. Compare your log with this table, then try a single hit of 76 on a fresh boss.
 
-Stretch goals, in order of difficulty: an `Encounter` class that owns the loop and orders turns by `speed`; XP and level-ups for the hero; elemental weaknesses (fire takes double from ice). Push to your `mamba-fundamentals` repo when it runs clean.
+| Damage this hit | HP remaining | Phase |
+| --- | --- | --- |
+| 50 | 50 | 1 |
+| 1 | 49 | 2 |
+| 24 | 25 | 2 |
+| 1 | 24 | 3 |
+
+A single hit that leaves 24 HP should land directly in phase 3. For the full fight, tune the stats so the boss survives long enough to attack in all three phases. Check that a defeated monster never takes another turn.
+
+Commit `pet.mamba`, `rpg-classes.mamba` and `monster-manual.mamba` and push them to `mamba-fundamentals`. For a stretch, give an `Encounter` its own turn order by speed or add XP after each win.
 
 ## Side quests
 
-The linked MambaScript references provide a second pass through blueprints, inheritance, receivers and iteration. Pick the rule your experiment challenged, then trace its smallest example before returning to the monster manual.
+Give each wolf a separate inventory. Should a wolf inherit from Inventory or hold an inventory? Show your choice by adding one item to only one wolf. Compare the result with [shared defaults in blueprints](/docs/basics/blueprints/) and trace one delegated call using [the receiver rules](/docs/hard-parts/this/).
 
 ## Before next session
 
-The `rallyBroken`/`rallyFixed` pair deliberately retains the native array `map` method to isolate callback receiver behavior. The inventory formatter uses `_.map` for ordinary data transformation. This distinction matters: using a helper does not excuse a callback that accidentally mutates the inventory or captures the wrong receiver.
+Explain how [inheritance](/docs/basics/inheritsfrom-and-super/) lets the boss reuse the parent’s damage calculation and add its own phase rule. Point to the line where you pass the incoming amount to the parent.
 
-Three things, in this order, and the last one is the fun one.
+Keep your character stats handy for [3.5, Casting on the World](/learn/3-5-casting-on-the-world/). You’ll turn those numbers into cards, then use clicks to change the right character. In 3.6 you’ll build your own browser game.
 
-First, finish the Monster Manual if it did not get done in the session. It is the artifact for this session, and Session 3.5 assumes you can write a class with an override without looking it up.
-
-Second, read [Blueprints](/docs/basics/blueprints/) and [Inheritance](/docs/basics/inheritsfrom-and-super/). Explain why `super()` in a constructor initializes the parent portion while `super()` in an overriding method invokes the matching parent method. The JavaScript class reference is an optional comparison, not the syntax to paste into your MambaScript file.
-
-Third, start thinking about your browser game. Session 3.6 is build day, and Session 3.5 ("Casting on the World") is where your classes meet the page: the DOM is an object, every element is an object, and every click calls a method on one. The characters you built today are the ones that will be moving on screen. Give them names you will be happy to see in a URL.
-
-> **Say:** "An object is state plus behaviour. A class is a blueprint; `make` stamps out an instance. Methods live once on the prototype and instances reach them through the chain. `inheritsFrom` adds a link. And `@` is decided by how the function is called: method, plain, bound, or `make`, with bound arrows preserving the surrounding receiver."
+> **Say:** "An object is state plus behaviour. A class is a blueprint. `make` creates an instance. Ordinary methods live on the prototype. `inheritsFrom` adds a link. And `@` is decided by how the function is called: method, plain, bound, or `make`, with bound arrows preserving the surrounding receiver."
 
 Say it once more without reading it. If it comes out in your own words, you are ready for the orcs.

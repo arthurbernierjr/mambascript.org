@@ -1,0 +1,1856 @@
+# The lesson author places a checkpoint beside the task it tests. Only reviewed
+# captures are copied, so unused drafts never become downloadable course assets.
+grab fs from 'node:fs'
+grab path from 'node:path'
+grab {sources} from '../sources.config'
+grab U from '../util'
+grab {escapeHtml} from './components'
+captions = require path.join sources.CONTENT, 'learn', 'checkpoints.json'
+films = require path.join sources.CONTENT, 'learn', 'walkthroughs.json'
+
+# Each lesson gets a quiet status line. A published video ID turns it into
+# an ordinary link. No player, tracking requests or autoplay on page load.
+walkthrough = (id) ->
+  film = films[id]
+  label = 'Full walkthrough video coming soon'
+  if film?
+    panic make Error("Invalid walkthrough for #{id}") unless /^[a-zA-Z0-9_-]{11}$/.test film
+    label = "<a href=\"https://www.youtube.com/watch?v=#{film}\">Watch the full walkthrough</a>"
+  "<p class=\"lesson-film\" data-walkthrough><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" aria-hidden=\"true\"><rect x=\"2\" y=\"5\" width=\"14\" height=\"14\" rx=\"3\"/><path d=\"m16 10 6-3v10l-6-3Z\"/></svg>#{label}</p>"
+
+# For example, ![](checkpoint:camp) resolves only inside its own lesson.
+# Reserve the original aspect ratio even when the reader skips to a later heading.
+checkpoint = (lesson, href) ->
+  key = lesson.id + '-' + href.slice 'checkpoint:'.length
+  panic make Error("Unknown checkpoint #{key}") unless /^[0-9]+\.[0-9]+-[a-z0-9-]+$/.test(key) and captions[key]?
+  [alt, title, detail, origin] = captions[key]
+  filename = key + '.png'
+  file = path.join sources.ASSETS, 'checkpoints', filename
+  png = fs.readFileSync file
+  panic make Error("Bad capture #{key}") unless png.toString('ascii',1,4) is 'PNG'
+  width = png.readUInt32BE 16
+  height = png.readUInt32BE 20
+  src = "/assets/learn/#{lesson.slug}/#{filename}"
+  U.copy file, path.join(sources.PUBLIC,src)
+  html = """
+    <figure class="lesson-check">
+      <figcaption><span>What you should see · #{escapeHtml origin}</span><strong>#{escapeHtml title}</strong></figcaption>
+      <a href="#{src}"><img width="#{width}" height="#{height}" loading="lazy" decoding="async" src="#{src}" alt="#{escapeHtml alt}"><span>Open full size ↗</span></a>
+      <p>#{escapeHtml detail}</p>
+    </figure>
+  """
+  {src,html}
+
+# Comparisons where the important state is invisible in a screenshot.
+# The reading order and labels carry the meaning without color or motion.
+# Session 9.3 · Step through the two rightmost values in the window.
+# Example    windowWalk() starts with the five values read so far and the
+# length recorded on the previous shrink. Each radio advances one move.
+# The lesson stays usable offline and without a JavaScript runner.
+windowWalk = ->
+  numbers = [2,3,1,2,4,3]
+  frames = [
+    [1,5,4,'The 4 just came in. Ten reaches seven. Record the length before you drop the 3.']
+    [2,5,4,'The sum is exactly seven. Should you add the last 3 or shrink again?']
+    [3,5,3,'Record length three, then drop the 1. Six is short. Now you can add the last 3.']
+    [3,6,3,'Nine qualifies. The three cells tie the record. Drop the 2.']
+    [4,6,3,'Four plus three reaches the target. What length will you record on the next move?']
+    [5,6,2,'The best pair was 4 and 3. After you record two and drop the 4, only the 3 remains.']
+  ]
+  controls = []
+  forEvery [left, stop, best, caption], index in frames
+    step = index + 1
+    selected = if index is 0 then ' checked' otherwise ''
+    digits = []
+    total = 0
+    forEvery value, position in numbers
+      active = left <= position < stop
+      total += value if active
+      tag = if active then 'b' otherwise 'span'
+      digits.push "<#{tag}>#{value}</#{tag}>"
+    controls.push """
+      <input type="radio" name="window-move" id="window-#{step}" aria-label="Move #{step} of 6" aria-describedby="window-note-#{step}"#{selected}>
+      <label for="window-#{step}">#{step}</label>
+      <div class="window-frame" id="window-note-#{step}">
+        <div class="window-cells" aria-hidden="true">#{digits.join ''}</div>
+        <div class="window-tally"><span>Index #{left} to #{stop - 1}</span><strong>Sum #{total}</strong><span>Best #{best}</span></div>
+        <div>#{caption}</div>
+      </div>
+    """
+  """
+  <figure class="lesson-trace">
+    <figcaption><span>Target 7 · Last two rows</span><strong>When can the right edge move?</strong></figcaption>
+    <div class="lab-lane">
+      <div class="window-steps" role="radiogroup" aria-label="Window moves">
+        <div class="window-hint">Choose a step or use the arrow keys. The raised cells count toward the sum. Best is the shortest length recorded so far.</div>
+        #{controls.join ''}
+      </div>
+    </div>
+  </figure>
+  """
+
+# A six-frame exercise works with native radio controls, even offline.
+# Each row gives the label, the observation and the reasoning at that point.
+# Example    day 5 sets a new low without changing yesterday’s best sale.
+tradeDays = ->
+  prices = [6,9,5,6,0,4]
+  notes = [
+    'You can buy at 6. With no earlier day to buy on, you cannot sell yet.'
+    'Sell at 9 after buying at 6. The first pair earns three.'
+    'Five beats the old low. You can still point to the earlier profit of three.'
+    'Six minus five gives one. The sale on day two still wins.'
+    'Zero is the cheapest price yet. Can it earn anything without a later buyer?'
+    'Buy at zero on day five and sell at four on day six. The new pair wins by one.'
+  ]
+  low = prices[0]
+  best = 0
+  choices = []
+  forEvery price,index in prices
+    best = Math.max best, price - low if index > 0
+    low = Math.min low, price
+    cells = []
+    forEvery value,position in prices
+      tag = if position is index then 'b' otherwise 'span'
+      shown = if position <= index then String(value) otherwise '·'
+      cells.push "<#{tag}>#{shown}</#{tag}>"
+    day = index + 1
+    selected = if index is 0 then ' checked' otherwise ''
+    choices.push """
+      <input type="radio" name="trade" id="day-#{day}" aria-label="Day #{day}" aria-describedby="price-#{day}"#{selected}>
+      <label for="day-#{day}">#{day}</label>
+      <div class="window-frame" id="price-#{day}">
+        <div class="window-cells" aria-hidden="true">#{cells.join ''}</div>
+        <div class="window-tally"><span>Price #{price}</span><span>Low #{low}</span><strong>Best #{best}</strong></div>
+        <div>#{notes[index]}</div>
+      </div>
+    """
+  """
+  <figure class="lesson-trace">
+    <figcaption><span>Six days · one sale</span><strong>What can you know by sunset?</strong></figcaption>
+    <div class="lab-lane">
+      <div class="window-steps" role="radiogroup" aria-label="Trading day">
+        <div class="window-hint">Pick a day or use the arrow keys. Before each move, predict the low and the best profit.</div>
+        #{choices.join ''}
+      </div>
+    </div>
+  </figure>
+  """
+
+# Side-by-side decisions have the same reading order on a phone.
+# Example    the ledger shows two possible histories behind one warning.
+traces =
+  demoEvidence: """
+    <figure class="lesson-trace">
+      <figcaption><span>Two photos · one missing step</span><strong>What happens between the pictures?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="trace-track"><div>Picture A<b>Open</b>Finch · $30</div><div>Off screen<b>?</b>What changed?</div><div>Picture B<b>Paid</b>Finch · $30</div></div>
+        <details><summary>Did you see the app survive a reload?</summary>You saw two states. A person could have created them in separate runs. To show what survived, reload, sign back in privately and find Tuesday before you mark it Paid. Label any cut in the recording.</details>
+      </div>
+    </figure>
+  """
+  tutorEvidence: """
+    <figure class="lesson-trace">
+      <figcaption><span>Two independent attempts</span><strong>Would you keep the wording?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="window-steps stake-steps" role="group" aria-label="Choose a pair of tutor observations">
+          <div class="window-hint">One tutor found Tuesday and understood the label. Try three endings for the second attempt. Tap a label or use the arrow keys.</div>
+          <input type="radio" name="tutorEvidence" id="tutorEvidence-0" checked><label for="tutorEvidence-0">Stopped</label>
+          <div class="window-frame"><div class="window-tally"><b>1 complete</b><strong>Pending</strong></div>The second tutor withdrew. Leave that attempt out. One independent success leaves a question open.</div>
+          <input type="radio" name="tutorEvidence" id="tutorEvidence-1"><label for="tutorEvidence-1">Hint</label>
+          <div class="window-frame"><div class="window-tally"><b>1 needed help</b><strong>Revise</strong></div>The tutor needed a pointer to find Tuesday. Try changing the route back to the list. A mistaken conclusion about payment also calls for a revision.</div>
+          <input type="radio" name="tutorEvidence" id="tutorEvidence-2"><label for="tutorEvidence-2">Unaided</label>
+          <div class="window-frame"><div class="window-tally"><b>2 unassisted</b><strong>Keep</strong></div>The second tutor also found Tuesday and explained the uncertainty independently. Keep this version for now. You still know little about demand.</div>
+        </div>
+      </div>
+    </figure>
+  """
+  paidOnce: """
+    <figure class="lesson-trace">
+      <figcaption><span>One lesson · two clicks</span><strong>Which click sends a request?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="trace-track"><div>Mark paid<b>1 PUT</b>idle → marking</div><div>Click again<b>0 more</b>still marking</div><div>Confirmed<b>1 change</b>back to idle</div></div>
+        <details><summary>What happens to Thursday?</summary>Its ID never entered the request. Tuesday leaves the open list after confirmation. In All lessons, Tuesday still appears with its new status.</details>
+      </div>
+    </figure>
+  """
+  paidRetry: """
+    <figure class="lesson-trace">
+      <figcaption><span>Two possible Tuesdays</span><strong>What happened while the screen was waiting?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="window-steps stake-steps" role="group" aria-label="What happened while the screen was waiting?">
+          <div class="window-hint">Start with the missing reply. Try each result of the next read. Use the arrow keys or tap a label.</div>
+          <input type="radio" name="paidRetry" id="paidRetry-0" checked><label for="paidRetry-0">Lost</label>
+          <div class="window-frame"><div class="window-tally"><b>PUT sent</b><strong>Uncertain</strong></div>The write may have landed. Keep Tuesday on the list and give the tutor a way to check.</div>
+          <input type="radio" name="paidRetry" id="paidRetry-1"><label for="paidRetry-1">Paid</label>
+          <div class="window-frame"><div class="window-tally"><b>GET Tuesday</b><strong>Move to history</strong></div>The server confirms Paid. Remove Tuesday from Needs checking. The screen can do that without another write.</div>
+          <input type="radio" name="paidRetry" id="paidRetry-2"><label for="paidRetry-2">Open</label>
+          <div class="window-frame"><div class="window-tally"><b>GET Tuesday</b><strong>Keep it open</strong></div>The server still says Needs checking. Let the tutor decide whether to try Mark paid again. A failed read would leave the question open.</div>
+        </div>
+      </div>
+    </figure>
+  """
+  freezeCandidate: """
+    <figure class="lesson-trace">
+      <figcaption><span>One candidate · one set of results</span><strong>Which version earned the check marks?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="trace-track"><div>Freeze<b>A</b>Record the commit</div><div>Replay<b>A</b>Build a fresh copy</div><div>Fix<b>B</b>New results due</div></div>
+        <details><summary>Can B inherit A’s browser pass?</summary>A pass describes the files that ran. Rebuild B from its own archive and repeat the checks. Keep the evidence beside its revision so a note written afterward doesn’t change which code you tested.</details>
+      </div>
+    </figure>
+  """
+  restoreProof: """
+    <figure class="lesson-trace">
+      <figcaption><span>A fresh practice database</span><strong>Would you trust this copy?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="window-steps stake-steps" role="group" aria-label="Would you trust this copy?">
+          <div class="window-hint">Compare the rehearsal copies. Find the first check that tells them apart. Use the arrow keys or tap a label.</div>
+          <input type="radio" name="restoreProof" id="restoreProof-0" checked><label for="restoreProof-0">Empty</label>
+          <div class="window-frame"><div class="window-tally"><b>Before restore</b><strong>0 lessons</strong></div>Start with fresh practice users. If Finch already exists, how would you tell which run put the lesson there?</div>
+          <input type="radio" name="restoreProof" id="restoreProof-1"><label for="restoreProof-1">Good</label>
+          <div class="window-frame"><div class="window-tally"><b>2 lessons</b><strong>Thursday · 1¢</strong></div>Bran gets Tuesday Paid and Thursday still open. Sera’s register stays empty. Check dates, owners and amounts before calling this a match.</div>
+          <input type="radio" name="restoreProof" id="restoreProof-2"><label for="restoreProof-2">Damaged</label>
+          <div class="window-frame"><div class="window-tally"><b>2 lessons</b><strong>Thursday · $1</strong></div>The count still passes. A change from one cent to one hundred cents should stop the rehearsal. Fix the copy and repeat the comparison.</div>
+        </div>
+      </div>
+    </figure>
+  """
+  polishStates: """
+    <figure class="lesson-trace">
+      <figcaption><span>Before choosing a message</span><strong>What does the page know?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="window-steps stake-steps" role="group" aria-label="What does the page know?">
+          <div class="window-hint">These three screens can all begin with a blank list. Choose the response first. Use the arrow keys or tap a label.</div>
+          <input type="radio" name="polishStates" id="polishStates-0" checked><label for="polishStates-0">Waiting</label>
+          <div class="window-frame"><div class="window-tally"><b>No answer yet</b><strong>Reading…</strong></div>Leave the list undecided. A tutor shouldn’t start retyping lessons just because a request takes time.</div>
+          <input type="radio" name="polishStates" id="polishStates-1"><label for="polishStates-1">Failed</label>
+          <div class="window-frame"><div class="window-tally"><b>Read interrupted</b><strong>Retry</strong></div>Say which part failed. If the save already succeeded, keep the receipt visible and offer to repeat just the read.</div>
+          <input type="radio" name="polishStates" id="polishStates-2"><label for="polishStates-2">Success</label>
+          <div class="window-frame"><div class="window-tally"><b>Now count</b><strong>0 to check</strong></div>With no history, help the tutor get started. If Finch is already Paid, show All checked and keep the row in All lessons.</div>
+        </div>
+      </div>
+    </figure>
+  """
+  demoPlan: """
+    <figure class="lesson-trace">
+      <figcaption><span>Five minutes · one promise</span><strong>Where can the clock slip?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="trace-track"><div>0:00<b>Finch</b>Try $0, then $30</div><div>1:30<b>Reload</b>Sign in privately</div><div>2:30<b>Paid</b>Find it in history</div></div>
+        <details><summary>What if sign-in takes fifty extra seconds?</summary>Leave time to name one limit and close. A planned finish at 4:15 leaves 45 seconds spare. Fifty extra seconds puts the finish at 5:05. Trim the introduction or switch to a clearly labeled fallback.</details>
+      </div>
+    </figure>
+  """
+  fundStake: """
+    <figure class="lesson-trace">
+      <figcaption><span>The Royal Court · one sale</span><strong>How does $60 million turn into $600 million?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="window-steps stake-steps" role="group" aria-label="How does $60 million turn into $600 million?">
+          <div class="window-hint">Change the stake. Aim for the same $60 million. Use the arrow keys or tap a label.</div>
+          <input type="radio" name="fundStake" id="fundStake-0" checked><label for="fundStake-0">20%</label>
+          <div class="window-frame"><div class="window-tally"><b>One fifth</b><strong>$300M sale</strong></div>Cut $300M into five equal pieces. The fund’s piece is worth $60M.</div>
+          <input type="radio" name="fundStake" id="fundStake-1"><label for="fundStake-1">10%</label>
+          <div class="window-frame"><div class="window-tally"><b>One tenth</b><strong>$600M sale</strong></div>Each piece still has to be worth $60M. This time it takes ten of them to buy the whole company.</div>
+          <input type="radio" name="fundStake" id="fundStake-2"><label for="fundStake-2">Check</label>
+          <div class="window-frame"><div class="window-tally"><b>At $300M × 10%</b><strong>$30M back</strong></div>If the sale price stays put while the stake halves, the fund gets only half its target. Which assumption changed in your deck?</div>
+        </div>
+      </div>
+    </figure>
+  """
+  marketSize: """
+    <figure class="lesson-trace">
+      <figcaption><span>From a ceiling to a forecast</span><strong>How many tutors reach December?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="trace-track"><div>Eligible<b>200</b>10 groups × 20</div><div>Reachable<b>20</b>One group</div><div>Still paying<b>5</b>One in four</div></div>
+        <details><summary>What happened to the other 195?</summary>We left nine groups out of the first invitation. Of the twenty people still in reach, the forecast assumes five stay. At $5 each that’s $25 in December. Twelve months at that pace would be $300. You’ll need receipts to say what actually came in.</details>
+      </div>
+    </figure>
+  """
+  cashFirst: """
+    <figure class="lesson-trace">
+      <figcaption><span>Pilot · read the closing balances</span><strong>Which invoice needs another plan?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="trace-track"><div>Month 3<b>$44</b>After the pilot</div><div>Month 6<b>$8</b>Three more bills</div><div>Month 7<b>−$4</b>Another $12 due</div></div>
+        <details><summary>Can Bran pay six bills or seven?</summary>Six. The seventh needs four dollars he doesn’t have. A negative number in the forecast is a warning to change the plan before the invoice arrives.</details>
+      </div>
+    </figure>
+  """
+  cashScenarios: """
+    <figure class="lesson-trace">
+      <figcaption><span>Village · three ways the year could go</span><strong>Does a positive December pay April’s bill?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="window-steps stake-steps" role="group" aria-label="Does a positive December pay April’s bill?">
+          <div class="window-hint">Compare three payers from month four with two changes to that plan. Use the arrow keys or tap a label.</div>
+          <input type="radio" name="cashScenarios" id="cashScenarios-0" checked><label for="cashScenarios-0">All stay</label>
+          <div class="window-frame"><div class="window-tally"><b>First gap · none</b><strong>End $22.95</strong></div>After March there’s nothing left. Nine months of $2.55 each build the balance back up.</div>
+          <input type="radio" name="cashScenarios" id="cashScenarios-1"><label for="cashScenarios-1">One out</label>
+          <div class="window-frame"><div class="window-tally"><b>First gap · M10</b><strong>End −$6.15</strong></div>One person leaves before July. Three good months buy $7.65 of breathing room. After three $2.30 losses, only 75 cents remain for October.</div>
+          <input type="radio" name="cashScenarios" id="cashScenarios-2"><label for="cashScenarios-2">Late</label>
+          <div class="window-frame"><div class="window-tally"><b>First gap · M4</b><strong>End $8.40</strong></div>Move the first three payments to May. April’s $12 bill is still due. Eight later gains of $2.55 make December look healthy, assuming someone covered the gap.</div>
+        </div>
+      </div>
+    </figure>
+  """
+  ledgerEntry: """
+    <figure class="lesson-trace">
+      <figcaption><span>One form · three possible replies</span><strong>Which requests reach the database write?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="window-steps stake-steps" role="group" aria-label="Which requests reach the database write?">
+          <div class="window-hint">Change one part of Bran’s submission. Assume Finch belongs to Bran. Use the arrow keys or tap a label.</div>
+          <input type="radio" name="ledgerEntry" id="ledgerEntry-0" checked><label for="ledgerEntry-0">Fee $0</label>
+          <div class="window-frame"><div class="window-tally"><b>400</b><strong>Fix the fee</strong></div>The record fails validation. Leave the draft in the form so the tutor can correct just one field.</div>
+          <input type="radio" name="ledgerEntry" id="ledgerEntry-1"><label for="ledgerEntry-1">As Sera</label>
+          <div class="window-frame"><div class="window-tally"><b>404</b><strong>No matching client</strong></div>Sera submits a valid fee with Finch’s ID. Searching for that client under her account finds nothing. No lesson is written.</div>
+          <input type="radio" name="ledgerEntry" id="ledgerEntry-2"><label for="ledgerEntry-2">As Bran</label>
+          <div class="window-frame"><div class="window-tally"><b>201</b><strong>Needs checking</strong></div>Bran submits a valid date and $30 for Finch. The server finds the client in his account and records 3,000 cents. Payment is still unconfirmed.</div>
+        </div>
+      </div>
+    </figure>
+  """
+  ledgerReturn: """
+    <figure class="lesson-trace">
+      <figcaption><span>Separate browser state from storage</span><strong>What survived the refresh?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="trace-track"><div>Before<b>Bran</b>One lesson</div><div>Refresh<b>Sign in</b>Token cleared</div><div>New read<b>Bran</b>One lesson</div></div>
+        <details><summary>Would an empty screen for Sera prove separation?</summary>Check for a successful response first. Then compare Sera’s empty list with Bran’s saved row. A network failure could leave both screens blank. A clean read under each name tells you more.</details>
+      </div>
+    </figure>
+  """
+  wardBurst: """
+    <figure class="lesson-trace">
+      <figcaption><span>Summary lab · one switch, two routes</span><strong>Whose turn did we spend?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>Switch off</b><span>Both summary routes give 503. Bran can still read his own account.</span></div>
+          <div><b>Switch on</b><span>A guest gets 401. Sera is signed in without a pass and gets 403.</span></div>
+          <div><b>Bran has a pass</b><span>One blank document at each route gives two 400s. The next request gets 429. The model hasn’t counted a single prompt.</span></div>
+        </div>
+        <details><summary>Now Sera gets a pass. Is she out of turns?</summary><div class="lab-key">She has her own allowance. Her request reaches the simulated provider, where counting fails. Look for 502, no usage row and a working account page. The failed provider call and Bran’s limit leave different evidence.</div></details>
+      </div>
+    </figure>
+  """
+  wardReadiness: """
+    <figure class="lesson-trace">
+      <figcaption><span>Ledger · one connection lost</span><strong>Which request can hear the silence?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <b>Request</b><small>Online</small><small>Offline</small>
+          <span>Page</span><span>200</span><span>200</span>
+          <span>Health</span><span>200</span><strong>503</strong>
+        </div>
+        <div class="lab-key">Only the database goes offline. Kofu still has the code to draw the sign-in form. A guard watching just the page could wave the next tutor straight in.</div>
+      </div>
+    </figure>
+  """
+  passCount: """
+    <figure class="lesson-trace">
+      <figcaption><span>Paid passes · dollars</span><strong>Two bills, two finish lines</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <b>Passes</b><small>After setup</small><small>After both</small>
+          <span>124</span><span>−16</span><span>−1,036</span>
+          <span>125</span><strong>0</strong><span>−1,020</span>
+          <span>126</span><span>16</span><span>−1,004</span>
+          <span>188</span><span>1,008</span><span>−12</span>
+        </div>
+        <details><summary>One more tutor pays. What’s left?</summary><div class="lab-key">The 189th pass contributes another $16. Twelve of those dollars finish paying for the pilot. Four remain. If just one customer doesn’t pay, that last row above is your answer.</div></details>
+      </div>
+    </figure>
+  """
+  pilotTiming: """
+    <figure class="lesson-trace">
+      <figcaption><span>Same 200 buyers · start at zero</span><strong>Can the room wait for the money?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <b>Step</b><small>Change</small><small>Balance</small>
+          <span>Setup</span><span>−2,000</span><span>−2,000</span>
+          <span>Start pilot</span><span>−900</span><strong>−2,900</strong>
+          <span>Paid in</span><span>+3,200</span><span>300</span>
+          <span>Finish</span><span>−120</span><span>180</span>
+        </div>
+        <div class="lab-key">Read down the balance column in dollars. The lowest point tells you what had to be available before the first payout. The last line alone would hide that gap.</div>
+      </div>
+    </figure>
+  """
+  ledgerConversion: """
+    <figure class="lesson-trace">
+      <figcaption><span>Three frames · one investor</span><strong>When does the angel have ten percent?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="window-steps stake-steps" role="group" aria-label="Ownership at three stages">
+          <div class="window-hint">Choose a stage. With a keyboard, use the arrow keys.</div>
+          <input type="radio" name="cap-step" id="cap-start" checked><label for="cap-start">Sign</label>
+          <div class="window-frame"><div class="window-tally"><b>10,000,000 total</b><strong>0 shares issued to angel</strong></div>The investor holds a contract. Bran and Sera still hold all ten million existing shares.</div>
+          <input type="radio" name="cap-step" id="cap-convert"><label for="cap-convert">Convert</label>
+          <div class="window-frame"><div class="window-tally"><b>11,111,111 total</b><strong>10.00%</strong></div>The angel gets 1,111,111 shares in this example. Divide by the new total, including those shares.</div>
+          <input type="radio" name="cap-step" id="cap-round"><label for="cap-round">Round</label>
+          <div class="window-frame"><div class="window-tally"><b>13,333,333 total</b><strong>8.33%</strong></div>Another investor gets 2,222,222 shares. Divide the angel’s unchanged 1,111,111 by this larger total.</div>
+        </div>
+      </div>
+    </figure>
+  """
+  ledgerPool: """
+    <figure class="lesson-trace">
+      <figcaption><span>Two versions of Friday</span><strong>Who makes room for future hires?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>Without a pool</b><span>Series A takes one sixth. The earlier holders keep five sixths together. Bran has 72% of that group.</span></div>
+          <div><b>With a pool</b><span>Keep Series A at one sixth. Set aside another 10% of the final total. About 73.33% now belongs to the earlier group.</span></div>
+        </div>
+        <details><summary>Did Bran lose ten percentage points?</summary><div class="lab-key">Bran covers 72% of the new pool in this example. His portion of the change is 7.2 percentage points. Compare 60% with 52.8%. Sera and the angel share the rest of the change.</div></details>
+      </div>
+    </figure>
+  """
+  proposal: """
+    <figure class="lesson-trace">
+      <figcaption><span>Two drafts · Bran</span><strong>Which one should we send back?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>Extra field</b><span>Bran supplies a valid name, email and password. He adds a field called role and writes Host.</span></div>
+          <div><b>Wrong shape</b><span>He tries again without a role. This time the email field contains an object with an address inside it.</span></div>
+        </div>
+        <details><summary>Can either draft create a Host?</summary><div class="lab-key">Neither can. The first draft has everything the handler needs to create an ordinary account. The second gets 400. We asked for a string and we won’t guess which part of the object to use.</div></details>
+      </div>
+    </figure>
+  """
+  window: """
+    <figure class="lesson-trace">
+      <figcaption><span>One address · fifteen minutes</span><strong>When does attempt eleven begin?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <b>Request</b><small>Reply</small><small>Left</small>
+          <span>Register</span><span>400</span><strong>9</strong>
+          <span>9 logins</span><span>9 × 401</span><strong>0</strong>
+          <span>Log in</span><strong>429</strong><span>0</span>
+          <span>Profile</span><span>401</span><span>—</span>
+        </div>
+        <div class="lab-key">Start with ten places. The incomplete registration took one. The profile uses a different route. Even with no places left at the login desk, it still asks for a token.</div>
+      </div>
+    </figure>
+  """
+  gateArrival: """
+    <figure class="lesson-trace">
+      <figcaption><span>Two clocks · same return address</span><strong>What can Bran see after signing back in?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>Browser wins the race</b><span>The order is pending on the first read. The webhook marks it paid a moment later. Bran has to ask again.</span></div>
+          <div><b>Webhook wins the race</b><span>The paid event has already changed the order. The first read shows access. The address is exactly the same.</span></div>
+        </div>
+        <div class="lab-key">Close the browser halfway through either trip. The server can still finish its work. A new tab can read the result after login.</div>
+      </div>
+    </figure>
+  """
+  gateRetry: """
+    <figure class="lesson-trace">
+      <figcaption><span>Replay · one unfinished event</span><strong>Where did the worker stop?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>Just before the write</b><span>The event ID is saved. The order is pending. There’s no completion time.</span></div>
+          <div><b>Just after the write</b><span>The event ID is saved. The order is paid. There’s still no completion time.</span></div>
+        </div>
+        <details><summary>Can we retry the same step in both cases?</summary><div class="lab-key">Yes. Ask the database to change only a matching pending order. The first retry changes one row. The second changes zero. Confirm the paid state before marking the event finished. Skipping every familiar ID would strand the first buyer.</div></details>
+      </div>
+    </figure>
+  """
+  summaryBudget: """
+    <figure class="lesson-trace">
+      <figcaption><span>Today · 1,000 tokens</span><strong>How much room is left for tab two?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <b>Item</b><small>Hold</small><small>Free</small>
+          <span>Input</span><span>100</span><span>900</span>
+          <span>10% extra</span><span>+10</span><span>890</span>
+          <span>Margin</span><span>+256</span><span>634</span>
+          <span>Output</span><span>+600</span><strong>34</strong>
+        </div>
+        <details><summary>What if the first reply uses just 125?</summary><div class="lab-key">Replace the whole hold with 125. Even the 875 now free falls short of the next 966. The server refuses tab two either way. Without final usage the lab keeps the hold, leaving 34.</div></details>
+      </div>
+    </figure>
+  """
+  summaryStream: """
+    <figure class="lesson-trace">
+      <figcaption><span>One word · three waiting places</span><strong>When can we print Café?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>Decoder · Caf…</b><span>The first read ends with C3. The next starts with A9. Together those two UTF-8 bytes spell é.</span></div>
+          <div><b>Event buffer · Café…</b><span>The letter is complete. Keep reading until a blank line ends the event. Parse it once and append the first bullet once.</span></div>
+        </div>
+        <div class="lab-key">Draft · “Café opens at noon.” The next event could add two more bullets or report an error. Wait for done before calling the summary complete.</div>
+      </div>
+    </figure>
+  """
+  patienceTrade: tradeDays()
+  patienceCopies: """
+    <figure class="lesson-trace">
+      <figcaption><span>Two rotations · one array</span><strong>Can two wrong answers look equal?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>First call</b><span>Rotate right by two. The array now reads 4, 5, 1, 2, 3. Keep a reference to it.</span></div>
+          <div><b>Second call</b><span>Pass that same array to the next solver. It rotates again. Now you see 2, 3, 4, 5, 1.</span></div>
+        </div>
+        <details><summary>What will comparing the two references tell you?</summary>
+          <div class="lab-key">They both show the second result. You lost the first one. Give each solver its own copy of the original five numbers, then compare each result with the order you wrote on paper.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  ledgerReply: """
+    <figure class="lesson-trace">
+      <figcaption><span>Tuesday · $30</span><strong>One warning, two possible histories</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>Lost request</b><span>Click → connection drops. Nobody writes to the ledger. The tutor sees “Couldn’t confirm.”</span></div>
+          <div><b>Lost reply</b><span>Click → record Paid → connection drops. The tutor sees “Couldn’t confirm.”</span></div>
+        </div>
+        <details><summary>Which button helps in both cases?</summary>
+          <div class="lab-key">Check again. Read Tuesday’s saved row for this tutor. The first path still says Needs checking. The second says Paid. If the read also fails, keep the warning and the last confirmed label.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  ledgerScale: """
+    <figure class="lesson-trace">
+      <figcaption><span>Same 4,000 requests</span><strong>When do the tutors arrive?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <b>Visits</b><small>Spread over</small><small>Req/s</small>
+          <span>200</span><span>1 hour</span><span>1.11</span>
+          <span>200</span><span>10 min</span><span>6.67</span>
+          <span>200</span><span>1 min</span><strong>66.67</strong>
+        </div>
+        <div class="lab-key">At twenty requests a visit, divide 4,000 by the number of seconds in each row. Same traffic, sixty times the average rate in the last row. Even that minute could hide a busy second.</div>
+      </div>
+    </figure>
+  """
+  forgeSender: """
+    <figure class="lesson-trace">
+      <figcaption><span>One letter · two names</span><strong>Whose name goes on the envelope?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>Signed in as Bran</b><span>The hall has checked the token. The request carries Bran’s account ID.</span></div>
+          <div><b>Draft says Sera</b><span>The draft also claims someone has already read “Mind the step.”</span></div>
+        </div>
+        <details><summary>Which fields should survive the draft parser?</summary>
+          <div class="lab-key">Only the recipient and trimmed body. The route supplies Bran’s ID as sender. Neither the claimed sender nor the read receipt belongs to the draft. Check the actual keys, even on a successful save.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  forgeQuantity: """
+    <figure class="lesson-trace">
+      <figcaption><span>One item · 99 fit</span><strong>Follow the amount into the pack</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <b>Amount</b><small>Decision</small><small>Qty after</small>
+          <span>"2"</span><span>400</span><span>Empty</span>
+          <span>100</span><span>409</span><span>Empty</span>
+          <span>2</span><strong>201</strong><strong>2</strong>
+          <span>98</span><span>409</span><span>2</span>
+        </div>
+        <div class="lab-key">Read downward. Each attempt starts where the last one ended. The final 98 is a valid amount, but 2 + 98 would put 100 in the pack.</div>
+      </div>
+    </figure>
+  """
+  runesNumber: """
+    <figure class="lesson-trace">
+      <figcaption><span>One pair of quotes</span><strong>Which seven adds up to eight?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <b>JSON</b><small>Decoded</small><small>Add 1</small>
+          <small>"7"</small><span>string</span><strong>71</strong>
+          <small>7</small><span>number</span><strong>8</strong>
+        </div>
+        <details><summary>Could you fix the first row by adding an Int annotation?</summary>
+          <div class="lab-key">The annotation is already there. It never converts the input. Check the value after decoding. If your rules require a number, reject the string before doing arithmetic.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  runesKey: """
+    <figure class="lesson-trace">
+      <figcaption><span>Three messages · one field</span><strong>Did the sender answer the question?</strong></figcaption>
+      <div class="lab-lane"><div class="guild-tickets">
+        <div><b>hero is "Sera"</b><span>The sender named a hero. Print Sera.</span></div>
+        <div><b>hero is null</b><span>The sender explicitly left the quest open to a volunteer. Print unclaimed.</span></div>
+        <div><b>No hero key</b><span>The message never answered. Ask the clerk to check the quest.</span></div>
+      </div></div>
+    </figure>
+  """
+  bladesQueue: """
+    <figure class="lesson-trace">
+      <figcaption><span>Head index · zero based</span><strong>Serve Sera. What do you copy?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <b>Slot</b><small>Job</small><small>Before</small>
+          <small>0</small><span>Bran</span><span>Served</span>
+          <small>1</small><span>Sera</span><strong>Head</strong>
+          <small>2</small><span>Ivo</span><span>Wait</span>
+          <small>3</small><span>Nia</span><span>Wait</span>
+        </div>
+        <details><summary>Where does Ivo land after the copy?</summary>
+          <div class="lab-key">Serve Sera and the head reaches slot 2. Two of four slots are spent. Copy Ivo and Nia into slots 0 and 1. Ivo is first either way. The new head is 0.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  bladesTail: """
+    <figure class="lesson-trace">
+      <figcaption><span>One broken link</span><strong>Two nodes counted. One reachable.</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><b>Remove 4 from 2 → 4</b></div>
+        <div class="replay-split">
+          <div><b>Stale tail</b>Head → 2<br>Detached 4 → 5<br>Walk sees 2.</div>
+          <div><b>Repaired</b>Tail moves to 2.<br>Append 5.<br>Walk sees 2 → 5.</div>
+        </div>
+        <div class="lab-key">Follow the links from the head. The counter can agree with the expected size on either side.</div>
+      </div>
+    </figure>
+  """
+  witsWindow: windowWalk()
+  witsFail: """
+    <figure class="lesson-trace">
+      <figcaption><span>Target 7 · test the assumption</span><strong>Can dropping a day increase the total?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <b>Days</b><small>Total</small><small>Meets 7?</small>
+          <span>−3</span><span>−3</span><small>No</small>
+          <span>−3, 7</span><span>4</span><small>No</small>
+        </div>
+        <details><summary>Which start does the window never try?</summary>
+          <div class="lab-key">Start on the second day. Seven alone qualifies. The fast loop waits for a total of at least seven before it drops anything. It never drops the −3, so it misses that one-day answer.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  boardFilter: """
+    <figure class="lesson-trace">
+      <figcaption><span>One tutor · one week</span><strong>Predict the list before opening it</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <b>Day</b><small>Ledger</small><small>State</small>
+          <small>Thu</small><span>Mine</span><span>Check</span>
+          <small>Tue</small><span>Mine</span><span>Check</span>
+          <small>Mon</small><span>Mine</span><span>Paid</span>
+          <small>Wed</small><span>Other tutor</span><span>Check</span>
+        </div>
+        <details><summary>Which two days should I see, and in what order?</summary>
+          <div class="lab-key">Tuesday, then Thursday. Start with my ledger, keep the lessons that need checking and put the earliest first. A test that checks only the length could pass with Monday and Wednesday.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  boardOrder: """
+    <figure class="lesson-trace">
+      <figcaption><span>Read the dependency backwards</span><strong>What must exist before I click Paid?</strong></figcaption>
+      <div class="lab-lane"><div class="guild-tickets">
+        <div><b>#5 · Mark paid</b><span>I need a lesson I can change. Which one?</span></div>
+        <div><b>#3 · Log lesson</b><span>Tuesday’s $30 lesson. Who took it?</span></div>
+        <div><b>#2 · Add client</b><span>Kite. Whose client list did I open?</span></div>
+        <div><b>#1 · Sign in</b><span>Mine. Now read the cards from the bottom up to plan a first build.</span></div>
+      </div></div>
+    </figure>
+  """
+  guildBudget: """
+    <figure class="lesson-trace">
+      <figcaption><span>Spend twelve points</span><strong>How much room is left?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <b>Card</b><small>Cost</small><small>Left</small>
+          <small>#1</small><span>5</span><strong>7</strong>
+          <small>T1</small><span>2</span><strong>5</strong>
+          <small>#2</small><span>1</span><strong>4</strong>
+          <small>#3</small><span>3</span><strong>1</strong>
+        </div>
+        <details><summary>Can the two-point list come along?</summary>
+          <div class="lab-key">It would take thirteen points. Keep #4 in the backlog. At the review, save Tuesday’s lesson and reload it. You can already show what the tutor sees after coming back.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  guildReview: """
+    <figure class="lesson-trace">
+      <figcaption><span>One surprise · two meetings</span><strong>The lesson disappeared on reload</strong></figcaption>
+      <div class="lab-lane"><div class="guild-tickets">
+        <div><b>Review the work</b><span>Save Kite’s lesson and refresh. If the row vanishes, keep #3 open. The tutor can’t pick up where they left off.</span></div>
+        <div><b>Review the process</b><span>We checked the confirmation message and stopped there. When could we have caught this?</span></div>
+        <div><b>Try one change</b><span>I’ll reload after the first save on every new form next sprint. At the next retro I’ll bring the results.</span></div>
+      </div></div>
+    </figure>
+  """
+  fieldCount: """
+    <figure class="lesson-trace">
+      <figcaption><span>Fictional practice · read across</span><strong>Who actually answered?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <b>Case</b><small>Transfer check</small><small>Blank means</small>
+          <small>A</small><span>A2, A3</span><span>Yet to check</span>
+          <small>B</small><span>B1</span><span>Unpaid</span>
+          <small>C</small><span>Unknown</span><span>Unknown</span>
+        </div>
+        <details><summary>Why does the second question have a smaller denominator?</summary>
+          <div class="lab-key">All three gave accounts. Two mention a transfer check. Only A and B explained a blank, and just A uses it to mean unchecked. C could tell us about a punch card.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  fieldFork: """
+    <figure class="lesson-trace">
+      <figcaption><span>Finch · Tuesday · $30</span><strong>Cover the last line and try both endings</strong></figcaption>
+      <div class="lab-lane"><div class="guild-tickets">
+        <div><b>Ending one</b><span>The transfer arrived this morning. The tutor hasn’t opened the bank app yet.</span></div>
+        <div><b>Ending two</b><span>Finch plans to pay on Friday. The tutor hasn’t received the money yet.</span></div>
+        <div><b>Same screen</b><span>Needs checking. The lesson cost $30. Neither ending gives you a reason to send a late notice today.</span></div>
+      </div></div>
+    </figure>
+  """
+  gauntletWait: """
+    <figure class="lesson-trace">
+      <figcaption><span>A login that fails on purpose</span><strong>What would change if Sera never clicked?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <b>Clue</b><small>Before</small><small>After</small>
+          <small>Login form</small><span>Here</span><span>Here</span>
+          <small>Inbox</small><span>Absent</span><span>Absent</span>
+          <small>POST</small><span>None</span><strong>401</strong>
+          <small>Notice</small><span>Empty</span><strong>Check email and password</strong>
+        </div>
+        <details><summary>Which two rows would catch a broken Log in button?</summary>
+          <div class="lab-key">The POST and the notice. Start listening before the click. Check the response, then the words Sera sees. The first two rows could pass on an untouched page.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  gauntletBranch: """
+    <figure class="lesson-trace">
+      <figcaption><span>Two repositories · one run</span><strong>Which browser code goes through the gate?</strong></figcaption>
+      <div class="lab-lane"><div class="guild-tickets">
+        <div><b>Client · A</b><span>Copy reviewed files from revision A into the API project. Write A on the snapshot.</span></div>
+        <div><b>Client · B</b><span>Someone edits the original client. The snapshot still contains A.</span></div>
+        <div><b>Runner · A</b><span>The job checks out the API project. It builds the copy beside the test.</span></div>
+      </div></div>
+    </figure>
+  """
+  clearingLimit: """
+    <figure class="lesson-trace">
+      <figcaption><span>The same draft · two checks</span><strong>Where do the 2,001 characters stop?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>One extra x</strong></div>
+        <div class="replay-split">
+          <div><small>Save directly</small><b>Model</b>Look for the length error on the body field.</div>
+          <div><small>Send a letter</small><b>Route</b>Look for the limit in the reply. Count the saved letters.</div>
+        </div>
+        <details><summary>If the model rejects the draft, is the route test redundant?</summary>
+          <div class="lab-key">Bran could get a vague error and try changing the recipient. The route test checks whether he learns what to fix.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  clearingPair: """
+    <figure class="lesson-trace">
+      <figcaption><span>Same status · same empty collection</span><strong>Only one clue separates the two replies</strong></figcaption>
+      <div class="lab-lane"><div class="replay-grid">
+        <b>Clue</b><small>Route stops it</small><small>Model stops it</small>
+        <small>Status</small><span>400</span><span>400</span>
+        <small>Advice</small><strong>Limit of 2000</strong><b>Check ID or body</b>
+        <small>Saved</small><span>0</span><span>0</span>
+      </div><div class="lab-key">These are the expected outcomes in a fresh test. If the reply assertion fails, Jest stops there. Read the count separately before reporting it.</div></div>
+    </figure>
+  """
+  tavernPrompt: """
+    <figure class="lesson-trace">
+      <figcaption><span>Before the interview</span><strong>Can a tutor who got paid early answer you?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>Tuesday’s lesson</strong></div>
+        <div class="replay-split">
+          <div><small>Try asking</small><b>How late was the payment?</b></div>
+          <div><small>Try asking</small><b>When did you check the payment?</b></div>
+        </div>
+        <details><summary>Which question lets the tutor say they never checked?</summary>
+          <div class="lab-key">Both questions assume something. One assumes lateness. The other assumes a check. Try “Walk me through what happened after Tuesday’s lesson.” Leave room for an uneventful afternoon.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  tavernRows: """
+    <figure class="lesson-trace">
+      <figcaption><span>From one sentence to a design choice</span><strong>Where did the tutor stop talking?</strong></figcaption>
+      <div class="lab-lane"><div class="guild-tickets">
+        <div><b>Row 4 · Report</b><span>“The second time, they’d already paid.”</span></div>
+        <div><b>Row 6 · Our guess</b><span>Maybe the sheet was out of date. What else might explain the second text?</span></div>
+        <div><b>Next question</b><span>“What could you see on the sheet when you sent that text?”</span></div>
+      </div></div>
+    </figure>
+  """
+  gateCheck: """
+    <figure class="lesson-trace">
+      <figcaption><span>One address · two jobs</span><strong>How can a page open while the hall is closed?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>The browser asks Nginx</strong></div>
+        <div class="replay-split">
+          <div><small>GET /app.js</small><b>Read a file</b>Nginx can send the script straight from the release folder.</div>
+          <div><small>GET /api/items</small><b>Ask Node</b>Nginx forwards the request. The hall checks for a login.</div>
+        </div>
+        <details><summary>Stop Node. Which half can still return 200?</summary>
+          <div class="lab-key">The file can still arrive. Here the items request changes from a 401 asking for a login to a 502 because Nginx can’t reach Node.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  gateTime: """
+    <figure class="lesson-trace">
+      <figcaption><span>The same inbox · three visits</span><strong>Follow the heading and the unread count separately</strong></figcaption>
+      <div class="lab-lane"><div class="guild-tickets">
+        <div><b>A · Guild Hall</b><span>Sera opens the first letter. One stored, zero unread.</span></div>
+        <div><b>B · Night watch</b><span>Bran sends the second letter. Two stored, one unread.</span></div>
+        <div><b>A · Guild Hall</b><span>Sera sees the old heading and the new letter together.</span></div>
+      </div></div>
+    </figure>
+  """
+  dojoClaims: """
+    <figure class="lesson-trace">
+      <figcaption><span>One refund · two questions</span><strong>Where does the dollar sign enter the story?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-split">
+          <div><small>Amount</small><b>−5.5</b>A number records how much the shop owes.</div>
+          <div><small>Receipt</small><b>-$5.50</b>A string puts the sign first and keeps both cents digits.</div>
+        </div>
+        <details><summary>Would a test for the amount catch $-5.50?</summary>
+          <div class="lab-key">No. Both printers can start with the same number. Call the formatter and compare the entire string, including the last zero.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  dojoCounts: """
+    <figure class="lesson-trace">
+      <figcaption><span>One change · two reports</span><strong>What if the printer drops every minus sign?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>Print the absolute value of −5.5</strong></div>
+        <div class="replay-split">
+          <div><small>Coverage</small><b>The line ran</b>Calling the printer still reaches the formatting instruction.</div>
+          <div><small>Assertion</small><b>The refund failed</b>Jest compares $5.50 with the expected -$5.50. A single character settles it.</div>
+        </div>
+      </div>
+    </figure>
+  """
+  trialsReader: """
+    <figure class="lesson-trace">
+      <figcaption><span>One letter · three logins</span><strong>Who may open this inbox copy?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>Bran sends a letter to Sera</strong></div>
+        <div class="guild-tickets">
+          <div><b>Sera · 200</b><span>Her ID matches the recipient. Read back the words.</span></div>
+          <div><b>Ivo · 403</b><span>He signed in. The letter belongs to somebody else.</span></div>
+          <div><b>Bran · 403</b><span>He can see his outbox. Opening the recipient’s copy is a different request.</span></div>
+        </div>
+        <details><summary>All three get 403. Did we protect the inbox correctly?</summary>
+          <div class="lab-key">Sera lost access too. Keep her successful read beside the two refusals so a route that rejects everybody can’t pass.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  trialsPair: """
+    <figure class="lesson-trace">
+      <figcaption><span>One spend · two observations</span><strong>Bran has three. He tries to spend fifty.</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>Ask to spend → read the pack again</strong></div>
+        <div class="replay-split">
+          <div><small>Expected</small><b>409 · still 3</b>The request conflicts with the available quantity. Nothing leaves the pack.</div>
+          <div><small>Broken rule</small><b>200 · now −47</b>The route accepted the spend. The next read shows the damage.</div>
+        </div>
+      </div>
+    </figure>
+  """
+  territoryKeys: """
+    <figure class="lesson-trace">
+      <figcaption><span>Two directions of trust</span><strong>Who has to prove what?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>New SSH connection</strong></div>
+        <div class="replay-split">
+          <div><small>Laptop asks</small><b>Right host?</b>Check the server’s fingerprint against a trusted copy.</div>
+          <div><small>Server asks</small><b>Right user?</b>The laptop proves it holds the matching private key.</div>
+        </div>
+        <details><summary>Your private key works. Can you skip the host check?</summary>
+          <div class="lab-key">No. Proving who you are says nothing about who answered. Verify the host first. Keep the private key on your laptop.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  territoryRelease: """
+    <figure class="lesson-trace">
+      <figcaption><span>Two projects · repeat for each</span><strong>Which two hashes should match?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>Original · A</b><span>Choose one clean revision. Review the files needed to run it.</span></div>
+          <div><b>Release · B</b><span>Commit those files to a fresh history. Record A alongside B.</span></div>
+          <div><b>Bundle · B</b><span>Pack the release branch. Keep the original history on the laptop.</span></div>
+          <div><b>Checkout · B</b><span>Compare the clone with the release commit before installing anything.</span></div>
+        </div>
+      </div>
+    </figure>
+  """
+  gateSlash: """
+    <figure class="lesson-trace">
+      <figcaption><span>One request · two configurations</span><strong>Where did /api go?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>GET /api/ping</strong></div>
+        <div class="replay-split">
+          <div><small>Keep path</small><b>:3000;</b>Node receives /api/ping</div>
+          <div><small>Replace prefix</small><b>:3000/;</b>Node receives /ping</div>
+        </div>
+        <details><summary>Both requests reach Express. Which one returns JSON with an error?</summary>
+          <div class="lab-key">The one on the right. In this location the slash replaces /api/ with /. Express knows /api/ping, so /ping reaches the fallback handler.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  gateBoot: """
+    <figure class="lesson-trace">
+      <figcaption><span>After a restart</span><strong>Who brings the test app back?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>Boot</b><span>The service manager starts the enabled PM2 service for deploy.</span></div>
+          <div><b>Saved list</b><span>PM2 restores the apps saved for that user. Check the name and port.</span></div>
+          <div><b>Direct ping</b><span>Can the server reach the app on the port Nginx uses?</span></div>
+          <div><b>Public ping</b><span>From the laptop, look for the same path in the reply.</span></div>
+        </div>
+      </div>
+    </figure>
+  """
+  teleportTime: """
+    <figure class="lesson-trace">
+      <figcaption><span>One resolver · no early refresh</span><strong>Whose clock is counting down?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <small>Second</small><strong>Zone</strong><strong>Cache</strong>
+          <small>100</small><span>Old</span><b>300 s left</b>
+          <small>120</small><span>New</span><b>280 s left</b>
+          <small>399</small><span>New</span><b>1 s left</b>
+          <small>400</small><span>New</span><b>Expired</b>
+        </div>
+        <details><summary>You lowered the new TTL to 60 seconds. Why is the old answer still here at second 399?</summary>
+          <div class="lab-key">The resolver got 300 seconds with its old answer. It learns the new lifetime when it fetches the new record. In this example it asks again at second 400.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  teleportNames: """
+    <figure class="lesson-trace">
+      <figcaption><span>One address · two names</span><strong>Can a redirect rescue this visit?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>Certificate covers hall.example only</strong></div>
+        <div class="replay-split">
+          <div><small>Sera · apex</small><b>Name fits</b>The browser can send the HTTP request.</div>
+          <div><small>Bran · www</small><b>Mismatch</b>The browser stops before it asks for the page.</div>
+        </div>
+        <div class="lab-key">Bran started on HTTPS. A redirect would come in an HTTP reply, too late to fix this certificate warning.</div>
+      </div>
+    </figure>
+  """
+  spellPlan: """
+    <figure class="lesson-trace">
+      <figcaption><span>Hand off one decision at a time</span><strong>What belongs in the next prompt?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>Rule</b><span>Only Sera can mark her letter read. Give the next writer a refusal to test.</span></div>
+          <div><b>API</b><span>Open changes the letter. The count request only reads. Write down both replies.</span></div>
+          <div><b>Screen</b><span>Show a confirmed zero. If the count request fails, offer a refresh.</span></div>
+          <div><b>Review</b><span>Pass along the cases that ran, including the one you had to fix.</span></div>
+        </div>
+      </div>
+    </figure>
+  """
+  spellFirst: """
+    <figure class="lesson-trace">
+      <figcaption><span>One letter · two readers</span><strong>Sera has one unread letter</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>Ivo tries first</strong></div>
+        <div class="replay-split">
+          <div><small>Ivo · refused</small><b>403</b>1 unread</div>
+          <div><small>Sera · opens</small><b>200</b>0 unread</div>
+        </div>
+        <details><summary>Sera opens it again. Which two values should stay put?</summary>
+          <div class="lab-key">Her count stays at zero and the time saved on the first open stays the same. Check both. A handler can keep the right count while quietly replacing the time.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  familiarPatch: """
+    <figure class="lesson-trace">
+      <figcaption><span>Review two changes together</span><strong>Where could a long message slip through?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>2,001 units</strong></div>
+        <div class="replay-split">
+          <div><small>Kofu form</small><b>−1 left</b>Send disabled</div>
+          <div><small>Direct request</small><b>400</b>No delivery</div>
+        </div>
+        <div class="lab-key">A disabled button tells you what happened in this form. Ask the API separately, then count the letters that arrived.</div>
+      </div>
+    </figure>
+  """
+  familiarLimit: """
+    <figure class="lesson-trace">
+      <figcaption><span>After trimming · count UTF-16 units</span><strong>Can you send with zero left?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <small>Draft</small><strong>Used</strong><strong>Left</strong>
+          <small>Spaces only</small><b>0</b><span>2,000</span>
+          <small>A B</small><b>3</b><span>1,997</span>
+          <small>🦊</small><b>2</b><span>1,998</span>
+          <small>1,000 foxes</small><b>2,000</b><span>0</span>
+        </div>
+        <details><summary>The hall has loaded and is idle. Which draft keeps Send disabled?</summary>
+          <div class="lab-key">Only the spaces. Trimming leaves no message. The foxes fit exactly, so zero remaining is valid. Add a single A to those foxes and you’re one unit over.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  trialClock: """
+    <figure class="lesson-trace">
+      <figcaption><span>Worked example · fictional minutes</span><strong>Who finished first?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <small>Minutes</small><strong>Solo</strong><strong>Assisted</strong>
+          <small>Plan</small><span>8</span><span>8</span>
+          <small>Code</small><b>28</b><b>6</b>
+          <small>Review</small><span>6</span><span>12</span>
+          <small>Test</small><span>12</span><span>12</span>
+          <small>Repair</small><span>0</span><span>16</span>
+        </div>
+        <details><summary>Add each column. Where did those 22 minutes go?</summary>
+          <div class="lab-key">Both took 54 minutes. Gold marks the time spent writing code. The assisted attempt used 6 extra minutes for review and 16 for repairs. Only compare the totals if both attempts started with the same task and passed every required check.</div>
+          <svg viewBox="0 0 280 60" width="100%" role="img" aria-label="The two timelines have equal length. The solo attempt spent 28 minutes coding and the assisted attempt spent 6.">
+            <g fill="#f5eed7" font-family="monospace" font-size="11"><text x="0" y="21">Solo</text><text x="0" y="47">Assisted</text></g>
+            <path fill="#746a56" d="M60 10h216v14H60z M60 36h216v14H60z"/>
+            <path fill="#ffda78" d="M92 10h112v14H92z M92 36h24v14H92z"/>
+            <path fill="none" stroke="#171512" stroke-width="2" d="M92 10v14m112 -14v14m24 -14v14 M92 36v14m24 -14v14m48 -14v14m48 -14v14"/>
+          </svg>
+        </details>
+      </div>
+    </figure>
+  """
+  trialReceipt: """
+    <figure class="lesson-trace">
+      <figcaption><span>Same pack · two clicks</span><strong>Zero bottles, two different replies</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-lanes">
+          <strong>Last bottle</strong><strong>Empty pack</strong>
+          <span>Start at 1</span><span>Start at 0</span>
+          <b>200 · spent</b><span>409 · refused</span>
+          <b>Reload · 0</b><b>Reload · 0</b>
+        </div>
+        <div class="lab-key">If you checked only the last row, you could miss a second approval. Save both replies and check another item. Your boots should still be there.</div>
+      </div>
+    </figure>
+  """
+  oathPair: """
+    <figure class="lesson-trace">
+      <figcaption><span>The clerk’s choice</span><strong>Where should the promotion go?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>Mara · a1</strong></div>
+        <div class="replay-split">
+          <div><small>Night Watch<br>p1</small><b>m1</b>scout</div>
+          <div><small>River Company<br>p2</small><b>m2</b>healer</div>
+        </div>
+        <details><summary>Promote Mara to leader of the Watch. Which ID do you need?</summary>
+          <div class="lab-key">Change the role on m1. Both oaths point to a1, so changing Mara herself would leave you with nowhere to record her second job.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  oathRace: """
+    <figure class="lesson-trace">
+      <figcaption><span>One empty square</span><strong>Can both clerks sign Ivo up?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-lanes">
+          <strong>Clerk A</strong><strong>Clerk B</strong>
+          <span>River + Ivo</span><span>River + Ivo</span>
+          <b>201 · saved</b><span>409 · taken</span>
+        </div>
+        <div class="lab-key">Either insert can win. The unique index compares both IDs together. Delete the winning membership and Ivo keeps his place in the Night Watch.</div>
+      </div>
+    </figure>
+  """
+  hallDoors: """
+    <figure class="lesson-trace">
+      <figcaption><span>One stored message</span><strong>Bran writes to Sera</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>The gate is shut.</strong></div>
+        <div class="replay-split">
+          <div><small>Sender</small><b>Bran</b>Outbox</div>
+          <div><small>Recipient</small><b>Sera</b>Inbox<br>Open</div>
+        </div>
+        <div class="lab-key">The outbox finds letters by sender. Open checks the recipient again on the server. A third reader, Ivo, sees this letter in neither list.</div>
+      </div>
+    </figure>
+  """
+  hallTransfer: """
+    <figure class="lesson-trace">
+      <figcaption><span>Transfer one lamp oil</span><strong>Sera’s pack has a limit of 99</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <small>Pack</small><strong>Bran</strong><strong>Sera</strong>
+          <small>Before</small><b>1</b><b>99</b>
+          <small>Wanted</small><span>0</span><span>100</span>
+        </div>
+        <details><summary>The credit fails. What will each player see after a refresh?</summary>
+          <div class="lab-key">Bran still has 1 and Sera has 99. Both writes belong to one transaction. When the credit fails, the debit rolls back. If Bran has 0, check which writes used the transaction.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  promptReader: """
+    <figure class="lesson-trace">
+      <figcaption><span>Two drafts · two passing checks</span><strong>Who is missing from the test?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <small>Reader</small><strong>A</strong><strong>B</strong>
+          <small>Sera</small><b>200</b><b>200</b>
+          <small>Ivo</small><b>403</b><b>403</b>
+          <small>Bran</small><span>?</span><span>?</span>
+        </div>
+        <details><summary>What should Bran get when he tries Open? Check the rule.</summary>
+          <div class="lab-key">403. He wrote the letter. Only Sera can open the inbox copy. An answer that checks for either participant could pass both earlier tests.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  promptSpend: """
+    <figure class="lesson-trace">
+      <figcaption><span>Read the receipts</span><strong>Two histories end at zero</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>1 left · 2 requests</strong></div>
+        <div class="replay-split">
+          <div><small>Read first</small><b>1 and 1</b>Save 0 twice<br>2 approvals</div>
+          <div><small>Check at write</small><b>1 then 0</b>1 approval<br>1 refusal</div>
+        </div>
+        <div class="lab-key">A screenshot of the final count would look the same. Keep the outcome of each request as well as the count after reloading.</div>
+      </div>
+    </figure>
+  """
+  circleFilter: """
+    <figure class="lesson-trace">
+      <figcaption><span>One list · two questions</span><strong>What changes when you type map?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>Three quests</strong></div>
+        <div class="replay-split">
+          <div><small>Tally</small><b>2 open</b>Scout the ridge<br>Relieve Ivo</div>
+          <div><small>Filter</small><b>1 match</b>Copy the map<br>Already done</div>
+        </div>
+        <details><summary>Reopen the map. What will each side say?</summary>
+          <div class="lab-key">Three open, one match. You changed a quest’s status. Its title still contains “map” and the other two titles still don’t.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  circleSlot: """
+    <figure class="lesson-trace">
+      <figcaption><span>Hide watch</span><strong>Why did the draft stay?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-lanes">
+          <strong>Watch on</strong><strong>Watch off</strong>
+          <b>Clock in box</b><b>Empty box</b>
+          <span>Tally</span><span>Tally</span>
+          <b>Draft form</b><b>Same form</b>
+        </div>
+        <div class="lab-key">The box stays among the board’s children. Only the clock inside it disappears. The form keeps its place and the words you’ve typed.</div>
+      </div>
+    </figure>
+  """
+  slateSave: """
+    <figure class="lesson-trace">
+      <figcaption><span>Follow an Add request</span><strong>When can the field go blank?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>Buy rope</strong></div>
+        <div class="replay-split">
+          <div><small>201 + card</small><b>Saved</b>Add the returned row and clear the draft.</div>
+          <div><small>Lost reply</small><b>Unsure</b>Keep the draft. The row might exist.</div>
+        </div>
+        <details><summary>What could go wrong if you press Add again?</summary>
+          <div class="lab-key">The first write could have succeeded before the reply went missing. Copy your draft somewhere safe and check a fresh list first. A second POST could add a second copy of the task.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  slateScope: """
+    <figure class="lesson-trace">
+      <figcaption><span>A single record · two signed-in users</span><strong>Same card ID, different callers</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-lanes">
+          <strong>Sera</strong><strong>Bran</strong>
+          <span>Card + Sera</span><span>Card + Bran</span>
+          <b>One match</b><b>No match</b>
+          <span>PATCH → 200</span><span>PATCH → 404</span>
+        </div>
+        <div class="lab-key">The server takes the card ID from the address and the owner from the verified pass. Both must match the same stored task for the edit to happen.</div>
+      </div>
+    </figure>
+  """
+  contractZero: """
+    <figure class="lesson-trace">
+      <figcaption><span>The level field</span><strong>Could an empty box cast Light?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-lanes">
+          <strong>Empty</strong><strong>Typed 0</strong>
+          <span>No digits</span><span>One digit</span>
+          <b>Ask again</b><b>Level zero</b>
+        </div>
+        <details><summary>What if you call Number on both fields first?</summary>
+          <div class="lab-key">Both become zero. Check the text while you can still tell them apart. The API has its own job. It accepts a number in the allowed range and rejects a missing level.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  contractMemory: """
+    <figure class="lesson-trace">
+      <figcaption><span>Follow a note beside Light</span><strong>What will you find tomorrow?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>Type</b><span>The row for Light remembers “west stair” in the browser.</span></div>
+          <div><b>Reverse</b><span>Light moves. Its key still identifies the same row, so the note follows.</span></div>
+          <div><b>Reload</b><span>The server sends Light again. A new row starts with an empty note.</span></div>
+        </div>
+        <div class="lab-key">Find the request that saves a spell. Which three fields travel to the server? What would you have to change to save the note too?</div>
+      </div>
+    </figure>
+  """
+  courierFork: """
+    <figure class="lesson-trace">
+      <figcaption><span>One board · two POST requests</span><strong>Does the courier need a second trip?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-lanes">
+          <strong>HTML form</strong><strong>JSON client</strong>
+          <span>/quests</span><span>/api/quests</span>
+          <b>302<br>Redirect</b><b>201<br>Created</b>
+          <span>Follow the new address</span><span>Read the new card</span>
+          <b>GET → HTML</b><b>Already here</b>
+        </div>
+        <div class="lab-key">Both responses tell you where to find the quest. Only the response on the right already has the card as JSON. Look for the Location header in each.</div>
+      </div>
+    </figure>
+  """
+  courierSave: """
+    <figure class="lesson-trace">
+      <figcaption><span>Kofu · follow the record</span><strong>Two saves. How many cards?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>Before</b><span>The client knows the title. It has no id yet.</span></div>
+          <div><b>First save</b><span>POST to the list. The server gives the new card an id.</span></div>
+          <div><b>Second save</b><span>PUT to that card’s address with the revised title.</span></div>
+        </div>
+        <details><summary>How can a different reader check the answer?</summary>
+          <div class="lab-key">Give the second reader just the id. A GET at the original address should return the revised title. Read the list too. Its count should have grown by one before cleanup.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  signetStorage: """
+    <figure class="lesson-trace">
+      <figcaption><span>From registration to login</span><strong>What stays on the server?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>Register</b><span>Hash the practice password with bcrypt. Store the hash with the member’s name.</span></div>
+          <div><b>Log in</b><span>Compare the submitted password with the stored hash. A match lets the server issue a signed token.</span></div>
+          <div><b>Visit /api/me</b><span>Send the token. The server verifies it and looks up the member before returning a profile.</span></div>
+        </div>
+        <div class="lab-key">The signing key stays on the server. The client receives a token. Neither the hash nor the password belongs in that token.</div>
+      </div>
+    </figure>
+  """
+  signetRequest: """
+    <figure class="lesson-trace">
+      <figcaption><span>One login · two visits</span><strong>What travels with this request?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>GET /api/me</strong></div>
+        <div class="replay-split">
+          <div><small>No token</small><b>401</b>Sign in or send the missing header</div>
+          <div><small>Valid token</small><b>200</b>Ada’s profile, if her account exists</div>
+        </div>
+        <details><summary>What if the header arrives but the token has expired?</summary>
+          <div class="lab-key">Expect 401 again. An invalid placeholder also gets 401. Each request has to pass its own check. A successful login earlier in the day can’t answer for this request.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  primerNotes: """
+    <figure class="lesson-trace">
+      <figcaption><span>Remove the middle row</span><strong>Which note travels with the roster?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-lanes">
+          <strong>Position</strong><strong>Row and note</strong>
+          <span>0 · Gate</span><b>a · hinges</b>
+          <span>1 · Oil</span><b>b · two bottles</b>
+          <span>2 · Roster</span><b>c · ask Ivo</b>
+        </div>
+        <details><summary>Delete oil. Who owns the note in position 1 now?</summary>
+          <div class="lab-key">Read the second row in each board.</div>
+          <div class="replay-split">
+            <div><small>By position</small><b>1</b>Roster<br>two bottles</div>
+            <div><small>By ID</small><b>c</b>Roster<br>ask Ivo</div>
+          </div>
+          <div class="lab-key">The roster moves in both versions. Matching by position reuses the component that held the oil note. Matching by ID keeps the roster’s own component.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  primerPair: """
+    <figure class="lesson-trace">
+      <figcaption><span>Start each trial at zero</span><strong>When do you read the count?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-lanes">
+          <strong>Replace twice</strong><strong>Increment twice</strong>
+          <span>Compute 1 once</span><span>Keep a function</span>
+          <b>Write 1</b><b>0 + 1 → 1</b>
+          <b>Write 1</b><b>1 + 1 → 2</b>
+        </div>
+        <div class="lab-key">Trace one column at a time. On the right, Kofu passes the updated count into the second call. Try both buttons without refreshing. After Replace twice, Increment twice takes 1 to 3.</div>
+      </div>
+    </figure>
+  """
+  oldReceipt: """
+    <figure class="lesson-trace">
+      <figcaption><span>One address · two lifetimes</span><strong>Would you hand over the water?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-lanes">
+          <strong>Before restart</strong><strong>After restart</strong>
+          <span>Empty board<br>Next ID 1</span><span>Empty board<br>Next ID 1</span>
+          <b>1 · Bell</b><b>1 · Water</b>
+          <span>GET /quests/1</span><span>GET /quests/1</span>
+          <b>200 · Bell</b><b>200 · Water</b>
+        </div>
+        <div class="lab-key">Fold the page down the middle in your mind. Both clerks followed the same instructions. Only one of them knows about the bell.</div>
+      </div>
+    </figure>
+  """
+  titleIndex: """
+    <figure class="lesson-trace">
+      <figcaption><span>One search · two plans</span><strong>What did MongoDB have to read?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>Title = Ring the bell</strong></div>
+        <div class="replay-split"><div><small>Collection scan</small><b>3 cards</b>Bell<br>Water<br>Lin’s card</div><div><small>Index then fetch</small><b>1 key</b>↓<br>Bell</div></div>
+        <details><summary>Which plan returned more quests?</summary>
+          <div class="lab-key">Neither. Both returned one. In this run the scan examined three documents. The index plan examined one key and one document. Check your own counters. MongoDB may still choose a scan on a small collection.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  keeperChecks: """
+    <figure class="lesson-trace">
+      <figcaption><span>File a second quest · Ada already has one</span><strong>Who can say no?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-lanes">
+          <strong>Blank title</strong><strong>Valid title</strong>
+          <b>Ada · “ ”</b><b>Ada · “Water”</b>
+          <span>Trim leaves no title</span><span>Title passes</span>
+          <b>400 · Schema</b><span>Attempt insert</span>
+          <span>No insert</span><b>409 · Unique index</b>
+        </div>
+        <details><summary>What if two valid cards omit the hero field?</summary>
+          <div class="lab-key">Both can be saved. This single-field sparse index skips documents where hero is absent. An explicit null is a value for the index. Leave the field out on an unassigned card.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  keeperPatch: """
+    <figure class="lesson-trace">
+      <figcaption><span>One edit · three fields</span><strong>What should survive a status change?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>PATCH · status → done</strong></div>
+        <div class="guild-lanes">
+          <strong>Before</strong><strong>After</strong>
+          <span>Ring the bell</span><span>Ring the bell</span>
+          <span>Ada</span><span>Ada</span>
+          <b>open</b><b>done</b>
+        </div>
+        <div class="lab-key">Only the last row changes. Try sending “nope” next. Read the card again after the 400. You should still see all three values on the right.</div>
+      </div>
+    </figure>
+  """
+  ledgerJourney: """
+    <figure class="lesson-trace">
+      <figcaption><span>The edit form · follow one click</span><strong>Why does the browser say POST while Express says PUT?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>Browser</b><span>Send POST with <code>?_method=PUT</code> in the form action.</span></div>
+          <div><b>Middleware</b><span>Read the override. Change the method on the request inside Express.</span></div>
+          <div><b>PUT handler</b><span>Validate the edits, update the quest and send a 302 with its address.</span></div>
+          <div><b>Browser</b><span>Follow the redirect with GET. Draw the saved quest.</span></div>
+        </div>
+        <details><summary>After the redirect, what does Refresh repeat?</summary>
+          <div class="lab-key">The final GET. The browser asks to read the quest again. Two quick clicks on Update could still send two writes before the first redirect arrives.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  ledgerRoutes: """
+    <figure class="lesson-trace">
+      <figcaption><span>Two readers · one stored quest</span><strong>Who is going to read the reply?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>Ring the bell</strong></div>
+        <div class="replay-split"><div><small>Browser visit</small><b><small>/quests</small></b>HTML<br>Titles you can click</div><div><small>API client</small><b><small>/api<wbr>/quests</small></b>JSON<br>Cards you can filter</div></div>
+        <div class="lab-key">Open both lists. A 200 alone won’t tell you which one you got. Look for text/html or application/json in the response headers.</div>
+      </div>
+    </figure>
+  """
+  waitTurns: """
+    <figure class="lesson-trace">
+      <figcaption><span>Trace the five lines</span><strong>Who has the next turn?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-lanes">
+          <strong>report</strong><strong>Caller</strong>
+          <b>1 · Inside report</b><span>Calls report</span>
+          <span>Paused</span><b>2 · Back in the caller</b>
+          <span>Still paused</span><b>3 · true</b>
+          <b>4 · Read 404</b><span>Waiting</span>
+          <span>Returns 404</span><b>5 · 404</b>
+        </div>
+        <div class="lab-key">Read across one row at a time. The gold cells show the printed lines. Each wait gives the other side a chance to run.</div>
+      </div>
+    </figure>
+  """
+  waitStatus: """
+    <figure class="lesson-trace">
+      <figcaption><span>Follow the promise</span><strong>When can you ask for the status?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><strong>fetch(url)</strong></div>
+        <div class="replay-split"><div><small>Fulfilled</small><b>Response</b>Read status</div><div><small>Rejected</small><b>onFail</b>Read reason</div></div>
+        <details><summary>A server returns 503. Which side do you follow?</summary>
+          <div class="lab-key">Fulfilled. The server sent a response. Its status is 503, so ok is false. Even a server reporting that it’s unavailable can answer you.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  doorMount: """
+    <figure class="lesson-trace">
+      <figcaption><span>Read a request from left to right</span><strong>Where did the prefix go?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-address"><b>/quests</b><strong>/bell</strong><span>?status=open</span></div>
+        <div class="guild-tickets">
+          <div><b>/quests</b><span>The app matches this prefix and hands the request to the router.</span></div>
+          <div><b>/bell</b><span>Inside that router, /:id matches. The value of id is bell.</span></div>
+          <div><b>?status=open</b><span>The query travels separately. This handler ignores it.</span></div>
+        </div>
+        <details><summary>Would /quests/bell/extra reach the same handler?</summary>
+          <div class="lab-key">No. The router sees two remaining segments. Its /:id route takes one. The unmatched request continues to the 404 handler.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  doorTwoErrors: """
+    <figure class="lesson-trace">
+      <figcaption><span>Two POST requests</span><strong>Same status, different witnesses</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-lanes">
+          <strong>Empty object</strong><strong>Broken JSON</strong>
+          <b>Log request</b><b>Log request</b>
+          <b>Parse succeeds</b><b>Parse fails</b>
+          <b>Check title</b><span>Skip route</span>
+          <span>Skip error handler</span><b>Handle error</b>
+          <b>400<br>title required</b><b>400<br>Request error</b>
+        </div>
+        <div class="lab-key">Trace one column at a time. Gold marks the steps that run. A breakpoint inside the title check would catch only the first request.</div>
+      </div>
+    </figure>
+  """
+  questLife: """
+    <figure class="lesson-trace">
+      <figcaption><span>The first quest in a fresh process</span><strong>Who gets to choose the ID?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-tickets">
+          <div><b>POST /quests</b><span>The caller proposes a title. The controller checks and trims it.</span></div>
+          <div><b>Model</b><span>The board assigns ID “1”, sets the status to open and keeps the record.</span></div>
+          <div><b>201 Created</b><span>The response carries JSON. Location points to /quests/1.</span></div>
+          <div><b>GET /quests/1</b><span>The next request uses that address to read the saved quest.</span></div>
+        </div>
+        <details><summary>Restart the process before that GET. Which status comes back?</summary>
+          <div class="lab-key">404. The route still matches. The new process has an empty board, so the lookup fails. The route and the record have different lifetimes.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  questDraft: """
+    <figure class="lesson-trace">
+      <figcaption><span>Two copies of the title</span><strong>Did the draft reach the server?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="guild-lanes">
+          <strong>Kofu model</strong><strong>Express board</strong>
+          <b>save → POST</b><b>Original title</b>
+          <b>set → draft</b><span>Original title</span>
+          <b>fetch → GET</b><b>Original title</b>
+          <span>Original title</span><span>Original title</span>
+        </div>
+        <div class="lab-key">Only save and fetch cross the network here. The local set changes what the client sees between those two requests.</div>
+      </div>
+    </figure>
+  """
+  replayScore: """
+    <figure class="lesson-trace">
+      <figcaption><span>In the replay booth</span><strong>How many entries go in the log?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><b>readScore()</b><span>↓</span><strong>cache$ = 3</strong></div>
+        <div class="replay-split"><div><small>First test</small><b>1 &lt; 3</b>Pass</div><div><small>Second test</small><b>3 &lt; 5</b>Pass</div></div>
+        <details><summary>If the score were 1, how many tests would run?</summary>
+          <div class="lab-key">Just the first. One call puts a single entry in the log. Since 1 is not less than 1, the chain stops before the second test.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  replayDesk: """
+    <figure class="lesson-trace">
+      <figcaption><span>Two desks, one microphone</span><strong>Which label does West read?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <small>Call</small><small>Receiver</small><small>Heard</small>
+          <b>First</b><span>booth</span><strong>East</strong>
+          <b>Rename</b><span>booth</span><span>—</span>
+          <b>Second</b><span>booth</span><strong>East finals</strong>
+        </div>
+        <div class="lab-key">West presses the button twice. The bound callback follows the same reference to the booth each time. Only the label on the booth changes.</div>
+      </div>
+    </figure>
+  """
+  commandSlots: """
+    <figure class="lesson-trace">
+      <figcaption><span>Inside one match</span><strong>What did the referee save?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><small>hit[0] · the entire match</small><strong>·CAST···EmBer·</strong></div>
+        <div class="replay-split"><div><small>hit[1]</small><b>CAST</b>verb</div><div><small>hit[2]</small><b>EmBer</b>target</div></div>
+        <div class="lab-key">Each middle dot stands for a space. The spaces belong to the full match. Both captures keep the original capitals.</div>
+      </div>
+    </figure>
+  """
+  commandCursor: """
+    <figure class="lesson-trace">
+      <figcaption><span>Same input, same pattern</span><strong>Why does the second test fail?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-wire"><b>/^cast ember$/g</b></div>
+        <div class="replay-scan"><i>0</i><span>cast ember</span><i>10</i></div>
+        <div class="replay-grid">
+          <small>Start</small><small>Result</small><small>Next start</small>
+          <b>0</b><span>true</span><strong>10</strong>
+          <b>10</b><span>false</span><strong>0</strong>
+        </div>
+        <details><summary>Remove the g. Where does the next test start?</summary>
+          <div class="lab-key">At zero every time. Without g or y, the test ignores lastIndex. All three commands pass.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  doorTerminals: """
+    <figure class="lesson-trace">
+      <figcaption><span>Two terminals · one visit</span><strong>Which window should get a prompt back?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-grid">
+          <small>A · server</small><small>Traffic</small><small>B · client</small>
+          <b>Listen</b><span>← GET /</span><strong>curl</strong>
+          <b>Send text</b><span>200 →</span><strong>Print</strong>
+          <b>Listen</b><span>Idle</span><strong>Prompt</strong>
+        </div>
+        <details><summary>Close B. Can the browser still get the text?</summary>
+          <div class="lab-key">Yes. Terminal A is still running the server. Stop it with Ctrl+C in A, then try a fresh request. No process is there to send even a 404.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  doorReplies: """
+    <figure class="lesson-trace">
+      <figcaption><span>Read the evidence</span><strong>Did an HTTP reply arrive?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="replay-split"><div><small>Reply arrived</small><b>200</b>Home answered<b>404</b>No matching route</div><div><small>No reply</small><b>Waiting</b>Log only<b>Refused</b>No listener</div></div>
+        <div class="lab-key">These are the four cases in this exercise. A 404 is a real answer. For a timeout, check the server log to see whether your request reached the handler.</div>
+      </div>
+    </figure>
+  """
+  bonusSlip: """
+    <figure class="lesson-trace">
+      <figcaption><span>At the correction desk</span><strong>How much is a five-point bonus?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="score-slip"><b>Text</b><span>'20'</span><i>+</i><span>5</span><i>→</i><strong>'205'</strong></div>
+        <div class="lab-key">The plus sign joins the characters. Look at the final digit. It’s the entire bonus.</div>
+        <details><summary>Convert the input first. What changes?</summary>
+          <div class="score-slip"><b>Number</b><span>20</span><i>+</i><span>5</span><i>→</i><strong>25</strong></div>
+          <div class="lab-key">Number turns the text '20' into the number 20. Both sides of the plus sign are now numbers, so the operator adds them.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  savedScore: """
+    <figure class="lesson-trace">
+      <figcaption><span>Three separate submissions · starting at 37</span><strong>Which slips can change the score?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="score-board">
+          <b>Slip</b><b>Ruling</b><b>Board</b>
+          <span>Blank</span><span>Ask again</span><strong>37</strong>
+          <span>'0'</span><span>Accept</span><strong>0</strong>
+          <span>'1001'</span><span>Too high</span><strong>0</strong>
+        </div>
+        <div class="lab-key">Cover the last column and read down. Each row starts with the score the last person left on the board. The limit is 1000.</div>
+      </div>
+    </figure>
+  """
+  nextGate: """
+    <figure class="lesson-trace">
+      <figcaption><span>One ticket · two gates</span><strong>When is the ticket finished?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="gate-row"><b>rounds()</b><span>Ticket issued</span><span>No gates yet</span></div>
+        <div class="gate-row"><b>1st next()</b><span>1 · paused</span><span>Gate 1</span></div>
+        <div class="gate-row"><b>2nd next()</b><span>2 · paused</span><span>Gates 1, 2</span></div>
+        <details><summary>Both gates are open. What does the third call give back?</summary>
+          <div class="gate-row"><b>3rd next()</b><span>'complete'</span><span>done · true</span></div>
+          <div class="gate-row"><b>4th next()</b><span>undefined</span><span>done · true</span></div>
+          <div class="lab-key">Each yield pauses with done set to false. The third call runs past the last yield to the final expression. Only that call gets the word complete. The fourth opens no new gate.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  closeGate: """
+    <figure class="lesson-trace">
+      <figcaption><span>Read down each path</span><strong>Who switched off the lights?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="flow-turns gate-paths">
+          <b>Manual</b><b>Loop</b>
+          <span>next() gives 1</span><span>First round · 1</span>
+          <i>Still paused</i><span>Next round · 2</span>
+          <span>Call return()</span><span>bail at 2</span>
+          <b>1, closed</b><b>1, 2, closed</b>
+        </div>
+        <div class="lab-key">In the loop, leaving early asks the iterator to close. With the manual ticket, you decide when to close it. Both paths run the cleanup inside the regardless block.</div>
+      </div>
+    </figure>
+  """
+  moduleBoards: """
+    <figure class="lesson-trace">
+      <figcaption><span>East scores ten · West has yet to play</span><strong>How many games did we start?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="flow-threads flow-bound"><b>East</b><b>West</b><span>One shared board · 10</span></div>
+        <div class="lab-key">Two imports can lead to the same board. When East scores, West sees ten too.</div>
+        <details><summary>What if each captain calls createScoreboard?</summary>
+          <div class="flow-threads flow-bound flow-private"><b>East</b><b>West</b><span>10</span><span>0</span></div>
+          <div class="lab-key">Both captains use the same factory. Each call creates a new place to keep a score. If West earns seven now, East still has ten.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  moduleGraph: """
+    <figure class="lesson-trace">
+      <figcaption><span>Four game files · arrows follow grab</span><strong>Who needs the rules?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="file-map">
+          <strong>main</strong>
+          <span>interface<small>mount</small></span>
+          <span>scoreboard<small>createScoreboard</small></span>
+          <span>rules<small>award</small></span>
+        </div>
+        <div class="lab-key">Only scoreboard imports rules. The call mount board passes the scoreboard to the interface. That’s why there’s no arrow between the two middle files.</div>
+      </div>
+    </figure>
+  """
+  bonus: """
+    <figure class="lesson-trace">
+      <figcaption><span>Follow the two waits</span><strong>Whose turn is it to speak?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="flow-turns">
+          <b>Arena</b><b>Calculator</b>
+          <span>Call withBonus</span><span>At the desk</span>
+          <span>Back in the arena</span><i>Paused at waitForIt</i>
+          <span>true</span><i>Ready to resume</i>
+        </div>
+        <details><summary>Who prints the next line?</summary>
+          <div class="flow-turns">
+            <b>Arena</b><b>Calculator</b>
+            <i>Waiting for total</i><span>Adding one</span>
+            <span>13</span><i>Finished</i>
+          </div>
+          <div class="lab-key">The calculator resumes first. It can now add one to twelve. Only when it hands back the total can the arena print 13.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  photoFinish: """
+    <figure class="lesson-trace">
+      <figcaption><span>Replay the successful read</span><strong>The score wins the race. Who gets the first slot?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="flow-race">
+          <div><b>Profile</b><span>Aria</span></div>
+          <div><b>Score</b><span>12</span></div>
+        </div>
+        <div class="lab-key">Follow the lines to the right. The score finishes first. The profile waits for a timer. The lines show which reply arrived first.</div>
+        <div class="flow-pair"><b>Slot 0 · profile</b><b>Slot 1 · score</b><span>Aria</span><span>12</span></div>
+        <div class="lab-key">Read the list you passed to waitForAll from left to right. That order decides where each answer goes.</div>
+      </div>
+    </figure>
+  """
+  resetOrder: """
+    <figure class="lesson-trace">
+      <figcaption><span>MambaScript 2.0.3 · source order</span><strong>Two resets return zero. Which one worked?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="flow-turns">
+          <b>East</b><b>West</b>
+          <span>Set east to 4</span><span>Define resetWest</span>
+          <span>Define resetEast</span><span>Set west to 4</span>
+          <i>Call resetEast</i><i>Call resetWest</i>
+        </div>
+        <details><summary>Check the outer counts</summary>
+          <div class="flow-pair"><b>East</b><b>West</b><span>4 → 0</span><span>4 → 4</span></div>
+          <div class="lab-key">The compiler knew about east when it saw the first reset body. It gave resetWest a local west of its own. That local count reaches zero while the outer one stays at four.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  replayBoxes: """
+    <figure class="lesson-trace">
+      <figcaption><span>Round selection · after the loop</span><strong>Follow each button to the number it reads</strong></figcaption>
+      <div class="lab-lane">
+        <div class="flow-threads"><b>First</b><b>Second</b><b>Third</b><span>One shared round · 3</span></div>
+        <div class="lab-key">Set the outer round to 8. All three buttons now read 8 from the same place.</div>
+        <div class="flow-threads flow-private"><b>First</b><b>Second</b><b>Third</b><span>1</span><span>2</span><span>3</span></div>
+        <div class="lab-key">With do (round), each call gets its own parameter. Changing the loop variable to 8 leaves those three numbers alone.</div>
+      </div>
+    </figure>
+  """
+  borrowed: """
+    <figure class="lesson-trace">
+      <figcaption><span>One ordinary function · three calls</span><strong>Where does @label look?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="flow-call"><span><b>north</b>.announce 'Aria'</span><strong>North</strong></div>
+        <div class="flow-call"><span><b>button</b>.play 'Aria'</span><strong>Replay</strong></div>
+        <details><summary>What if South borrows the announcer?</summary>
+          <div class="flow-call"><span>announce.call <b>south</b>, 'Aria'</span><strong>South</strong></div>
+          <div class="lab-key">The first argument to call supplies the receiver. The next argument supplies the winner. South can host this one announcement without ever storing the method.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  summit: """
+    <figure class="lesson-trace">
+      <figcaption><span>Replay booth · two repairs</span><strong>What did the buttons keep?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="flow-threads flow-bound"><b>bind north</b><b>makeReplay</b><span>Original arena object</span></div>
+        <div class="flow-change"><span>North</span><b>→</b><strong>Summit</strong></div>
+        <div class="lab-key">Changing the label on that object changes both announcements. Pointing the name north at a different arena later leaves both callbacks with the original object.</div>
+      </div>
+    </figure>
+  """
+  bounds: """
+    <figure class="lesson-trace">
+      <figcaption><span>Read the endpoints</span><strong>Who gets the last seat?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="lab-cards"><span>0<b>Aria</b></span><span>1<b>Bron</b></span><span>2<b>Cass</b></span><span>3<b>Dara</b></span><span>4<b>Eli</b></span></div>
+        <div class="lab-bracket"><b>1...3</b></div>
+        <div class="lab-key">Start at 1. Stop before 3.</div>
+        <details><summary>What changes with two dots?</summary>
+          <div class="lab-bracket lab-inclusive"><b>1..3</b></div>
+          <div class="lab-key">Keep position 3 too. Dara joins Bron and Cass.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  batches: """
+    <figure class="lesson-trace">
+      <figcaption><span>Four names · three seats per round</span><strong>The second round starts at position 3</strong></figcaption>
+      <div class="lab-lane">
+        <div class="lab-seats"><b>0...3</b><span>Bron</span><span>Cass</span><span>Dara</span></div>
+        <div class="lab-seats"><b>3...6</b><span>Gale</span><span class="lab-empty">empty</span><span class="lab-empty">empty</span></div>
+        <div class="lab-key">The second slice returns one name. Those two empty seats never turn into array entries.</div>
+      </div>
+    </figure>
+  """
+  armor: """
+    <figure class="lesson-trace">
+      <figcaption><span>ArmoredActor · one method calls another</span><strong>Who subtracts what?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="lab-math"><span>Incoming hit<strong>8</strong></span><i aria-hidden="true">−</i><span>Armor<strong>3</strong></span><i aria-hidden="true">=</i><span>To super<strong>5</strong></span></div>
+        <div class="lab-rule">↓ &nbsp; Actor.damage receives 5</div>
+        <div class="lab-stat"><b>Aria</b><div><span style="width:75%"></span></div><strong>15 / 20</strong></div>
+        <div class="lab-stat"><b>Bron</b><div><span style="width:100%"></span></div><strong>20 / 20</strong></div>
+        <details><summary>Now hit Aria for just 2. Does she heal?</summary>
+          <div class="lab-key">No. The child clamps 2 − 3 to zero. The parent subtracts zero, so Aria stays at 15 HP.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  packs: """
+    <figure class="lesson-trace">
+      <figcaption><span>After Aria packs one potion in each list</span><strong>Which bag can Bron see into?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="lab-packs"><b>Aria</b><b>Bron</b><span>One shared list · 1 potion</span></div>
+        <div class="lab-key">Both instances find the same list on the prototype.</div>
+        <div class="lab-packs lab-owned"><b>Aria</b><b>Bron</b><span>items · 1 potion</span><span>items · empty</span></div>
+        <div class="lab-key">The constructor creates a separate items list each time.</div>
+      </div>
+    </figure>
+  """
+  scores: """
+    <figure class="lesson-trace">
+      <figcaption><span>Type checks · game rules</span><strong>Would you pay the player?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="lab-scores"><b>Score</b><b>Number?</b><b>Pay?</b>
+          <code>"10"</code><span>Text</span><strong>Reject</strong>
+          <code>-2</code><span>Yes</span><strong>Reject</strong>
+          <code>0</code><span>Yes</span><strong>Accept</strong>
+        </div>
+        <details><summary>Why does a negative number get through strict mode?</summary>
+          <div class="lab-key">A negative number still has type Number. Only your game knows scores must be finite and at least zero. Check both before adding them up.</div>
+        </details>
+      </div>
+    </figure>
+  """
+  scoreboard: """
+    <figure class="lesson-trace">
+      <figcaption><span>Scoreboard · replacing a save</span><strong>When is it safe to replace the board?</strong></figcaption>
+      <div class="lab-lane">
+        <div class="lab-rule">Read JSON &nbsp; → &nbsp; Expect a list &nbsp; → &nbsp; Check every row</div>
+        <div class="lab-fork">
+          <div><strong>All rows pass</strong><code>0 + 10 + 7</code><span>Calculate total 17 and highest 10.</span><b>Replace the board</b></div>
+          <div><strong>Bad row at index 1</strong><code>"10"</code><span>Bron’s score is text. Report the row.</span><b>Keep the old board</b></div>
+        </div>
+        <div class="lab-key">A good first row is no reason to overwrite the previous save. Wait until the entire list passes.</div>
+      </div>
+    </figure>
+  """
+  staging: """
+    <figure class="lesson-trace">
+      <figcaption><span>Git · inventory.txt</span><strong>Pause just after git add</strong></figcaption>
+      <div class="trace-track">
+        <div>Last commit<b>3 lines</b>Original inventory</div>
+        <div>Staging area<b>5 lines</b>+ sword and armor</div>
+        <div>Working file<b>5 lines</b>+ sword and armor</div>
+      </div>
+      <p>Compare the first pair with <code>git diff --staged</code>. You’ll see two additions. Compare the last pair with <code>git diff</code>. Why is it quiet?</p>
+    </figure>
+  """
+  sizing: """
+    <figure class="lesson-trace">
+      <figcaption><span>Box model · two cards set to 300px</span><strong>Where do the extra 46 pixels go?</strong></figcaption>
+      <div class="trace-bars">
+        content-box · 346px
+        <div><b>300px of content</b></div>
+        border-box · 300px
+        <div><b>254px of content</b></div>
+      </div>
+      <p>Each side adds 20px of padding in gold and a 3px border in blue. In the lower card those edges take space away from the text.</p>
+    </figure>
+  """
+  counters: """
+    <figure class="lesson-trace">
+      <figcaption><span>Closures · read from left to right</span><strong>Which count changes on call four?</strong></figcaption>
+      <div class="trace-counts">
+        <span>Call</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+        <strong>Hits</strong><b>1</b><b>2</b><b>3</b><span>3</span><b>4</b>
+        <strong>Combo</strong><span>–</span><span>–</span><span>–</span><b>1</b><span>1</span>
+      </div>
+      <p>The dashes mean the combo counter doesn’t exist yet. Each outlined cell marks the counter you called. The other counter keeps its value.</p>
+    </figure>
+  """
+  gear: """
+    <figure class="lesson-trace">
+      <figcaption><span>Object references · after both edits</span><strong>Three records, two gear objects</strong></figcaption>
+      <div class="trace-wires">
+        <span>original</span><span>copy</span><span>deep</span>
+        <b>Shared object · axe</b><b>New object · bow</b>
+      </div>
+      <p>Each line follows a gear property. Look at the first two. Both lead to the same object. Editing the weapon through either name changes what the other one sees.</p>
+    </figure>
+  """
+traceFigure = (href) ->
+  key = href.slice 'trace:'.length
+  panic make Error("Unknown lesson trace #{key}") unless typeof traces[key] is 'string'
+  {html:traces[key]}
+
+share {checkpoint,walkthrough,traceFigure}

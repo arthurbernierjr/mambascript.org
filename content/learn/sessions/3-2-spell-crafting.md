@@ -3,7 +3,7 @@ title: Spell Crafting
 subtitle: Functions, Scope, Closures, and Array Methods
 hook: "Write the incantation once, name it, and cast it anywhere; then learn why some spells remember."
 read: 45
-artifact: "spellbook.mamba: ten spells, a closure-based mana pool, and the first two query functions built on filter"
+artifact: "spellbook.mamba with ten spells, a private mana balance and two queries using _.filter, ready for Session 3.3."
 docs:
   - /docs/basics/functions-and-defaults/
   - /docs/hard-parts/scope-and-closures/
@@ -13,7 +13,7 @@ say:
   - "a function is a named spell: write it once, cast it anywhere"
   - "lookups walk outward, never inward"
   - "a closure is a function carrying a backpack"
-  - "filter fewer, map the same, reduce to one, and never touch the original"
+  - "filter keeps matches, map gives one result per item and reduce combines them into one value"
   - "the final expression is returned unless an explicit return exits earlier"
 ---
 
@@ -21,15 +21,15 @@ say:
 
 Picture a wizard who has to recite the whole incantation from the first syllable every single time she wants a fireball.
 
-That is you, right now. Last session you learned to hold values and choose between roads, and the NPC you wrote works. But look at the file. The reputation ladder is written out in full at the one place the receptionist uses it, and nothing else can use it. If you wanted a second NPC you would copy the ladder, and a bug in it would then live in two places. The wizard who recites everything from scratch does not get much done, and neither does the programmer who does.
+Open `~/projects/mamba-fundamentals/npc-dialogue.mamba` from [3.1](/learn/3-1-mana-basics/). The guild has hired a second receptionist. Both need the same price rule. If you copy the whole ladder and the discount changes from 80 to 85 tomorrow, how many places will you have to remember to edit?
 
 A **function** is a named spell. You write the incantation once, you give it a name, and from then on you cast it by writing its name followed by its arguments. If it takes no arguments, add `()`. That alone would be worth the session. But we are going further, because functions bring two companions that most beginners meet without being introduced.
 
-The first is **scope**, the set of rules about where a variable lives and dies. The second is the **closure**, a function that remembers the place it was born and carries that place around with it after the place itself is gone. Closures sound exotic. They are not. You will write six of them today without trying.
+**Scope** tells you which names a function can see. A **closure** lets it keep using a binding from where it was made. You’ll use that to give each adventurer a separate mana balance.
 
 > *Last session you learned to speak. Today you learn to write the spell down, so you never have to say the whole thing twice.*
 
-And then the combo attacks. MambaScript arrays come with a family of methods that take a function as their argument and apply it to every element: `map`, `filter`, `reduce`. Chained together, they turn a list of orcs into a list of the dangerous ones, then into a list of their power levels, then into a single total, in four readable lines and without a single loop counter. By the end of this session that chain will be the most natural thing in the world, and you will have a mana pool that refuses to be overdrawn, built from a closure.
+Then you’ll give the librarian two ways to search ten spells. Which ones are fire spells? Which ones can a player cast with just 25 mana? Both questions use a function that decides whether to keep one spell. The same idea works on an entire list.
 
 ## The idea
 
@@ -40,7 +40,7 @@ Four ideas again, and this time they stack: each one is built from the one befor
 
 The ordinary arrow `->` creates a function whose `@` comes from its call. The bound arrow `=>` preserves the surrounding `@`; we will use that when callbacks must remember their object. Both arrows are assigned values, so neither can be called before its assignment executes. Both return the final expression of their body. A body may have several lines, an `if` may choose the final value, and a final bare `return` deliberately hands back `missing`. This rule differs from JavaScript’s block-bodied arrow syntax.
 
-Use `->` unless keeping the surrounding receiver is part of the job. A **callback** is simply a function handed to another function, so that other function can call it. `map`, `filter` and `reduce` accept callbacks. A callback does not automatically need a bound arrow: if it never uses `@`, an ordinary arrow is enough. Default parameters such as `name = "Adventurer"` fill absent arguments. `calculateDamage 25, 10` calls the function with two arguments; the bare name `calculateDamage` refers to the function itself. Empty parentheses are needed for a call with no arguments. Hand the scroll to `map`; do not accidentally cast it before `map` receives it.
+Use `->` unless the surrounding receiver matters. A **callback** is a function handed to another function to call. In `numbers.map double` you’re handing over a function. In `double 21` you’re calling it with 21. An empty pair of parentheses calls a function with no arguments. If a callback never uses `@`, an ordinary arrow is enough.
 
 **Scope is a set of nested function rings, and lookups walk outward.** A name first assigned inside a function belongs to that function unless it already resolves to an enclosing binding. Module-level names belong to that module. A branch or a loop does not create a new block scope. A parameter gives a function its own local name, so use parameters deliberately when you want independence from an outer value.
 
@@ -54,22 +54,22 @@ When code mentions a name, resolution starts in the current function and walks o
 
 This is not an advanced feature you will use someday. It happens every time an inner function mentions an outer variable, which is to say constantly. Counters, private state, factories that produce configured functions (`createAttack(50)` gives you a `fireball` that always knows its base damage), the mana pool in today's lab. Closures are also the mechanism under event handlers and asynchronous code, so the backpack picture will keep paying you back for the rest of the course.
 
-**Array methods are combo attacks: filter fewer, map the same, reduce to one.** An array is an ordered list, counted from zero. Some of its methods **mutate** it in place (`push`, `pop`, `shift`, `unshift`, `splice`, `sort`); others leave it alone: `slice` and `concat` hand back a new array, `includes` and `indexOf` an answer. Then there is the family that takes a function and applies it per element.
+**Array methods are combo attacks.** An array is an ordered list, counted from zero. Some methods change the list in place, including `push`, `pop`, `shift`, `unshift`, `splice` and `sort`. Others answer a question (`includes`, `indexOf`) or give you another list (`slice`, `concat`). The next four take a callback.
 
 
 `forEach` runs a function on each element and returns `missing`. Use it for side effects like printing. `map` runs a function on each element and returns a new array of the results, same length, new shape. `filter` runs a test on each element and returns a new array of only the ones that passed, fewer or equal, same shape. `reduce` runs a function that folds each element into an **accumulator** and returns the single final value: a sum, a count, an object of counts, a maximum. Pass the filtered list to `map` and feed the resulting numbers to `reduce`. This is the chain you will trace in `strongTotal`. The callbacks in this example leave the original array alone. Check for writes inside callbacks before relying on that behaviour in other code.
 
-> **Say:** "A function is a named spell: write it once, cast it anywhere. Lookups walk outward, never inward. A closure is a function carrying a backpack. Filter fewer, map the same, reduce to one, and never touch the original."
+> **Say:** "Hand the function to map. Call it with an argument. A closure remembers a binding. Filter keeps matches, map gives one result per item and reduce combines them into one value."
 
 There is one more toolset that appears in every modern file you will read, the three dots that unpack an object or pack up leftover arguments, and we’ll introduce it briefly near the end. Four ideas is the right load for one session. The dots, the rules for copying an array without changing the original, and the counting pattern built on `reduce` get a page of their own in [Session 3.3](/learn/3-3-the-proving-grounds/), where you also prove, on three small problems with no scaffolding, that today's four ideas are in your hands. One of them does appear once below, in the last Run block, and it is introduced the moment it shows up.
 
 ## The demonstration
 
-Five files, in the order you would write them at the desk. Press **Run** on each and read the output against the code. Two of these blocks wrap a line in `attempt` followed by `onFail e`. That is a way of letting the file keep going after an error, so the block can print the error's name, `e.constructor.name`, instead of stopping on the spot. Session 3.12 shows how to handle asynchronous failures; today you only need to read past it.
+There are six Run buttons, including the library example. The roster starter is for your editor. For experiments, copy the MambaScript tab into a file in `~/projects/mamba-fundamentals` and run `npx mamba --strict` followed by the filename. Two examples use `attempt` and `onFail e` to show an error and keep going.
 
 ### 1. One spell, one clear result
 
-Ordinary functions, defaults, call versus reference, and a deliberate empty return. The small receiver example at the end shows when a bound arrow earns its place.
+Read `calculateCrit` before you run the code. Its default multiplier of 2 applies when the argument is omitted, `missing` or `nothing`. A zero still counts as an argument. Predict the two results for damage 40, then try `calculateCrit 40, 0` in your own copy.
 
 ```mamba run=three-ways
 calculateDamage = (attack :: Number, defense :: Number) :: Number ->
@@ -107,7 +107,9 @@ present greet()
 present "ok: three-ways"
 ```
 
-The first call follows the assignment of `calculateDamage` and returns fifteen. The `tooEarly` experiment tries the reverse order and catches a TypeError: the name exists, but it does not yet hold a callable function. `Math.max 0, attack - defense` keeps damage from becoming negative. The `banner` example uses `=>` because its returned callback must keep the banner’s `@`; arithmetic and ordinary closures use `->`. The `oops` function ends in a bare `return`, deliberately discarding the earlier addition and returning `missing`. Remove that bare return and the addition becomes the implicit result. Timing and return position are separate questions.
+The first call to `calculateDamage` returns 15. `Math.max 0, attack - defense` keeps damage from becoming negative. Calling `tooEarly` before its assignment gives a TypeError. The name exists, but it has no function to call yet. The `banner` example uses `=>` because the greeting needs to keep the banner as its receiver. The final bare `return` in `oops` discards the addition. Remove it in your copy and the caller should receive 5.
+
+**Try the receptionist’s rule.** In a new `prices.mamba`, move just the three reputation branches under `priceFor = (reputation :: Number) :: String ->`. Indent the whole ladder one level. End each branch with a short label such as `"discount"`. Keep the zero-gold joke in the caller. Print `priceFor 39`, `priceFor 40`, `priceFor 79` and `priceFor 80` on separate lines using `present`. Check that both receptionists can use the same rule. What would you change if the discount started at 85?
 
 ### 2. The rings, walked by the engine
 
@@ -145,11 +147,11 @@ present varProblem()
 present "ok: scope"
 ```
 
-The demo uses `typeof` to inspect a local name from outside its function without stopping the file. Inside `enterDungeon`, `boss` is still present after the branch. Outside, `dungeonLevel` is not available. The `slay` function resolves `kills` to its outer binding and changes that binding twice. The parameter named `potion` hides the outer name during the call. Inside the function it reads `"greater"`. Outside it still reads `"minor"`. That distinction will matter when you start extracting helpers from larger files.
+Watch the difference between a direct read and a type check. Inside `enterDungeon`, `typeof boss` gives `"string"` after the branch. Outside, `typeof dungeonLevel` safely gives `"undefined"` because no such name is in scope. A direct read there would raise a ReferenceError. The two calls to `slay` change the outer `kills` to 2. The parameter in `showPotion` gives that function its own `potion`, so `"greater"` inside leaves `"minor"` outside.
 
 ### 3. Backpacks
 
-Three closures, the shared-loop-binding trap, and the shape of the lab’s mana pool. A `while` loop runs its body while a condition holds. Each pass updates the counter. The closures do not run during those passes; they are stored and called afterward, which is the timing difference you must predict.
+Predict the balance after spending 30 and then 50 from a pool of 100. What should happen if you ask for 40 more? The answer depends on the same idea as the two loops here. A `while` loop keeps running while its test succeeds. Each pass stores a function and advances a counter. The functions only read the counter later. Which numbers will they see?
 
 ```mamba run=closures
 createCounter = ->
@@ -177,7 +179,7 @@ while i < 3
 capturedCallbacks = []
 j = 0
 while j < 3
-  # fancy: do: give this callback its own j binding (https://mambascript.org/docs/fancy/do/)
+  # Give each saved function its own j so it remembers this pass.
   do (j) ->
     capturedCallbacks.push -> j
   j += 1
@@ -185,6 +187,7 @@ present "shared:", sharedCallbacks.map((f) -> f()), "| captured:", capturedCallb
 createManaPool = (maxMana :: Number) ->
   currentMana = maxMana
   cast: (cost :: Number) ->
+    return "invalid cost!" unless Number.isFinite(cost) and cost >= 0
     if cost > currentMana
       return "not enough mana!"
     currentMana -= cost
@@ -202,11 +205,17 @@ panic "capture failed" unless capturedCallbacks.map((f) -> f()).join(",") is "0,
 present "ok: closures"
 ```
 
-The first loop stores callbacks that share one loop binding. When those callbacks finally execute, the loop has already advanced that binding to three. A second loop uses `do (j) ->` to create a fresh parameter binding for each pass. The callbacks returned from those calls retain zero, one and two separately. `do` is an immediate function call with a concise spelling, not a new kind of memory. The mana pool uses the same closure principle behind an object: three methods share one `currentMana`, but `pool.currentMana` is `missing` because the variable was never an object property. The runtime prints that absent value as `undefined`.
+![](trace:counters)
+
+![](checkpoint:closures)
+
+All three functions in the first loop read the same `i` after it reaches 3. [`do (j) ->`](/docs/fancy/do/) immediately calls a function with the current value of `j`. Each call has a separate parameter, so the saved functions read 0, 1 and 2.
+
+In the pool, the three methods share a single `currentMana`. The first two casts leave 70 and 20. Asking for 40 returns `"not enough mana!"` and leaves 20. A negative cost would add mana when subtracted, so the first guard rejects it before any spending. After `rest()` you have 100 again. The variable lives inside the function. Reading `pool.currentMana` looks for a property and prints `undefined`. Create a second pool and check that spending from one leaves the other full.
 
 ### 4. Arrays, mutating and not, and the combo chain
 
-This block deliberately teaches native array methods: which ones mutate, which ones copy, and how callbacks and reducer seeds work. For application queries, prefer the bundled Underscore helpers introduced immediately afterward.
+Mark where `party` itself changes. Then follow the separate list of heroes. Which names survive `power > 8000`, and what does their power add up to? This example uses the array methods directly. Next you’ll try the MambaScript library helpers for the same work.
 
 ```mamba run=arrays
 party = ["Warrior", "Mage", "Healer", "Thief"]
@@ -236,7 +245,9 @@ present "strongest:", strongest.name, "| heroes still has", heroes.length
 present "ok: arrays"
 ```
 
-Two patterns to take away. Trace the chain in `strongTotal` from start to finish. You’ll see five objects in, three after `filter`, three numbers after `map`, one number after `reduce`. Read it top to bottom like a sentence. And the last `reduce`, `strongest`, is the comparison shape: the accumulator is not a running total but the best candidate so far, and each pass keeps either the candidate or the newcomer. Notice that it is the one `reduce` in this demonstration without a starting value. It works here because `heroes` has five elements, so the first one becomes the starting candidate. On an empty array it would throw, which is costume five below. There is a third `reduce` shape, the one that counts how many of each kind there are, and it waits for Session 3.3 so that you can build it slowly with a prediction in front of you.
+Trace `strongTotal` from left to right. You’ll see five objects in, three after `filter`, three numbers after `map`, one number after `reduce`. Goku, Sailor Moon and Jotaro contribute 9001, 8200 and 8500 for a total of 25701. The zero after the callback starts the running total at zero, even when nobody qualifies.
+
+For `strongest` the running value is the best candidate so far. This call has no starting value, so the first hero becomes the candidate. On an empty array there would be no candidate. You’ll see that error in costume five below.
 
 ### The library form for ordinary queries
 
@@ -265,10 +276,10 @@ present 'ok: library-queries'
 
 ### 5. The hero roster, shaped
 
-Not a run block. This is the shape the second exercise asks for, so you can see the whole file before you write it.
+Copy this into `hero-roster.mamba`. The two rows let you check every query before filling out the team. Which hero should disappear from the active list?
 
 ```mamba
-createHero = (name, level, heroRole, attack, isActive = yes) ->
+createHero = (name :: String, level :: Int, heroRole :: String, attack :: Number, isActive :: Boolean = yes) ->
   name: name
   level: level
   role: heroRole
@@ -278,10 +289,17 @@ roster = [createHero("Aria", 12, "Mage", 35), createHero "Bron", 9, "Warrior", 2
 getActiveHeroes = (r) -> _.filter r, (h) -> h.isActive
 getHeroNames = (r) -> _.pluck r, 'name'
 getTotalAttack = (r) -> _.reduce r, ((sum, h) -> sum + h.attack), 0
-findStrongest = (r) -> unless r.length then nothing otherwise _.max r, (h) -> h.attack
+findStrongest = (r) ->
+  return nothing unless r.length
+  _.max r, (h) -> h.attack
+present 'active:', getHeroNames getActiveHeroes roster
+present 'names:', getHeroNames roster
+present 'attack:', getTotalAttack roster
+present 'strongest:', findStrongest(roster).name
+panic 'empty roster' unless findStrongest([]) is nothing and getTotalAttack([]) is 0
 ```
 
-The factory returns the indented object as its final expression. Its keys sit beneath the arrow, and no object braces or explicit return are needed. The important review question is which value reaches the final expression on every path. Printing a value last can accidentally replace the result you intended, so keep logging before the returned object or use an explicit return.
+Run `npx mamba --strict hero-roster.mamba`. Aria should be the only active hero and the strongest. The names list should include Bron too, and both attacks count toward 63. The factory returns a record because its fields are the final indented expression. Move a `present` below those fields in a scratch copy. What does the caller receive now?
 
 ## Where it breaks
 
@@ -322,9 +340,11 @@ present "copy first:", base, sortedRight
 present "ok: missing-return"
 ```
 
+![](checkpoint:missing-return)
+
 The first functions deliberately end in a bare return so you can observe a discarded calculation. The good functions end in the calculation itself. An explicit return is useful when a guard must leave before the final expression. The same distinction inside `map` produces either a useful array or an array containing missing results. An object literal can be returned directly in MambaScript; it does not require the JavaScript workaround for a block body. Write one small test that inspects the result’s properties and you no longer need to guess which shape the callback returned.
 
-Costumes four and five are relatives. `forEach` returns `missing` by design, so assigning its result is always a mistake; if you want the results, you wanted `map`. `reduce` without a starting value uses the first element as the start, which works until the array is empty and then throws. Always pass the start.
+Costume four shows why you use `forEach` for an action like printing and `map` when you need a list of answers. Costume five shows what happens when `reduce` has neither an initial value nor a first element. Give sums a starting zero. For the strongest hero, decide how you’ll answer an empty roster before choosing a candidate.
 
 The last block is the opposite mistake, and it belongs here because it is the same family: not knowing what a method hands back. `sort` sorts the array *in place* and returns the same array, so `sortedWrong is levels` is `yes` and your "original" is gone. Copy first, then sort the copy. The copy on that line is made with `[base...]`, and those three dots are **spread**: they unpack every element of `base` into a brand-new array literal, so `sortedRight` is a different array that happens to start with the same values. That is the only job spread does on this page. `base.slice()` would make the same copy with a method you already know. Session 3.3 gives the dots their full treatment, including the one case where this kind of copy is not enough. Compare the original and copied arrays before and after sorting.
 
@@ -338,9 +358,9 @@ Keep this rule beside your editor.
 
 Two short builds before the quest, and the first one is a reading exercise.
 
-**1. Scope detective (10 minutes).** Predict five situations before running them in a MambaScript file. (a) A name first assigned in an `if`, read after that branch. (b) A name first assigned inside a function, read by its caller. (c) An inner function incrementing an outer value twice. (d) An arrow called before its assignment. (e) A loop storing callbacks that read its counter after the loop ends. Then repair (e) with `do`. Four of five predictions correct is the bar; write a sentence explaining every correction. The point is to identify scope and timing separately, not to memorize output.
+**1. Scope detective (10 minutes).** In `scope-detective.mamba` record a prediction as a `#` comment above each experiment. Use the examples for scope, early calls and closures. First assign a name inside `if yes` and read it after the branch. Then use `typeof` on a function’s local name from outside. Next, start an outer counter at zero and increment it twice inside a function. Try a call before assignment inside `attempt`. Finally store callbacks as the loop counter goes from 0 to 2, then call them after the loop stops at 3. Repair that last case with `do`. Run `npx mamba --strict scope-detective.mamba` and explain any result that surprised you.
 
-**2. The Hero Roster Manager (25 minutes).** In `hero-roster.mamba`, build an array of at least eight hero objects with `name`, `level`, `role`, `attack` and `isActive`. Write `getActiveHeroes` with `_.filter`, `getHeroNames` with `_.pluck`, `getTotalAttack` with `_.reduce`, `findStrongest` with an empty-list guard and `_.max`, and a factory `createHero name, level, heroRole, attack` that defaults `isActive` to `yes`. Use the factory to add two heroes, call every function, and log the results with labels. Demo 5 is the shape; fill it in and make it real. Success looks like: every function returns the right value, `findStrongest` names the hero with the highest attack, and `roster` is the same length after all your queries as before them, because none of them mutated it.
+**2. The Hero Roster Manager (25 minutes).** Grow the two-row starter to eight heroes with `createHero`. Then add two more with equal attacks higher than anyone else’s. Which one wins the tie? Call every query. Check the active names, total attack, winner and empty roster. Capture `before = getHeroNames roster` after adding the heroes and compare it with `getHeroNames roster` after all four queries using `_.isEqual`. Ten names in the same order is a stronger check than length alone.
 
 > **Tip:** After every array method, log the original array once. If it changed, you used a mutating method where you wanted a copying one.
 
@@ -351,23 +371,25 @@ Two short builds before the quest, and the first one is a reading exercise.
 **The Spell Book, part one.** Create `spellbook.mamba` in `~/projects/mamba-fundamentals` and bring order to the Archives. The book is finished over two sessions. Today it gets its spells, its mana pool, and its first two queries; Session 3.3 adds the other four and pushes the finished file.
 
 1. An array of at least ten spell objects with `name`, `element` (fire, ice, lightning, earth, dark, light), `manaCost`, `damage` and `level` (the level required to cast it). Give every spell all five properties, spelled exactly the same way each time; the queries next session depend on it.
-2. The first two query functions, each one line if you can manage it: `getSpellsByElement(spells, element)` returns the spells of that element, and `getAffordableSpells(spells, currentMana)` returns the spells whose `manaCost` is at or below `currentMana`. Both use `filter`. Both should return a new array and preserve the original. Compare the sequence of spell names before and after each query. A length check alone can miss a change in order.
-3. A closure, `createManaPool(maxMana)`, that returns an object with `cast(manaCost)` (spends mana and returns what is left, or `"not enough mana!"`), `rest()` (restores to max) and `getStatus()` (current and max as a string). `currentMana` must be a variable in the closure, never a property on the object.
-4. Test the pool: cast three spells, check status, rest, check status again. Then prove the privacy: log `pool.currentMana` and show the runtime prints `undefined`, the output spelling of MambaScript’s `missing`.
+2. Write `getSpellsByElement(spells, element)` and `getAffordableSpells(spells, currentMana)` with `_.filter`. Keep matching elements in the first and costs at or below the balance in the second. Give two spells the same element and include costs of 0, 25 and 26. Test an unknown element, a balance of 0 and a balance of 25. Which spell is just out of reach? Compare the ordered spell names before and after each query.
+3. Start `createManaPool(maxMana)` with a nonnegative finite maximum. Return an object with three methods sharing a private `currentMana`. For a nonnegative finite cost, `cast(manaCost)` returns the remaining balance or `"not enough mana!"`. Reject a negative or nonfinite cost with `"invalid cost!"`. Failed casts leave the balance unchanged. `rest()` restores the maximum and `getStatus()` reports the current and maximum values together.
+4. Start two pools at 100. Spend 30 and 50 from the first, then try 40. Check for `20/100 mana` on the first and `100/100 mana` on the second. Try a negative cost. Check the balance again before resting. After `rest()` the first pool should report `100/100 mana` too. End the file with `present pool.currentMana`.
 
-Hints that save an hour: write the spells first and log them, so every function has real data to run on; a `filter` callback is a question with a yes-or-no answer, so `(s) -> s.element is element` is the whole body; and if a query ever returns `[undefined, undefined, ...]`, you are wearing costume three.
+A filter callback answers one question. For example, `(spell) -> spell.element is element` returns a boolean. If you get an empty list even for a known element, check spelling and make sure the callback returns that comparison. A final `present` would give back `missing` and reject every spell.
 
-Run it with `mamba --strict spellbook.mamba` from inside `~/projects/mamba-fundamentals`. The last lines should be the pool's casts, its status, its status again after `rest()`, and `undefined` for `pool.currentMana` (written `missing` in MambaScript source). Commit it (`git add spellbook.mamba` and `git commit -m "spellbook: spells, mana pool, two queries"`) but do not worry about the push yet; the file is pushed when it is finished next session.
+Run `npx mamba --strict spellbook.mamba` from `~/projects/mamba-fundamentals`. The last line should be `undefined`, the runtime spelling of `missing`. Keep that line last for the opening check in 3.3.
+
+Stage your work with `git add spellbook.mamba hero-roster.mamba scope-detective.mamba prices.mamba`. Review `git status` and `git diff --staged` for unexpected files or private details. Commit with `git commit -m "Build the roster and start the spellbook"`. You’ll push the finished book next session.
 
 Stretch goals, in order of difficulty: `castSpell(spellbook, spellName, manaPool)` that uses `_.find` to locate a spell by name, checks the pool, and either casts it and returns the damage or explains why not; and a `levelUp` closure that tracks a character's level and reports which spells unlocked as it rises. Leave `map` and `reduce` queries for next session; they are the proving grounds.
 
 ## Side quests
 
-The linked MambaScript reference pages go deeper than one session can. Read them in this order; each one is a short reference sheet with code that runs in the page.
+Try one query a second way and check the result.
 
 ### Compare a spell filter with the standard library
 
-MambaScript supplies `_` helpers automatically when you use that name. Reimplement one spellbook filter with `_.filter`, passing the list before the predicate. Compare the complete output with your array-method version for an empty list, one match and several matches. Keep the version whose data flow you can explain, and inspect the compiled output to see the library dependency rather than assuming `_` is a browser global. Read [compare a spell filter with the standard library](/docs/basics/standard-library/) and save the result with this session’s artifact.
+Rewrite one `_.filter` query using the array’s own `filter` method. Compare the complete outputs with `_.isEqual` for an empty list, one match and several matches. Keep the library version for 3.3. Run `npx mamba --strict -p spellbook.mamba` and find what supplies `_` in the compiled code. Check your explanation against [the standard library](/docs/basics/standard-library/).
 
 ## Before next session
 
@@ -379,8 +401,8 @@ Second, write three functions in a `.mamba` file: a single-expression function, 
 
 Third, read MDN's [Closures](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures) page, the whole thing. It is one of the best explanations on the web, and you now have the backpack picture to hang it on. When it reaches the loop example, you will recognise it.
 
-Session 3.3 is called [The Proving Grounds](/learn/3-3-the-proving-grounds/), and it is a different kind of session: fewer new ideas, more of your own hands. It teaches the three dots this page skipped, the honest rules for copying, and the counting `reduce`, each with a prediction you write before you press Run. Then it hands you three small problems on your own spellbook with no scaffolding, and a slower route back here if they do not go well. The four remaining queries finish the book with `_.pluck`, `_.reduce`, `_.max` and `_.countBy`. Objects, the `blueprint` keyword and the word `@` wait for Session 3.4, and `createManaPool` is already the shape they will explain.
+In [3.3, The Proving Grounds](/learn/3-3-the-proving-grounds/) you’ll open this same spellbook. You’ll use spread again, investigate what a copy shares and count spells by element. Four more queries finish the book. Before you close it today, predict which spells will survive a 25-mana budget.
 
-> **Say:** "A function is a named spell: write it once, cast it anywhere. Arguments after a name call it; empty parentheses call it with no arguments. A bare name is the function value. Lookups walk outward through the rings, never inward. A closure is a function carrying a backpack, and each call to the factory packs a new one. Filter fewer, map the same, reduce to one, and never touch the original. The final expression is the result; a bare return gives missing."
+> **Say:** "A bare name gives me the function. Parentheses call it. Lookups walk outward. Each call to the pool factory creates its own balance. Filter keeps matches, map gives one result per item and reduce combines them into one value. Check the final expression to see what the caller gets."
 
 Say it once more without reading it. If it comes out in your own words, the Archives are in order.

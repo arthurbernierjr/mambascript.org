@@ -10,6 +10,7 @@ grab site from '../site.config'
 grab {parseRegistry} from '../registry'
 grab {loadLearn} from '../learn'
 grab {H2_ORDER} from '../pages/learn'
+grab {previews} from '../pages/examples'
 grab L from './lib'
 
 g = L.gate 'registry'
@@ -148,7 +149,11 @@ forEvery p in reg.available
   if p.id is 'EX-PLAYGROUND'
     g.check html.includes('data-playground') and /src="\/assets\/mamba-browser\.js\?v=/.test(html) and /src="\/playground\.js\?v=/.test(html), 'the playground page lacks the editor or the compiler bundle'
   if p.template is 'T-EXAMPLE'
-    g.check p.sourceFile.startsWith(sources.CONTENT + path.sep) and html.includes('id="the-project"') and html.includes('id="what-it-demonstrates"'), "#{p.id} example page must use curated public project content"
+    g.check p.sourceFile is path.join(sources.CONTENT, 'examples', path.basename(p.url) + '.md'), "#{p.id} must use its curated project story"
+    image = main.match(/<img\b[^>]*src="\/assets\/examples\/([a-z-]+\.svg)\?v=\d+"/)?[1]
+    g.check image? and image is previews[p.id]?.file and fs.existsSync(path.join(sources.PUBLIC, 'assets', 'examples', image)), "#{p.id} missing its reviewed illustration"
+    runnable = (r forEvery r in man.runnables when r.url is p.url and r.lang is 'mamba')[0]
+    g.check runnable? and compiledBlocks.length > 0 and main.includes("data-run=\"/assets/src/#{runnable.rel}\"") and fs.existsSync(path.join(sources.PUBLIC, 'assets', 'src', runnable.rel)), "#{p.id} missing its compiled, runnable MambaScript example"
   # The active-content policy (mirrors server.mamba's CSP).
   forEvery m in Array.from html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)
     attrs = m[1]

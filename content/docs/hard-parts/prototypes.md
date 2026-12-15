@@ -216,7 +216,7 @@ Prints `212` and `0`.
 ## In the course
 
 - 3.4 Objects and Orcs (Object-Oriented Programming): one blueprint, five hundred knights — the method lives once and `@` tells them apart — /learn/3-4-objects-and-orcs/
-- 9.2 Trial of Blades (Arrays, Objects, Big O, and Core Data Structures): the structures you write as blueprints (stack, queue, heap, trie) and why a shared method costs nothing per instance — /learn/9-2-trial-of-blades/
+- Make two instances of `Queue` from [9.2 Trial of Blades](/learn/9-2-trial-of-blades/). Compare their `enqueue` methods with `is`, then compare their `items` arrays. Which one must each queue own for the two printers to work independently?
 - Unit 3 addition, "Blueprints and `@`" (`blueprint`, `constructor: (@x) ->`, `inheritsFrom`, `super`, statics): the page to read after it.
 
 ## Go deeper

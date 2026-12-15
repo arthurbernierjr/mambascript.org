@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-labelledby="title desc">
+  <title id="title">The theme song is playing silently</title>
+  <desc id="desc">A gold record with a crown sits beside an advancing playhead and a crossed-out speaker.</desc>
+  <defs>
+    <linearGradient id="brass" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#b17025"/><stop offset=".25" stop-color="#f6ce66"/><stop offset=".45" stop-color="#8c5317"/><stop offset=".71" stop-color="#ffe595"/><stop offset="1" stop-color="#a5621b"/></linearGradient>
+    <radialGradient id="velvet" cx=".19" cy=".53" r=".8"><stop stop-color="#57344c"/><stop offset="1" stop-color="#140f1b"/></radialGradient>
+    <path id="spark" d="M0-23Q2-2 17 0Q2 2 0 23Q-2 2-17 0Q-2-2 0-23Z"/>
+  </defs>
+  <rect width="800" height="500" fill="url(#velvet)"/>
+  <g transform="translate(137 248)">
+    <circle r="273" fill="url(#brass)"/>
+    <g fill="none" stroke="#592e13" stroke-width="3" opacity=".55"><circle r="262"/><circle r="254"/><circle r="245"/><circle r="237"/><circle r="228"/><circle r="207"/><circle r="200"/><circle r="193"/><circle r="186"/><circle r="179"/><circle r="162"/><circle r="155"/><circle r="148"/><circle r="141"/></g>
+    <circle r="125" fill="#190e1e"/><circle r="113" fill="none" stroke="#fac965" stroke-width="2"/>
+    <path fill="url(#brass)" d="m-73-41 45 29L0-64l29 52 44-29-17 68H-56ZM-54 37H54V51H-54Z"/>
+    <circle r="8" fill="#1b1114"/>
+  </g>
+  <g fill="#ffdc88"><use href="#spark" x="399" y="78"/><use href="#spark" x="730" y="381"/></g>
+  <g font-family="Arial,sans-serif" fill="#ffde90" text-anchor="middle">
+    <text x="595" y="94" letter-spacing="5" font-size="23">THEME SONG</text>
+    <text x="595" y="175" font-size="75" font-family="Georgia,serif" font-style="italic">Playing</text>
+    <path d="M460 257V236m19 35v-48m19 35v-23m19 49v-75m19 49v-23m19 35v-47m19 60v-73m19 55v-38m19 32v-27m19 37v-48m19 55v-60m19 42v-27m19 33v-39m19 30v-21m19 26v-30" fill="none" stroke="#c89243" stroke-linecap="round" stroke-width="8"/>
+    <path d="M458 304H730" stroke="#604839" stroke-width="6"/><path d="M458 304H573" stroke="#ffde90" stroke-width="6"/><circle cx="573" cy="304" r="10"/>
+    <path d="M482 376h16l20-17v57l-20-17h-16Z"/><path d="M532 378l18 18m0-18-18 18" fill="none" stroke="#ffde90" stroke-width="5" stroke-linecap="round"/>
+    <text x="632" y="400" font-size="37" fill="#fff3d8">Muted</text>
+  </g>
+</svg>

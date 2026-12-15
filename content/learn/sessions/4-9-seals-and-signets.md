@@ -1,9 +1,9 @@
 ---
 title: Seals and Signets
 subtitle: bcrypt, JWT, and authentication with curl
-hook: "No Kofu yet. A password becomes a hash, a login returns a signed token, and the next request carries that token in a header. The server is the only thing that believes it."
+hook: "Ada logs in successfully. One second later the guild asks who she is. What did the second request leave behind?"
 read: 60
-artifact: "Register, login, and a protected route, exercised with curl and a Bearer token"
+artifact: "Registration, login and a protected profile with a curl record that keeps credentials private"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,460 +12,483 @@ docs:
   - /docs/basics/attempt-onfail/
   - /docs/basics/modules/
 say:
-  - "bcrypt.hash stores a hash, never the password. bcrypt.compare checks a guess against it."
-  - "jwt.sign makes a token. jwt.verify checks the signature and the expiry. The secret stays on the server."
-  - "A hidden button is not security. The route checks the token."
+  - "Ada already has a quest. Does she have an account?"
+  - "Which value stays in the database? Which one travels back with the next request?"
+  - "The login worked. Predict the status of a plain GET to /api/me."
 ---
 
 ## The hook
 
-The courier will hand a quest to anyone who can reach the port. That was the right shape while you were proving status codes. It is not a seal. This session adds three pieces, and none of them is Kofu. A password is hashed with bcrypt before it is stored. A login compares the guess to that hash and, on a match, returns a token from `jwt.sign`. The next request carries the token in `Authorization: Bearer`, and `jwt.verify` is the only thing that makes the server believe it. You will exercise all of this with curl, the way you have driven every door in this unit. A button you hide in HTML is not part of the design. The route checks the token, or the route is open.
+“Name?” asks the clerk.
 
-By the end you can register a user, log in, call a protected route with the token, and watch that route answer 401 when the token is missing, edited, or expired. The database shows a hash. It does not show the password you typed.
+“Ada. I rang the bell yesterday.”
 
-> *The seal is the hash. The signet is the token. The wax does not care what the page pretends.*
+The clerk finds a quest with **Ada** in the hero box. Good enough to write up a song about her. Would you hand over her private mail on that evidence?
+
+Think back to [The Paper Ledger](/learn/4-7-the-paper-ledger/). Who could type Ada into that box? Anyone with the form. Even the unique index only tells you how many quests carry that name.
+
+Today Ada will open an account. She’ll prove she knows its password, and the guild will issue a pass that expires in an hour. Run the same request for her profile twice. Keep the address, method, server and database exactly the same. Change one header and watch the answer change.
+
+One puzzle to keep beside your terminal. If the login just worked, why would the very next request still get a 401?
 
 ## The idea
 
-Authentication is the question "who is this?" Authorization is the later question "what may they do?" This session answers the first one. A token that merely exists is not yet a rule about which quests they own. That second question is how a later bug will smuggle itself in: the route checks that some user is logged in, and then it loads whatever id was in the URL. You will leave a note about that and not pretend the token solved it. Today the protected route is `GET /api/me`. It returns the user the token names. It does not return a password, and it does not return the hash.
+**Authentication** asks which account a request represents. **Authorization** asks what that account may do. A clerk could recognize Ada perfectly and still need to check the address on a letter before handing it over.
 
-bcrypt stores a hash, never the password. `bcrypt.hash(password, cost)` returns a promise of a string. The second argument is the cost factor, also called the salt rounds. The library's own examples pass `10`. Each step up does more work on purpose, so a stolen collection of hashes is slower to guess. You are not decrypting anything later. `bcrypt.compare(guess, hash)` returns a promise of a boolean. The hash string contains the salt and the cost. You do not store a salt in another field, and you do not compare the guess to the hash with `is`. The compare function is the check. If `compare` is false, the guess was wrong. If it is true, the guess matches the password that was hashed. The stored string is not the password. A bcrypt hash begins with `$2`. When you look at the user document in the shell, that prefix is the evidence, and the characters after it must not be the letters you typed into the curl body.
+We’ll give the clerk a smaller job first. At `GET /api/me` the only profile anyone can request is their own. The address leaves no room for a caller to choose an account number. You’ll use curl for all three jobs.
 
-Call the async functions, `hash` and `compare`, inside the route. The sync twins will block the single JavaScript execution thread for the whole cost of the hash, which means every other request waits on one login. You already know why that thread has to stay free. Use `waitForIt` on the promise. Let a rejection reach the error handler.
-
-The schema has `name` and `passwordHash`. It does not have `password`.
-
-```mamba
-grab mongoose from "mongoose"
-userSchema = make mongoose.Schema {
-  name: {
-    type: String
-    required: yes
-    unique: yes
-    trim: yes
-  }
-  passwordHash: {
-    type: String
-    required: yes
-  }
-}
-share mongoose.model "User", userSchema
-```
-
-If a document in the shell has a `password` field and the value is the word you typed, the hash step never ran, or you stored `password` instead of `passwordHash`. That is the first diagnosis. Fix the write. Delete the bad documents. Hashes of the old passwords cannot be recovered from a field you never created, and you should not try. Those users register again.
-
-`name` is unique, so a second registration with the same name fails with code `11000`. That is a 409, the same duplicate-key branch you already wrote. That branch currently answers `that hero already has a quest`, which is the wrong sentence for a user. Make it name the field instead. MongoDB puts the colliding field on the error as `keyValue`, so the branch reads it:
-
-```mamba
-# fragment: the 409 branch inside the four-argument error handler
-if err.code is 11000
-  field = _.keys(err.keyValue or {})[0] or "value"
-  res.status(409).json {
-    message: field + " is already taken"
-  }
-  return
-```
-
-A duplicate hero now answers `hero is already taken` and a duplicate user answers `name is already taken`, from one branch. Do not catch the error and store the user anyway.
-
-`jwt.sign` builds the token. `jwt.verify` checks it. The call this session uses is a shared secret, which stays on the server, read from `process.env.JWT_SECRET`.
-
-```mamba
-token = jwt.sign {
-  sub: String user._id
-}, process.env.JWT_SECRET, {
-  expiresIn: "1h"
-}
-```
-
-`sub` is the subject. Put the user id there, and nothing else you would be ashamed to show someone. A JWT is signed, not encrypted. The token is three segments separated by dots. The middle segment is the payload, and anyone who holds the token can decode that segment and read `sub` and `exp`. The signature is the third segment. It is what stops them from changing `sub` to someone else's id and still having a token you will accept. `verify` checks the signature against the secret and checks the expiry. `jwt.decode` does not. If a middleware decodes and then trusts the payload, an edited token works, and an expired token works. The diagnosis is exactly that: verify was skipped, or `expiresIn` was never set, so there is no `exp` to fail.
-
-If the secret is a string literal in a file you commit, anyone with the repository can mint tokens that your server will accept. Read it from the environment. Refuse to listen when it is missing. If it has already been committed, change the value. Old tokens then fail `verify`, which is what you want. The new value goes in the environment on each machine, not in the next commit. The `.env` file from the keeper session is where it goes, as a second line under `MONGODB_URI`, and `.env` is already in `.gitignore`. The name `JWT_SECRET` in the code is not the secret. The value is.
-
-The client sends the token in one header: `Authorization: Bearer` followed by a space and the token. The protected middleware reads that header, checks the scheme, calls `jwt.verify`, and either attaches the user id and calls `next`, or answers 401 and returns. There is no third outcome where the handler runs "just to see." A missing header is 401. A bad signature is 401. An expired token is 401. Login's failure is also 401, with the same message for an unknown name and a wrong password, so the body does not tell a stranger which names are registered.
-
-curl is the client. You will send JSON bodies for register and login, copy the token from the login body, and send the protected request with an `Authorization` header. You will also send the protected request with no header, and again with one character of the token changed. Those three results, 200, 401, 401, are the evidence. A hidden button on a page you have not even built would not change any of them.
-
-What you should be able to draw on a napkin: hash on the way in, compare on login, sign a token whose subject is the user id, verify the Bearer token on the way back, secret in the environment, 401 when verify fails.
+| Request | What the client sends | What success gives back |
+|---|---|---|
+| `POST /api/register` | A name and a password | 201 with `id` and `name` |
+| `POST /api/login` | The same name and password | 200 with a `token` |
+| `GET /api/me` | The token in the `Authorization` header | 200 with `id` and `name` |
 
 ![](diagram:session-4-9/fig1-model)
 
+Trace the password down that table. It travels to the server twice. On the first trip, `bcrypt.hash` does deliberately expensive work and returns a **hash**. The server saves that result. On the second trip, `bcrypt.compare` uses the saved result to check the supplied password. It answers yes or no. The clerk never needs to recover a password from the database.
+
+A **salt** is fresh random data the library includes in the calculation. Hash the same password twice and you’ll usually get different strings. The stored string includes the salt and the cost setting, so `compare` can repeat the right calculation. Trying to make a fresh hash and compare the two strings with `is` would leave Ada standing outside.
+
+Now trace the **token**. The guild puts its seal on a short message identifying the account. We’ll use a JSON Web Token, or JWT. Think of a letter with a wax seal on the outside and the guild’s signet ring locked in a drawer. The letter can travel. The ring stays with the clerk. Here the ring is a random signing key called `JWT_SECRET`.
+
+Anyone holding this kind of token can read its contents and present it. The signature helps the server check who could have issued it and whether the contents changed. It offers no secrecy for those contents. Keep passwords, hashes and the signing key out of the letter.
+
+**Keep this exercise on your own computer with fictional accounts.** We’ll use plain HTTP on localhost, the practice database and a throwaway password that your shell generates. Keep real account details out of the lab. A public service needs HTTPS, limits on login attempts and a plan for account recovery and revocation. We’re learning bcrypt because you’ll meet it in existing applications. For new password storage, [OWASP recommends Argon2id](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
+
+![](trace:signetStorage)
+
 ### Register, then look at the document
 
-Two packages first, in `~/projects/guild-door`: `npm install bcrypt jsonwebtoken`. bcrypt uses a native module and may need a local build; if that step fails on your Node version, `npm install bcryptjs` is a pure JavaScript package callable from MambaScript with the same `hash` and `compare` calls, and you can replace the bcrypt import with `grab bcrypt from 'bcryptjs'`. The register route is a JSON route. `express.json()` is already mounted in front, from the courier session. These three routes live in `server.mamba`, below the two router mounts and above the 404. The body is `{ "name": "Ada", "password": "correct horse" }`. Reject a missing name, a password that is not a string, and a password shorter than 8 characters with 400. That length is the rule for this project, a floor so you do not hash an empty string and call it a seal. The cost factor does not add characters the person did not choose.
+Start in the `guild-door` project from [The Courier](/learn/4-8-the-courier/). Stop the server with Ctrl-C and leave your local MongoDB running. Use two Bash terminals, **A** for the server and **B** for the requests. In both, run the following commands so an earlier shell export can’t override the practice settings.
 
-```mamba
-grab bcrypt from "bcrypt"
-grab User from "./user-model"
-COST = 10
-app.post "/api/register", (req, res) ->
-  body = req.body or {}
-  name = if typeof body.name is "string" then body.name.trim() otherwise ""
-  password = if typeof body.password is "string" then body.password otherwise ""
-  if not name or password.length < 8
-    res.status(400).json {
-      message: "name and a password of at least 8 characters are required"
-    }
-    return
-  passwordHash = waitForIt bcrypt.hash password, COST
-  user = waitForIt User.create {
-    name: name
-    passwordHash: passwordHash
-  }
-  res.status(201).json {
-    id: String(user._id)
-    name: user.name
-  }
+```bash
+cd ~/projects/guild-door
+unset MONGODB_URI JWT_SECRET PORT
 ```
 
-The response is 201 and one body. The body has the id and the name. It does not have `password`, and it does not have `passwordHash`. Sending the hash to the client publishes the thing you are about to protect. The client already knows the password. They typed it. They do not need the hash, and no later request should send the hash back as a credential. The credential from here on is the token.
+In A, confirm your ignored `.env` still points to `guild_keeper` or the separate practice database you chose in 4.6. Keep the same port. Leave the quests where they are. Mongoose will store accounts in a separate collection called `users`.
 
-Do not `present req.body` on this route. The body contains the password, and a log file is a second database you forgot to seal. Log the status without identifying the user. Leave the password in the argument to `bcrypt.hash` and nowhere else.
+```bash
+git check-ignore -v .env
+git ls-files -- .env
+npm install bcryptjs@3 jsonwebtoken@9
+```
 
-After a successful register, inspect the fictional practice account with `inspect-user.mamba` in the guild-door project. Reuse the official MongoDB driver installed in 4.5. This script reads the same `.env` as the server and prints only a hash prefix and whether an accidental plaintext field exists. It closes its connection even when a query fails.
+The first command should show the ignore rule and the second should print nothing. If either result differs, fix that before adding a key. An ignore rule stops a new file from being picked up. A file already tracked by Git stays tracked. See **Secret in the repo** below for what to do then.
+
+We’ll use `bcryptjs`, a JavaScript implementation of bcrypt. Its asynchronous calls split work into chunks so other requests can get a turn. The cost setting controls how much work each hash takes. Each increase of one roughly doubles that work. We’ll use 12 here. A service operator would measure how much time that takes on their hardware.
+
+Save **`user-model.mamba`** beside `quest-model.mamba`.
+
+```mamba
+grab mongoose from 'mongoose'
+
+userSchema = make mongoose.Schema {
+  name: {type: String, required: yes, trim: yes, unique: yes}
+  passwordHash: {type: String, required: yes, select: no}
+}
+
+share mongoose.model 'User', userSchema
+```
+
+Read the two field names aloud. Which one will a normal lookup leave out? `select: no` tells Mongoose to omit `passwordHash` by default. Login will ask for it explicitly. That setting affects reads. The document returned by a create can still contain the hash, so we’ll choose the public fields ourselves.
+
+Start **`accounts.mamba`** with the block below. You’ll append two more blocks to this file before starting the server.
+
+```mamba
+grab express from 'express'
+grab bcrypt from 'bcryptjs'
+grab jwt from 'jsonwebtoken'
+grab {randomBytes} from 'node:crypto'
+grab User from './user-model.mamba'
+
+accounts = express.Router()
+cost = 12
+dummyHash = missing
+secret = process.env.JWT_SECRET
+
+prepareAccounts = ->
+  unless /^[a-f0-9]{64}$/.test secret or ''
+    panic 'Check JWT_SECRET'
+  waitForIt User.init()
+  dummyHash = waitForIt bcrypt.hash randomBytes(24).toString('hex'), cost
+
+credentials = (body) ->
+  return nothing unless typeof body?.name is 'string'
+  name = body.name.trim()
+  password = body.password
+  return nothing unless name and typeof password is 'string'
+  return nothing if Array.from(password).length < 15 or bcrypt.truncates password
+  {name, password}
+
+profile = (user) ->
+  id: String user._id
+  name: user.name
+
+accounts.post '/register', (req, res) ->
+  input = credentials req.body
+  unless input
+    return res.status(400).json message: 'check name and password length'
+  passwordHash = waitForIt bcrypt.hash input.password, cost
+  user = waitForIt User.create {name: input.name, passwordHash}
+  res.status(201).json profile user
+```
+
+Start reading at `accounts.post`. `credentials` checks the body and returns only the two fields this job needs. We trim the name. A space in a password stays exactly where the person put it. We follow [NIST’s minimum length for a password used alone](https://pages.nist.gov/800-63-4/sp800-63b.html) and require at least 15 Unicode code points. `Array.from` lets us count them. The upper limit has a different unit. The [bcryptjs library](https://www.npmjs.com/package/bcryptjs) uses up to 72 **bytes** of a password. A single letter can take several bytes in UTF-8. `bcrypt.truncates` lets us refuse a value that would otherwise be cut short.
+
+The handler waits for a hash before it asks MongoDB to write anything. Put a finger on the object passed to `User.create`, then on the object returned by `profile`. The first contains the hash. The second contains exactly two public fields. Even if the model grows a private field next week, `profile` still picks those same two.
+
+Leave a bookmark on `prepareAccounts`. It will run once during startup, check the format of our key, wait for the unique name index and make a comparison value for the next step. The pattern between the slashes requires exactly 64 lowercase hexadecimal characters. A format check can catch a missing value. The randomness has to come from the generator we’ll run later.
+
+### Login, compare, sign
+
+Append this block to **`accounts.mamba`**. Before reading the explanation, find the one line that allows a normal query to include a hash.
+
+```mamba
+accounts.post '/login', (req, res) ->
+  input = credentials req.body
+  denied = -> res.status(401).json message: 'invalid name or password'
+  return denied() unless input
+  user = waitForIt User.findOne({name: input.name}).select '+passwordHash'
+  stored = if user then user.passwordHash otherwise dummyHash
+  matched = waitForIt bcrypt.compare input.password, stored
+  return denied() unless user and matched
+
+  options = {algorithm: 'HS256', audience: 'guild-door', expiresIn: '1h'}
+  token = jwt.sign {sub: String(user._id)}, secret, options
+  res.set 'Cache-Control', 'no-store'
+  res.json {token}
+```
+
+The plus sign in `.select '+passwordHash'` brings that field back for this one query. Follow two ordinary mistakes through the handler. Ada mistypes her password. The lookup succeeds and `matched` is false. Ada mistypes her name. The lookup finds nobody. Which value will `compare` use now?
+
+That’s the job of `dummyHash`. The clerk does a comparison even for an unknown name, using the throwaway hash created at startup. That keeps a well-formed login from skipping the expensive step altogether. Times can still vary. The important line is `unless user and matched`. Even a successful comparison on its own can’t supply a missing user.
+
+Both mistakes get a 401 with `invalid name or password`. The registration route will still report a duplicate name so you can see the unique index at work. That gives away which names are taken. On a service where membership is private, [review registration and login together](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html).
+
+On success, `jwt.sign` returns a string. Each fact inside the message is called a **claim**. The subject, `sub`, is the user’s ID as text. The audience, `aud`, names the intended receiver, `guild-door`. The library adds an issue time and, because we supplied `expiresIn`, an expiry time called `exp`. `HS256` names the signing method we chose. This method uses the same private value to sign and to verify.
+
+The response body contains a single field, `token`. `Cache-Control: no-store` tells caches to leave the response out of storage. The client still has to take care of its copy. When you test this route, you’ll save that reply in a shell variable and see only the status.
+
+### The middleware that actually closes the door
+
+Append the final block to **`accounts.mamba`**. Count how many ways the middleware can stop before `next()`.
+
+```mamba
+refuse = (res, message) ->
+  res.set 'WWW-Authenticate', 'Bearer'
+  res.status(401).json {message}
+
+requireUser = (req, res, next) ->
+  header = req.get('Authorization') or ''
+  parts = /^Bearer +([^\s]+)$/i.exec header
+  return refuse res, 'missing token' unless parts
+  options = {algorithms: ['HS256'], audience: 'guild-door'}
+  payload = missing
+  attempt
+    payload = jwt.verify parts[1], secret, options
+  onFail err
+    panic err unless err areYouA jwt.JsonWebTokenError
+    message = if err.name is 'TokenExpiredError' then 'token expired' otherwise 'invalid token'
+    return refuse res, message
+  unless Number.isInteger(payload.exp) and typeof payload.sub is 'string' and /^[a-f0-9]{24}$/.test payload.sub
+    return refuse res, 'invalid token'
+  req.userId = payload.sub
+  next()
+
+accounts.get '/me', requireUser, (req, res) ->
+  user = waitForIt User.findById req.userId
+  return refuse res, 'invalid token' unless user
+  res.set 'Cache-Control', 'no-store'
+  res.json profile user
+
+share {accounts, prepareAccounts}
+```
+
+Read the last route first. Express calls `requireUser` before it lets the handler look up a profile. Only the call to `next()` passes the request along. Now follow Ada’s pass from the top.
+
+1. The client sends [the Bearer header](https://www.rfc-editor.org/rfc/rfc6750.html#section-2.1), `Authorization: Bearer` followed by a space and the token. **Bearer** means the holder can use the pass. The pattern looks for that word, one or more spaces and one continuous piece of text. The `i` accepts a different capitalization of the word Bearer. We keep the captured text in `parts[1]` exactly as received.
+2. `jwt.verify` checks the signature with the server key, allows only HS256, checks the audience and checks expiry when present. [Reading a JWT with `decode`](https://github.com/auth0/node-jsonwebtoken) would skip verification. A token error takes us into [`onFail`](/docs/basics/attempt-onfail/). We return a 401. The `WWW-Authenticate` header tells the client which scheme the route expects.
+3. Our contract requires an expiry even if someone forgot to set it while signing. We require an integer `exp` and a subject with the shape of one of our MongoDB IDs. Only then do we write `req.userId` and call `next()`.
+4. The last handler looks up the current account. A pass can still be within its hour after an account disappears. If the lookup finds nobody, the clerk refuses the request.
+
+Notice how little sits inside `attempt`. The database lookup runs elsewhere. A failed connection should reach the server’s error handler. A 401 in that case would send Ada off to change a perfectly good password.
+
+### Wire the router into the guild
+
+In **`server.mamba`**, keep `grab 'dotenv/config'` first. The new router reads the key when its file loads. Add this [named import](/docs/basics/modules/) with the other grabs.
+
+```mamba
+grab {accounts, prepareAccounts} from './accounts.mamba'
+```
+
+Replace the section from `logRequest =` through `app.use '/quests', pages` with this one.
+
+```mamba
+logRequest = (req, res, next) ->
+  present req.method, req.path
+  next()
+
+app.use '/api', express.json()
+app.use '/quests', express.urlencoded {extended: no}
+app.use '/quests', methodOverride '_method'
+app.use logRequest
+app.use express.static path.join __dirname, 'public'
+app.use '/api/quests', quests
+app.use '/quests', pages
+app.use '/api', accounts
+```
+
+The JSON parser used to cover `/api/quests`. Where would that have left `/api/register`? Widening the parser to `/api` covers both routers. The quest router still has its own address, and the form parser and method override stay under `/quests`. The logger now uses `req.path` so a query string stays out of the log. Keep credentials out of URLs altogether, and leave bodies and headers out of the log.
+
+Inside `handleError` replace just the `11000` branch. Indent it one level inside the function, beside the existing check for `CastError`.
+
+```mamba
+if err.code is 11000
+  if err.keyPattern?.name
+    return res.status(409).json message: 'name is already taken'
+  return res.status(409).json message: 'that hero already has a quest'
+```
+
+The database can now report two different duplicate keys. `keyPattern` tells us which field was involved without copying the submitted value into the response. Keep the Courier’s `invalid json` branch above this one.
+
+Replace `main` with the following and keep its existing outer `attempt` and `onFail`. The extra wait belongs before the listener opens.
+
+```mamba
+main = ->
+  uri = process.env.MONGODB_URI
+  unless uri
+    panic make Error 'MONGODB_URI is missing'
+  waitForIt mongoose.connect uri
+  waitForIt Quest.init()
+  waitForIt prepareAccounts()
+  app.listen port, 'localhost', (error) ->
+    panic error if error exists
+    present "listening on #{port}"
+```
+
+With MongoDB running, try a deliberately empty key in A.
+
+```bash
+JWT_SECRET='' npx mamba --strict server.mamba
+```
+
+Expect `Check JWT_SECRET` and a return to the prompt. Passing the empty variable to just this command takes precedence over the file. You should see no listening message. If you see one, stop the server and check the call to `prepareAccounts`.
+
+Now generate a fresh key in A. This command uses OpenSSL to make 32 random bytes, writes the hexadecimal form straight into the existing ignored file and leaves any existing key alone. Keep shell tracing off.
+
+```bash
+set +x
+if test -f .env && git check-ignore -q .env && ! grep -Eq 'JWT_SECRET[[:space:]]*=' .env
+then
+  chmod 600 .env && key=$(openssl rand -hex 32) && printf '\nJWT_SECRET=%s\n' "$key" >> .env
+  unset key
+fi
+npx mamba --strict server.mamba
+```
+
+Expect `listening on 3000` or your chosen port. If you already had a key, use it only if you generated it privately for this project. Keep a separate key per app. A key belongs outside the web root, outside the client bundle and out of every commit, including example files.
+
+## The demonstration
+
+![](trace:signetRequest)
+
+### The requests, one curl each
+
+In B, use Bash, OpenSSL and a recent curl. These commands were tested with curl 7.82. Keep this terminal open for the whole demonstration. If your port differs, change the `api` line once. For a repeat run choose a fresh fictional account name and use it in place of Ada everywhere, including the inspection file. Ada’s existing **quest** in `quests` is fine. Only an existing account in `users` needs a new name.
+
+```bash
+set +x
+api=http://localhost:3000/api
+ada=$(openssl rand -hex 18)
+send_account() {
+  printf '{"name":"%s","password":"%s"}' "$1" "$2"
+}
+```
+
+The shell keeps a random practice password in `ada`. The helper writes JSON for our simple fictional names and generated hexadecimal passwords. Use it only in the pipelines shown here. Keep the variables private and leave curl’s verbose and trace modes off. If you lose this terminal, begin again with a fresh name. Generating another password won’t change the old account.
+
+```bash
+send_account Ada "$ada" |
+  curl -sS -i -H 'Content-Type: application/json' --data-binary @- "$api/register"
+printf '\n'
+```
+
+The pipe carries the body to curl. `@-` means read from standard input, so the password stays out of curl’s command arguments. Expect `201 Created` and an object with Ada’s name and a string ID. Remember the last four characters of the ID. Repeat **only this request**. Expect `409 Conflict` and `name is already taken`. Did you get the old quest message? Check the duplicate branch.
+
+Now inspect what was stored without printing the document. Save **`inspect-user.mamba`** alongside the server. This uses the driver from [The Vault](/learn/4-5-the-vault/). Each question asks MongoDB for a count. The driver closes the connection even if a count fails.
 
 ```mamba
 grab 'dotenv/config'
 grab {MongoClient} from 'mongodb'
 
-main = ->
+inspect = ->
   client = make MongoClient process.env.MONGODB_URI
   attempt
     waitForIt client.connect()
-    rows = waitForIt client.db().collection('users').find({}, {projection: {name: 1, passwordHash: 1, password: 1}}).toArray()
-    forEvery row in rows
-      present {name: row.name, hashPrefix: String(row.passwordHash).slice(0, 2), hasPlaintextField: row has 'password'}
+    users = client.db().collection 'users'
+    name = 'Ada'
+    found = waitForIt users.countDocuments {name}
+    hashed = waitForIt users.countDocuments {name, passwordHash: /^\$2b\$/}
+    plain = waitForIt users.countDocuments {name, password: {$exists: yes}}
+    present 'One account?', found is 1
+    present 'bcrypt prefix?', hashed is 1
+    present 'Password field?', plain > 0
   regardless
     waitForIt client.close()
+
 attempt
-  waitForIt main()
+  waitForIt inspect()
 onFail err
-  complain err.message
+  complain 'Could not inspect the practice database'
   process.exitCode = 1
 ```
 
-Run `npx mamba inspect-user.mamba`. For the practice account, look for a `$2` hash prefix and `hasPlaintextField: false` in Node’s output. If the prefix is wrong or a plaintext field exists, stop and fix registration before building login. Never print the complete hash or password.
+Run `npx mamba --strict inspect-user.mamba` in B. Expect these answers.
 
-`COST` is a binding we keep unchanged by convention, so the number is not an unlabeled argument. Uppercase spelling does not create an immutable JavaScript `const`; MambaScript assignment introduces or updates a binding. `10` matches the examples in the bcrypt documentation. If a login feels slow on your machine, you do not drop the cost to `1` to make the demo pleasant. You wait. A cost you lower for convenience is the weak hash the authentication-failure notes are about.
+```text
+One account? true
+bcrypt prefix? true
+Password field? false
+```
 
-### Login, compare, sign
+![](checkpoint:fields)
 
-Unknown name and wrong password share one response. Compute the compare in both cases so the two failures do similar work. You can hash a throwaway string once at startup and compare against it when there is no user. The boolean from that compare is ignored.
+The middle check looks for the `$2b$` prefix this library writes. That’s a clue about the format. The next step will tell us whether the comparison actually works.
+
+Save the login reply with the assignment on the last line. Running `login_account` by itself would print a pass to the screen.
+
+```bash
+login_account() {
+  send_account "$1" "$2" |
+    curl -sS -H 'Content-Type: application/json' --data-binary @- \
+      -w '%{stderr}Login %{http_code}\n' "$api/login"
+}
+reply=$(login_account Ada "$ada")
+```
+
+Expect `Login 200`. The `-w` option sends the status to a separate output stream called standard error, which still reaches the terminal. Bash captures the ordinary output, the JSON body, in `reply`. Leave it there. If you get 401, check that you’re using the same shell and didn’t rerun the line that generated `ada`.
+
+Pause here. Ada just logged in. **Will this request find her?**
+
+```bash
+curl -sS -i "$api/me"
+printf '\n'
+```
+
+`401 Unauthorized`. The server handed the pass to the client. The new curl process knows nothing about the variable in Bash. You have to send the pass back.
+
+Save **`account-header.mamba`**. Its job is to turn one login reply into one header for curl. It refuses to print the header directly to a terminal. If the input is wrong, it gives a short warning without echoing what it read.
 
 ```mamba
-grab jwt from "jsonwebtoken"
-dummyHash = missing
+grab {readFileSync} from 'node:fs'
 
-prepareDummyHash = ->
-  dummyHash = waitForIt bcrypt.hash "not-a-user", COST
-app.post "/api/login", (req, res) ->
-  body = req.body or {}
-  name = if typeof body.name is "string" then body.name.trim() otherwise ""
-  password = if typeof body.password is "string" then body.password otherwise ""
-  user = if name then waitForIt User.findOne {
-    name: name
-  } otherwise nothing
-  hash = if user then user.passwordHash otherwise dummyHash
-  match = waitForIt bcrypt.compare password, hash
-  if not user or not match
-    res.status(401).json {
-      message: "invalid name or password"
-    }
-    return
-  token = jwt.sign {
-    sub: String user._id
-  }, process.env.JWT_SECRET, {
-    expiresIn: "1h"
-  }
-  res.status(200).json {
-    token: token
-  }
+if process.stdout.isTTY
+  panic 'Pipe this helper into curl'
+
+attempt
+  reply = JSON.parse readFileSync 0, 'utf8'
+  unless typeof reply.token is 'string' and reply.token
+    panic 'No token'
+  present "Authorization: Bearer #{reply.token}"
+onFail err
+  complain 'Check the login response status'
+  process.exitCode = 1
 ```
 
-`prepareDummyHash` runs before `listen`, next to `mongoose.connect`. If `dummyHash` is still unset, a login for a missing user will throw inside `compare`, and you will see a 500 for one failure and a 401 for the other. That split is a bug. Both failures are 401.
-
-The token's payload is `{ sub: id }`. Do not put the password, the hash, or the secret in the payload. Do not put the user's name in the token if a renamed user should be read from the database on each request. `sub` is enough. The protected route loads the user by that id and returns the current name. If the user has been deleted, the token still verifies and the route answers 401, because a signature does not prove the document still exists. Check the document.
-
-`expiresIn: '1h'` is an option jsonwebtoken accepts on `sign`. It sets `exp`. Without that option the token does not expire, and a token you leaked from a log or a screenshot works until you rotate the secret. Set the option. When you want to see the failure, temporarily use `'1s'`, wait two seconds, and send the protected request again. The status is 401. Put `'1h'` back when the experiment is done. A test that leaves one-second tokens in the app you keep will look like a broken login.
-
-`jwt.sign` with a string secret returns the token as a string. You do not need to await it. `jwt.verify` throws when the signature is wrong or the token is expired. In the login route you are only signing. Verification belongs in the middleware, where the token comes back.
-
-### The middleware that actually closes the door
-
-```mamba
-requireUser = (req, res, next) ->
-  header = req.get("Authorization") or ""
-  space = header.indexOf " "
-  scheme = if space is -1 then "" otherwise header.slice 0, space
-  token = if space is -1 then "" otherwise header.slice(space + 1).trim()
-  if scheme.toLowerCase() isnt "bearer" or not token
-    res.status(401).json {
-      message: "missing token"
-    }
-    return
-  payload = missing
-  attempt
-    payload = jwt.verify token, process.env.JWT_SECRET
-  onFail err
-    message = if err.name is "TokenExpiredError" then "token expired" otherwise "invalid token"
-    res.status(401).json {
-      message: message
-    }
-    return
-  if not payload or not payload.sub
-    res.status(401).json {
-      message: "invalid token"
-    }
-    return
-  req.userId = payload.sub
-  next()
-app.get "/api/me", requireUser, (req, res) ->
-  user = waitForIt User.findById(req.userId).select "-passwordHash"
-  unless user
-    res.status(401).json {
-      message: "invalid token"
-    }
-    return
-  res.status(200).json {
-    id: String(user._id)
-    name: user.name
-  }
-```
-
-`requireUser` is ordinary middleware: three parameters, mounted on the route, before the handler. It either sends 401 or calls `next`. The handler trusts `req.userId` because the middleware ran. The handler does not read the header again and does not call `verify` again, unless you enjoy two sources of truth. `.select('-passwordHash')` tells Mongoose to leave the hash off the document it returns. Even then, the JSON you send is a new object with `id` and `name`, so a future field you add to the schema does not leak into `/api/me` by default.
-
-Scheme comparison is case-insensitive. The token itself is not. Changing a character in the token fails `verify`. Extra words in the header, or a token pasted into a query string, are not this design. The URL is logged in more places than the authorization header. Keep the token out of the path and out of the query.
-
-Update the keeper’s startup function. Check both environment variables, connect, wait for indexes and prepare the dummy hash before listening. Keep the existing top-level `attempt/onFail` around `main()`.
-
-```mamba
-main = ->
-  unless process.env.JWT_SECRET
-    complain "JWT_SECRET is missing"
-    process.exit 1
-  unless process.env.MONGODB_URI
-    panic make Error "MONGODB_URI is missing"
-  waitForIt mongoose.connect process.env.MONGODB_URI
-  waitForIt Quest.init()
-  waitForIt User.init()
-  waitForIt prepareDummyHash()
-  app.listen port, ->
-    present "listening on " + port
-```
-
-A process that listens without a secret will throw inside `sign` on the first login, and the stack may include paths you did not mean to show. Exit first. The environment is how you pass the value, and the mechanism is the one from the keeper session: a line in `.env`, read by `npx mamba server.mamba`. Generate the value instead of inventing it:
+Run this whole block in B. The first pipe passes the reply to the helper. The next pipe lets `-H @-` read the header from standard input. The `-i` option prints **response** headers. The pass belongs to the request.
 
 ```bash
-openssl rand -hex 32
+read_profile() {
+  printf '%s' "$1" | npx mamba --strict account-header.mamba |
+    curl -sS -i -H @- "$api/me"
+  printf '\n'
+}
+read_profile "$reply"
 ```
 
-Paste the output into `.env` as the second line, so the file reads:
+Expect `200 OK`. Check the last four characters against registration. Same Ada? Look in A too. You should see two identical `GET /api/me` lines. You need the responses in B to tell which request carried the pass.
+
+Repeat the request without the header once more. Does the earlier success change the answer?
+
+![](checkpoint:requests)
+
+Try two mistakes with another throwaway value. If Wren already has an account, substitute an unused fictional name. We discard both response bodies and keep the statuses.
 
 ```bash
-MONGODB_URI=mongodb://127.0.0.1:27017/guild_keeper
-JWT_SECRET=paste-the-64-hex-characters-here
+wrong=$(openssl rand -hex 18)
+login_account Ada "$wrong" > /dev/null
+login_account Wren "$wrong" > /dev/null
 ```
 
-Then `npx mamba server.mamba`, as before. Confirm once more that `git status` does not list `.env`. The placeholder in the lesson text is not a secret to copy. Generate your own, long and random, and do not reuse it in another project.
-
-### The requests, one curl each
-
-The server is the one you started with `npx mamba server.mamba`. curl does not start it. Every request below is the same shape as the courier's: `-i` for the status line, `-H` for a header, `-d` for a JSON body.
-
-Register.
+Both lines should say `Login 401`. Which comparison used the dummy hash? Next try a header containing a plain placeholder.
 
 ```bash
-curl -i -H 'Content-Type: application/json' \
-  -d '{"name":"Ada","password":"correct horse"}' \
-  http://localhost:3000/api/register
+curl -sS -i -H 'Authorization: Bearer unavailable' "$api/me"
+printf '\n'
 ```
 
-Status 201. The body has `id` and `name`. Send it again. Status 409, because `name` is unique, and the message says `name is already taken`.
-
-Login.
-
-```bash
-curl -i -H 'Content-Type: application/json' \
-  -d '{"name":"Ada","password":"correct horse"}' \
-  http://localhost:3000/api/login
-```
-
-Status 200. The body is an object with a `token` field, and the token string contains two dots. Copy the token value, not the quotes and not the word `token`. Login with the wrong password. Status 401 and `{ "message": "invalid name or password" }`. Login with a name you never registered. The same status and the same message.
-
-Protected. The header is `Authorization`, the scheme is `Bearer`, and then one space and the token you copied.
-
-```bash
-curl -i -H 'Authorization: Bearer PASTE_THE_TOKEN' http://localhost:3000/api/me
-```
-
-Status 200. The body is the id and the name. The hash is not in it.
-
-Drop the header and send again: `curl -i http://localhost:3000/api/me`. Status 401, missing token. Put the header back, change one character in the middle of the token, and send. Status 401, invalid token. Put the expiry experiment on a branch you do not keep: set `expiresIn` to `'1s'`, restart, log in, wait two seconds, send `/api/me`. Status 401, token expired. Set `'1h'` again and restart.
-
-If you prefer a GUI, Postman does the same four requests: https://www.postman.com/downloads/. Body type raw, format JSON, so it sends `Content-Type: application/json`; in the authorization tab, Bearer Token, paste the token. It is optional. Nothing in this path needs it, and the evidence is the status lines, which curl prints first.
-
-None of those calls used a browser page. None of them depended on a button being visible. If you add a page later that hides the account link until login, leave `requireUser` on the route. Curl without a header must still get 401. That is the sentence to write in your notes: a hidden button is not security. The route checks the token.
-
-Use only fictional credentials in these commands. Shell history can retain them. Keep request bodies and authorization headers out of logs, screenshots and committed notes.
+Expect `401` with `invalid token`. The first pattern found some text. The verifier refused it. Compare that with the missing header earlier. Which line sent each response?
 
 ### What the token is not
 
-The token is not a session you can edit on the server and instantly revoke, unless you add a revocation list, which this session does not. Until it expires, a stolen token works. That is why it expires, why you do not put it in a URL, and why you do not print it. Rotating `JWT_SECRET` invalidates every token at once. That is the hammer for a leaked secret, and it logs everybody out. Use it when the secret leaked. Do not use it as the ordinary way to log one person out.
+Here’s a small clock experiment. In A, stop the server. In `accounts.mamba` temporarily change `expiresIn: '1h'` to `expiresIn: '1s'`, then start the server again. Keep the same key and database. Predict what will happen to the pass **already** in `reply`, assuming you’re still within its hour.
 
-The token is not authorization. `requireUser` answers "this request has a valid token for this id." It does not answer "this id may delete that quest." When you attach the middleware to a quest route, the handler still has to decide what that user may touch. Checking only that the header was present is the bug the access-control notes describe, and it will not show up if you only ever call the route as yourself. Call it once with Ada's token asking for someone else's resource, when you have two users. Today, with `/api/me`, the resource is the subject. There is nothing to mix up except a handler that returns `req.params.id` instead of the id from the token. Do not add a `/:id` to `/api/me` that trusts the path. The path is the client's word. The token, after `verify`, is the server's.
+```bash
+read_profile "$reply"
+brief=$(login_account Ada "$ada")
+sleep 2
+read_profile "$brief"
+unset brief
+```
 
-A wrong secret between two apps is the quiet version of the same issue. If the quest API and another API share `JWT_SECRET`, a token from one verifies on the other. Fine for a single process in this unit. Fatal if you did it without noticing. One secret per deployment you intend to keep separate, when that day comes. Today, one secret, from the environment, used by this process.
+The first request should still work. Its expiry was fixed when that pass was issued. The next login gets the new one-second lifetime. After two seconds the reply is `401` with `token expired`. Restore `'1h'`, restart A and log in again in B with `reply=$(login_account Ada "$ada")`. Check `read_profile "$reply"`.
 
-## The demonstration
+Restarting the server left the first pass usable. Clearing a variable also leaves any other copy usable. Neither action revokes the pass. This small app has no individual revocation list. It checks the account, the signature, the intended audience and the clock on each protected read.
 
-`npm install bcrypt jsonwebtoken` in `~/projects/guild-door`. Wire register, login, and `GET /api/me` in `server.mamba`, on the same app as the JSON quests. Reuse the JSON error handler, with the 409 branch reading `keyValue`. Add a branch only if a new error name appears. `TokenExpiredError` is handled inside `requireUser`, so it never becomes a 500 and it never becomes HTML.
+### Predict which checks run
 
-Add `JWT_SECRET` to `.env`, stop the old server with Ctrl-C, and start it again with `npx mamba server.mamba`. Register Ada. Confirm the inspection result. Log in. Call `/api/me` with the Bearer header. Then do the three failures: no header, edited token, expired token. Write down the four statuses: 200, 401, 401, 401.
-
-If login returns 500, the secret was missing at sign time, or `dummyHash` was unset, or MongoDB was down. If login returns 200 and `/api/me` returns 401 for the token you just received, the secret used to sign and the secret used to verify are not the same value. One process, one `process.env.JWT_SECRET`, read in both places. A fallback string in one file and the environment in the other will do this, and the fallback string is also the committed-secret bug.
-
-If the hash in the shell equals the password, `bcrypt.hash` is not on the path that saves. Search the register handler for `User.create` and look at the object. The keys should be `name` and `passwordHash`. There should not be a key `password`.
-
-**Practice model only.** The checkpoint uses invented arithmetic to illustrate control flow. Never use those functions to store passwords or sign tokens. Use the real libraries in the server.
+The page can model a decision without handling credentials. Here `verifyPass` stands in for a library call. It can hand back a subject or raise an error. Count its calls and watch which requests reach the profile lookup. Before running it, predict how many checks a request without a pass needs.
 
 ```mamba run=checkpoint-4-9
 check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic make Error message
-  present "PASS:", message
+  panic make Error message unless condition
+  present 'PASS:', message
 
-signature = (body :: String, secret :: String) ->
-  total = 0
-  text = body + "|" + secret
-  i = 0
-  while i < text.length
-    total = (total + text.charCodeAt(i) * (i + 1)) % 1000003
-    i += 1
-  String total
+accounts = {a: 'Ada', b: 'Beryl'}
+checks = 0
+reads = 0
 
-hashPassword = (password :: String, cost :: Number) ->
-  if cost < 10
-    panic "cost too small for this project"
-  salt = "salted"
-  folded = 0
-  material = password + ":" + salt + ":" + cost
-  i = 0
-  while i < material.length
-    folded = (folded + material.charCodeAt(i) * (i + 1)) % 1000003
-    i += 1
-  "$2b$" + cost + "$" + salt + "$" + String folded
+verifyPass = (result) ->
+  checks += 1
+  panic 'Expired' if result is 'expired'
+  {sub: result}
 
-looksHashed = (stored :: String, password :: String) ->
-  stored isnt password and stored.indexOf("$2") is 0
-
-comparePassword = (guess :: String, stored :: String) ->
-  parts = stored.split "$"
-  cost = Number parts[2]
-  salt = parts[3]
-  folded = 0
-  material = guess + ":" + salt + ":" + cost
-  i = 0
-  while i < material.length
-    folded = (folded + material.charCodeAt(i) * (i + 1)) % 1000003
-    i += 1
-  parts[4] is String folded
-stored = hashPassword "correct horse", 10
-check stored isnt "correct horse", "the database does not keep the raw password"
-check looksHashed(stored, "correct horse") is yes, "the stored string starts like a bcrypt hash"
-check comparePassword("correct horse", stored) is yes, "the right guess matches the hash"
-check comparePassword("wrong horse", stored) is no, "the wrong guess does not match"
-
-sign = (payload, secret, expiresInSeconds, now) ->
-  body = JSON.stringify {
-    sub: payload.sub
-    exp: now + expiresInSeconds
-  }
-  body + "." + signature body, secret
-
-verify = (token, secret, now) ->
-  dot = token.lastIndexOf "."
-  if dot is -1
-    return {
-      ok: no
-      status: 401
-    }
-  body = token.slice 0, dot
-  sig = token.slice dot + 1
-  if sig isnt signature body, secret
-    return {
-      ok: no
-      status: 401
-      reason: "signature"
-    }
-  data = missing
+visit = (pass) ->
+  return 401 unless pass
+  claims = missing
   attempt
-    data = JSON.parse body
+    claims = verifyPass pass
   onFail err
-    return {
-      ok: no
-      status: 401
-      reason: "signature"
-    }
-  if not data.exp or data.exp <= now
-    return {
-      ok: no
-      status: 401
-      reason: "expired"
-    }
-  ok: yes
-  sub: data.sub
-secret = "from-the-environment"
-token = sign {
-  sub: "user-1"
-}, secret, 60, 1000
-check verify(token, secret, 1030).ok is yes, "a fresh token verifies"
-check verify(token, "other-secret", 1030).status is 401, "a different secret is 401"
-check verify(token, secret, 2000).reason is "expired", "an expired token is 401"
-edited = token.replace "user-1", "user-2"
-check verify(edited, secret, 1030).ok is no, "an edited token fails verify"
+    return 401
+  reads += 1
+  accounts[claims.sub] orElse 401
 
-protect = (header, tokenSecret, now) ->
-  unless header
-    return {
-      status: 401
-      reason: "missing"
-    }
-  space = header.indexOf " "
-  scheme = if space is -1 then "" otherwise header.slice 0, space
-  raw = if space is -1 then "" otherwise header.slice(space + 1).trim()
-  if scheme.toLowerCase() isnt "bearer" or not raw
-    return {
-      status: 401
-      reason: "missing"
-    }
-  result = verify raw, tokenSecret, now
-  unless result.ok
-    return {
-      status: 401
-      reason: result.reason
-    }
-  status: 200
-  userId: result.sub
-check protect("", secret, 1030).status is 401, "no token is 401"
-check protect("Bearer " + token, secret, 1030).status is 200, "a Bearer token is 200"
-check protect("Bearer " + token, secret, 1030).userId is "user-1", "the subject is the user id"
-check protect("Bearer " + edited, secret, 1030).status is 401, "a Bearer token that was edited is 401"
-
-door = (header) ->
-  uiHidesButton = yes
-  if uiHidesButton and not header
-    return {
-      status: 401
-      secureBecauseHidden: no
-    }
-  status: protect(header, secret, 1030).status
-  secureBecauseHidden: no
-check door("").secureBecauseHidden is no and door("").status is 401, "a hidden button is not security"
-check secret isnt "hardcoded-in-the-repo", "the signing secret is not a string you commit"
-present "ok: checkpoint-4-9"
+check visit(nothing) is 401, 'a missing pass stops the request'
+check checks is 0 and reads is 0, 'no verification or lookup yet'
+check visit('expired') is 401, 'verification failed'
+check checks is 1 and reads is 0, 'a refusal skips the lookup'
+check visit('gone') is 401, 'the account has disappeared'
+check reads is 1, 'the clerk checked the ledger'
+check visit('b') is 'Beryl', 'Beryl sees her own profile'
+check visit('a') is 'Ada', 'Ada sees hers on the same route'
+check checks is 4 and reads is 3, 'four verifications and three lookups'
+present 'ok: checkpoint-4-9'
 ```
 
-The checkpoint models the seal and the signet. It does not call bcrypt or jsonwebtoken, because those packages are not part of this page. Your curls are the demonstration that the real libraries agree with the model. If the checkpoint passes and the shell shows the plaintext password, believe the shell.
+![](checkpoint:checkpoint-4-9)
+
+The checkpoint exercises the order of decisions. The terminal requests are what tested bcrypt, the JWT library, Express and MongoDB together.
 
 ## Where it breaks
 
@@ -473,64 +496,63 @@ The checkpoint models the seal and the signet. It does not call bcrypt or jsonwe
 
 ### Plain password
 
-The database shows the password you typed. The hash step never ran, or you stored `password` instead of `passwordHash`. Open the document. If you can read the password, so can anyone who can read the collection, including a backup you copied onto a laptop. Comparing that field to `req.body.password` with `is` makes login succeed and does not make the storage a hash.
+The last inspection answer is true. Stop and compare the object passed to `User.create` with the two model fields. A hash field alongside a password field still leaves the password exposed. Correct the write before trying again with a fresh practice account. Keep the practice data isolated. Don’t print a document to diagnose this.
 
-Hash first, then create, and create only `{ name, passwordHash }`. Delete the documents that contain the raw password. Those passwords are burned. Do not leave them while you "also add" a hash field. Two fields, one of them plaintext, is still plaintext. Confirm the new document starts with `$2` and that the register response does not echo the hash.
+If the first answer is false, check the name, working directory and intended database first. A missing record can give you `Password field? false` too. That answer by itself proves very little.
 
-A cousin of this bug is logging. The database is clean and the terminal shows the password because you logged `req.body`. Stop logging the body. The diagnosis is about where the secret value is copied. The collection and the logs both count.
+If the database looks right but the terminal shows secrets, check for extra logging of `req.body`, the login response or the authorization header. Keep only the method, path and status you need. [OWASP’s logging guide](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) explains which values to leave out.
 
 ### Secret in the repo
 
-The signing key is in a commit. Anyone can mint tokens your server will accept. Search the code for the value, not for the variable name. `process.env.JWT_SECRET` is fine. A quoted string passed to `jwt.sign` or `jwt.verify` is the bug. A `.env` that git is tracking is the same bug. `.gitignore` does not remove a file that is already tracked. If `git status` shows `.env`, do not commit it.
+If `git ls-files -- .env` lists the file, add `.env` to `.gitignore` and use `git rm --cached -- .env` in this practice project to stop tracking it while keeping your local copy. Review the staged paths. If a key was committed or shared, treat it as exposed. Removing a line from the latest revision leaves earlier copies intact.
 
-Rotate the secret: pick a new value, put it in the environment where the process runs, restart, and confirm an old token now receives 401. Treat the old value as public. Do not move it into a private note in the repository. The next login issues tokens with the new secret. You do not need to edit the users. Their hashes are independent of the signing key. The tokens are not.
-
-If sign and verify read different sources, one of them will be the hardcoded fallback you added when the environment was unset. Delete the fallback. Exit on startup when the variable is missing. A server that cannot sign should not listen.
+Stop the app. Remove just the compromised key line from the local file and generate a fresh value privately. Restart the server. A token issued under the old key should now get 401. Log in again to get a fresh pass. Did you need to hash Ada’s password again? Her password check and the server’s signing key have separate jobs.
 
 ### Expired token still works
 
-`verify` was skipped, or the expiry was never set. A 401 is the correct failure. If `/api/me` returns 200 for a token whose `exp` is in the past, the middleware is not calling `jwt.verify`. `jwt.decode` will happily show you an expired payload. It does not check the signature either, so the edited-token test will also fail to fail. Replace `decode` with `verify`. Keep the `attempt/onFail`. Send 401 on `TokenExpiredError` and on a bad signature.
+First check **which login reply** you sent. The one issued before the one-second change can keep working. Repeat the experiment with a fresh login after the restart. Confirm `expiresIn` includes its time unit, `requireUser` appears before the handler and the code calls `jwt.verify`. A 401 must finish the request. Look for a stray `next()` after a failed check.
 
-If `verify` is in place and old tokens still work, look at the object you passed to `sign`. `expiresIn` has to be there. A token minted before you added the option does not gain an `exp` retroactively. Log in again after the change, and test the new token. Use `'1s'` only as a temporary experiment. A clock on your laptop that is wildly wrong will also confuse `exp`. If the 401 arrives immediately on a fresh token, the machine's time or the expiry value is the thing to look at, not the hash.
-
-Do not "fix" an expired token by catching the error and calling `next()`. That is the bug again, with extra steps. The catch block sends 401 and returns.
+If a fresh login gives 200 and every profile read fails, compare the two messages. `missing token` points to the header and the pipes. `invalid token` points to the verification settings, subject or account lookup. Check the configured audience in both places and which server issued the pass. Keep the values of the key and the token private throughout.
 
 ## Your turn
 
-1. `npm install bcrypt jsonwebtoken`. Add the user model in `user-model.mamba` with `name` and `passwordHash`. `name` is unique. There is no `password` path.
-2. `POST /api/register` hashes with cost `10` and returns 201 with id and name. Confirm the inspection script shows the `$2` prefix. Repeat the name and confirm 409.
-3. `POST /api/login` compares, and on success returns `{ token }` from `jwt.sign` with `sub` and `expiresIn`. Unknown name and wrong password both return the same 401 message.
-4. `GET /api/me` uses `requireUser`. Bearer token returns 200. No header returns 401. An edited token returns 401.
-5. Put `JWT_SECRET` in `.env` and nowhere else. Temporarily remove `JWT_SECRET` from ignored `.env`, start once and confirm startup refuses to listen, then restore the value. Confirm `git status` does not list `.env`.
-6. Shorten the expiry, watch curl receive 401, and put the expiry back.
-7. Write the sentence about the hidden button next to the route, so a later page cannot talk you out of `requireUser`.
+A second clerk says the profile handler just remembers whoever logged in last. Design a test that could prove the clerk wrong. You’ll need two fictional accounts, two separate reply variables and **the same URL** for both reads.
 
-If curl shows 401 on a token you just issued, compare the secrets used to sign and to verify before you change bcrypt. The hash is not involved in `/api/me` once login has returned.
+1. Keep Ada’s `reply`. Choose an unused second name. Generate a new practice password in a separate shell variable. Adapt the register request and save that account’s login reply in `second`.
+2. Call `read_profile "$second"` and then `read_profile "$reply"`. Compare each ID with its own registration. Reverse the order. What would you see if the handler used one shared variable for the current account?
+3. Make one more bare request. Record its status. Explain why hiding a profile link on a page couldn’t change that result.
+4. Check the public quest list from 4.8. Which line would you point to if someone claimed that adding login had given Ada exclusive rights to edit her old quest?
 
-### Full-stack build, chapter 3: add authentication deliberately
+### Full-stack build, chapter 3 · Add authentication deliberately
 
-The chapter numbers are a build map, not a demand to learn passwords before models. Return to the authentication row of `FULLSTACK-BUILD.md` after finishing this lesson. The starter has no accounts or token middleware; implement them as new features using the boundaries you have just tested in guild-door.
+Return to the authentication row of `FULLSTACK-BUILD.md`. The starter has no account routes yet. Sketch where the password check, token issuance, verification and ownership decision would belong. Keep server configuration private. Leave live values out of client files and example configuration.
 
-Distinguish password hashing, token signing, token verification and ownership checks. Keep an explicitly configured signing key in ignored server configuration. Never bundle it into the client or put an active key in `.env.example`.
-
-Use two fictional accounts to test missing credentials, invalid credentials and access to another account's record. Verify a 401 for unauthenticated requests and a denied response for unauthorized access. Record expiry, sign-out and restart behavior, distinguishing client token removal from server revocation. A disappearing login screen is not proof of authorization.
+For your own practice build, draw a table with two fictional accounts and one record owned by each. Mark who may read each record. Give a request without credentials its own row. A 401 asks for credentials. A 403 can tell a recognized account it lacks permission. Decide how your app will handle sign-out, restart and expiry before you rely on any screen to describe those states.
 
 ## The quest
 
 ![](diagram:session-4-9/fig3-evidence)
 
-Write `SEALS.md`. It should prove the three evidence lines with your own requests.
+Write **`SEALS.md`** for the next clerk. Include the three inspection answers and explain what each can prove. Make a table of the method, path, input **field names**, status and public response **field names** for registration, duplicate registration, both failed logins, successful login and the profile checks. Give missing, invalid, fresh and expired passes separate rows.
 
-- Hash: the stored field name, the prefix you saw, and a statement that the password you typed is not the stored value. Redact the hash if you paste it. Do not paste the password.
-- Token: the login status, the fact that the JSON has a token, and the three `/api/me` results: Bearer 200, missing header 401, edited token 401. Use placeholders for every token and secret, including expired tokens.
-- Requests: the four curl lines you ran, with the token and the password replaced by placeholders, and the expiry experiment's 401.
+Pair the two account names with the order you tested. Explain where the ID on `req` came from and what happened to a pass issued before the restart. Record how you checked that startup refuses a missing key. Keep all passwords, hashes, keys, tokens, connection details and raw login replies out of your notes.
 
-Add where `JWT_SECRET` comes from, and the startup behavior when it is missing. Commit the user model, the routes, the middleware, `.gitignore` if you changed it, and `SEALS.md`. Do not commit `.env`.
+Review the changed files. Commit the user model, account router, server, two helpers, dependency files, any ignore rule change and `SEALS.md`. Check the staged filenames before committing. Leave `.env` on your machine.
+
+### Give one member permission
+
+Ada can identify herself. Does that mean she can approve somebody else’s work? Open **Try three callers** in [Kofu server functions](https://kofu.codecomeup.com/docs/actions/). You’ll call a function directly with three practice contexts. These calls isolate the permission decision. They send no HTTP requests and verify no tokens.
+
+![](checkpoint:review)
 
 ## Side quests
 
-Authentication establishes identity. Authorization determines which records that identity may access. Read the notes on authentication failures for weak hashes, missing expiry and tokens in logs. Then ask how you would catch an ownership bug with two accounts.
+In [attempt, onFail, regardless and panic](/docs/basics/attempt-onfail/) follow the café’s missing order and broken receipt. Which failure belongs to the clerk and which should reach the caller? Match those two decisions to an expired pass and an unavailable database.
+
+In [Modules](/docs/basics/modules/) find the difference between named and default shares. Give `prepareAccounts` a local alias in `server.mamba`. Update the call, restart and repeat a profile read. Which file needed to change?
 
 ## Before next session
 
-The seal you can prove with curl is the one the next screen will carry. Kofu describes the page from state, and it is the next session's whole subject. You do not need it to believe the hash or the token. When a component later hides a button, the route you just wrote is still the door. Read [the primer](/learn/4-10-the-illusionist-s-primer/) only if you want a preview. Arrive able to say, without looking, what `bcrypt.hash` stores, what `jwt.verify` checks, and which header the client has to send. Stop the server with Ctrl-C. Next session starts a different project, `primer`, and nothing in `guild-door` needs to be running for it.
+In B, clear the practice variables with `unset ada wrong reply second brief` and clear the extra password variable you created. Close that shell. In A, stop the server with Ctrl-C. Keep the files and the practice database.
+
+In [The Illusionist’s Primer](/learn/4-10-the-illusionist-s-primer/) you’ll start a separate project called `primer`. The board will use a public string ID to keep track of a row on screen. If you know a card’s ID, you can point to the right card. What would the clerk still need to check before letting you change it?

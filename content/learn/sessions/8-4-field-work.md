@@ -1,9 +1,9 @@
 ---
 title: Field Work
-subtitle: Real User Interviews and Sprint Planning
-hook: "Three real people have talked to you. Today their words become a combined empathy map, a set of insights with counts instead of adjectives, a backlog revised line by line with a reason for every change, and the product spec that Unit 12 opens on its first morning."
+subtitle: User Interviews and Sprint Planning
+hook: "Two tutors leave Tuesday’s payment blank. One has checked. One hasn’t. What can you safely put on the first screen?"
 read: 60
-artifact: "docs/product-spec.md v1.0 in the capstone repo: research summary from P1–P3, combined empathy map and insights with validated and invalidated assumptions, the revised backlog with a change log, the four-sprint plan with a Sprint 1 goal and a learning criterion, and a recorded two-minute walkthrough"
+artifact: "A product spec v1.0 in docs/product-spec.md, a revised backlog and board, a four-sprint plan with room for surprises, a learning criterion and a two-minute walkthrough"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,488 +12,390 @@ docs:
   - /docs/hard-parts/design-patterns/
   - /docs/basics/structs-and-types/
 say:
-  - "Three of three said it. One of three asked for it. Those are different rows."
-  - "A story is evidence when it cites a participant who exists in the log. Otherwise it is a hypothesis, and it says so."
-  - "Write what result would change the plan before you watch anyone use it."
+  - "Cover the names of the sheets. Can you still tell who’s owed money?"
+  - "Two rows from one tutor. How many tutors is that?"
+  - "What could you hear during the test that would make you change the screen?"
 ---
 
 ## The hook
 
-This is the session the unit was built for. In 8.1 you wrote questions that could not be answered with a kind lie and booked the people who would answer them. In 8.2 you wrote the backlog anyway, tagging every row as evidence or assumption so that today could happen. In 8.3 you sized it and shaped it into four sprints. Now the log in `docs/research.md` has P1, P2, and P3 in it, and some of what they said agrees with your idea, and some of it does not. The part that does not is the valuable part. Discovering a mistake during research costs you a few notes. Discovering it during the final build can cost you a sprint.
+You thought you had Tuesday figured out. The fictional tutor in [Listening at the Tavern](/learn/8-1-listening-at-the-tavern/) left the payment blank. You wrote **Needs checking** on the card. You kept the guild from sending a third text.
 
-By the end of today, the three logs become one combined empathy map and a page of insights where every pattern carries a count, the backlog has a change log with a participant id next to every promotion, demotion, addition, and deletion, the four-sprint plan has been re-checked against the new backlog and still fits, and all of it is written into `docs/product-spec.md` as version 1.0 with a two-minute recorded walkthrough. That file is what 12.1 opens. It is also honest about its own limits: how many people, who was not represented, and what result from the first increment would change the plan.
+Two new tutors, A and B, bring their own Tuesday sheets to the guild. A has yet to check the payment.
 
-> *The guild leader comes back from the taverns with a notebook. Not with a plan. The plan is what you write after you read the notebook twice.*
+| Sheet | Lesson | Paid? |
+| --- | --- | --- |
+| A | Tuesday | |
+| B | Tuesday | |
+
+“I’ve checked mine,” says B. “That’s why I left it blank.”
+
+The guild scribe makes a clean copy. He copies both rows, even the empty cells. To save space, he leaves out the first column.
+
+**What did you just lose?**
+
+The scribe would like to know why you need that column back. Open the stories you wrote in [The Quest Board](/learn/8-2-the-quest-board/). Find story 4. Could the same list help both tutors? Keep your answer handy.
 
 ## The idea
 
-### From notes to themes, with the links intact
+### Keep the question beside the answer
 
-Start with the anonymised notes, not with the feature list you hoped for. Read all three logs twice. On the second pass, mark the observation rows that repeat across participants, the workarounds, the costs in time or money, and the places where two people contradict each other. Group related observations and give each group a short name: "chasing is personal", "paid in blocks", "three apps to answer one question". Keep the link to the row each observation came from, so that another reader, or you in Unit 12, can check whether the theme is really in the notes.
+We lost the link between each row and the rule for reading it. We still have the day and the mark. To make sense of the mark, we need to know who made it and when in their routine they made it.
 
-Frequency is the number that matters, and it is small. "Three of three described checking more than one app to answer who owes them" is a pattern. "One of three asked for reminders by text" is a request. Both go in the file, in different rows, and the second one does not get to vote. Three interviews cannot give you a percentage, so do not write one. Write "two of three" and let the reader see the sample.
+A **product specification** is a set of decisions a builder can work from. The useful part of writing one is finding out where the decisions came from. Suppose you write “Show outstanding fees.” Someone will have to decide which of those two rows to include. If that person is you in Unit 12, what would you like to find in the file?
 
-### The combined map and the insight page
+I’d want the original question, the reason for the choice, a concrete example and a reason to reconsider. I’d also like to know whether anybody had ever tried the list. Those last two are easy to forget once you start writing tests.
 
-The empathy map from 8.1, filled from all three logs at once, with the participant id after each entry. Says is quotes. Thinks is inference and says so. Does is actions with a count. Feels is what you heard or saw. Then the insight page in six blocks: patterns, each with a count; pain points, each pointing at a row; surprises, the things you did not expect; opportunities, where a step could be removed or a status made visible; validated assumptions, with the rows that validated them; and invalidated assumptions, with the rows that broke them. The last block is rarely empty, because an idea written before the interviews is rarely entirely right, so read the logs once more for the row that disagrees with you before you decide it is. An empty invalidated block is allowed when it is honest. Then it carries one line: which assumption you are least sure of, what evidence would overturn it, and the next question you will ask to find out. An empty block with no such line is the dishonest case, because it says you checked nothing.
+### Choose your material before you open the editor
 
-### One problem statement and two alternatives
+You can do the whole exercise with the fictional cards below, a notebook and the plan from [Guild Operations](/learn/8-3-guild-operations/). Use your local capstone repository if you have it. Leave the server off. Keep two kinds of work separate.
 
-Choose one problem statement in four parts: a user, a context, an obstacle, and a consequence. "Independent tutors who are paid per lesson or per block lose track of who owes them after a missed lesson, and chasing feels personal enough that they sometimes write the money off" is a problem. "Tutors need a ledger app" is a solution wearing a problem's coat. Then write at least two responses to the problem, one of which is not software: a paper ledger reviewed every Friday, for instance. Comparing the capstone with the cheaper alternative tells you whether the software is proportionate, and it gives you the sentence a sceptical reader will ask for.
+- **In the project**, use fictional material, product decisions, assumptions and tests with invented records. P0 in 8.1 was a rehearsal. It always counts as zero field interviews. Label the worked case below “Fictional practice” wherever you use it.
+- **In private**, work only with notes you still have permission to use. Keep real conversations, participant IDs, interview dates, consent records, maps and your analysis of those answers outside Git, even if the repo is private. Keep them out of boards, course submissions, recordings and chat tools too. A code like P1 can still identify somebody. Follow the agreement you made, including when to delete the notes and any copies.
 
-### Tag every story, then change the backlog in the open
+If you have permitted notes, follow the same steps privately. For each claim, keep the supporting and conflicting rows, who was missing from the sample and what would change your mind. Trace the claim to a story number while you still have the notes. Use invented examples to test the design in the project. Write the product rule in your own words. Leave out the personal story behind it. If a decision itself would give someone away, stick with the fictional exercise.
 
-Go through `docs/user-stories.md` row by row with the insight page beside it. For each story, the source column gets one of three values: `evidence: P1, P3` when participants who exist in the log support it, `hypothesis` when nobody did, or a strike-through when the evidence argues against it. A story may be valuable and unsupported; label it a hypothesis rather than pretend it came from research. That label is what makes the first increment a test instead of a guess.
+**Partway through?** Count completed conversations privately. For each question count how many people actually covered it. If you spoke with two people and only one explained a blank, you have one account of that convention. The other answer is unknown. A booking doesn’t count. If someone declined notes, respect that and leave their words out of the analysis. Never recreate notes you agreed to delete.
 
-Then the change log: every row that moved buckets, every row added, every row deleted, with the participant ids that caused it. "#8 monthly total: Should to Could, because zero of three think in months; P2 and P3 charge per term." "#6 client page: Should to Must, because three of three answer 'what do you owe me' per client, not per lesson." A reader should be able to trace each change back to a row in the log, and forward to a card on the board.
+**Working alone?** Write “Practice only. No field interviews yet.” You’ll leave with a spec as complete as mine and a precise question for a future conversation. There’s no interview quota to reach before you continue.
 
-### Re-check the plan, do not inflate it
+### Read twice, with a different job each time
 
-A promoted story has a size from 8.3, and the four-sprint table has capacities. Put the promoted stories where they go and read the slack rows again. Evidence adds stories; it does not add hours. If Sprint 2 would go over capacity, something leaves it, and the thing that leaves is the one furthest from the sprint's goal sentence. A new story that fits only if everything goes perfectly is written as "first pull if slack survives", not as a line in the total. The plan the learner wrote in 8.3 was a hypothesis about capacity; today's version is the same plan corrected by evidence about the product, and still honest about time.
+First, put the feature list away and follow the steps in each account. Which thing happened first? What happened next? Put **Report** beside what the person told you, **Observation** beside what you actually witnessed and **Interpretation** beside the meaning you added. Give every row an address you can find again.
 
-### Sprint 1 is a learning instrument
-
-The first increment exists to produce usable behavior and evidence at the same time. A read-only list for one tutor may be enough to find out whether the information helps anyone decide whom to chase. Reminders, payments, and charts wait until that core view proves useful. This is not lowering quality; it is reducing scope while keeping a complete interaction a person can finish.
-
-Write the end-of-sprint conversation now, before any code exists. Which participant will try the increment, what task you will ask them to do with synthetic records, what you will watch for, and what result would change the plan. "Three testers each try to find the client who owes the most using seeded data. Count a pass if they find the answer in under a minute without help. If two of three testers fail, change the list." A test with no criterion written in advance can be narrated as a success no matter what happened. The criterion goes in the spec, in a block of its own.
-
-### Trace one story back and one criterion forward
-
-A review you can run alone: pick one Must story and trace it backward to the log rows that justify it; if you cannot find them, its tag is hypothesis. Then pick one acceptance criterion and trace it forward to the Supertest or Playwright case that will check it in Sprint 3; if you cannot describe that test in a sentence, the criterion is not testable yet. Write both traces in the spec's decision log. That is the solo version of a sceptical stakeholder, and it catches the same two faults.
-
-Review the sample, too. If every participant uses the same workaround, you have learned about one segment. Write down who was not represented and how that limits the decision, so the next research round knows where to look. Do not replace that uncertainty with a persona that looks more precise than three conversations can justify. A persona built from the map is useful as a name you can say in a sentence; it is still three people.
-
-### The spec is the handoff
-
-The product spec is one file, `docs/product-spec.md`, and it exists so that 12.1 can start without reopening the argument. It carries the problem statement, the research summary with the combined map and insights, the persona if you built one, the MVP, the revised backlog with the Must stories and their acceptance criteria, the MoSCoW buckets, the four-sprint plan with Sprint 1 in full, the Definition of Done, the learning criterion, the alternatives you considered, the decision log, and the sample's limits. Version 1.0 is written today with however many interviews are in the log, and the spec says the number. If an interview is still outstanding, it is logged as it lands, and version 1.1, with every booked interview in it and the backlog re-tagged, is pushed before 12.1. The version line at the top makes that visible.
-
-The napkin version: read the logs twice. Count patterns; do not vote on requests. Map and insights, with ids. One problem statement, two alternatives. Tag every story evidence or hypothesis. Change the backlog in the open, with ids. Re-check the four sprints without adding hours. Write the learning criterion before the code. Trace one story back and one criterion forward. Spec v1.0 today, v1.1 before 12.1.
+On the second pass, circle repeated actions. Group the rows that describe the same thing, write a short claim and count distinct people. Look for the row that would make you add a word like *sometimes* to the claim. One counterexample can break a rule that says *always*. One serious mistake can also deserve attention even if it happened only once.
 
 ![](diagram:session-8-4/fig1-model)
 
+Now reopen the backlog. “Two tutors described checking a payment” and “We should build a list” are different kinds of sentence. The first needs support in the notes. The second needs a reason to try it, a cost and a way to tell if it helped. Put the word `assumption` on the proposed design. You can have good evidence for a problem and several plausible ways to solve it.
+
 ## The demonstration
 
-The tutor ledger, with three real interviews in the log. The names are on the learner's phone; the file has ids. Here is enough of the log to see the work, then every artifact built from it.
+### Try the three cards
 
-```markdown
-### P1
-- date: 2026-11-07
-- role: full-time tutor, 12 clients, paid per lesson
-- consent: notes yes / recording no
+All three tutors and every word on these cards are invented. A, B and C are separate from P0. Count how many tutors describe checking a transfer. Then count how many say a blank means they still need to check. Write both answers down before you scroll.
 
-| kind | text |
-|---|---|
-| observation | Keeps a spreadsheet with one row per lesson and a column "paid?"; updates it "on Sunday, if I remember". |
-| observation | To answer "who owes me", opened the bank app, the spreadsheet, and two chats. "About ten minutes, and I was not sure at the end." |
-| observation | "Asking twice is fine. Asking a third time, I would rather lose the money." |
-| observation | Two parents pay a block of ten lessons in advance and she tracks the count on paper. |
-| interpretation | The spreadsheet is the record; the chats are the chasing; nothing joins them. |
+| Row | Kind | Fictional practice |
+| --- | --- | --- |
+| A1 | Report | “I write down the lesson as soon as we finish. I leave Paid? blank until I check.” |
+| A2 | Report | “On Tuesday I’d typed ‘Just a little reminder’ when I checked the transfers. There it was. I was so relieved I hadn’t hit send.” |
+| A3 | Report | “I ticked Tuesday off. I checked the transfers again on Friday before I ticked that lesson.” |
+| A4 | Interpretation | A list of lessons to check might help A. |
+| B1 | Report | “I checked Tuesday’s transfers first. I only put a lesson on that sheet after I’ve checked. A blank means they still owe me.” |
+| B2 | Report | “I went back to the first page for that family. We’d agreed they could pay on Friday.” |
+| B3 | Report | “Please don’t send them a text on a schedule.” |
+| C1 | Report | “They pay for six lessons up front. I punch a hole in a card at the end of each one.” |
+| C2 | Report | “Tuesday was hole number six. We took out a fresh card.” |
 
-### P2
-- role: tutors through an agency and privately, paid per term privately
-- observation | Private clients pay per term; "I only find out someone has not paid when the term is half over." |
-- observation | "I would never send an automatic text. It would feel like a utility company." |
-- observation | Keeps a notes-app list per client with lessons and a running total. |
-- observation | Knows who has actually paid only from the bank app; checks it against the notes list "about once a term, and they never agree the first time". |
+![](trace:fieldCount)
 
-### P3
-- role: music teacher, paid per term or per block of eight
-- observation | Uses a paper diary; adds up what a client owes "by flipping back pages". |
-- observation | "If I could just send them a page that says here is what you have had and here is what is owed, I would do that tonight." |
-- observation | Has written off two blocks in a year rather than chase. |
-- observation | Asked about an automatic reminder: "Then it is still me nagging, just with a robot doing the typing." |
-```
+I get **two of three** accounts mentioning a transfer check (A2, A3, B1). A gave us two occasions. We count A once. C didn’t tell us how they confirmed the advance payment.
 
-The combined map, with ids on every entry.
+For the second question I get **one of the two** tutors who explained a blank, A1. B1 gives the other meaning. I almost wrote “one of three uses a blank this way.” What did C tell us about blanks?
 
-```markdown
-## Combined empathy map (P1, P2, P3)
-| Says | Thinks (inferred) |
-|---|---|
-| "About ten minutes, and I was not sure at the end." (P1) | "I should have a system by now." (P1, P3) |
-| "Asking a third time, I would rather lose the money." (P1) | "Chasing makes me look petty." (P1, P3) |
-| "It would feel like a utility company." (P2) | "A page is neutral; a text is me." (P2, P3) |
-| "I would do that tonight." (P3) | |
+Here’s the combined **empathy map** I’d add to `docs/research.md` under a heading marked *Fictional practice*. Each box carries its own references. Read down the right side and look for something I couldn’t have seen.
 
-| Does | Feels |
-|---|---|
-| Opens more than one tool to answer who owes them (P1 row 2, P2 row 4); reads one diary backwards (P3 row 1). | Awkward when chasing (3 of 3). |
-| Tracks blocks or terms, not only lessons (P1, P2, P3). | Resigned about written-off money (P1, P3). |
-| Updates the record on a schedule, not at the lesson (P1). | Unsure of the answer after ten minutes (P1 row 2). |
-| Has written money off rather than ask again (P3 row 3). | |
-```
+| Box | What belongs here |
+| --- | --- |
+| Says | “I leave Paid? blank until I check.” (A1) “A blank means they still owe me.” (B1) |
+| Thinks | B may want to see an agreement before deciding when to follow up. Inference from B2 and B3. |
+| Does | Two accounts describe checking transfers (A2, A3, B1). One describes punching a card for each lesson (C1). All are reports. |
+| Feels | A reports relief (A2). B’s feelings about the agreement and C’s feelings about starting a new card are unknown. |
 
-The insight page. Counts, not adjectives.
+There are no direct observations of a tutor using the ledger here. Even the lovely detail about the half-written message came from a story. I can use it to imagine a test. I can’t claim I saw A stop typing.
 
-```markdown
-## Insights
-### Patterns
-1. Answering "who owes me" is slow and uncertain. 3 of 3 (P1 row 2, P2 row 4, P3 row 1). For two of three it means more than one tool (P1 row 2, P2 row 4); P3 flips back through one diary.
-2. Each tutor has reservations about chasing payments. Only P1 names a third request as the stopping point. 3 of 3 (P1 row 3, P2 row 2, P3 row 3).
-3. All three handle at least some payments by block or term. 3 of 3 (P1 row 4, P2 row 1, P3 role line).
+![](checkpoint:map)
 
-### Pain points
-- Ten minutes and no confidence to answer one question (P1 row 2).
-- Finding out mid-term that a term is unpaid (P2 row 1).
-- Written-off money: two blocks in a year (P3 row 3), "rather lose it" (P1 row 3).
+### Turn the map into an insight you can use
 
-### Surprises
-- Nobody asked for an automatic text, and the two who talked about one refused it (P2 row 2, P3 row 4). One asked, unprompted, for a page to send by hand (P3 row 2). That a neutral page is what tutors want instead of a text is a hypothesis for the next round, with one row behind it, not a count.
-- Blocks and terms, not lessons, are the unit two of three think in (P2 row 1, P3 role line).
+Here’s my first draft, written in a hurry.
 
-### Opportunities
-- One place that answers "who owes what" per client, without a text.
-- A statement page per client that the tutor sends by hand.
-- Blocks as a first-class thing a lesson draws down from.
+> Two tutors forget to check before sending reminders.
 
-### Validated assumptions
-- Tutors can lose track of outstanding fees. The link to a missed lesson remains untested. See P1 row 2, P2 row 1.
-- Some tutors hesitate to chase payment or write it off. See P1 row 3, P3 row 3.
+Find the first verb I can’t defend. Then look for any tutor who actually sent a reminder in these three cards. If you remembered somebody sending two, you’ve brought Tuesday’s tutor from P0 into the wrong exercise.
 
-### Invalidated assumptions
-- "Tutors track per lesson" (Lesson model, story 3): two of three charge per term or block; a lesson-only model misses the unit they think in.
-- "A reminder text would help" (story 11): zero of three asked for it; the two who spoke about it said it would feel robotic (P2 row 2, P3 row 4), and P3 asked for the opposite, a page sent by hand (P3 row 2).
-```
+Here’s my second attempt. I’ve kept the six headings so you can use them on your own case.
 
-The problem statement, and the two alternatives, including the one that is not software.
+| Question | My notes on the fictional case |
+| --- | --- |
+| Pattern | Two of three accounts mention checking transfers. A records a lesson before checking (A1–A3). B checks first (B1). |
+| Pain point | A came close to requesting a payment that had arrived (A2). |
+| Surprise | B considers Tuesday unpaid, yet the agreement allows until Friday (B1, B2). Even a confirmed unpaid lesson might be on time. |
+| Opportunity | Try a place to review a lesson before deciding whether to follow up (A2, B2). That’s my idea. |
+| Supported in this case | A tutor can keep a record of a lesson while payment is uncertain (A1). |
+| Challenged in this case | “Every blank means unchecked” fails at B1. “Every lesson gets its own payment” fails at C1. |
 
-```markdown
-## Problem
-Independent tutors who are paid per lesson, per block, or per term lose
-track of who owes them. One tutor would rather lose money than ask
-a third time. Another has written off two blocks.
+What about the line in our README claiming that tutors lose track after the second missed lesson? A, B and C said nothing about missed lessons. Mark it **unresolved**. I’d ask “Walk me through the last lesson that didn’t go ahead, if there was one. What did you put in your records?” A clear account of keeping things straight through repeated cancellations would make me question the claim.
 
-## Alternatives considered
-1. A paper ledger with a weekly review. Cheap, but P3 already has to
-   flip through a diary to find each outstanding fee.
-2. A notes-app list per client with a running total (P2's method). Answers
-   one client at a time; nothing across clients; nothing to send.
-3. The capstone: one place per tutor that answers who owes what, with a
-   statement page per client the tutor sends by hand. Proportionate because
-   the chasing, not the arithmetic, is the problem, and a neutral page is
-   what one of three asked for unprompted (P3 row 2), with P2's refusal
-   of a text pointing the same way (P2 row 2).
-```
+### Choose whose Tuesday to build for
 
-The backlog change log, every line with an id.
+Here’s the problem I’m willing to explore.
 
-```markdown
-## Backlog changes (8.4)
-- #6 client page: Should → Must. 3 of 3 answer "what do you owe me" per
-  client, not per lesson (P1 row 2, P2 row 3, P3 row 1).
-- #7 statement link: source assumption → evidence: P3 row 2 asked for
-  it; P2 row 2 rules out the alternative. Stays Should
-  because it is a five; first card of Sprint 4.
-- #8 monthly total: Should → Could. 0 of 3 think in months; P2 and P3
-  charge per term.
-- #11 reminder text: Could → Won't. 0 of 3 asked for it; P2 row 2 and P3
-  row 4 refuse it, P3 row 2 asks for a page instead.
-- NEW #14 "As a tutor, I want to record a block of prepaid lessons for a
-  client, so that each lesson draws down from it and the owed amount is
-  right." Should, evidence: P1 row 4, P3 role line. Size M, 3. First pull
-  into Sprint 2 if Sprint 1 ends on time.
-- #1 login: still a technical dependency. Tag it hypothesis and count it
-  as a task so the five Must stories cover the user workflow.
-- #2 add a client, #3 log a lesson, #4 unpaid list, #5 mark paid: still
-  Must. Evidence for recording lessons and payments comes from P1 row 1,
-  P2 row 3 and P3 row 1.
-- #13 dark mode: unchanged, hypothesis, Won't.
-```
+> Independent tutors who record each lesson before checking payment can mistake a gap in their records for money owed and ask someone to pay twice.
 
-The re-checked sprint table. Sprint 1 is unchanged. Sprint 2 lost the monthly total and gained the client page as a Must; it is at 10 of 13 with the block story named as the first pull.
+Point to the user, the moment, the obstacle and the possible consequence. A2 is a near miss. The word *can* matters. Our next choice is which way to help.
 
-```markdown
-## Sprint 2 (re-checked 8.4)
-Goal: A tutor can see who owes what per client, mark it paid, and fix a mistake.
-| # | story | points |
-|---|---|---|
-| 4 | Unpaid list | 2 |
-| 5 | Mark paid | 2 |
-| 6 | Client page (now Must) | 3 |
-| 9 | Edit or delete a lesson | 3 |
-| | total | 10 |
-| | capacity | 13 |
-| | slack | 3 |
-First pull if slack survives: #14 prepaid block (3).
-```
+1. **Keep a paper card.** Write the date in a “To check” column. Move it to “Paid” after matching a payment. Try this first if the whole week fits on a card.
+2. **Change the existing sheet.** Give each lesson a status with a written definition. Filter it when you sit down to check. This could do the whole job for A.
+3. **Try the capstone.** Give a signed-in tutor a private list of lessons to check. We can test whether the tutor understands it after leaving the page and coming back. If the sheet already works as well, that’s a reason to stop adding features.
 
-The learning criterion, written before a line of code.
+Our **minimum viable product** lets one tutor add a client by nickname, log a lesson, find it again under **Needs checking** and mark it **Paid**. We use one currency. The tutor checks payment elsewhere. This version has no bank access, reminders or statement sharing.
 
-```markdown
-## Learning criterion (end of Sprint 2)
-- who: P1 and P3, if they agree. Use synthetic records seeded for the test.
-- task: "Find which client owes you the most."
-- watch for: time to the answer, hesitation, whether they open anything else.
-- pass: both find the right client in under a minute without help.
-- if it fails: change the list (ordering, totals per client), not add a tour.
-- also note: whether either asks for the statement page unprompted (#7).
-```
+Come back to story 4. Which tutor could use the list as it stands? A could check Tuesday and tick it off. B could check, find no transfer and still have to leave the lesson in **Needs checking** for Friday. There’s no separate “Checked and unpaid” state. C would need to count lessons remaining in a block. Both are good reasons to narrow the claim about who the first version serves.
 
-The spec itself. Copy this into `docs/product-spec.md` and fill it in; most blocks are the ones you just wrote, moved into one file so that 12.1 has one thing to open.
+### Put the decision on the board
 
-```markdown
-# Product spec: <capstone-name>
-One line: <what it does, for whom>
+Open `docs/user-stories.md`. Check each source, including the stories that stayed put. All fifteen designs from 8.2 are still assumptions. I keep the fictional references in a separate reason column. The IDs below belong to stories. A2 and B3 belong to the practice cards.
 
-- Version: 1.0 (<date>), written with <n> of <booked> interviews in the log.
-- Next: 1.1 before 12.1, with all booked interviews and the backlog re-tagged.
-- Author: <your GitHub handle>
+| Story | Decision for this release | Reason |
+| --- | --- | --- |
+| #1 sign in, #2 add a client, #3 log a lesson | Keep all three Must | The tutor needs to return to their own saved lesson. Give a new lesson an explicit status of Needs checking. |
+| #4 list, #5 mark paid | Keep both Must | A1–A3 suggest a useful sequence to rehearse. A fee on this list tells you the lesson price. It says nothing about whether a payment is late. |
+| #6 client history, #9 correct a fee | Keep both Should | B2 suggests a use for history. A fee typo is a risk we imagined. Neither is required to try the main path. |
+| #7 statement link | Keep Should, outside the four sprints | P0 row 7 was our guess. A shared page also needs decisions about who can see it and for how long. |
+| #8 monthly total | Should → Could, remove from Sprint 2 | Comparing months doesn’t help with the next payment check. We’re making room to get that check right. |
+| #10 export, #14 filter by date, #15 archive | Keep Could | Useful conveniences to consider once the main path works. |
+| #11 scheduled text | Could → Won’t | B3 objects and A2 shows the cost of getting the timing wrong. We’re leaving sending out of scope. |
+| #12 card payments, #13 dark theme | Keep Won’t | Moving money and offering a second theme can wait. |
 
-## 1. Problem
-<user, context, obstacle, consequence>
+Add a row **#16**. “As a tutor, I want to see how many lessons remain in a prepaid block so I can tell when it runs out.” Mark it `assumption`, inspired by C1 and C2. I put it in **Could**, outside the plan. How would we handle a cancellation or a second block? I’d want those answers before estimating the whole story.
 
-## 2. Research summary
-| id | role | date | format |
-|---|---|---|---|
-| P1 | | | |
+Write the changes under `## Backlog changes (8.4)`. Record the old and new priority, the reason, and any effect on a sprint. Keep the original ten RICE scores labelled estimates. The cards above tell us nothing about how many people we’ll reach in a week. Take #8 off the working board and keep it in the numbered backlog with #16. The board now has five Must and three Should stories, plus T1 from 8.3. Check for four cards in Sprint 1 and five waiting in Backlog. Leave In Progress empty.
 
-### Combined empathy map
-<the four boxes, ids on every entry>
+### Check what fits
 
-### Insights
-<patterns with counts, pain points, surprises, opportunities,
-validated assumptions, invalidated assumptions>
+In `docs/sprint-plan.md`, cross out the two points for #8. We planned 12 of 13 points in Sprint 2. We now have 10 of 13. How much slack would we have if a new three-point story arrived?
 
-### Sample limits
-<who was not represented, and what that means for the decision>
+| Sprint | Hours | Work in points | Planned / capacity | Slack | Goal |
+| --- | --- | --- | --- | --- | --- |
+| 1 · 12.1 | 3 + 4 | #1 (5), T1 (2), #2 (1), #3 (3) | 11 / 12 | 1 | Sign in, add a client and see a new lesson after reload. |
+| 2 · 12.2 | 3 + 6 | #4 (2), #5 (2), #6 (3), #9 (3) | 10 / 13 | 3 | Find a lesson to check, review its details and mark it paid. |
+| 3 · 12.3 | 3 + 6 | T2 (5), T3 (3), T4 (3) | 11 / 13 | 2 | Verify the deployed path and keep another tutor out. |
+| 4 · 12.4 | 3 + 3 | T5 (3), T6 (2), T7 (2) | 7 / 8 | 1 | Rehearse a clear demo with fresh fictional data. |
 
-## 3. Persona (optional, built only from the map)
-<a name you invented, a role, one real quote, goals, frustrations,
-current workaround, unmet need>
+![](checkpoint:revision)
 
-## 4. MVP
-<one sentence: who, what it does, what it does not do>
+That new story would leave zero slack. Keep the room. The T cards are tasks from 8.3. T1 covers the models, starter records and page stubs. T2–T4 cover testing, security and release checks. T5–T7 cover polish, demo preparation and rehearsal. We still have five Must stories, all within the first two sprints. We’ll demo in 12.5.
 
-## 5. Backlog
-| # | story | points | MoSCoW | source |
-|---|---|---|---|---|
+### Decide what would change your mind
 
-### Acceptance criteria (Must stories)
-### MoSCoW with reasons
-### Backlog changes (8.4)
+A **learning criterion** tells you what result would change the plan. Write it before showing anyone the screen. Here’s mine for the end of Sprint 1. It tests the part that exists by then. The separate list and **Paid** button come in Sprint 2.
 
-## 6. Plan
-| sprint | session | hours | capacity | goal |
-|---|---|---|---|---|
+- **Who.** Two adults who teach by the lesson and agree separately to try a five-minute exercise. Explain the purpose, what you’ll note privately and when you’ll delete it. Ask permission again. Use only fictional data. No recording. They can skip anything or stop.
+- **Task.** Start each person in a fresh demo ledger with the fictional client Finch. “Enter Tuesday’s lesson for Finch at $30. Reload the page. What can you tell me about the payment?”
+- **Watch.** Can they find the saved lesson again? What do they think the label says? Let them finish before you explain it.
+- **Pass.** Each finds the lesson and explains without a hint that the record alone can’t tell us whether Finch owes money. Count one completed attempt per person.
+- **Decision.** If either completed attempt needs a hint or leads to the wrong conclusion, revise the label or the way back to the lesson and try again. If both succeed, keep this wording for Sprint 2. If either person stops, respect that. Leave their attempt out. With fewer than two completed attempts and no observed problem, mark the check pending.
 
-### Sprint 1 in full
-### Definition of Done
-### Learning criterion
+Try saying the invitation out loud. “I’m testing this screen for a course. Could you give it five minutes with made-up records? I’m checking whether the wording works. You can stop at any point.” If they agree, ask “Can I privately note which step worked and where I need to make changes? I won’t record you. I’ll delete the notes after Friday’s review.” Pick a date you can honor. If they decline the exercise, thank them and leave it there. If they decline notes, put the pen away and leave that result out of the count. If they withdraw permission, honor their request and revisit any decision that depended on that attempt.
 
-## 7. Alternatives considered
-## 8. Decision log
-- <date>: <decision>, because <evidence>; deferred <what>.
-- Trace back: story #<n> ← P<i> row <r>, P<j> row <s>.
-- Trace forward: criterion "<text>" → <the Supertest or Playwright case that checks it>.
+If you have nobody to try it with, make a **solo rehearsal**. Draw a card with “Finch · Tuesday · $30 · Needs checking.” Cover it while you invent two endings. In mine, the transfer arrived just before the lesson in one ending and is due on Friday in the other. Uncover the card. Could the screen be true in both worlds? Yes. Try “Finch owes $30” instead. The first ending breaks it. That’s a useful design check. Whether anyone else understands the label is still untested.
 
-## 9. Links
-- Research: docs/research.md
-- Stories: docs/user-stories.md
-- Sprint plan: docs/sprint-plan.md
-- Board: <url>
-- Walkthrough: <url or docs/walkthrough.mp4>
-```
+![](trace:fieldFork)
 
-The filled decision log for the ledger, which is the part people skip and the part a reader preparing the capstone will thank you for.
+### Trace one story in both directions
 
-```markdown
-## 8. Decision log
-- 2026-11-11: Client page becomes a Must, because 3 of 3 answer the money
-  question per client; deferred the monthly total to Could.
-- 2026-11-11: Reminder text moves to Won't, because 0 of 3 asked for it and two
-  argued against it; the statement link carries the "neutral chase" need.
-- 2026-11-11: Lesson model gains an optional block, as story #14, Should,
-  not in a sprint total; pulled first if Sprint 2 has slack.
-- Trace back: story #4 unpaid list ← P1 row 2, P2 row 1, P3 row 1.
-- Trace forward: "Given a lesson owned by another tutor, the request is
-  refused with 404" → a Supertest case that logs in as tutor B and PATCHes
-  tutor A's lesson, expecting 404 and an unchanged document.
-- Sample limits: P2 works through an agency but described private billing.
-  We did not ask about group classes or agency billing. The block story
-  may look different for those cases.
-```
+I dated three decisions in `docs/product-spec.md`. You can use your own date for all three.
 
-The walkthrough is two to three minutes of screen recording, any recorder you like, with the spec open, answering four questions in order: who it is for, the biggest pain point you found and its count, the MVP, and the Sprint 1 goal. Watch it back once. If you hear yourself describing a feature nobody in the log asked for, the spec has a hypothesis row that is not labelled. Put the link, or the file, under Links.
+| Date | Decision | Why and what would reopen it |
+| --- | --- | --- |
+| 2026-11-11 | Keep the label Needs checking on #3 and #4. | A1 and B1 disagree about blanks. Reopen if a reader takes our label to mean a debt. |
+| 2026-11-11 | Defer #8. | A monthly total adds two points without helping the Sprint 2 goal. Revisit if comparing months becomes a goal. |
+| 2026-11-11 | Leave #11 out. | A2 and B3 give us reasons to avoid sending messages. Revisit only after we understand timing and permission. |
 
-Here is a small model you can run here. It proves that a story is evidence only when it cites participants who exist in the log, that a citation to a participant who is not in the log is demoted to hypothesis, that patterns are ranked by how many participants support them rather than by who asked loudest, that an insight page is honest when every assumption points at rows or carries the unresolved line with a next question, that an all-validated page with no such line is refused, and that a learning criterion decides pass or fail from results rather than from mood. It does not prove your three people were the right three; the sample-limits block is where you say that.
+**Back from #4.** Our assumption about a list came from P0 rows 1 and 4 in 8.1. A1–A3 give us a fictional sequence to try. B1 is why we don’t use a blank as a shortcut. No field result here.
+
+**Forward from #4.** Given my Tuesday lesson marked Needs checking, my Monday lesson marked Paid and a second tutor’s Wednesday lesson marked Needs checking, my list contains Tuesday alone. In Sprint 3, a Playwright test can sign in as the first tutor, open the list and check the exact rows. A passing test tells us the right records appeared. It can’t tell us how the tutor read the label.
+
+### Run the smallest review
+
+Predict the count if you cite A2 twice, add A3 and then add B1. What if you add the idea in A4? The program gets its labels from us. See whether you can spot a mistake a reviewer would catch but the program would miss.
 
 ```mamba run=checkpoint-8-4
 check = (condition :: Boolean, message :: String) ->
-  panic make Error message unless condition
+  panic make Error "FAIL: #{message}" unless condition
   present 'PASS:', message
 
-log = make Set ["P1", "P2", "P3"]
+struct Row
+  id :: String
+  tutor :: String
+  kind :: String
 
-stories = [
-  {id: "unpaid-list", cites: ["P1", "P2", "P3"]}
-  {id: "client-page", cites: ["P1", "P2", "P3"]}
-  {id: "statement-link", cites: ["P3", "P3"]}
-  {id: "reminder-text", cites: ["P4"]}
-  {id: "dark-mode", cites: []}
-  {id: "login", cites: []}
+practice :: Row[] = [
+  {id: 'A2', tutor: 'A', kind: 'report'}
+  {id: 'A3', tutor: 'A', kind: 'report'}
+  {id: 'A4', tutor: 'A', kind: 'interpretation'}
+  {id: 'B1', tutor: 'B', kind: 'report'}
+  {id: 'C1', tutor: 'C', kind: 'report'}
 ]
 
-struct EvidenceStory
-  id :: String
-  cites :: String[]
+countReports = (ids :: String[]) ->
+  tutors = make Set
+  forEvery id in ids
+    row = practice.find (entry) -> entry.id is id
+    return 'review citation' unless row exists and row.kind is 'report'
+    tutors.add row.tutor
+  tutors.size
 
-struct AuditedStory
-  id :: String
-  support :: Number
-  tag :: String
+check countReports(['A2', 'A2', 'A3', 'B1']) is 2, 'two fictional tutors'
+check countReports(['A2', 'A4']) is 'review citation', 'a guess slipped in'
+check countReports(['D1']) is 'review citation', 'row missing from this extract'
+check countReports([]) is 0, 'no reports selected'
 
-audit = (story :: EvidenceStory) :: AuditedStory ->
-  real = _.filter story.cites, (id) ->
-    log.has id
-  id: story.id
-  support: (make Set real).size
-  tag: if real.length then "evidence" otherwise "hypothesis"
+decision = (completed) ->
+  return 'revise' if no in completed
+  return 'pending' unless completed.length is 2
+  'keep'
 
-audited = _.map stories, audit
-
-byId = _.indexBy audited, "id"
-
-check byId["unpaid-list"].tag is "evidence" and byId["unpaid-list"].support is 3, "a story cited by three participants is evidence with support 3"
-check byId["statement-link"].support is 1, "two citations from P3 count as one participant"
-check byId["reminder-text"].tag is "hypothesis", "a citation to a participant who is not in the log does not count"
-check byId["dark-mode"].tag is "hypothesis" and byId["login"].tag is "hypothesis", "unproven ideas remain hypotheses, including the dependency"
-
-ranked = _.sortBy audited, (story) -> -story.support
-
-check ranked[0].support is 3 and (ranked.indexOf(byId["statement-link"]) < ranked.indexOf byId["reminder-text"]), "patterns rank by how many said it, not by who asked loudest"
-
-assumptions = [
-  {text: "tutors lose track of outstanding fees", verdict: "validated", rows: ["P1:2", "P2:1"]}
-  {text: "tutors track per lesson", verdict: "invalidated", rows: ["P2:1", "P3:role"]}
-  {text: "a reminder text would help", verdict: "invalidated", rows: ["P2:2", "P3:4"]}
-]
-
-hasNextQuestion = (a) ->
-  a.verdict is "unresolved" and typeof a.next is "string" and a.next.trim().length > 0
-
-insightPageIsHonest = (list) ->
-  cited = _.every list, (a) ->
-    hasNextQuestion(a) or a.rows.length > 0
-  challenged = _.some list, (a) ->
-    a.verdict is "invalidated" or hasNextQuestion a
-  cited and challenged
-
-check insightPageIsHonest(assumptions), "at least one assumption was broken, and every verdict points at rows"
-
-validatedOnly = _.filter assumptions, (a) ->
-  a.verdict is "validated"
-
-check not insightPageIsHonest(validatedOnly), "an all-validated page with no unresolved line is refused"
-
-unresolved =
-  text: "tutors would pay for this"
-  verdict: "unresolved"
-  rows: []
-  next: "What do you pay for today that does this job badly?"
-
-check insightPageIsHonest(validatedOnly.concat unresolved), "an all-validated page with an unresolved line and a next question passes"
-check not insightPageIsHonest(validatedOnly.concat _.extend {}, unresolved, {next: ""}), "an unresolved line without a next question does not count"
-
-criterion =
-  needed: 2
-  of: 2
-  passIf: (r) ->
-    r.foundInUnder60s and not r.needHelp
-
-decide = (results) ->
-  passes = _.filter(results, criterion.passIf).length
-  if passes >= criterion.needed then "keep the list" otherwise "change the list, not add a tour"
-
-check decide([{foundInUnder60s: yes, needHelp: no}, {foundInUnder60s: yes, needHelp: no}]) is "keep the list", "two clean finds pass the criterion"
-
-check decide([{foundInUnder60s: yes, needHelp: yes}, {foundInUnder60s: no, needHelp: no}]) is "change the list, not add a tour", "a failed test changes the plan the way the criterion said it would"
-
-present "ok: checkpoint-8-4"
+check decision([yes]) is 'pending', 'a second attempt is still needed'
+check decision([yes, no]) is 'revise', 'one misunderstanding matters'
+check decision([yes, yes]) is 'keep', 'both attempts worked'
+present 'ok: checkpoint-8-4'
 ```
 
-`EvidenceStory` and `AuditedStory` describe the boundary between raw citations and checked support. `_.indexBy audited, 'id'` constructs the lookup directly; duplicate ids would overwrite earlier entries, so the fixtures use unique story ids. `_.sortBy` returns a sorted copy. The `_.extend {}, unresolved, {next: ''}` check writes to a fresh target; the fixture records have only own enumerable fields. `_.extend` also copies inherited enumerable fields, so do not use that shortcut to sanitize untrusted objects. The `Set` in `audit` counts each participant once. You still need to read each cited row to see whether it supports the claim.
+![](checkpoint:checkpoint-8-4)
+
+The `Set` stores A and B once each. A4 makes the whole selection worth reviewing. Try replacing B1 with C1 in the first check. The count is still two and the check passes. Read C1 again. Did C say anything about checking a transfer? That’s the mistake I wanted a reader for.
+
+The last function expects at most two Boolean results from separate completed attempts, one per person. Here `yes` means they succeeded unaided and `no` means they completed the exercise but missed the criterion. A stopped attempt gets no entry. Try `decision([])` and `decision([no])`. One should leave us waiting and the other should give us something to fix. Every result in this program is a rehearsal.
+
+### Leave yourself one place to start
+
+Here’s the short version of my handoff. Save yours as `docs/product-spec.md`. The links are relative to that file. Adapt the version line to your situation. If you did fieldwork, “Fictional examples here. Fieldwork kept private.” is enough. Include the full test setup from the forward trace above with the examples for #4 in your stories file. Keep the full stories, acceptance examples and plan in their original files so a change has one home.
+
+```markdown
+# Tutor ledger
+Version 1.0 · 2026-11-11 · Fictional practice only. No field interviews yet.
+
+## Problem and limits
+Tutors who log a lesson before checking payment risk asking twice.
+We have three invented cases. None tells us how often that happens.
+The first version leaves block payments and confirmed debts unresolved.
+
+## Research and alternatives
+[Practice map and insights](research.md)
+Try a paper card or add a status to the existing sheet.
+Test whether a private ledger helps a tutor resume a check.
+
+## MVP
+One tutor signs in, adds a client, logs a lesson, finds it under
+Needs checking and can mark it Paid. No messages or bank access.
+[Stories, Must examples, priorities, changes and board](user-stories.md)
+
+## Plan
+[Sprints, hours, slack, Sprint 1 tasks and Definition of Done](sprint-plan.md)
+Sprint 1 goal: Return to a saved lesson and see its status after reload.
+
+## Learning criterion
+Two consenting tutors separately log Finch’s $30 Tuesday lesson and reload.
+Watch for finding it and explaining that payment is uncertain without help.
+Revise after a misunderstanding or hint. Keep after two successes.
+Otherwise pending. Solo rehearsal covers two possible payment histories.
+
+## Decision log
+2026-11-11 · Keep Needs checking. Revisit if readers infer a debt.
+2026-11-11 · Defer #8 until comparing months is a goal.
+2026-11-11 · Leave #11 out until timing and permission are clear.
+Back · #4 is an assumption inspired by fictional P0 rows 1 and 4.
+Forward · Playwright should show only my Tuesday in the three-lesson case.
+
+## Walkthrough
+Tutors who record first and check later. One fictional near miss (A2).
+A private checklist. Show a saved lesson after reload in Sprint 1.
+Solo check · Both endings fit Needs checking. Reader understanding untested.
+```
 
 ## Where it breaks
 
 ![](diagram:session-8-4/fig2-diagnosis)
 
-### Interview notes become feature votes
+### “Nobody mentioned it, so nobody wants it”
 
-The symptom is a backlog where one participant's request jumped to Must ahead of the task three people described struggling with, and a change log that reads "P2 asked for X, so X". The cause is treating a sentence in an interview as a ballot instead of a clue. The fix is the count. Cluster the notes, write "n of 3" next to every pattern, and ask of every request how often the underlying problem happens and what they do today. Build the thing several people trip over. Write the requests you are not building into Won't with the id attached, so the decision is visible and reversible. One voice is a reason to ask the next person, not a reason to build.
+Try this on #8. Did we ask how tutors compare months? We have no answer. We deferred the total because it doesn’t help the current goal. If the only thing you learned this week is that you asked the wrong question, put a better one in the file. You can keep the plan unchanged.
 
-### Scope ignores capacity
+### “A name search came back clean”
 
-The symptom is a re-checked Sprint 2 that contains six stories because the evidence was so good, with the slack row quietly deleted. The cause is that evidence changed the product and you let it change the hours too, which it cannot. The fix is the table from 8.3: a promoted story takes its points with it, the total stays under capacity, the story that leaves is the one furthest from the sprint goal, and the new story is written as "first pull if slack survives". Capacity is a requirement. A plan that ignores it is fiction, and the demo in 12.5 is where the fiction gets found out.
+A rare job, a date and a distinctive sentence can identify somebody together. Read what you’re about to share, including filenames, links, screenshots and earlier versions. Use only material safe for the intended audience. If private material slipped into Git, pause sharing, restrict access and get help addressing copies and history. Removing a line from the latest file leaves earlier commits intact.
 
-### No learning criterion
+### “I passed my own test”
 
-The symptom is a Sprint 2 review that ends with "I think it went well" and no change to anything. The cause is that nobody wrote down, before the test, what result would change the plan, so every result can be narrated as fine. The fix is the criterion block in the spec: who tries it, what task, what you watch for, what counts as a pass, and what you do if it fails, written before the code exists. After the test, compare the notes to that block, line by line. If it failed, do what the block said you would do. If it passed, say what you watched for and did not see.
+You wrote the label. Of course you know what it means. Give yourself credit for catching the bad wording in the two endings. Keep the question about another person’s understanding open. You can ship a smaller experiment with an open question.
 
 ## Your turn
 
-The ledger is done. Now yours, with whatever is in your log; if it is two interviews rather than three, the spec says two, and the third goes in when it lands.
+### A fresh case at the garden
 
-1. Read your P1 to P3 logs twice. On the second pass, in `docs/research.md`, add `## Combined empathy map` with a participant id after every entry; a box with fewer than three entries says in one line why, for example that nobody said anything about feelings. Then `## Insights` with the six blocks: patterns with counts, pain points with rows, surprises, opportunities, validated assumptions with rows, invalidated assumptions with rows. The last block has at least one invalidated assumption, or the unresolved line described above.
+Before you revise your own plan, try this short review without looking back at the tutor table. The garden in 8.1 has a proposed feature that texts everyone with an empty watering slot. Here are three new fictional reports.
 
-2. Write the problem statement in four parts and two alternatives, one of them not software, at the top of `docs/product-spec.md`, which you create now from the template.
+| Row | Report |
+| --- | --- |
+| G1 | “I left Saturday empty because we’d already watered on Friday.” |
+| G2 | “I left Sunday empty too. It poured all night.” |
+| H1 | “My Saturday was empty. I was still looking for someone to cover.” |
 
-3. Open `docs/user-stories.md` and re-tag the source column of every story: `evidence: P1, P3` with ids that exist in your log, or `hypothesis`. Then write `## Backlog changes (8.4)` with every bucket move, addition, and deletion, each with its ids. Expect at least two changes; if you have none, go back to the invalidated assumptions, or to the unresolved line, and ask what story they break.
+G1 and G2 come from one coordinator. H1 comes from another. How many coordinators reported an empty slot? How many explicitly said they needed cover? Write a reason to change or keep the text feature. Then write an acceptance example with both Saturdays in it.
 
-4. Open `docs/sprint-plan.md`, move the promoted and demoted stories, and re-check every total against its capacity. Keep the slack rows. Write any new story that does not fit as "first pull if slack survives". Update the board to match: cards relabelled, Sprint 1 unchanged unless a Must left it.
+I count two coordinators and one explicit need for cover. I’d start by letting the coordinator mark a slot “Cover needed.” With only H’s Saturday marked, the cover list should contain exactly H’s Saturday. I’d still need to ask how often someone can tell at the time they make the schedule. What might happen if it rains overnight?
 
-5. Write the learning criterion block for the end of Sprint 2: who, task, watch for, pass, if it fails.
+### Finish your handoff
 
-6. Fill the rest of the spec: research summary with the interview table by id, the map and insights, sample limits, the MVP, the backlog table with points and sources, acceptance criteria for the Musts, MoSCoW with reasons, the four-sprint table with Sprint 1 in full, the Definition of Done, and the decision log with one trace back and one trace forward. Version line: `1.0`, today's date, and the count of interviews.
+1. Open the three planning files from Unit 8. Work through the two readings. In `docs/research.md`, label your practice material clearly. Make a combined map and six lines of insights with row references and counts. Use the tutor or garden cards, or a clearly invented case for your own project. Name one unresolved claim, a result that would challenge it and your next question.
+2. Create `docs/product-spec.md`. Write the problem in four parts, compare two alternatives including one without software, choose the smallest useful path and name who it leaves out. State what remains untested. Keep any real analysis private.
+3. In `docs/user-stories.md`, review every source and priority. Keep the reasons for any changes, additions or cuts. If nothing moved, explain the closest call. Check each Must has an example someone else could try. Bring the board up to date.
+4. Recalculate each sprint in `docs/sprint-plan.md`. Check the hours, goal, points and slack. Keep room for trouble. Check that Sprint 1 names each story and task, and that you can find the Definition of Done. Follow every link in the spec.
+5. Write the learning criterion, three dated decisions and both traces. Run the two-ending rehearsal with your own fictional records. Which line would you change? Keep the result of the rehearsal separate from the question you would ask someone else.
+6. Give a two-minute walkthrough to yourself. Who is it for? What happened in your fictional case, and how many accounts support the claim? What’s in the first version? What will you show at the end of Sprint 1? Save the four speaking notes in the spec. Reading aloud or writing a script is enough. If you record your own rehearsal, show only the fictional exercise and keep the recording outside the repository.
 
-7. Record the walkthrough, two to three minutes, four questions in order. Put the link under Links, or the file at `docs/walkthrough.mp4` if it is under a few megabytes; otherwise a link.
+If you’re working on paper, mark the Git step pending. Otherwise, from the root of your local capstone, review all four files before staging. Stop if any private material is present.
 
-8. Review the four documents and the walkthrough for private details. Check each participant’s name with `grep -riFl "<first name>" docs/` and inspect the video separately. Remove identifying details before staging anything.
+```bash
+git status --short --branch
+git add docs/research.md docs/user-stories.md docs/sprint-plan.md docs/product-spec.md
+git diff --cached --name-only
+git diff --cached
+```
 
-   ```bash
-   cd ~/projects/<capstone-name>
-   git add docs/research.md docs/user-stories.md docs/sprint-plan.md docs/product-spec.md
-   git diff --cached --stat
-   git commit -m "Product spec v1.0: research, revised backlog, four-sprint plan"
-   git push
-   ```
+![](checkpoint:staged)
 
-   You should see `main -> main`, and the research, user stories, sprint plan and product spec on GitHub, with participant IDs in place of names.
+Expect the new spec and whichever of the other three files changed. If you see unrelated changes, stop and investigate before committing. Once you’re satisfied, save the plan locally.
 
-If you chose a local video, include `git add docs/walkthrough.mp4` before the commit. Check the staged list for unexpected files. A later deletion cannot recall a file that has already been pushed.
+```bash
+git commit -m "Write product spec v1.0 and review the four sprints"
+git status --short --branch
+```
+
+Look for your branch with no changes below it. No upload is required.
 
 ## The quest
 
 ![](diagram:session-8-4/fig3-evidence)
 
-One deliverable: `docs/product-spec.md` version 1.0 in the capstone repo, pushed, with the walkthrough linked. It is complete when a stranger could read it and tell you who the product is for, what three people said, what you will build on the first day of Unit 12, and what result would make you change your mind.
+Close everything except the spec. Tomorrow, give yourself two minutes to answer these questions with the file and its links.
 
-Evidence:
+- Which claim got weaker when you reread the cards? Can you find the row that did it?
+- Which decision was yours? Which cheaper alternative could still win?
+- What will the first screen let a person do? Which test would catch it showing another person’s record?
+- If a three-point story arrived, where would it fit while preserving slack?
+- What would make you change the screen? What’s still untested?
 
-- A combined empathy map with ids on every entry and an insight page where every pattern has a count and at least one assumption is marked invalidated with rows, or the unresolved line stands in its place.
-- A problem statement with a user, a context, an obstacle, and a consequence, and two alternatives, one of them not software.
-- A re-tagged `docs/user-stories.md` where every source is `evidence: P…` with ids that exist in the log, or `hypothesis`, and a change log with ids on every line.
-- A re-checked `docs/sprint-plan.md` where every sprint is at or under capacity with slack visible, and the board matching it.
-- A learning criterion with who, task, watch for, pass, and if-it-fails.
-- A decision log with at least three dated decisions, one trace back to rows, one trace forward to a test, and a sample-limits paragraph.
-- The walkthrough link under Links, two to three minutes, four questions.
-- The commit `Product spec v1.0: research, revised backlog, four-sprint plan` on GitHub.
+Hand the scribe his copy back. I’d ask him to put the column back in and add a key explaining each tutor’s marks. What would you ask for?
 
-Self-check before you call it done, one line each, honestly:
+### Read the ledger with two different tutors
 
-| Check | Pass looks like |
-|---|---|
-| Research | Three interviews by id, map and insights with counts and rows |
-| Backlog | Fifteen or more stories, every one tagged, Musts with acceptance examples |
-| Prioritisation | Three to five Musts with reasons, two or more Won'ts, RICE on ten |
-| Plan | Four sprints with hours, capacity, slack, and goals; Sprint 1 in full |
-| Learning | A criterion written before any code, with an if-it-fails |
-| Honesty | An invalidated assumption or the unresolved line, and a sample-limits paragraph |
-| Privacy | `grep -riFl` for any name in `docs/` prints nothing |
+Try **One blank, three stories** in [Kofu components](https://kofu.codecomeup.com/docs/components/). Choose B. Which sentence tells you what B believes? Which one could the ledger have shown before B spoke?
+
+![](checkpoint:b)
+
+Now choose C. Where would you record the fifth hole in a six-lesson card? A missing place to put that fact tells you something about who this version serves.
+
+![](checkpoint:c)
 
 ## Side quests
 
-Read [Design patterns](/docs/hard-parts/design-patterns/) and identify which boundary protects the assumption your interviews changed. Keep observed behavior, your interpretation and the resulting backlog decision in separate entries.
+Try **Adapter for two different blanks** in [Design patterns](/docs/hard-parts/design-patterns/). Give both readers the same empty cell and explain why their answers differ. Then try **Which mistakes can a type catch?** in [Structs and types](/docs/basics/structs-and-types/). Which of those checks could tell you whether C1 describes a transfer?
 
 ## Before next session
 
-Set the capstone aside for 9.1. You’ll open a MambaScript practice project and compare strict type checks with runtime validation. TypeScript examples are there for comparison. Two things carry forward. Any interview still outstanding goes into the log when it happens, and version 1.1 of the spec, with every booked interview in it and the backlog re-tagged, is pushed before 12.1; put a reminder at the end of Unit 10. Nothing is running on your machine, and the board stays with Sprint 1 filled and In Progress empty until you begin 12.1, when the spec is the first file you open.
+Open [Ancient Runes](/learn/9-1-ancient-runes/) in your MambaScript practice project. Keep the capstone plan handy for the architecture work in 9.5.
+
+At the end of Unit 10, compare the plan with what you’ve actually built. Review any open questions and save **v1.1** before [Sprint 1](/learn/12-1-sprint-1-foundation/), even if the only change is a dated note about what remains untested. Keep the same privacy boundary for slides and demos. The fictional case can illustrate a decision. It can never stand in for a customer.

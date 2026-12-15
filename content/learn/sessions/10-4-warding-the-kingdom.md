@@ -1,9 +1,9 @@
 ---
 title: Warding the Kingdom
-subtitle: Audit and Deploy Your Capstone
-hook: "Today the capstone goes live. You write the security audit with a piece of evidence beside every line, put a second limiter and an off switch on the AI routes, and deploy the API, the page, and a database to Railway so that from next session on the capstone is a URL and not a folder."
+subtitle: Audit and Rehearse a Capstone Deployment
+hook: "The tutor’s sign-in page opens. The database is gone. Which request would you ask the guard to make before opening the gates?"
 read: 60
-artifact: "docs/security-audit.md with evidence beside every Must, a rate-limited and switchable AI feature, and the capstone's first deploy at a live Railway URL with a Stripe test-mode webhook"
+artifact: "A capstone release decision in docs/security-audit.md, a local deployment rehearsal from a commit and a separate summary lab with a switch and a per-account limit"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,393 +12,443 @@ docs:
   - /docs/basics/modules/
   - /docs/hard-parts/error-handling-design/
 say:
-  - "A tick is a claim. The evidence is the control."
-  - "The paid feature is enforced where the work happens, not where the button is drawn."
-  - "The assistant is a feature; the process is the product. One can be down while the other is up."
+  - "Which door did you try? Whose name came back?"
+  - "The sign’s still in the window. Where’s the ledger?"
+  - "What would have to change for you to open the gate?"
 ---
 
 ## The hook
 
-Three sessions ago the capstone was a folder of documents. It now registers users through a validated chain, takes a test payment through a verified webhook, and summarizes a document through a budgeted call to a model. None of it is on the internet. Unit 11 starts with the sentence "open your capstone's live URL," so today ends with one.
+The guard gets to the tutor’s desk first. The sign says **Tutor ledger**. There’s a space for an email address, a space for a password and a button that says **Log in**.
 
-The examples use `https://app.example.org` as a placeholder for your deployed app. Before the deploy comes the audit. Not a checklist of ticks, which is a list of claims, but a page where every line points at the curl, the log line, or the command output that proves it. The audit is also where you decide what blocks a release and what does not: an unsigned webhook that could mark orders paid blocks; a missing favicon does not. Then two small edits to the AI routes, a limiter per user and a switch you can flip without editing code, because the provider will have a bad hour one day and the rest of your product should not share it. Then `railway init`, `railway up`, a database, variables, a domain, and a webhook endpoint in Stripe's dashboard that has its own signing secret. By the end of the session `curl -i https://app.example.org/api/health` answers 200 with Helmet's headers, and a test payment on the live page changes an order to paid in a database you do not run.
+“Ready,” he calls.
 
-> *A ward is not a wall you built once. It is a list of doors, and beside each door, the proof that you tried it.*
+Sera reaches under the desk. “Anybody seen the ledger?”
+
+I can make both of them right. I can even give the guard an HTTP 200 after Sera takes the ledger away.
+
+Today you’re signing the order to open the gates. You can open them for a rehearsal on your laptop, for a few invited tutors on a test service, or for the whole kingdom. What would you need to see for each decision?
+
+Bring the capstone from [Barrier Magic](/learn/10-1-barrier-magic/) and the separate `summary-lab` from [Binding the Great Spirits](/learn/10-3-binding-the-great-spirits/). Leave both stopped. You can do the whole rehearsal with fictional accounts, a local database and the packages you already installed. We’ll finish with a decision about public deployment. Leave your hosting and payment accounts closed.
 
 ## The idea
 
-### Inventory first
+### Which desk are we opening?
 
-List what the capstone protects and every operation that touches it, with the actor who is allowed. User records: the owner. Password hashes: nobody, ever, in any response. The JWT secret, the Stripe keys, the provider key: the server process, read from the environment. Orders: the owner reads status, only the webhook writes it. The premium route: paid accounts. The AI routes: paid accounts, under budget, under the limiter, while the switch is on. That table is the inventory, and it is the first section of the audit. Every later line in the audit points back at a row of it.
+Put your product spec beside the two programs. Find the line about marking Tuesday’s lesson Paid in [Grand Architecture](/learn/9-5-grand-architecture/). Now point at the button in the capstone that lets the tutor do it.
 
-Four actors are enough to exercise every row: an anonymous visitor with no token, a free account, a paid account, and a second account that is also paid but owns nothing of the first's. For each protected operation, write the status each actor should get before you send a single request. Then send the requests with curl, not with the page, so that a button the page hides cannot hide a missing check. The [quick reference](https://cheatsheetseries.owasp.org/) has the names for what you are looking for, and the [OWASP list](https://owasp.org/Top10/2025/) is the order to walk the rows in.
-
-### Exercise the combinations
-
-Each integration works alone. The failures live where they meet. A webhook for an unknown order. A model timeout after the budget was reserved and before it was settled. A payment that completes while the AI switch is off. Draw those transitions and decide which part of the code owns the final state. For the capstone's three features the answers are short, and they are in the code you wrote: the webhook acknowledges an unknown order with 200 and logs a missing or invalid reference; the reservation stays standing when the call does not settle; the switch answers 503 and the order flips regardless.
-
-For payments, exercise the invalid signature, the duplicate, the unpaid completion, and the unknown order. For the AI, exercise the oversized input, the exhausted budget, the provider refusing connections, and the stream cut off halfway. For access, exercise every protected route as the anonymous visitor and as the second account. After each failure, look at the state after the visible error: is the event still retryable, is the reservation still there, was a partial record written. The evidence is what the database says, not what the page said.
-
-### A switch is part of the boundary
-
-The assistant is a feature. The process is the product. If the provider is slow, a stalled provider request should reach its configured twenty-second timeout and return a clear fallback, and a request to the login route should not notice. You already have a timeout per SDK request. Counting and generation are sequential provider requests, so their combined wait can approach forty seconds plus local work; measure the end-to-end deadline separately and do not advertise twenty seconds for the whole route. Today you add two more controls on the AI router: a limiter keyed by `req.userId`, because a caller can spend a daily budget in a burst even with the general IP limit, and an environment switch, `AI_ENABLED`, read at request time, so that turning the feature off is a variable change and a restart rather than a code change and a deploy. The [observability side quest](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) is the reasoning for why the log line on every refusal carries the event id, the user id, or the reservation, and never the token.
-
-### Blockers, and the rest
-
-Write the go/no-go rule before the review, not during it. The capstone's blockers: a protected operation reachable by the wrong actor; a secret in the repository; an entitlement granted by anything other than a verified `paid` event; a paid provider call that is unbounded in size, count, or budget; a webhook accepted without a signature check. Any of those is a no. Everything else is a note in Known gaps with a reason and a session number. The point of writing the rule first is that you will be tired at the end of the session and tempted to lower it. The rule does not get tired.
-
-### What deploy means for this app
-
-The capstone is two folders and one database. In development that is three processes on your machine. In production it is one service on Railway that runs the API and serves the built page from the same origin, plus a MongoDB add-on Railway runs beside it. One origin means `PAGE_ORIGIN` is the service's own URL, the client's `apiBase` is empty so requests are same-origin, and Helmet's default Content-Security-Policy now governs the page, which is fine because the webpack build loads its scripts from `'self'`.
-
-Three facts about running behind Railway's proxy. The port comes from the environment as `PORT`, which `config.mamba` already reads. Requests arrive with an `X-Forwarded-For` header, and the limiter from 10-1 keys on `req.ip`, so verify the number of trusted proxy hops before setting `trust proxy`. The one-hop example below only applies when every request takes that path. And there is no `.env` file on the server; `node --require ./api/node_modules/mambascript/register api/server.mamba` without `--env-file` reads the variables Railway injects, and `config.mamba` refuses to start until all of them are there, which is exactly the behaviour you want on the first deploy.
-
-The webhook changes too. The `whsec_` in your `.env` belongs to the Stripe CLI's listener on your laptop. The deployed server needs an endpoint registered in the Stripe Dashboard at `https://app.example.org/api/webhooks/stripe`, and that endpoint has its own signing secret, which goes into Railway's variables and nowhere else. Two endpoints, two secrets, one route.
-
-The VPS from Unit 6 is the other path, and it still works: the hall's procedure in [the world gate](/learn/6-4-opening-the-world-gate/), with the capstone's variables in the server's `.env` and `pm2` restarting `node --require ./api/node_modules/mambascript/register api/server.mamba`. Railway is the path this session walks as a worked managed-host deployment; the VPS path remains valid when its operational tradeoffs fit your project.
-
-The napkin: inventory the assets and the doors, exercise every door as every actor with curl, write the evidence beside the claim, decide the blockers before you are tired, put the switch and the limiter on the expensive door, and deploy the one service with its variables, its database, its domain, and its own webhook secret.
+Still looking? So am I.
 
 ![](diagram:session-10-4/fig1-model)
 
-## The demonstration
+We built the account screen. We planned the lesson records. In a separate folder we gave Bran a way to buy practice summaries. Even if you can show me a signed receipt and a perfect summary, the tutor still needs that button.
 
-Stop any local server with Ctrl-C. The Railway CLI is installed from the link in last session's close and `railway login` has been run once.
+Start an **inventory** at the top of `docs/security-audit.md` in the capstone. Give each operation a home, someone who can do it and a way to catch a mistake.
 
-The audit comes first, so that the deploy is the thing that turns its last lines green. Copy this into `docs/security-audit.md` and fill it in.
+| Home | Operation | Who can do it? | Try this |
+| --- | --- | --- | --- |
+| Ledger | Register | A visitor with valid fields | Ask for Host. Inspect the proposed write. |
+| Ledger | Log in | Someone with matching credentials | Try a wrong password and expect 401. |
+| Ledger | Read my account | The account in the verified token | Sign in twice as different people. Compare replies. |
+| Ledger | Mark Tuesday Paid | Planned for the owning tutor | Record the missing route. |
+| Lab | Grant summary access | The signed event handler, after checking the payment and order | Replay one delivery. Count changes. |
+| Lab | Ask for a summary | A paid reader while the service is on and both limits allow it | Send two requests from different tabs. |
 
-```markdown
-# Security audit
+Add the password hash and both signing keys. Who needs each one? Would you expect to see any of them in a reply? Use the [OWASP logging guide](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) when deciding what to keep. I want the operation, result and date. Leave credentials, cookies, tokens, connection strings and private documents out of your evidence.
 
-Live URL: (filled in at the end of 10.4)
-Last run: (date)
+### Write the rule while the gates are still shut
 
-## Inventory
-| Asset or operation | Allowed actor | Enforced by |
-|---|---|---|
-| user record read | owner | |
-| password hash | nobody in any response | |
-| order status write | webhook only | |
-| GET /api/premium-feature | paid account | |
-| POST /api/ai/* | paid, under budget, under limit, switch on | |
+For a **local rehearsal** I want to rebuild the commit, show that each reader gets the right account and catch a disconnected database. For a **hosted test** I also need a service that can restart without losing the account. For a **public launch** the tutor has to be able to keep the promises we advertise, including keeping lessons private.
 
-## Must (any FAIL blocks release)
-| Control | Status | Evidence |
-|---|---|---|
-| secrets only in the environment; git history clean | | |
-| every body validated; operator keys rejected | | |
-| Helmet headers on every response | | |
-| CORS origin is one value from the environment | | |
-| login and register rate limited | | |
-| webhook signature verified over the raw body | | |
-| entitlement granted only by a verified paid event | | |
-| duplicate event has no second effect | | |
-| premium route refuses anonymous and unpaid callers | | |
-| AI routes require auth, purchase, budget, and limit | | |
-| model output rendered as text, never executed | | |
-| provider key never leaves the server | | |
+Give each required check, or **Must**, a result. PASS means you saw what you predicted. FAIL means you saw something else. OPEN means you still need to check. One FAIL, OPEN or missing result keeps that gate shut. A gate can have a different answer from the next one.
 
-## Should
-| Control | Status | Evidence |
-|---|---|---|
-| AI switch turns the feature off without editing code | | |
-| provider outage leaves the rest of the app working | | |
-| npm audit read in api/ and client/, fixes applied without --force | | |
-| error responses carry no stack traces | | |
-
-## Known gaps
-- (control, reason, the session that closes it)
-
-## Release decision
-- GO / NO-GO, date, and the Must row that decided it if NO-GO
-```
-
-A filled Must row looks like this:
-
-```markdown
-| webhook signature verified over the raw body | PASS | CLI shows 400 on a resent event after one character of STRIPE_WEBHOOK_SECRET was changed (10.2 step 8, 2026-11-15); router mounted above express.json in api/app.mamba |
-```
-
-Every Evidence cell names something you can re-run. "Checked" is not evidence. A date and a step number are.
-
-In `api/routes/ai.mamba`, replace the existing `router.use requireUser, requirePaid` line with the following block. The limiter keys by user, so it goes after `requireUser` has set `req.userId`, and the switch goes first, so a turned-off feature costs nothing at all:
-
-```mamba
-grab {rateLimit} from "express-rate-limit"
-aiLimiter = rateLimit {
-  windowMs: 15 * 60 * 1000
-  limit: 30
-  standardHeaders: yes
-  legacyHeaders: no
-  keyGenerator: (req) -> req.userId
-  message:
-    error: "too many AI requests, wait 15 minutes"
-
-}
-
-requireAiEnabled = (req, res, next) ->
-  if process.env.AI_ENABLED isnt "true"
-    return res.status(503).json {
-      error: "the AI feature is switched off"
-    }
-  next()
-
-router.use requireAiEnabled, requireUser, requirePaid, aiLimiter
-```
-
-`AI_ENABLED=true` goes into `.env`. It is read from `process.env` on every request on purpose, rather than copied into `config.mamba` at startup, so that a later version of the switch could be flipped without a restart; today a restart is fine. Start the API with `AI_ENABLED=false`, send Bran's summarize request, and the status is `503` with `the AI feature is switched off`. Send the login request: `200`. That is the second diagnosis, exercised. Set it back to `true` and restart the API.
-
-The outage test is one variable too. The SDK reads `ANTHROPIC_BASE_URL` when it is set, so start the API once with `ANTHROPIC_BASE_URL=http://127.0.0.1:9` in the environment, a port that refuses connections, and send the summarize request. Within a moment: `502` and `summary unavailable`, because `countTokens` cannot reach the provider. Then `/api/premium-feature` with the same token: `200`. The page, if you open it, shows `Access: paid`, the panel, and a status of `failed` after you press Summarize; nothing else on the page knows. Compare `db.aiusages.find()` before and after. The total should be unchanged because token counting failed before the reservation. To test a retained reservation, simulate a successful count followed by a generation failure. Unset the variable and restart.
-
-Now prepare the three root files, including the lockfile. The client lockfile should resolve `@codecomeup/kofu` through npm. `package.json` makes the root a project Railway can build and start:
-
-```json
-{
-  "name": "capstone",
-  "private": true,
-  "engines": { "node": ">=24" },
-  "scripts": {
-    "build": "npm ci --prefix api && npm ci --prefix client && npm run build --prefix client",
-    "start": "node --require ./api/node_modules/mambascript/register api/server.mamba"
-  }
-}
-```
-
-Run `npm install` once at the root so a `package-lock.json` exists beside it; there are no dependencies, and the file tells the builder which package manager you use. `railway.json` names the build and start commands and the health check, so none of it depends on a guess:
-
-```json
-{
-  "$schema": "https://railway.com/railway.schema.json",
-  "build": {
-    "builder": "RAILPACK",
-    "buildCommand": "npm run build"
-  },
-  "deploy": {
-    "startCommand": "npm start",
-    "healthcheckPath": "/api/health",
-    "restartPolicyType": "ON_FAILURE"
-  }
-}
-```
-
-The client helper from 10-1 uses the explicit localhost API only when the page is on development port 5173. The production bundle uses an empty base and therefore its own origin. No secret or provider key belongs in a webpack definition or browser bundle. After adding the static file handler below, build locally, start the API on 4100 and confirm the network panel shows same-origin `/api` requests.
-
-Then edit `api/app.mamba` to serve the compiled page after API routes. Replace the existing 404 handler with this block and keep the error middleware last. The example assumes exactly one trusted proxy in production. Verify that topology with your host and confirm an attacker-supplied forwarded header cannot change the client identity; [Express explains why a mismatched proxy policy is unsafe](https://expressjs.com/en/guide/behind-proxies/).
-
-```mamba
-grab path from "node:path"
-grab fs from "node:fs"
-if process.env.NODE_ENV is 'production'
-  app.set 'trust proxy', 1
-
-distDir = path.join __dirname, "..", "client", "dist"
-if fs.existsSync distDir
-  app.use express.static distDir
-  app.get "/{*splat}", (req, res, next) ->
-    if req.path is "/api" or req.path.startsWith "/api/"
-      return next()
-    res.sendFile path.join distDir, "index.html"
-
-app.use (req, res) -> res.status(404).json {
-  error: "no such path"
-
-}
-```
-
-`/{*splat}` is Express 5's spelling of "any path." The guard sends API misses on to the JSON 404 and everything else to the page, so `/?checkout=success` on the live site loads the app. Check it locally once: `cd client && npm run build`, then start the API, and `http://localhost:4100/` serves the page from the same port as the API. Delete `client/dist` afterwards, or leave it; `.gitignore` already excludes it, and the server builds its own.
-
-Review the staged files for secrets, commit the app and check the intended Railway workspace. A public sandbox purchase is available to anyone with the test card. While the payment gate is in test mode, restrict the deployment to your testers or use a stubbed provider. Keep `AI_ENABLED=false` outside supervised tests and set a provider spending limit before enabling paid generation. Then deploy from the repo root. The first command creates a project and links the folder to it:
-
-```bash
-cd ~/projects/<capstone-name>
-railway init
-```
-
-It asks for a project name; use the folder name. Then the first deploy:
-
-```bash
-railway up
-```
-
-It uploads the folder, builds with the two commands from `railway.json`, and starts. The build log shows `npm ci` in `api/` and `client/`, then webpack's successful compilation line. The deploy log then shows `FATAL: missing environment variable MONGODB_URI` and the service restarts, and that is correct: it is `config.mamba` refusing to run without its secrets, in public, the same way it did on your laptop. Add the database and the domain:
-
-```bash
-railway add --database mongo --json
-railway domain
-```
-
-Copy the HTTPS origin for the app service. Replace `https://app.example.org` throughout this lesson with that origin. In Stripe’s test environment, create an endpoint for `https://app.example.org/api/webhooks/stripe` and select `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Use the [secret assigned to that endpoint](https://docs.stripe.com/events/manage-webhook-endpoints#signature-errors). The local CLI listener uses a different secret.
-
-Open the app service’s [Variables tab](https://docs.railway.com/variables). Enter the following settings privately before starting the service. Keep the values out of your shell history, evidence files and browser bundle.
-
-| Setting | Value |
-|---|---|
-| `MONGODB_URI` | Reference the database service’s `MONGO_URL`. Include the application database name before any query string. |
-| `JWT_SECRET` | A fresh random value generated for this deployment |
-| `PAGE_ORIGIN` | The app service’s HTTPS origin |
-| `STRIPE_SECRET_KEY` | Your test API key |
-| `STRIPE_WEBHOOK_SECRET` | The test endpoint’s signing secret |
-| `STRIPE_PRICE_ID` | Your test price ID |
-| `ANTHROPIC_API_KEY` | The server’s provider key |
-| `AI_MODEL` | The ID you evaluated in 10.3 |
-| `AI_DAILY_TOKEN_BUDGET` | `50000` for this exercise |
-| `AI_ENABLED` | `false` until the supervised test |
-| `NODE_ENV` | `production` |
-
-Apply the changes and watch the deployment log.
-
-```bash
-railway logs
-```
-
-The line you want is `listening on` followed by the port Railway chose. Then, from your laptop:
-
-```bash
-curl -i https://app.example.org/api/health
-```
-
-`200`, `{"ok":true}`, and `X-Content-Type-Options: nosniff` in the headers. The barrier is on the internet.
-
-If you use MongoDB Atlas, set `MONGODB_URI` to the application connection string with the database name in its path. Review the [Atlas IP access list](https://www.mongodb.com/docs/atlas/security/ip-access-list/) and restrict access to an approved connection path. If your host has no stable outbound address, arrange private connectivity or use the database service from the exercise.
-
-Test the whole flow. Register on the deployed site, log in and choose Buy access. In Stripe test mode, use the test card `4242 4242 4242 4242`. When you return to `/?checkout=success`, verify that the page shows paid access and that the endpoint received a successful delivery. Check for `paid=1` in the app log. For a restricted test, set `AI_ENABLED=true`, apply the change and try streaming a summary. Switch it off again after verifying the result. Record the URL, date and outcomes in `docs/security-audit.md` without including secrets.
-
-Here is a small model you can run here. It models the release gate: a list of Must controls, each with a status and an evidence string, and the rule that a tick without evidence is not a pass and that one failing Must blocks the release. It proves the rule can be stated. It does not prove any control; the audit's Evidence column and the live curl are where those are proven.
+Try reviewing three Musts here. One row looks empty. Another is missing entirely. Find them before you press Run.
 
 ```mamba run=checkpoint-10-4
-check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic message
-  present "PASS:", message
+required = ['account', 'readiness', 'restart']
 
-reviewRelease = (musts) ->
-  blockers = []
-  blockers.push "no Must controls supplied" unless musts.length
-  forEvery row from musts
-    evidenced = typeof row.evidence is "string" and row.evidence.trim().length > 0
-    if row.status is "PASS" and evidenced
-      keepGoing
-    reason = if row.status isnt "PASS" then row.control + ": " + row.status otherwise row.control + ": PASS with no evidence"
-    blockers.push reason
-  go: blockers.length is 0
-  blockers: blockers
+missingProof = (rows) ->
+  _.filter required, (name) ->
+    matches = _.filter rows, (row) -> row.name is name
+    return yes unless matches.length is 1
+    row = matches[0]
+    return yes unless row.status is 'PASS'
+    return yes unless typeof row.evidence is 'string'
+    row.evidence.trim().length is 0
 
-check reviewRelease([]).go is no, "an empty checklist blocks release"
+report = (rows) ->
+  gaps = missingProof rows
+  if gaps.length then "HOLD · #{gaps.join ', '}" otherwise 'Ready for review'
 
-audit = [{
-  control: "ownership enforced on every protected route"
-  status: "PASS"
-  evidence: "curl as Sera on premium feature: 403 (10.4 step 4, 2026-11-19)"
-
-}, {
-  control: "webhook signature verified over the raw body"
-  status: "PASS"
-  evidence: "CLI 400 after one changed character (10.2 step 8)"
-
-}, {
-  control: "duplicate event has no second effect"
-  status: "FAIL"
-  evidence: "countDocuments was 2 after resend"
-
-}, {
-  control: "AI routes bounded by budget and limiter"
-  status: "PASS"
-  evidence: ""
-
-}]
-review = reviewRelease audit
-check review.go is no and review.blockers.some((b) -> b.indexOf("duplicate event") is 0), "A critical integration gap blocks release"
-check review.blockers.length is 2 and review.blockers[1] is "AI routes bounded by budget and limiter: PASS with no evidence", "Explain the rejected or incomplete case"
-check review.blockers.indexOf("ownership enforced on every protected route: PASS") is -1, "a pass with evidence is not a blocker"
-
-fixed = _.map audit, (row) ->
-  if row.control.indexOf("duplicate") is 0
-    return {
-      control: row.control
-      status: "PASS"
-      evidence: "countDocuments 1 before and after restart (10.2 step 6)"
-    }
-  if row.control.indexOf("AI routes") is 0
-    return {
-      control: row.control
-      status: "PASS"
-      evidence: "429 with budget below current usage, 429 on the 31st call in a fresh window"
-    }
-  row
-
-check reviewRelease(fixed).go is yes, "every Must passing with evidence is a go"
-
-actorMatrix = (route, actor) ->
-  table =
-    "GET /api/premium-feature":
-      anonymous: 401
-      free: 403
-      paid: 200
-      otherPaid: 200
-    "GET /api/payments/status":
-      anonymous: 401
-      free: 200
-      paid: 200
-      otherPaid: 200
-  table[route][actor]
-
-check actorMatrix("GET /api/premium-feature", "free") is 403 and actorMatrix("GET /api/payments/status", "otherPaid") is 200, "the matrix states the expected status before the request is sent"
-present "ok: checkpoint-10-4"
+rows = [
+  {name: 'account', status: 'PASS', evidence: 'Two accounts read their own names'}
+  {name: 'readiness', status: 'PASS', evidence: ' '}
+]
+present report rows
+rows[1].evidence = 'Disconnected database gave 503'
+present report rows
+panic 'Lost a requirement' unless _.isEqual(missingProof(rows), ['restart'])
+rows.push {name: 'restart', status: 'PASS', evidence: 'TODO'}
+present report rows
+panic 'Check the example' unless missingProof(rows).length is 0
+present 'ok: checkpoint-10-4'
 ```
+
+![](checkpoint:checkpoint-10-4)
+
+That last row got through. Would you sign it?
+
+The program can find a blank cell. It can’t judge whether a sentence describes a test you ran. Change `'TODO'` to `'The page opened'`. Same result. Tell the guard which part of the restart test he’s missing.
+
+Try copying the account row twice. Why does the reviewer start with `required` and insist on exactly one match? Restore the original before moving on.
+
+## The demonstration
+
+### Close the summary desk for a minute
+
+Open **`summary-lab`** first. In a clean Bash shell use Node 24, the local `mongod` and the checks from 10.3. Leave real keys, database settings and Node preload scripts out. Keep these settings for both projects.
+
+```bash
+command -v mongod
+export MONGOMS_SYSTEM_BINARY="$(command -v mongod)"
+export MONGOMS_RUNTIME_DOWNLOAD=false
+export MAMBA_TYPECHECK=error
+```
+
+If the first line has no result, recover the [local database setup](/learn/7-2-dungeon-trials/) before continuing. Check that `api/gate-fixtures.mamba` and `api/fake-messages.mamba` are here. If you’re missing those, check which desk you’re sitting at.
+
+Bran paid for summaries. Suppose we need to pause generation during a fault. Do we need to stop taking payment updates? Should Bran still be able to read his account?
+
+In the lab’s **`api/app.mamba`**, add these two functions just above `makeApi`. You already imported `rateLimit`.
+
+```mamba
+open = (req, res, next) ->
+  unless process.env.AI_ENABLED is 'true'
+    return res.status(503).json error: 'Summaries paused'
+  next()
+
+burst = (limit) ->
+  rateLimit {
+    limit
+    windowMs: 15 * 60 * 1000
+    keyGenerator: (req) -> req.userId
+    message: {error: 'Pause before another summary'}
+  }
+```
+
+Change the first line of the factory to `makeApi = (access, ai, limit = 30) ->`. Inside `if ai`, keep the parser definition. Replace the line that mounts the summary routes with this one, at the same indentation.
+
+```mamba
+app.use '/api/ai', open, requireUser, access.requirePaid, burst(limit), parse, ai
+```
+
+Start on the left. The earlier limit for the whole API still runs. Then a missing switch or any value except the string `'true'` pauses both summary routes. We check the account before using its ID. Even a blank notice from a paid reader uses one place in the new counter. Where would you move the limiter if you wanted a different rule?
+
+The factory makes **one** counter for both routes. Its [default store](https://express-rate-limit.mintlify.app/reference/configuration) lives in this process. A fresh process starts over. Two workers could each let Bran through. We’ll use two places in fifteen minutes for the experiment, thirty by default. The daily allowance in MongoDB still measures tokens.
+
+### Can Sera use Bran’s last place?
+
+Save **`burst.mamba`** in the lab root. Predict which request will get 429. Now predict how many times the provider will have counted a notice by then.
+
+```mamba
+grab {practice, signup} from './lab.mamba'
+grab request from 'supertest'
+grab assert from 'node:assert/strict'
+grab {makeApi} from './api/app.mamba'
+grab {labGate, buy} from './api/gate-fixtures.mamba'
+grab {summaries} from './api/ai.mamba'
+grab {fakeMessages} from './api/fake-messages.mamba'
+grab {Usage} from './api/budget.mamba'
+
+practice (connect) ->
+  access = labGate()
+  waitForIt access.ready()
+  fake = fakeMessages()
+  ai = summaries fake, 'practice', 1000
+  server = waitForIt connect makeApi(access, ai, 2)
+  api = request server
+  bran = waitForIt signup api, 'Bran'
+  sera = waitForIt signup api, 'Sera'
+  post = (user, mode, text) ->
+    api.post("/api/ai/#{mode}").auth(user.token, {type: 'bearer'}).send {text}
+  me = -> api.get('/api/me').auth(bran.token, {type: 'bearer'}).expect 200
+
+  process.env.AI_ENABLED = 'false'
+  waitForIt buy server, access, bran.token
+  forEvery mode in ['summarize', 'stream']
+    waitForIt post(bran, mode, 'Café').expect 503, {error: 'Summaries paused'}
+  waitForIt me()
+  present 'Off · both 503 · account 200'
+
+  process.env.AI_ENABLED = 'true'
+  waitForIt api.post('/api/ai/summarize').send({}).expect 401
+  waitForIt post(sera, 'stream', 'Café').expect 403
+  forEvery mode in ['summarize', 'stream']
+    waitForIt post(bran, mode, ' ').expect 400
+  waitForIt post(bran, 'summarize', 'Café').expect 429, {error: 'Pause before another summary'}
+  assert.equal fake.counts + fake.calls, 0
+  present 'Guest 401 · Sera 403'
+  present 'Bran 400 + 400 + 429 · counts 0'
+
+  waitForIt buy server, access, sera.token
+  fake.mode = 'count'
+  waitForIt post(sera, 'stream', 'Café').expect 502, {error: 'Summary unavailable'}
+  assert.equal fake.counts, 1
+  assert.equal fake.calls, 0
+  assert.equal (waitForIt Usage.countDocuments()), 0
+  waitForIt me()
+  present 'Paid Sera 502 · usage rows 0 · account 200'
+```
+
+![](trace:wardBurst)
+
+Run `npx mamba --strict burst.mamba`. Which result would change if every reader shared one counter?
+
+![](checkpoint:ward-burst)
+
+That 502 is good evidence. Sera got far enough to ask for a count after Bran had run out of places. The stand-in threw an error. Her usage collection was empty. Look back at `lost` in 10.3. That 502 left 966 on hold. What happened between the two points of failure?
+
+The test changes a variable **inside its own process**. Setting a variable in another shell won’t change this running app. In a service that reads settings at launch, change the setting and restart the workers. Requests already past the switch can still finish.
+
+Rerun the old tests with summaries explicitly enabled for each command. Keep the switch off by default.
+
+```bash
+npm run build
+AI_ENABLED=true npx mamba --strict spirits.mamba
+AI_ENABLED=true npx mamba --strict panel.mamba
+```
+
+Find the lost reply and the browser’s successful retry after cancellation. Record the results, the two new commands and the burst test in the lab’s `docs/ai-feature.md`. Save your lab changes there in the separate project. Leave the switch, payment handlers and model there too.
+
+### Ask the ledger a better question
+
+Return to the **capstone root** from 10.1. Check `git status --short --branch` and read `TESTING.md`. Look for `check.mamba`, `server.mamba` and a single root `package-lock.json`. On the tutor’s desk there’s no `api/gate-fixtures.mamba`.
+
+A **readiness check** asks whether a service can handle work now. For our rehearsal I want the Express route to get an answer from MongoDB. A [ping](https://www.mongodb.com/docs/manual/reference/command/ping/) asks the database to respond to a command. Even a database that can’t take a write might answer. Keep a real registration in the test.
+
+In the capstone’s **`api/app.mamba`**, add `grab mongoose from 'mongoose'` with the imports. Put this route inside `makeApi` right after `app.use '/api', throttle 100`. Indent the whole block two spaces.
+
+```mamba
+app.get '/api/health', (req, res) ->
+  attempt
+    db = mongoose.connection.db
+    if db
+      reply = waitForIt db.command {ping: 1}
+      return res.json {ready: yes} if reply.ok is 1
+  onFail err
+    return res.status(503).json {ready: no}
+  res.status(503).json {ready: no}
+```
+
+Why put it here? Helmet and the rule against caching API replies have already run. Checking readiness won’t spend one of the ten places reserved for login and registration. It does spend one of the hundred general places. How could an eager monitor make its own checks start returning 429?
+
+Save **`ready.mamba`** at the capstone root. This is the only place we’ll deliberately disconnect the database. Check the import of `practice` before you run anything.
+
+```mamba
+grab {practice, signup, origin} from './lab.mamba'
+grab assert from 'node:assert/strict'
+grab mongoose from 'mongoose'
+grab request from 'supertest'
+grab {makeApi} from './api/app.mamba'
+grab {mount} from './dist/main.js'
+
+practice (connect) ->
+  app = makeApi()
+  server = waitForIt connect app
+  mount app, origin(server)
+  api = request server
+  page = -> api.get('/').expect('Content-Type', /html/).expect 200
+  health = -> api.get('/api/health').expect('Cache-Control', 'no-store')
+  waitForIt page()
+  waitForIt health().expect('X-Content-Type-Options', 'nosniff').expect 200, {ready: yes}
+  present 'Page 200 · health 200 · nosniff'
+  waitForIt api.get('/api/me').expect 401
+  forEvery name in ['Bran', 'Sera']
+    user = waitForIt signup api, name
+    reply = waitForIt api.get('/api/me').auth(user.token, {type: 'bearer'}).expect 200
+    assert.deepEqual reply.body, {_id: user._id, name, email: user.email}
+    present "#{name} · 200 · #{reply.body.name}"
+  waitForIt api.get('/api/payments/status').expect 404, {error: 'Unknown route'}
+  waitForIt api.post('/api/ai/stream').send({}).expect 404, {error: 'Unknown route'}
+  present 'Guest 401 · payment status 404 · stream 404'
+  waitForIt mongoose.disconnect()
+  waitForIt health().expect 503, {ready: no}
+  waitForIt page()
+  present 'Disconnected · health 503 · page 200'
+```
+
+`signup` registers a fresh account and logs in. `assert.deepEqual` compares the whole record. What if Sera gets 200 and a perfectly good account that starts with the letter B?
+
+![](trace:wardReadiness)
+
+Run the original account test and the new one. Each gets its own database.
+
+```bash
+npm run build
+npx mamba --strict check.mamba
+npx mamba --strict ready.mamba
+```
+
+![](checkpoint:ward-ready)
+
+There’s the guard’s 200. The Kofu page can draw the login form with no database. Hold your hand over the last line. Could any of the earlier results have told you what to expect?
 
 ## Where it breaks
 
 ![](diagram:session-10-4/fig2-diagnosis)
 
-### Paid feature bypassed
+### I got 200 on the wrong desk
 
-The page hides the panel for unpaid accounts, and `POST /api/ai/summarize` still answers Sera, because `requirePaid` was on the premium route and not on the AI router. The check lives where the work happens, next to the operation, not in the component that draws the button. Call every paid route with an unpaid token and a curl command, from the terminal, and expect 403 from each. A hidden button is invisible to curl, to a replayed request, and to the second client somebody writes against your API next year. They see the route.
+If `/api/health` returns HTML, check the path, the order of the API and Kofu handlers and the server you started. This test expects JSON with `ready`. If `/api/me` returns Bran to Sera, stop the release. Follow the verified subject into the database query. Adding another login prompt to the page won’t change that query.
 
-The same shape with a different costume: an order marked paid by anything other than the webhook. If a success page, an admin shortcut, or a seed script can write `status: 'paid'`, the gate has a second key. Search the API for the string `'paid'` and confirm the only write is in `routes/webhooks.mamba`, after `constructEvent`.
+The two 404s check two particular requests. Read the mounted routes too. What other lab URL would you try before claiming that the ledger has no checkout?
 
-### AI outage blocks core product
+### The readiness check took a minute
 
-The provider timed out and the whole page went blank, or the login route hung behind the same failure. The assistant is a feature, not the process. Give the call a time limit, which `timeout: 20000` on the client is; catch its failure and answer a clear 502 on that route alone; keep the switch so the route can be turned off without editing code. Test it by pointing the client at a port that refuses connections, `ANTHROPIC_BASE_URL=http://127.0.0.1:9`, not by hoping the provider stays up through the demo. Then look at state after the failure: a failed count leaves the total unchanged, a failed generation retains its reservation, no partial summary was saved, and `/api/premium-feature` still answers 200.
+We disconnected on purpose. A slow network could leave a real database command waiting. Measure how long a failed check takes. Set and test connection and operation deadlines for the driver you deploy. Give the monitor its own deadline. Treat a missing answer as a failed check. Our test hasn’t measured that wait.
 
-### Checklist has no evidence
+### The build works on my machine
 
-The audit is all PASS and no cell says how. A tick is a claim. Attach the evidence: the curl and its status, the log line, the `countDocuments` output, the date. A claim you cannot re-run is a memory, and memories are what you will trust during the next incident unless you wrote the command down. When you show the audit to anyone, open one piece of evidence rather than scrolling the table. The table is the contents page. The evidence is the control.
+Open `package-lock.json` and search for `file:local/`. Did you use the archive fallback from 10.1? The packages in `local/` are ignored. A second machine can have every commit you made and still be short two files.
+
+There’s a second trap in `main.mamba`. The build exports `mount`. Starting the built file alone doesn’t call it. Find the file that calls it. Now follow that file’s first import until you get to `MongoMemoryServer.create()`. How long will the accounts last?
 
 ## Your turn
 
-Ward the kingdom from `~/projects/<capstone-name>`. The Railway CLI is logged in; the Stripe Dashboard is in test mode; nothing local is running.
+### Rehearse the commit
 
-1. Write `docs/security-audit.md` from the template. Fill the Inventory from your routes and the Must rows from the evidence you already have in `docs/threat-model.md`, `docs/payments.md`, and `docs/ai-feature.md`. Leave the live URL blank.
-2. Add `aiLimiter` and `requireAiEnabled` to `api/routes/ai.mamba` and `AI_ENABLED=true` to `api/.env`. With `AI_ENABLED=false`, summarize is `503` and login is `200`. With `true`, send empty text as a paid user. The first thirty requests in a fresh window fail validation with `400` without spending tokens. The thirty-first returns `429`.
-3. Start with `ANTHROPIC_BASE_URL=http://127.0.0.1:9`. Summarize is `502` within a moment; premium is `200`; the user’s token total stays unchanged. Remove the override and restart the API before exercising the actor matrix.
-4. Run the actor matrix: anonymous, Sera, Bran, and a second paid account against every `/api` route, with curl. Write the expected status before each call and the observed status beside it in the audit.
-5. Add the root `package.json`, `railway.json`, the verified proxy setting and the static file handler. Build the client locally once and confirm `http://localhost:4100/` serves the page. Commit.
-6. `railway init`, then `railway up`. The deploy log shows `FATAL: missing environment variable MONGODB_URI`. `railway add --database mongo --json`, then `railway domain`.
-7. Register the Stripe test endpoint for your deployed domain and enter its signing secret with the other settings in the app service’s Variables tab. Generate a fresh `JWT_SECRET` for this deployment. Check that `/api/health` returns `200` with `X-Content-Type-Options: nosniff`.
-8. Buy access on the deployed site with a Stripe test card. Confirm `paid=1` in the logs and paid access on the page. Verify the stream in a restricted test as described above and switch generation off afterwards.
-9. Fill in the live URL, the last run date, and the release decision in the audit. Commit and push.
+In the capstone, add the new test and its prediction to `TESTING.md`. Keep your audit draft open. We’ll commit it separately so we can put the ID of the code we tested in the report.
 
-If step 7 shows `MongoDB connection failed`, open the database service's Variables tab and compare `MONGO_URL` with what you appended; the database name goes before any `?` in the URL. If step 8 shows `400` on the endpoint page in Stripe, check that you used the signing secret for the deployed endpoint and that the route still receives the raw request body.
+Read the changes privately. Check the files already tracked as well. A new ignore rule won’t take a previously tracked file out of a commit. If you discover a secret, stop and use [the response from 10.1](/learn/10-1-barrier-magic/).
+
+```bash
+git status --short
+git ls-files
+git diff
+git add api/app.mamba ready.mamba TESTING.md
+git diff --cached --name-only
+git diff --cached
+```
+
+Expect just those three staged files. If the review passes, commit them and copy the ID into your audit.
+
+```bash
+git commit -m "Check ledger readiness with and without MongoDB"
+git rev-parse HEAD
+```
+
+Now leave your working copy behind. [Git archive](https://git-scm.com/docs/git-archive) gives us the files from that commit. We’ll unpack them into a fresh private directory. The two copies under `local/` are the only extra inputs we’ll allow if the lockfile needs them. Use the original trusted archives. Keep them out of Git and out of anything you distribute.
+
+Run this from the capstone root in the same shell. [npm ci](https://docs.npmjs.com/cli/v11/commands/npm-ci/) needs the locked packages in your cache or available from your package sources. The parentheses keep the directory change inside the rehearsal.
+
+```bash
+(
+  set -eo pipefail
+  trial=$(mktemp -d)
+  git archive HEAD | tar -x -C "$trial"
+  if grep -q 'file:local/' "$trial/package-lock.json"
+  then
+    mkdir "$trial/local"
+    cp local/mambascript-2.0.3.tgz local/codecomeup-kofu-2.0.3.tgz "$trial/local/"
+  fi
+  cd "$trial"
+  npm ci
+  npm run build
+  npx mamba --strict check.mamba
+  npx mamba --strict ready.mamba
+  npm start
+  npm start
+)
+```
+
+Yes, there are two starts. Here’s what to do between them.
+
+1. **First address.** Open the printed address in a private window. Register Bran at `bran@example.com` with a fresh practice password. Log in. Look for **Signed in as Bran**. In the browser’s Network panel find 201, 200 and 200 for register, login and me. Write down only paths and statuses.
+2. **Between runs.** Close that window. Press Enter in the terminal. Wait for the second address. Don’t register again.
+3. **Second address.** Open the new address and log in with exactly the same details. Look for **Check email and password**. Check the login status. Press Enter in the terminal to finish.
+
+![](checkpoint:ward-restart)
+
+I got **401**. That result alone could mean a typo. Follow `practice` into its `regardless` block and find `db.stop()`. Now find the new database at the start of the next run. We asked for a fresh ledger and got one.
+
+If installation stopped at a missing archive, leave the rehearsal OPEN until you restore the trusted files and rerun it. Even a successful run with those two copies leaves a question about shipping. Can the build machine fetch every dependency from an approved source using only the reviewed manifest and lockfile? Switch to available, verified registry releases, review the new lockfile and repeat the rehearsal without copying local files before distributing this build.
+
+### Give each gate its own answer
+
+Make the next section of `docs/security-audit.md` a table. I’d start here. Fill in the date, revision and evidence from **your** run. Keep lab results in their own section with their own revision or dated file list.
+
+```markdown
+Ledger revision · …
+Date and environment · …
+
+| Gate | Must | Result | Evidence |
+| --- | --- | --- | --- |
+| Local | Registration limits what gets saved and returned | OPEN | |
+| Local | Both forms share the limit | OPEN | |
+| Local | Guest refused and each account reads its own record | OPEN | |
+| Local | Health changes when MongoDB disconnects | OPEN | |
+| Local | Fresh build and browser sign-in | OPEN | |
+| Hosted test | Builder can fetch every locked package | OPEN | |
+| Hosted test | Accounts survive a service restart | OPEN | |
+| Hosted test | Secrets, proxy and readiness checked on the host | OPEN | |
+| Public | Tutor can save, reload and mark a lesson Paid | OPEN | |
+| Public | Other tutor cannot read or change that lesson | OPEN | |
+```
+
+Here’s one of my results. **Hosted test · Accounts survive a service restart · FAIL.** In the two-start rehearsal, the first login gave 200 and the second gave 401. `server.mamba` starts a fresh practice database each time. I’d attach that to the date and commit, then name the person who’ll replace the launcher.
+
+Give your reviewer one more column for the next test. For the tutor’s deployment on Railway, I’d want the following changes and observations **before inviting anyone**.
+
+| Change to make | What to verify in an isolated staging environment |
+| --- | --- |
+| Build the single root package with Node 24 and `npm run build`. Write a service launcher without `lab.mamba` or `settings.mamba`. | With a missing key it stops before listening. With the right settings it connects to a private persistent database, calls `prepare`, mounts the API and built Kofu page and listens on the host’s `PORT`. |
+| Supply `MONGODB_URI`, a fresh random `JWT_SECRET` in the format `prepare` checks, the HTTPS `KOFU_ORIGIN` and a separate random `KOFU_SESSION_KEY` through [service variables](https://docs.railway.com/variables). Change `mount` to use the supplied values. | Keep the keys stable across restarts. Log in after restarting only the app. Verify the same account ID. Practice restoring a backup into a separate database. |
+| Review [Express proxy trust](https://expressjs.com/en/guide/behind-proxies/) for the actual network path. Plan shared counters if several processes serve requests. | Verify distinct clients get the intended limits. Check the page, its assets and the API over HTTPS. Inspect the HTML response headers separately from Helmet on `/api`. |
+| Configure the [deployment health check](https://docs.railway.com/deployments/healthchecks) for `/api/health`. Give probes a bounded rate and a deadline. | See the intended build answer 200. Exercise a dependency failure in isolation. Test monitoring after startup and rehearse restoring the last working build. |
+
+Railway checks a new deployment before routing traffic to it. That check won’t keep watch after it goes live. Who gets the first alert if Sera takes the ledger away tomorrow?
+
+Leave anything you haven’t exercised OPEN. The current `npm start` is still a practice command. Keep the rehearsal local.
 
 ## The quest
 
 ![](diagram:session-10-4/fig3-evidence)
 
-The deliverable is `docs/security-audit.md`, complete, with the live URL at the top and a release decision at the bottom, committed and pushed. Every Must row has a status and an evidence cell that names a command, a step number, and a date. Known gaps lists what is not done with the session that does it: refunds and `async_payment_failed`, a limiter store shared across processes, and the tests Unit 12 will add around the three features.
+Hand the guard a decision he can repeat.
 
-- The live URL, and the `curl -i` of `/api/health` against it showing `200` and Helmet's headers.
-- The `railway logs` line `webhook evt_...: order ... paid=1` from a purchase on the live site.
-- The Stripe endpoint page showing one delivery with `200`.
-- The actor matrix for every `/api` route, expected and observed.
-- The `503` from `AI_ENABLED=false` and the `502` from the refused port, each beside a `200` from login or premium in the same run.
-- The release decision line, dated.
+- Start with the inventory and a table of expected and observed replies for a guest, Bran and Sera. Include the **contents** of the account replies you checked by listing the field names and which fictional account matched.
+- For each Must, give the test file or command, the observation and the revision and date it belongs to. For every gap, name the risk, the person taking it on and the next test. Include any unresolved dependency or secrets review.
+- In the separate lab section, explain why the switch let a payment through and why Sera’s 502 helped test the limiter. Cite the [signed replay](/learn/10-2-sealed-gates/) and the interrupted stream. Mark live payment and model behavior untested.
+- Finish with three dated decisions. Name the evidence that would change each one. My local rehearsal passed. I’d keep the hosted test closed because the second login failed. I’d keep the public launch closed even after fixing that. I still owe the tutor a private way to mark Tuesday Paid.
+
+Review the audit for private details before you save it. Stage just `docs/security-audit.md`, inspect `git diff --cached` and commit your decision. Check `git status --short --branch`. If you changed the code after the rehearsal, run the checks against the new commit and update the report.
 
 ## Side quests
 
-The quick reference is the glossary for the audit's rows, idempotency is the Must row about duplicates said properly, and observability is what turns `railway logs` from a scroll into a question you can ask.
+Open **Which settings belong to the launcher?** in [Modules](/docs/basics/modules/). Pass the two probes in the opposite order. Which part of our rehearsal should run once at launch? Which part should happen for every check?
+
+Try **Who can act on a 503?** in [Error-handling design](/docs/hard-parts/error-handling-design/). Put the two 503s from today side by side. Which one should keep the tutor from signing in? Who could restore the missing feature in the other case?
+
+### Could you tell the two requests apart?
+
+Use a **spare fullstack starter** for [Can the desk open?](https://kofu.codecomeup.com/docs/cli/#ready-for-guests). Leave the ledger and summary lab stopped. This time you control a switch in place of the database.
+
+Start with `DESK_READY=no`. Open the page. Before you press **Check readiness**, find the first document in the Network panel. What status did it have? Now press the button.
+
+![](checkpoint:wait)
+
+Stop the process, set `DESK_READY=yes` and restart the same build. Reload and check again.
+
+![](checkpoint:open)
+
+Which line in the component would catch an HTML page that came back with 200 by mistake? How would you check for the same mistake on the ledger?
 
 ## Before next session
 
-Unit 11 is about money of a different kind: who funds the thing you just shipped, and on what terms. Next session opens with your capstone's live URL in a browser and the product spec beside it, and asks what milestone the next ninety days should reach and what it costs to get there. Reread `docs/product-spec.md` tonight with the live site open, and note every place the spec promises something the site does not do yet; that list is the start of the milestone.
+Open the product spec you kept in [Field Work](/learn/8-4-field-work/). Mark each promise you could show a tutor today. Which features ran only in the separate practice lab? Save a dated **v1.1** with those limits and the questions still open. Keep the earlier version in Git.
 
-One thing stays running between sessions, on purpose: the Railway deployment. It is a server now, and it stays up without your laptop. Stop the local API and client with Ctrl-C. The Stripe endpoint stays registered, in test mode; nothing goes live with real cards until you decide it does, and that decision is not in this unit.
+Leave both projects stopped. Bring the decision, `docs/product-spec.md` and `docs/system-design.md` to [Rallying the Villagers](/learn/11-1-rallying-the-villagers/). Circle the first promise in the spec you couldn’t demonstrate today.
+
+The guard has found the ledger. Bran has found the line about two hundred tutors. He’s already working out what they might pay.
+
+How many of them have you met?

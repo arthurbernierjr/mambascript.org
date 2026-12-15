@@ -2,158 +2,104 @@
 title: Indentation
 section: docs
 tier: basics
-description: How the shape of the lines tells MambaScript where a block begins and ends, where a statement stops, and how a long line continues.
+description: Use indentation to decide which lines run together, where a block ends and how a long expression continues.
 sessions: [3.1]
 go-deeper: ["YDKJS: Types & Grammar ch5 — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch5.md", "MDN: Lexical grammar — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Lexical_grammar", "Book: 02 Basic MambaScript"]
 ---
 # Indentation
 
-In MambaScript the layout of the code is the structure of the code. The lines indented under `if ready` are what runs when `ready` is `yes`; the lines indented under `greet = (name) ->` are the function's body; stepping back out ends the block. A statement ends at the end of its line, unless the line clearly is not finished: it ends with an operator, a bracket is still open, or the next line starts with a dot. Those three rules replace braces, semicolons and `end` keywords.
+When a cart is empty, should the shop print a receipt? What about a closing message? In MambaScript you can answer both questions by looking at the left edge of each line. A **block** is a group of lines that belongs to a function, condition or loop. Indent to enter a block. Move back to the previous level to leave it.
 
-> **If you already know JavaScript:** indentation compiles to braces and newlines to semicolons; a leading `.` continues a member chain; an operator at the end of a line continues the expression on the next line at the same indentation; `;` still separates statements on one line.
+> **If you already know JavaScript:** The compiler uses indentation to place braces around a block. Most statements end at a newline. A leading dot can continue the same expression.
 
 ## Syntax
 
-| Rule | What it means |
-|---|---|
-| A deeper indent opens a block | only after a line that can take one: `->`, `if`, `forEvery`, `blueprint`, `attempt`, a key with `:` and nothing after it, `then`-less headers |
-| A shallower indent closes it | several blocks may close at once |
-| Any width, consistently | two spaces is the convention; tabs work; never mix within a block |
-| Blank and comment-only lines do not count | they may sit at any depth |
-| A statement ends with its line | unless one of the next three rules applies |
-| A line ending with an operator continues | the right side follows on the next line **at the same indentation** |
-| A line starting with `.` continues | the method chain goes on (`.map(…)` then `.filter(…)`) |
-| An open bracket continues | `(`, `[`, `{` may hold indented lines until they close |
-| An implicit object may continue under its call | `server.listen` then indented `port: 3000` lines |
-| `then` puts a body on the same line | `if ready then go()` |
-| `;` separates statements on one line | `a = 1; b = 2` |
+Start top-level lines at the left margin. Use two spaces for each new level. Other widths work when the lines agree. Blank lines and comment-only lines leave the current level alone.
 
-The first line of the file sets the base indentation; every top-level statement must start there.
+| What you want | Where the next line goes |
+|---|---|
+| Run several steps after `if ready`, `forEvery item in cart` or a function arrow `->` | One level deeper |
+| Run a second step in the same block | Directly under the first step |
+| Finish one or more blocks | Back to an earlier indentation level |
+| Give a key like `price:` a nested object | Indent its fields under the key |
+| Pass an object to a call without braces | Indent the key and value pairs under the call |
+| Continue a method chain | Begin the next line with a dot |
+| Continue a sum after `+` | Keep the next operand at the same level as the line ending in `+` |
+| Split a list or call over several lines | Open `[` or `(`, indent the items and line the closing bracket up with the start |
+
+For a single short action, `if ready then serve()` keeps the body on the same line. Use a block when you want to see which steps depend on the condition.
 
 ## Examples
 
-```mamba
-hp = 20
-if hp > 0
-  present "standing"
-  if hp < 50
-    present "but hurt"
-present "done"
-```
-Prints `standing`, `but hurt`, `done`. Each deeper indent is a block inside the one above; `present "done"` is back at the top.
+### Follow a receipt through three levels
 
 ```mamba
-total = [3, 1, 2]
-  .sort((a, b) -> a - b)
-  .map((n) -> n * 10)
-  .reduce(((sum, n) -> sum + n), 0)
-present total
+receipt = (cart) ->
+  if cart.length > 0
+    present "Receipt"
+    forEvery item in cart
+      present item
+  present "Thank you"
+
+receipt ["tea", "cake"]
+receipt []
 ```
-Prints `60`. Lines that start with a dot continue the chain; each callback is wrapped in parentheses so the next dot attaches to the whole call.
+
+The first call prints `Receipt`, `tea`, `cake` and `Thank you` on separate lines. The second prints only `Thank you`. That last print lines up with `if`, so it runs once per call, even for an empty cart. The two calls themselves start at the left margin, outside the function.
+
+### Continue a calculation
 
 ```mamba
-sum = 1 +
-2 +
-3
-present sum
-long = Math.max(
+subtotal = 8 +
+4
+largest = Math.max(
+  8
   4
-  9
-  2
 )
-present long
+present subtotal, largest
 ```
-Prints `6` then `9`. After a trailing operator the next line continues at the same indentation (not deeper); inside open parentheses the arguments may sit on indented lines without commas.
 
-```mamba
-server = {listen: (options) -> present "listening on #{options.host}:#{options.port}"}
-server.listen
-  port: 3000
-  host: "localhost"
-a = 1; b = 2; present a + b
-if a is 1 then present "one" otherwise present "not one"
-```
-Prints `listening on localhost:3000`, `3`, `one`. An object passed to a call may continue underneath it; `;` and `then` keep short things on one line.
+This prints `12 8`. The plus sign still needs its second number. The open parenthesis gives the call room for a whole list of arguments. Each argument occupies a line of its own.
+
+### Read data and a method chain
 
 ```mamba
 menu =
   tea:
-    price: 2.5
-    tags: ["hot"]
+    tags: ["hot", "iced"]
   cake:
-    price: 4.75
-    tags: ["sweet", "baked"]
+    tags: ["sweet"]
 
-describe = (name, item) ->
-  tags = item.tags
-    .map((tag) -> tag.toUpperCase())
-    .join("/")
-  "#{name.padEnd 5} $#{item.price.toFixed 2}  #{tags}"
-
-forEvery name, item of menu
-  present describe name, item
+labels = menu.tea.tags
+  .map((tag) -> tag.toUpperCase())
+  .join(" / ")
+present labels
 ```
-Prints `tea   $2.50  HOT` and `cake  $4.75  SWEET/BAKED`. Nested data without a brace in sight, a chain continued across lines inside a function, and a loop body, all told apart by indentation alone.
+
+This prints `HOT / ICED`. The two `tags` lists belong to different items because `cake` lines up with `tea`. The leading dots extend one expression. Each closing parenthesis finishes a method call before the next dot.
 
 ## Where it breaks
 
-**An indented line under a line that did not open a block is an error.** The compiler says exactly that (MS1101) and points at the line:
+**Start with the line above the error.** If an ordinary statement like `present 1` is followed by a more deeply indented `present 2`, the default parser reports MS1101. Align the two statements. A call split after a comma can also be confusing. Put the arguments inside parentheses as in the `Math.max` example.
 
-```text
-app.mamba:2:3  SyntaxError  this line is indented but nothing opened a block
-```
+**Check which levels are open.** If a block starts four spaces in from the left margin, stepping back to two spaces skips the only valid outer level. The default parser reports MS1021. Choose four spaces to stay inside or zero to leave. Convert tabs to spaces if the lines look aligned but still fail.
 
-The usual cause is a call whose arguments spilled onto a new line with only a comma to carry them. A trailing comma does **not** continue an implicit call:
+**Check what needs to follow.** Indenting the `4` under `8 +` gives MS1107. Align it with `subtotal` or write the sum on one line. An `if` followed only by a comment has the opposite problem. It needs a real body (MS1119). The PEG parser may report a general syntax error in these cases.
 
-```mamba
-f = (a, b) -> a + b
-present f(
-  1
-  2
-)
-present f 1, 2
-```
-Prints `3` twice. Put the arguments inside parentheses, or keep them on one line.
+## Your turn
 
-**The right side of an operator continues at the same indentation, not deeper.** Indenting it is reported as "the right side of + is indented":
+Move `present "Thank you"` two spaces to the right so it lines up with `forEvery`. Predict the output for each cart, then run both calls. Move the line two more spaces so it lines up with `present item`. How many times does the message appear now?
 
-```mamba
-sum = 1 +
-2
-present sum
-```
-Prints `3`. This looks odd at first; the reason is that an indented line always means "a block starts here", and `+` does not take a block. Put the whole expression on one line when it fits.
-
-**A line between two indentation levels is ambiguous.** If a block is indented four spaces and the next line is indented two, the compiler cannot tell which block it belongs to (MS1021):
-
-```text
-app.mamba:3:3  SyntaxError  this line is indented more than the block it ends and less than the block above it
-```
-
-Line it up with one of the open blocks. Configuring your editor to insert two spaces for a tab helps keep levels consistent.
-
-**A continued chain needs an unambiguous end to each callback.** Version 2.0.2 accepts this pattern without wrapping the callback. For earlier compilers, wrap it to keep the next method on the list.
-
-```mamba
-right = [1, 2, 3]
-  .map((x) -> x * 2)
-  .filter((x) -> x > 2)
-present right
-```
-Prints `[ 4, 6 ]`. Wrap each callback in parentheses when the chain continues on the next line.
-
-**Mixing tabs and spaces in one block is an error.** Two lines that look aligned may not be: a tab is one character, however wide the editor draws it. The compiler reports mixed indentation rather than guessing. Pick spaces (two is the convention) and let the editor convert tabs.
-
-**The file may end inside a block, but a block may not be empty.** Ending the file while a function body is still open is fine. An `if` or `forEvery` with nothing indented under it (or only a comment) is an error (MS1119: expected an indented block or `then`). Put a statement there, or delete the header.
+**Check your answer.** The first change prints the message once after the cake and skips it for the empty cart. The second prints it after each item, twice in total. The only change was which block owned the line.
 
 ## In the course
 
-- 3.1 Mana Basics: Variables, Data Types, Operators, and Control Flow (/learn/3-1-mana-basics/)
+- [3.1 Mana Basics](/learn/3-1-mana-basics/) asks you to write an NPC’s dialogue. Align the final message with its condition if every player should see it.
 
 ## Go deeper
 
-- You Don't Know JS: Types & Grammar, chapter 5 "Grammar" (statements and expressions) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch5.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
-- MDN: Lexical grammar — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Lexical_grammar
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
-- Fancy Stuff: Implicit calls (/docs/fancy/implicit-calls/); Sequences (/docs/fancy/sequences/); Reference: Error messages (/docs/reference/errors/)
-- Reference: Indentation and lines (/docs/reference/#indentation-and-lines)
+- [Grammar](https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch5.md), chapter 5 of *You Don't Know JS: Types & Grammar* by Kyle Simpson, CC BY-NC-ND 4.0.
+- [Lexical grammar on MDN](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Lexical_grammar)
+- [Basic MambaScript](/book/02-basic-mambascript/) in *Smooth MambaScript*
+- [Implicit calls](/docs/fancy/implicit-calls/) and [sequences](/docs/fancy/sequences/)
+- [Indentation and lines](/docs/reference/#indentation-and-lines) and [error messages](/docs/reference/errors/)

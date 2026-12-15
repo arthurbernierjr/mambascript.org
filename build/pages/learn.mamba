@@ -12,6 +12,7 @@ grab {renderDoc, creatorCard, glanceCard} from '../render/doc'
 grab {escapeHtml, icon, chip, callout} from '../render/components'
 grab {routeStrip, weekBlocks, pathTree, docsBox, stageBox, termBox, stamp, unitVars} from '../render/path'
 grab {compileBlock, explainFailure} from '../compiler'
+grab {checkpoint, walkthrough, traceFigure} from '../render/lesson-media'
 grab {courseDiagram} from '../render/course-diagram'
 goals = require '../../content/learn/outcomes.json'
 
@@ -106,6 +107,8 @@ renderSessionPage = (ctx, page) ->
     callouts: yes
     storyQuotes: yes
     resolveImage: (href, alt) ->
+      return checkpoint s, href if href.startsWith 'checkpoint:'
+      return traceFigure href if href.startsWith 'trace:'
       usedDiagrams.push href
       return courseDiagram href if href.startsWith 'diagram:'
       return {src: href, alt} if /^https?:\/\//.test(href) or href.startsWith('/assets/')
@@ -185,8 +188,10 @@ renderSessionPage = (ctx, page) ->
   minWords = Number(fm.minWords ? 2400)
   ctx.warn "#{page.id}: #{r.words} words, the studio-script floor is #{minWords}" if r.words < minWords
   readMin = s.read ? Math.max(20, Math.round(r.words / 170 + r.codeBlocks.length * 1.2))
-  body = r.html.replace /(<h2 id="side-quests"[^>]*>[\s\S]*?<\/h2>)([\s\S]*?)(?=<h2 |$)/, (m, h, rest) -> "#{h}#{rest}#{docsBox s}"
-  body = body.replace /(<h2 id="where-it-breaks"[^>]*>[\s\S]*?<\/h2>)([\s\S]*?)(?=<h2 |$)/, (m, h, rest) -> "#{h}#{callout 'dont', 'Where it breaks', rest}"
+  # Markdown wraps stand-alone image tokens in a paragraph. A figure is already a block.
+  body = r.html.replace /<p>(<figure class="(?:lesson-check|lesson-trace|course-figure [^"]*)"(?: aria-labelledby="[^"]+")?>[\s\S]*?<\/figure>)<\/p>/g, '$1'
+  body = body.replace /(<h2 id="side-quests"[^>]*>[\s\S]*?<\/h2>)([\s\S]*?)(?=<h2 |$)/, (m, h, rest) -> "#{h}#{rest}#{docsBox s}"
+  # Markdown already wraps Where it breaks. A second inset leaves too little space for diagrams on phones.
   body = body.replace /(<h2 id="your-turn"[^>]*>[\s\S]*?<\/h2>)([\s\S]*?)(?=<h2 |$)/, (m, h, rest) -> "#{h}#{callout 'turn', 'Your turn', rest}"
   {before, after} = P.neighbours s
   glance = glanceCard [
@@ -222,7 +227,7 @@ renderSessionPage = (ctx, page) ->
     opener
     pager
     bodyClass: 'session-page'
-    beforeBody: saveControls(s.id) + lessonOverview(s.id)
+    beforeBody: saveControls(s.id) + lessonOverview(s.id) + walkthrough(s.id)
     source: creatorCard({})
     railActions: "<a href=\"/learn/#week-#{s.week}\">#{icon 'flag'}Week #{s.week} on the route</a><a href=\"#docs\">#{icon 'book'}Docs for this session</a>"
     description: goals[s.id.replace('.', '-')].summary

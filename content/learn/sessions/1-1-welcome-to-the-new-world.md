@@ -23,7 +23,7 @@ say:
 
 ## The hook
 
-This adventure is self-paced: 79 sessions, in order. Three sessions a week give you a suggested 27-week route; one a day gives you 79 days. Choose the days yourself. For a route that includes every side quest, roughly 100 days can be a planning target, with more time wherever the work needs it. The week labels are map coordinates, not a clock chasing you. Finish the quest's evidence before moving on, whether that takes one sitting or several.
+This adventure is self-paced: 79 sessions, in order. Three sessions a week give you a suggested 27-week route; one a day gives you 79 days. Choose the days yourself. For a route that includes every side quest, roughly 100 days can be a planning target, with more time wherever the work needs it. The week labels are map coordinates, not a clock chasing you. Today’s two guided labs take about 45 minutes beyond the reading. Save another hour or two for the independent build. A good place to take a break is right after your camp journal has three lines.
 
 Welcome to the New World. You are here because you chose to be here, and that already makes you different from most people.
 
@@ -35,7 +35,7 @@ Here is the plan. First we set up a professional development environment on your
 
 I do not care if you have never opened a terminal before. I do not care if you have decided this is not for you. That is old-world thinking. In this world the only stat that matters is whether you show up and do the work. Day one. Right now.
 
-The practice boxes on this page are **browser-based shell simulators**. Press **Run in terminal** to replay the example, or type a supported command at the prompt. Commands such as `mkdir`, `ls`, and `cat` work against temporary files inside that box. They do not run a real Bash process or access your computer. The simulator supports a subset of shell behavior; it cannot install packages, launch VS Code, run arbitrary programs, or verify your installed tools. Its tool versions are example responses. Rerunning an example or reloading the page resets its virtual files. Use these boxes to rehearse, then repeat the exercises in your real terminal.
+The practice boxes on this page are **browser-based shell simulators**. Press **Run in simulator** to replay the example, or type a supported command at the prompt. Commands such as `mkdir`, `ls`, and `cat` work against temporary files inside that box. They do not run a real Bash process or access your computer. The simulator supports a subset of shell behavior; it cannot install packages, launch VS Code, run arbitrary programs, or verify your installed tools. Its tool versions are example responses. Rerunning an example or reloading the page resets its virtual files. Use these boxes to rehearse, then repeat the exercises in your real terminal.
 
 ## The idea
 
@@ -79,6 +79,8 @@ Once you can name the three slots, an unfamiliar command stops being a spell and
 - `clear` wipes the screen. The text is gone from view, not from history. `Ctrl+L` does the same.
 - `history` lists recent commands your shell has saved. Your own breadcrumb trail.
 
+**Watch for the screen to clear.** Run this rehearsal once. The last line stays on screen because `clear` runs just before it. At the prompt, try `echo "Hello World"`, `pwd` and `whoami` one at a time. Read all three answers before you clear the screen yourself. Which answer names a folder?
+
 ```bash term=starter-skills
 echo "Hello World"
 echo "My name is $(whoami) and I am a developer now"
@@ -90,6 +92,8 @@ history
 clear
 echo "Level 1 complete"
 ```
+
+![](checkpoint:starter-skills)
 
 Press Run, watch, then type at the prompt yourself. Press the up arrow: your last command comes back, ready to run again or edit. `echo $SHELL` is a bonus: `SHELL` is a variable the system set for you, the dollar sign reads it, and the answer usually identifies your login shell. The simulator imitates a few Bash commands. On a Mac you may see `/bin/zsh`. If you started another shell, `echo $0` in your terminal can help identify the one running now.
 
@@ -140,7 +144,7 @@ node --version
 
 The first line downloads and installs `nvm`; the second installs the current LTS release of Node (24 or newer) and selects it for this terminal. Install the Windows version of VS Code from [code.visualstudio.com](https://code.visualstudio.com), and in VS Code install the **WSL** extension so the editor opens your Linux files directly.
 
-*Debian or Ubuntu Linux.* Open your terminal (`Ctrl+Alt+T` on most distributions) and run the same `apt` lines for Git and the same two `nvm` lines for Node. For VS Code, download the `.deb` from the website and install the downloaded package with your software manager. On another Linux distribution, use its package manager for Git and VS Code, then follow the Linux Node instructions above.
+*Debian or Ubuntu Linux.* Open your terminal (`Ctrl+Alt+T` on most distributions) and run the same `apt` lines for Git and both `nvm` blocks for Node, reopening your terminal between them. For VS Code, download the `.deb` from the website and install the downloaded package with your software manager. On another Linux distribution, use its package manager for Git and VS Code, then follow the Linux Node instructions above.
 
 > **Note:** Installs are the one part of day one that goes wrong for reasons that have nothing to do with you: a slow network, a permissions prompt, an older macOS. If something fails, read the last few lines of the error out loud, search the exact sentence, and keep going. WSL2 in particular takes a while and wants a restart. Nobody gets left behind over an installer.
 
@@ -154,30 +158,42 @@ which git node code
 echo $SHELL
 ```
 
-Your numbers will differ from these and that is fine; what matters is that a number comes back at all, and that `node --version` starts with `v24` or higher (if it shows an older release, check which Node installation your shell is using). `which` is the fourth command here and it answers "where does this program live?": the shell found `git` in `/usr/local/bin`, which is how it knew what to run when you typed the word. If `code --version` says command not found on a Mac, you skipped the Shell Command step above.
+Look for **Git 2.28 or newer** and **Node.js 24 or newer**. Session 1.3 uses `git init -b main` to name a new repository’s first branch. Older Git versions won’t recognize that option. If you see an older version after installing, reopen your terminal and check which copy it found. `which` is the fourth command here and it answers "where does this program live?": the shell found `git` in `/usr/local/bin`, which is how it knew what to run when you typed the word. If `code --version` says command not found on a Mac, you skipped the Shell Command step above.
 
 Take a ten-minute break here if you are following along in real time. In isekai anime even the hero rests at the inn.
 
 ### Add the MambaScript 2.0 compiler
 
-Node is the runtime underneath the compiler. It does not read a `.mamba` source file by itself. Make a small practice folder, install the compiler locally, and ask the installed executable for its version. Keeping it in the manifest and lockfile makes the environment reproducible when you clone the project later.
+Node runs the JavaScript that MambaScript generates. Let’s see both stages in your own terminal. Treat this first setup as a guided recipe. Run one step at a time and stop on an error.
+
+1. Make a new practice folder. `~` means your home folder. The first command creates the parent folder if needed. The second asks for a fresh folder. If it already exists, inspect it before continuing. Use a new name for a fresh attempt and change the next path to match.
+2. `cd` moves you into a folder. `&&` runs the command on its right only when the one on its left succeeds. Check the path printed by `pwd` before installing anything.
 
 ```bash
-mkdir -p ~/projects/mamba-toolcheck
-cd ~/projects/mamba-toolcheck
-npm init -y
-npm install mambascript@2
-npx mamba --version
+mkdir -p ~/projects && mkdir ~/projects/mamba-toolcheck && cd ~/projects/mamba-toolcheck && pwd
+```
+
+The path should end in `/projects/mamba-toolcheck`. Now `npm init -y` creates `package.json` with defaults. The install records your compiler there, puts its files in `node_modules/` and saves exact dependency versions in `package-lock.json`. The `npx` command uses the compiler in this project.
+
+```bash
+npm init -y && npm install mambascript@2 && npx mamba --version
+```
+
+Check for version 2 before continuing. The next line gives `printf` a format and a piece of text. `%s` places the text into the line and `\n` ends it. The shell sends the line to `hello.mamba` with `>`. That arrow replaces existing contents, so use a fresh file.
+
+```bash
 printf '%s\n' 'present "hello, new world"' > hello.mamba
 npx mamba --strict -c -p hello.mamba
 npx mamba hello.mamba
 ```
 
-Check that the reported MambaScript version starts with 2. Your lockfile records the exact version installed. The compile command prints generated JavaScript; the run command prints `hello, new world`. These are different pieces of evidence: the compiler can translate the source, then Node can execute the result. Keep `hello.mamba`, `package.json`, and `package-lock.json`; put `node_modules/` in `.gitignore` when you learn Git. Do not paste MambaScript into the browser's JavaScript console. The course run boxes compile for you; your terminal uses `npx mamba`.
+Read the last two answers separately. The compile command checks the source and prints JavaScript, including a line like `present('hello, new world');`. With `-p`, that code goes to the screen. The final command runs the program. Its output is just `hello, new world`, without quotes.
+
+Keep the source, manifest and lockfile. When you learn Git, put `node_modules/` in `.gitignore`. The practice terminals here simulate shell commands. To compile and run your own file, stay in `~/projects/mamba-toolcheck` in your real terminal and use `npx mamba hello.mamba`.
 
 If npm cannot find the compiler, first check the current directory and `package.json`. Run the command from the folder where you installed it. Do not solve a missing local dependency by repeatedly installing unrelated global tools. The compiler command-line guide linked with this lesson explains the same check in more detail.
 
-**Walkthrough 2: files and folders from the command line.** Five new commands and two symbols. Press Run and read each answer as it appears.
+**Walkthrough 2: files and folders from the command line.** Five new commands and two symbols. Press Run and read each answer as it appears. To try this on your machine, first run `cd ~` and `pwd`. Start from home so the website gets its own folder beside `projects`. If `my-website` already exists, choose a fresh name throughout.
 
 `mkdir` makes a directory, which is the old and correct name for a folder. `mkdir -p` makes a nested path in one go, creating every parent that is missing. `touch` creates an empty file for each name that doesn’t exist. For existing files, it updates timestamps and keeps the contents. `ls` lists what is in a folder: on its own, the current one; with an argument, that one. `cat` prints a file's contents to the screen. And `echo` with a `>` sends its text into a file instead of onto the screen.
 
@@ -198,7 +214,19 @@ Read what happened. One `mkdir -p` built four folders, because `my-website` did 
 
 > **Tip:** Keep both open all day: terminal on one side, VS Code on the other. Every time you make something in one, look for it in the other. By the end of the week the two views feel like one place seen from two angles, which is exactly what they are.
 
-**The camp.** Here is the same set of commands used to build something bigger, which you will rebuild yourself in a moment. Read the picture first: the commands on the left produce the tree on the right, and each slash in a path is one branch.
+**The camp.** Rehearse this one in the simulator. Save the real build for Lab 2 so you start with a fresh journal. Trace one branch in the picture first. Then follow the three paths below from the same starting folder. Which one will contain your first journal entry?
+
+```text
+isekai-camp/
+├── inventory/
+│   ├── weapons/
+│   ├── armor/
+│   └── potions/
+├── quests/
+│   ├── main-story/
+│   └── side-quests/
+└── journal/
+```
 
 ![](diagram:session-1-1/fig3-camp-tree)
 
@@ -217,6 +245,8 @@ cat isekai-camp/journal/day-01.txt
 ls -R isekai-camp
 code isekai-camp
 ```
+
+![](checkpoint:camp)
 
 Three things to notice. `cd ~` first: `cd` changes directory (the whole of next session is about moving around), and `~` is shorthand for your home folder, so the line means "go home before you build", which is a habit worth keeping. The journal is written with one `>` and two `>>`: the first line fills the empty file you made with `touch`, the next two add to it. And `ls -R` at the end walks the whole tree and prints every folder with its contents, which is how you check your work without opening anything. Eight directories inside the camp, five files, and one journal entry that is already true.
 
@@ -325,7 +355,11 @@ dev-environment-practice/
   screenshots/
 ```
 
-In `notes/session-01.txt`, use `echo` and `>>` to write at least five things you learned today, one per line. In `notes/commands-learned.txt`, list every command from this session with a one-line description, in the form `command - what it does`; there are at least twelve. In `practice/hello-world/index.html`, write a real HTML skeleton with `echo`, one line at a time, single quotes around each line because the lines contain double quotes and angle brackets:
+Move into the new base with `cd ~/dev-environment-practice`. Run `pwd` and `ls`. Stop if the location is wrong or any of `notes`, `practice` and `screenshots` is missing.
+
+In `notes/session-01.txt`, use `echo` and `>>` to write five things you learned, one per line. Choose **12 commands** from today and give each a line in `notes/commands-learned.txt`, like `pwd - prints the current directory`.
+
+Check that `practice/hello-world/index.html` is still empty. Write these five lines from the base folder. Single quotes keep the shell from interpreting the angle brackets inside the HTML.
 
 ```bash
 echo '<!DOCTYPE html>' > practice/hello-world/index.html
@@ -335,7 +369,14 @@ echo '<body><h1>Hello from the terminal!</h1></body>' >> practice/hello-world/in
 echo '</html>' >> practice/hello-world/index.html
 ```
 
-Those five lines assume you have moved into `dev-environment-practice` with `cd`; if you have not, put the folder name in front of each path. When the tree is built, run `ls -R dev-environment-practice` from your home directory. Trace the recursive listing back to the folders in your sketch. Then run it once more with the arrow, `ls -R dev-environment-practice > dev-environment-practice/screenshots/tree.txt`, so the `screenshots/` folder holds a text snapshot of the whole tree, and `cat` that file to check it.
+Read the result with `cat practice/hello-world/index.html`. Then go home with `cd ~`. Run `ls -R dev-environment-practice` and trace the branches against your sketch. Once they match, save the listing and read it back.
+
+```bash
+ls -R dev-environment-practice > dev-environment-practice/screenshots/tree.txt
+cat dev-environment-practice/screenshots/tree.txt
+```
+
+Did the list include `tree.txt` itself? Bash opens the destination before `ls` looks inside the folders, so the new file appears in its own snapshot. The browser simulator can collect the listing first and leave that name out. In both cases, the final `cat` should show the folders you built.
 
 Hints: `mkdir -p` builds nested folders in one command. `>` replaces, `>>` adds. If you forget a command, `history` has everything you have typed, and the `commands-learned.txt` you are writing is your own cheat sheet. Stretch goals, if you have time: write in your notes what `ls -R` does; try three commands we did not cover (`cal`, `uptime`, `df -h`) and add them to your list; search "customize zsh prompt" or "customize bash prompt" and give your prompt a colour.
 
@@ -354,7 +395,7 @@ Next session starts from the same home directory and builds new folders beside t
 
 ## Side quests
 
-Open Start Here and run the first greeting. Then use the command-line reference to explain why the compile command printed JavaScript and the run command printed your greeting.
+Open Start Here and skip the installation step. Save its first greeting as `docs-greeting.mamba` beside `hello.mamba` in your toolcheck folder. Run `npx mamba docs-greeting.mamba`, then `npx mamba hello.mamba`. Which greeting belongs to which file? Then use the command-line reference to explain why the compile command printed JavaScript and the run command printed your greeting.
 
 ## Before next session
 

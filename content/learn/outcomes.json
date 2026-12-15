@@ -171,7 +171,7 @@
     ]
   },
   "3-10": {
-    "summary": "Revisit the Monster Manual once you understand individual blueprints. Give two kinds of actors a shared contract, test both with the same battle function and explore why an actor can own an inventory without inheriting its methods.",
+    "summary": "If you’ve built a character with a blueprint, bring it back to the arena. An armored fighter and a slime face the same attack. Trace how each responds, then give each actor a bag and check that packing one potion leaves the other bag empty.",
     "outcomes": [
       "initialize parent and child state",
       "override a method and call its parent implementation",
@@ -207,10 +207,10 @@
     ]
   },
   "3-14": {
-    "summary": "A message formatter works on an arena object, then loses the arena’s name when passed to a timer. For learners who use callbacks, this experiment makes the meaning of @ visible across method calls, explicit receivers and bound functions.",
+    "summary": "Aria wins at North, but the replay credits a place called Replay. Follow one function from the arena to a button to see who supplies @. If you already know how to pass a callback, you’ll learn to keep its receiver and test that the right counter changes.",
     "outcomes": [
       "predict the receiver from a call site",
-      "reproduce a detached method failure",
+      "check what a detached call receives in two JavaScript modes",
       "compare bind with a bound arrow",
       "verify that two arenas keep distinct receivers"
     ]
@@ -294,10 +294,10 @@
     ]
   },
   "4-5": {
-    "summary": "Restart your server and compare an empty in-memory list with the quests still stored in MongoDB. This lesson introduces persistent storage to API builders taking their first steps with a document database.",
+    "summary": "What happens when yesterday’s receipt points to somebody else’s quest? If you’ve built the in-memory board, you’re ready to compare it with MongoDB. File one card, find it from a new process and test the rule that keeps two quests from claiming the same hero.",
     "outcomes": [
       "design a quest document with an identity field",
-      "prove a record survives a restart",
+      "read a saved quest from a new client process",
       "enforce uniqueness and interpret a duplicate key error",
       "compare query plans before and after indexing"
     ]
@@ -317,386 +317,394 @@
       "implement the seven INDUCES routes",
       "render user input safely in HTML",
       "use method override for edits and deletions",
-      "redirect after successful submissions to prevent duplicate writes on refresh"
+      "trace a successful write through a redirect and explain what Refresh repeats"
     ]
   },
   "4-8": {
-    "summary": "Use the same quest records to serve JSON to a program. If you’ve built server-rendered forms, this lesson shows how an API client recognizes success, bad input and missing data without following a page redirect.",
+    "summary": "Cyra rang the bell, but the card names the wrong tower. If you’ve built the guild’s HTML forms, you can now give another program a way to correct the record. Send JSON to the same collection and check whether the correction kept Cyra’s name and her hard-earned “done.”",
     "outcomes": [
-      "build JSON endpoints for listing, creating, updating and deleting quests",
-      "return consistent error bodies",
-      "test status codes and content types on both success and failure"
+      "route JSON requests through Express",
+      "read a created card at its public address",
+      "compare PUT and PATCH on the guild API",
+      "verify refused edits and deleted records with a fresh read"
     ]
   },
   "4-9": {
-    "summary": "Build registration and login, then use curl to call a protected account route. This lesson introduces authentication to developers whose APIs have so far treated every visitor to a protected page the same.",
+    "summary": "Ada signs in. One moment later the clerk asks who she is. If you can already send JSON requests, follow that missing piece of evidence from registration to a protected profile. You’ll see what the database keeps, what the client sends back and why yesterday’s pass can fail today.",
     "outcomes": [
-      "store a bcrypt hash and compare a login attempt",
-      "issue and verify an expiring token",
-      "demonstrate rejection of missing or expired credentials",
-      "keep signing secrets out of source control"
+      "inspect a practice account without printing secrets",
+      "compare a password with a bcrypt hash",
+      "issue and verify a token with an expiry",
+      "distinguish a missing credential from a missing permission"
     ]
   },
   "4-10": {
-    "summary": "Build an interactive quest board in Kofu using MambaScript. If you’ve handled browser events directly, you’ll see how components keep drafts and checkboxes attached to the right quests as the list changes.",
+    "summary": "Delete the lamp oil and somebody else’s shopping note turns up beside the roster. If you’ve worked with server-rendered pages, this is your first chance to catch a browser component remembering the wrong thing. Build a Kofu board, follow a keystroke and find out which part of a row survives a change in position.",
     "outcomes": [
-      "pass data and callbacks from a parent to a row",
-      "control an input with component state",
-      "derive an open count during rendering",
-      "test stable keys by deleting a row between two edited quests"
+      "trace props and callbacks between parent and child",
+      "connect an input to component state",
+      "test stable IDs against list positions",
+      "predict the results of two updates in one click"
     ]
   },
   "4-11": {
-    "summary": "Make a quest list and its tally agree, even while somebody filters the list or reloads the data. This lesson is for Kofu developers ready to coordinate sibling components and manage work that outlives a single render.",
+    "summary": "Why does the board say three quests are open when you can only see one? If you can already build a Kofu row, follow a click from that row into the parent. Then hide a ticking watch without losing a half-written title, and see what happens when two requests race.",
     "outcomes": [
-      "give shared records a common owner",
-      "keep form drafts local",
-      "cancel an outdated request",
-      "stop a timer when its component unmounts"
+      "choose an owner for shared state",
+      "derive a tally and a filtered list from the same records",
+      "stop an interval when its component leaves",
+      "prevent a late reply from replacing newer work"
     ]
   },
   "4-12": {
-    "summary": "Connect a Kofu todo board to an authenticated MambaScript API. If you can build a client and a server separately, this lesson brings them together and asks you to prove that each account sees only its own work.",
+    "summary": "Sera adds a task just as the connection drops. Is it safe to press Add again? If you’ve used a bearer token in a terminal and built a Kofu board, bring the two together. Save changes through an Express API and check the results with a fresh read and a second account.",
     "outcomes": [
-      "send a bearer token with protected requests",
-      "filter database operations by the signed-in owner",
-      "confirm a saved todo survives a reload",
-      "show a useful failure when the API goes offline"
+      "send credentials from a Kofu form",
+      "limit each database operation to the signed-in owner",
+      "handle a deletion with an empty response",
+      "keep an unconfirmed draft and check the saved list before retrying"
     ]
   },
   "4-13": {
-    "summary": "Build a spellbook from a blank project using the ideas behind the todo app. This is a transfer exercise for learners who want to design a second authenticated Kofu application without copying the first one.",
+    "summary": "Close the slate project and build a spellbook from a blank page. You’ll reuse the decisions you made about sign-in and ownership while working out new rules for names, schools and levels. This is a test for anyone who can follow a full-stack tutorial and wants to find out what they can build unaided.",
     "outcomes": [
-      "write the API contract before coding",
-      "validate a spell’s name, school and level",
-      "limit tokens to the intended application",
-      "test access with two accounts"
+      "describe the spell API before writing the routes",
+      "distinguish a missing level from zero",
+      "keep a temporary note beside its spell during sorting",
+      "verify account boundaries and check that each app accepts its own pass"
     ]
   },
   "4-14": {
-    "summary": "An adventurer can join several parties and play a different role in each. If you’ve modeled records with a single owner, this lesson shows how a membership collection represents a many-to-many relationship in MongoDB.",
+    "summary": "Mara joins a second party and somehow loses her first job. If you’ve built a list with one owner, you’re ready to give each membership a job of its own. Build two views of the same oath and see what happens when two clerks try to write it at once.",
     "outcomes": [
-      "store a role on a membership",
-      "prevent duplicate pairs with a compound unique index",
-      "query the relationship in both directions",
-      "compare populated results with the IDs stored on disk"
+      "model a many-to-many relationship with a membership collection",
+      "find the same oath by party and by member",
+      "compare populated names with the IDs in storage",
+      "test a compound unique index with competing inserts"
     ]
   },
   "4-15": {
-    "summary": "Bring accounts, private messages and inventory together in a guild hall. This project challenges developers who have built authenticated apps to choose the right data model for each feature and prove that the rules hold across users.",
+    "summary": "Build a guild hall where two people can exchange letters and supplies. This project brings together sign-in, MongoDB and Kofu for developers who have already built a board with an API. Check what each person can read and what happens to both packs when a transfer fails.",
     "outcomes": [
-      "test message access with three accounts",
-      "separate catalog details from each owner’s quantity",
-      "prevent duplicate holdings",
-      "check that spending and transfers cannot take a balance below zero"
+      "connect a Kofu client to an authenticated API",
+      "distinguish a sender’s outbox from a recipient’s inbox",
+      "spend an item with a conditional update",
+      "verify that a failed transfer leaves both packs unchanged"
     ]
   },
   "5-1": {
-    "summary": "Compare two requests for help with a guild hall route and decide which answer you can trust. This lesson gives developers new to AI assistance a six-part framework for specifying what they need and how they’ll judge it.",
+    "summary": "Two answers look good until the sender tries to open a letter. If you’re starting to ask AI tools for coding help, use the Guild Hall to practice writing requests and judging replies. Work with a chat tool or follow the supplied examples offline. Keep the cases that exposed a mistake.",
     "outcomes": [
-      "write a prompt that states role, task, tone, purpose, output and constraints",
-      "share a schema without exposing credentials",
-      "score both responses against the same acceptance criteria"
+      "write a six-part prompt for an existing project",
+      "share the necessary facts without exposing private records",
+      "score two answers against the same checks",
+      "distinguish a hand trace from a test run and save both kinds of evidence"
     ]
   },
   "5-2": {
-    "summary": "Add an unread count to the guild hall inbox through a sequence of prompts. Developers who can already write a focused request learn to guide an assistant across the API and Kofu client without losing track of existing behavior.",
+    "summary": "You’ve built an inbox. Now a reader wants to know how many letters still need attention. Practise giving a coding assistant examples it can learn from, then trace the number through a preview, an unauthorized request and two opens. You’ll use the failures to decide what belongs in your next prompt.",
     "outcomes": [
-      "select relevant examples from existing handlers",
-      "compare prompt versions by changing one instruction",
-      "verify the badge count after authorized and denied reads",
-      "rerun regression checks after each revision"
+      "Write a prompt with a counterexample and a testable rule.",
+      "Separate a preview from a change to a letter.",
+      "Verify who can mark a letter read and when its timestamp changes.",
+      "Display zero and recover from a failed refresh in Kofu."
     ]
   },
   "5-3": {
-    "summary": "Pair a remaining-character counter with a server rule that limits message length. This lesson is for developers moving from chat suggestions to coding agents that can edit their repositories in Claude Code or Cursor.",
+    "summary": "If you can review a small diff, you’re ready to give an agent a tightly defined job. Add a live message counter to the hall and watch what one fox does to the budget. Learn to catch an incomplete fix even when the server returns the status you expected.",
     "outcomes": [
-      "write a task brief with explicit file and permission boundaries",
-      "review the agent’s changes on a branch",
-      "test both sides of the message limit",
-      "undo an unwanted edit while preserving other work"
+      "Set boundaries for an agent in each project.",
+      "Count trimmed UTF-16 units in the form and the API.",
+      "Check the refusal message and the recipient’s inbox.",
+      "Inspect, undo and merge changes in separate repositories."
     ]
   },
   "5-4": {
-    "summary": "Rebuild a familiar guild hall feature with an assistant and measure the whole job, including review and repair. This experiment helps developers decide where AI saves time and where they still need practice.",
+    "summary": "For developers weighing whether an assistant saves time, the hall offers a fair trial. Rebuild the spending feature on a branch, race two requests for the last bottle and check what survives a reload. Decide which version you trust and whether you have enough evidence to compare the time each took.",
     "outcomes": [
-      "choose a comparable baseline and freeze the feature contract",
-      "measure implementation and verification time separately",
-      "rerun the original regression cases",
-      "explain the final code with the assistant closed"
+      "Freeze the acceptance checks before removing a feature.",
+      "Compare original and rebuilt behavior under overlapping requests.",
+      "Account for planning, coding, review, testing and repair.",
+      "Explain which version to keep and when to withhold a speed claim."
     ]
   },
   "6-1": {
-    "summary": "Prepare an Ubuntu cloud server for the guild hall. This lesson guides developers who have only run the app locally through setting up a deployment account while keeping a way back in if a change goes wrong.",
+    "summary": "Your hall works on your laptop. What should travel with it? If you’ve finished the Unit 5 trials, prepare two small releases and prove the API reaches its first settings check. Rehearse the login decisions locally or use a dedicated practice server to test each change while you still have a way back in.",
     "outcomes": [
-      "verify key-based access in a second terminal",
-      "check effective SSH settings before ending the original session",
-      "configure the firewall and confirm the Node version",
-      "document recovery steps privately"
+      "Distinguish a server fingerprint from a user key.",
+      "Explain when a new SSH connection is safe to rely on.",
+      "Prepare and compare two reviewed release snapshots.",
+      "Identify the first expected startup failure."
     ]
   },
   "6-2": {
-    "summary": "Give a small Express app a public address through Nginx and keep the process running with PM2. This lesson is for developers with a configured cloud server who want to understand which service answers each request.",
+    "summary": "Bran can read the sign outside the hall. Sera asks for a ping and gets an error. If you know how to run a Node app, follow those two requests through Nginx, diagnose what one slash can change and decide what evidence would prove that PM2 brought the app back.",
     "outcomes": [
-      "serve a static page and proxy API traffic",
-      "trace how a trailing slash changes a forwarded path",
-      "distinguish a route mismatch from an unavailable upstream",
-      "verify that the app returns after reboot"
+      "Trace a file request and a proxied request.",
+      "Predict the path Express receives.",
+      "Distinguish a missing route from an unavailable upstream.",
+      "Plan separate checks for sign-out, process failure and reboot."
     ]
   },
   "6-3": {
-    "summary": "Connect a domain to a working Nginx server and enable HTTPS for the main name and its www alias. If you’ve been reaching your app by IP address, this lesson helps you follow a request from DNS lookup to certificate validation.",
+    "summary": "Two people visit the same machine. One adds www and sees a certificate warning. If you’ve followed the hall’s proxy requests, use DNS answers, certificate names and HTTP redirects to locate the failure. You can solve the case offline or check both names on a dedicated practice domain.",
     "outcomes": [
-      "configure A and CNAME records",
-      "compare answers from two DNS resolvers",
-      "check the redirect and certificate names",
-      "test automatic renewal with a dry run"
+      "Trace an alias to an address.",
+      "Explain when a cached answer can change.",
+      "Check a requested name against the certificate the server sends.",
+      "Distinguish domain renewal from certificate renewal and test each appropriately."
     ]
   },
   "6-4": {
-    "summary": "Replace the temporary site with the guild hall, from the Kofu client to the Express API and MongoDB. This lesson helps developers who have configured a domain and HTTPS put a complete release online and prepare to recover it.",
+    "summary": "Bran sends a letter during a release. What happens to it when you put the old page back? If you’ve connected the Guild Hall client to its API, rehearse the switch here or try it on an isolated practice server. You’ll learn which checks tell you what shipped and which ones tell you what survived.",
     "outcomes": [
-      "serve the browser build and API from one origin",
-      "configure the server’s database connection privately",
-      "verify login and messaging through the public site",
-      "distinguish a code rollback from data recovery"
+      "Trace a browser request through Nginx to the API.",
+      "Compare a served script with the intended build.",
+      "Distinguish a login refusal from an unavailable API.",
+      "Roll back a page and verify the inbox separately."
     ]
   },
   "7-1": {
-    "summary": "Start with a failing test for a currency formatter, then make it pass and improve the implementation. This lesson is for MambaScript developers who have been checking results by hand and want repeatable tests for small functions.",
+    "summary": "Eight passing tests and Sera still has a bad receipt. If you can write a function, you can write down the result you expect it to return. Use Jest to catch two printing mistakes, repair them and find out how a wrong answer can survive a perfect coverage score.",
     "outcomes": [
-      "choose Jest matchers for values, structures and errors",
-      "prove a test fails for the intended reason",
-      "build array helpers test-first",
-      "use coverage to locate an untested case"
+      "Write a failing test for a specific receipt.",
+      "Read the difference between expected and received values.",
+      "Refactor a formatter without changing its output.",
+      "Check a coverage report against a deliberate mistake."
     ]
   },
   "7-2": {
-    "summary": "Turn the guild hall’s manual account, inbox and inventory checks into a Supertest suite. Developers comfortable with unit tests learn how to exercise real Express routes against an isolated MongoDB database.",
+    "summary": "Bran wrote the letter. Should he be able to open Sera’s inbox copy? If you’ve built the hall API and tried Jest, take that question through a real HTTP request and a disposable database. Check who can read a message and what stays in a pack when a transfer fails.",
     "outcomes": [
-      "separate application setup from starting the server",
-      "verify the database guard before clearing fixtures",
-      "test message access with multiple users",
-      "catch a balance update that allows overspending"
+      "Separate the Express app from server startup.",
+      "Protect test cleanup with an isolated replica set.",
+      "Compare successful reads with login, permission and missing-letter responses.",
+      "Verify saved balances after a refused spend or transfer."
     ]
   },
   "7-3": {
-    "summary": "Watch a real browser sign in as Sera and find Bran’s letter, then automate that journey on GitHub. This lesson helps developers with tested APIs catch failures that appear only when the Kofu screen and server work together.",
+    "summary": "All 25 checks pass, but Sera gets a letter from somebody called undefined. If you’ve tested the hall API, use Playwright to find the missing name on screen. Then prepare a workflow that can repeat the journey on another machine.",
     "outcomes": [
-      "prepare test data through the API",
-      "locate controls by their accessible names",
-      "wait for visible results instead of fixed delays",
-      "run Jest and Playwright in CI and inspect a failed run"
+      "Build a reviewed client snapshot for a browser test.",
+      "Wait for a specific login response and check the visible result.",
+      "Catch a wrong sender field and verify the repair after a reload.",
+      "Compare a local run with the evidence a hosted job would produce."
     ]
   },
   "7-4": {
-    "summary": "Decide whether the guild hall is ready to release by matching user risks to evidence. This lesson is for developers with unit, integration and browser tests who need to explain what their passing checks actually prove.",
+    "summary": "Bran could fix his draft by deleting one comma. The hall tells him to check the recipient instead. If you’ve run the model, API or browser exercises, use that mistake to decide where a test belongs. Then rehearse a handoff so another person can tell what passed and what still needs checking.",
     "outcomes": [
-      "rank failures by impact",
-      "add database tests for missing model rules",
-      "reproduce a regression and run the suite from a clean clone",
-      "document manual checks and remaining risks before merging"
+      "Rank the risks in a test plan.",
+      "Distinguish a model validation failure from an unhelpful HTTP reply.",
+      "Test an inbox filter with two different readers.",
+      "Rehearse a clean checkout and document the limits of the results."
     ]
   },
   "8-1": {
-    "summary": "You’ve built the guild hall. Now pick a problem that matters to someone you can interview, then practice listening without pitching a solution. This lesson is for developers choosing their first capstone.",
+    "summary": "A tutor sends two reminders for the same lesson. What would you need to know before building a third? If you’re choosing a capstone, rehearse an interview with a fictional tutor, separate the speaker’s words from your own guesses and plan how to check one of those guesses with permission.",
     "outcomes": [
-      "write seven questions about past behavior",
-      "separate observations from interpretations on an empathy map",
-      "schedule interviews while keeping participant identities private"
+      "Turn a capstone idea into a question about a recent event.",
+      "Write seven neutral questions with follow-ups.",
+      "Trace an empathy map back to numbered practice notes.",
+      "Plan a voluntary conversation or a clearly labeled solo rehearsal."
     ]
   },
   "8-2": {
-    "summary": "How do you decide which features to build first? If you have a capstone idea and a practice interview, this lesson turns them into a backlog you can defend and a GitHub Projects board you can use.",
+    "summary": "A tutor asks for payment twice. If you’re planning your first app, use that mistake to decide what belongs in it. Turn a guess into a test, score ten ideas and see why the card with the highest score has to wait.",
     "outcomes": [
-      "write user stories and label their sources",
-      "define normal, boundary and failure cases",
-      "use MoSCoW and RICE to prioritize work and explain dependencies"
+      "Separate a story from its source.",
+      "Write acceptance examples for five Musts.",
+      "Recalculate a RICE score.",
+      "Arrange the work on a four-column board."
     ]
   },
   "8-3": {
-    "summary": "This lesson helps solo developers turn a ranked backlog into four realistic capstone sprints. You’ll compare unfamiliar tasks with work you’ve already finished on the guild hall and choose what fits into the time you have.",
+    "summary": "How much can you finish by the next demo? If you work alone or with a small team, start with a week you can actually spare. Plan four sprints, agree on what counts as Done and look back at a test that let you down.",
     "outcomes": [
-      "estimate stories with relative points",
-      "select a first sprint with room for setbacks",
-      "define evidence of completion",
-      "choose one improvement to test after a retrospective"
+      "Estimate cards in points.",
+      "Check capacity and slack.",
+      "Choose a first sprint goal.",
+      "Turn a retrospective into one experiment."
     ]
   },
   "8-4": {
-    "summary": "What changed after you talked to real users? If you’ve collected interview notes, this lesson shows how to turn recurring problems into a product specification and explain which assumptions still need testing.",
+    "summary": "Two tutors leave a cell blank for opposite reasons. If you’re about to build from an interview, try three fictional cases first. Decide what the screen can safely say, revise your plan and write down what would change your mind.",
     "outcomes": [
-      "trace a pattern to anonymized observations",
-      "compare software and nonsoftware solutions",
-      "revise the backlog within sprint capacity",
-      "define a user task whose result could change the plan"
+      "Count distinct accounts for each claim.",
+      "Keep private notes outside the project.",
+      "Trace a decision to a test.",
+      "Rehearse a two-minute walkthrough."
     ]
   },
   "9-1": {
-    "summary": "A quest can pass a strict build and still arrive with an invalid status. This lesson helps MambaScript developers decide which guarantees belong in annotations and which require a runtime check at the point where data enters an application.",
+    "summary": "The compiler accepts a quest marked lost. The guild refuses it. If you’ve used objects and functions, follow three incoming messages from text to a quest board and learn where to enforce each rule. Then apply the same reasoning to a character with a limited inventory.",
     "outcomes": [
-      "describe quest and character records with structs",
-      "validate unfamiliar input and inventory limits",
-      "compare failures caught by the compiler with failures caught by tests"
+      "Describe a quest with a struct.",
+      "Validate decoded JSON.",
+      "Compare source and compiled output.",
+      "Test refused edits and health changes."
     ]
   },
   "9-2": {
-    "summary": "If your queue returns the right jobs but slows down as it fills, what should you measure? This lesson gives developers who know arrays and blueprints practice building a stack, a queue and a linked list in MambaScript.",
+    "summary": "Three people are waiting for the guild printer. As the line grows, what does it cost to serve the next person? If you know arrays, follow the first waiting job through two queue designs, then use a broken link to test your own list.",
     "outcomes": [
-      "compare shifting with advancing a queue index",
-      "test operation sequences that change the head or tail",
-      "justify time and space costs with code and measurements"
+      "Choose a stack, queue or linked list.",
+      "Explain the cost of copying.",
+      "Check operation order and edge cases.",
+      "Compare batches with the same inputs."
     ]
   },
   "9-3": {
-    "summary": "Developers preparing for algorithm interviews work through the smallest stretch of nonnegative numbers that reaches a target sum. A deliberately flawed trace shows why a fast answer needs a convincing explanation.",
+    "summary": "Find the shortest streak worth at least seven marks. If you can write loops and tests, solve it two ways. Move the edges by hand, explain why you can discard a day and find a case a passing test suite might miss.",
     "outcomes": [
-      "identify when a sliding window applies",
-      "trace both window boundaries and state the loop invariant",
-      "compare a linear solution with a brute-force reference using seeded cases and benchmarks"
+      "State the input rules.",
+      "Trace each drop.",
+      "Check an optimized answer against a slow solution.",
+      "Reproduce a failure from its seed."
     ]
   },
   "9-4": {
-    "summary": "If you can follow a worked solution but freeze on a new problem, start with the smallest example. You’ll practice on a stock trade and duplicate detection, then schedule four more problems to solve independently.",
+    "summary": "A quartermaster offers you yesterday’s best price. Can you actually make the trade? If you’ve practiced sliding windows, use the same habit of tracing one decision at a time to tackle six unfamiliar problems. You’ll compare each shortcut with a simple answer and find gaps in your test data.",
     "outcomes": [
-      "predict an answer before running code",
-      "derive an efficient algorithm from a simple reference solution",
-      "test agreement on repeatable inputs",
-      "explain boundary failures and growth rates"
+      "State what must stay true as a loop runs.",
+      "Check a fast solution against a slow reference.",
+      "Replay a failure from a seed.",
+      "Explain which cases the generator missed."
     ]
   },
   "9-5": {
-    "summary": "Capstone developers with a product specification turn expected usage into a system design they can defend. A worked booking example follows a write through the application and examines what happens when the database restarts.",
+    "summary": "You marked Tuesday’s lesson Paid, but the reply never reached the screen. If you’ve drafted a capstone plan, follow one tutor’s click through the browser, API and database. Then draw your own request path and decide what evidence would make you change the design.",
     "outcomes": [
-      "estimate peak requests from explicit assumptions",
-      "draw a request path and identify the authoritative store",
-      "plan timeout and recovery behavior",
-      "record a design decision with a measurable reason to revisit it"
+      "Estimate peak traffic and yearly storage.",
+      "Trace a write and a lost reply.",
+      "Explain how a retry can avoid a duplicate change.",
+      "Record a decision and a reason to revisit it."
     ]
   },
   "9-6": {
-    "summary": "This lesson is for developers adding stricter contracts to an existing Express API. You’ll strengthen the guild hall one handler at a time and use the original request tests to check that valid clients still see the same behavior.",
+    "summary": "A perfectly readable letter arrives with the wrong sender. If you’ve tested the guild hall API, use those tests to protect its behavior while you add strict types and runtime checks. Carry one decision about who can supply a field into your capstone design.",
     "outcomes": [
-      "validate message and holding fields at runtime",
-      "test authentication separately from resource ownership",
-      "limit public error details",
-      "record the tradeoffs in an architecture decision"
+      "Separate the sender’s identity from a draft.",
+      "Reject invalid values before storage.",
+      "Check accepted and refused requests against the original behavior.",
+      "Document the ownership rule in a second decision record."
     ]
   },
   "10-1": {
-    "summary": "You’ve tested the guild hall’s login flow. Now reuse it in a capstone with a Kofu client and an Express API, and document what protects the data at each step.",
+    "summary": "Bran wants a tutor account and quietly asks to be Host. If you’ve built a form and a database route, follow his request through both. Compare the fields he sent, the ones the ledger kept and the ones Kofu can show. Then find out why Sera’s login might have to wait.",
     "outcomes": [
-      "limit incoming fields to those the route expects",
-      "verify ownership separately from input validation",
-      "test rate limits and missing configuration",
-      "connect each control to evidence in a threat model"
+      "Reject a malformed field before a database lookup.",
+      "Compare a stored account with its public reply.",
+      "Trace a login through a protected profile request and a reload.",
+      "Record a rate limit and its blind spots in a threat model."
     ]
   },
   "10-2": {
-    "summary": "A customer returns from Stripe Checkout, but has the order actually been paid? Developers with a working login build a test purchase flow that grants premium access only after the server confirms payment.",
+    "summary": "Bran closes the checkout tab. Sera pastes his return address into hers. If you can sign in to the ledger, you’re ready to settle the dispute. In a separate practice app you’ll sign a test delivery, change a single byte and replay a payment without charging a card.",
     "outcomes": [
-      "verify a webhook using the original request bytes",
-      "process duplicate deliveries without repeating a purchase",
-      "test premium access for signed-out, unpaid and paid users"
+      "Explain why a return address cannot prove payment.",
+      "Check a signed event against the original bytes.",
+      "Retry an interrupted delivery without granting access twice.",
+      "Compare the same receipt screen under two different accounts."
     ]
   },
   "10-3": {
-    "summary": "If your capstone already distinguishes paid users, this lesson adds a focused AI feature they can try. Build a summarizer that streams text into Kofu and measure how it handles unreliable input, provider failures and a limited budget.",
+    "summary": "A summary tells the guild to give Sera a pass. Can it? If you’ve checked a paid order, try connecting a simulated model to the same gate. You’ll follow two tabs competing for one daily allowance and see how a message can break halfway through a single letter.",
     "outcomes": [
-      "keep provider credentials on the server",
-      "reserve and reconcile a daily token allowance",
-      "validate output before displaying it",
-      "record six evaluation cases"
+      "Refuse unauthorized requests before calling a model.",
+      "Reserve and settle a daily allowance across concurrent requests.",
+      "Decode a split character and distinguish a draft from a completed stream.",
+      "Test cancellation, unusable replies and missing usage separately."
     ]
   },
   "10-4": {
-    "summary": "This lesson prepares developers with working payments and AI features for a first capstone deployment. You’ll test who can perform each action, rehearse an AI outage and check the deployed application using Stripe’s test mode.",
+    "summary": "The sign-in form still loads after the database disappears. Would you invite tutors to use it? If you built the account screen and summary lab, use both to rehearse a release. Gather evidence from separate requests, rebuild from a saved revision and see what becomes of Bran’s account when you start again.",
     "outcomes": [
-      "compare expected and observed results across account types",
-      "disable the assistant while keeping core features available",
-      "verify the deployed client and webhook",
-      "document release blockers with reproducible evidence"
+      "Separate the ledger’s features from the practice checkout and model.",
+      "Compare page and readiness responses during a database outage.",
+      "Check both account isolation and limits across two routes.",
+      "Record a release decision with evidence and unresolved work."
     ]
   },
   "11-1": {
-    "summary": "Your capstone is live. What would it cost to keep it running or reach the next milestone? For developers deciding whether to seek funding, this lesson compares five routes and follows a fictional pre-sale from pledges to fulfillment.",
+    "summary": "Two hundred tutors appear in Bran’s design. How many have paid? If you’re deciding how to fund a first pilot, follow one fictional sale through fees, service and a refund reserve. Then move the first payment past the room deposit and see why a budget can end above zero and still run out of cash.",
     "outcomes": [
-      "separate fixed and per-customer costs",
-      "explain what each contributor would receive",
-      "model the cost of delivery or continued operation",
-      "justify a funding choice"
+      "Tell projected use, pledges and collected money apart.",
+      "Find how many paid passes cover setup and the pilot.",
+      "Identify the largest cash gap before receipts arrive.",
+      "Defend a funding choice against a less expensive alternative."
     ]
   },
   "11-2": {
-    "summary": "What happens to your share of a project when someone else joins? This workshop helps capstone builders explore ownership through a fictional investment or a collaborator grant and read a sample term sheet.",
+    "summary": "Bran owns eight million shares on Monday and eight million on Friday. His percentage still falls. For first-time founders reading a fictional offer, this lesson follows the new shares through conversion and a financing round. Compare a hiring reserve with a collaborator grant, then read the terms to see who can make decisions.",
     "outcomes": [
-      "calculate ownership from share counts",
-      "model dilution after issuing new shares",
-      "distinguish a SAFE conversion example from a guarantee",
-      "flag terms that need negotiation or further review"
+      "Build an ownership table using counts before percentages.",
+      "Identify when the simplified conversion calculation applies.",
+      "Compare dilution with and without a new option pool.",
+      "Explain how a proposed term affects a decision or payout."
     ]
   },
   "11-3": {
-    "summary": "Capstone builders practice explaining a product to someone deciding whether to support it. Choose a twelve-slide investor pitch or a four-slide stakeholder brief, then connect that story to a one-page account of how the product could pay for itself.",
+    "summary": "Should Bran pitch a fund or ask two tutors to try the ledger? If this is your first pitch, start with the audience’s decision. Work backward from a fund’s target, separate the number of people you could serve from the number who pay, and build a draft around what you can show today.",
     "outcomes": [
-      "explain which audience fits the product",
-      "build a market estimate from counts and prices",
-      "distinguish observed traction from projections",
-      "revise a recorded elevator pitch"
+      "Calculate the sale price a fictional stake would require.",
+      "Distinguish evidence of demand from a capacity estimate.",
+      "Draft a twelve-slide pitch or a four-slide stakeholder brief.",
+      "Explain the assumptions behind a one-page financial narrative."
     ]
   },
   "11-4": {
-    "summary": "Bring your draft pitch or stakeholder brief and check whether its numbers hold up. This workshop helps developers build a monthly cash model in MambaScript, test the assumptions and practice answering questions about the product.",
+    "summary": "Bran says the pilot leaves $80. Sera says $44. Bring a draft pitch or brief and find the bill that separates their answers. You’ll build a monthly cash model in MambaScript, challenge the assumptions behind it and rehearse an answer to the question your slides invite.",
     "outcomes": [
-      "calculate how long the available cash lasts",
-      "compare a baseline with two changed assumptions",
-      "reconcile slide claims with model output",
-      "score and improve a recorded rehearsal"
+      "Identify the first month that cash falls short.",
+      "Test the effect of a later payment or a subscriber leaving.",
+      "Reconcile the model with the narrative and slides.",
+      "Revise a timed presentation using evidence from a rehearsal."
     ]
   },
   "12-1": {
-    "summary": "Start the first sprint with the capstone you already deployed. This lesson guides builders through comparing the original plan with the live application, then finishing one user task all the way from a form to a record that survives a reload.",
+    "summary": "You can sign in as a tutor. Can you leave the page and find Tuesday’s lesson again? For builders starting their first capstone sprint, this workshop connects a Kofu form, an API and a database. Follow one saved lesson, try a bad fee and check what a second tutor can see.",
     "outcomes": [
-      "classify each essential feature by observed behavior",
-      "cut work that exceeds capacity",
-      "verify a write by reading it back",
-      "seed an isolated demo database repeatably"
+      "Compare the project plan with the local build.",
+      "Record a client and lesson under the signed-in tutor.",
+      "Verify a save with a fresh read and test a rejected entry.",
+      "Explain what survives a refresh and what needs more work."
     ]
   },
   "12-2": {
-    "summary": "A user double-clicks Save just as the server goes offline. If your main capstone screen already works under ideal conditions, this sprint helps you keep the draft intact and give the user a clear way to recover.",
+    "summary": "Bran needs to mark one of Finch’s two lessons Paid. What should he do when the reply disappears? If you’ve built the first ledger, connect a Kofu button to the saved lesson, follow it across two tabs and check exactly what another tutor can see.",
     "outcomes": [
-      "model valid form transitions in Kofu",
-      "prevent duplicate submissions and retry failed saves",
-      "simulate provider failures with fixtures",
-      "check the complete flow at four screen widths"
+      "List the signed-in tutor’s open lessons.",
+      "Record Paid for a single lesson and verify repeated requests.",
+      "Recover a lost reply by reading the same lesson.",
+      "Test the boundary between two tutors’ records."
     ]
   },
   "12-3": {
-    "summary": "Can you show which version passed the tests and what you would do if deployment failed? This sprint helps developers preparing a release candidate gather evidence for a specific commit and rehearse recovery.",
+    "summary": "A restored ledger has the right number of lessons. Thursday’s price is still wrong. For builders preparing their first release candidate, this sprint puts a specific revision through a clean install, a browser rehearsal and a practice restore. Decide which claims the results support.",
     "outcomes": [
-      "run Jest and Playwright against the same revision",
-      "check record ownership with two test accounts",
-      "restore a backup into a disposable database",
-      "verify a rollback and redeploy the tested version"
+      "Repeat the checks on a clean copy of one revision.",
+      "Verify ownership and recovery through the browser and API.",
+      "Detect a bad restore even when the counts agree.",
+      "Rehearse a local fallback and record what hosting still requires."
     ]
   },
   "12-4": {
-    "summary": "Capstone developers with a tested release follow the main journey on a phone and in a private browser window. The final build sprint turns the most disruptive findings into fixes and a timed rehearsal for demo day.",
+    "summary": "One tutor has just finished checking every lesson. Another has never entered one. If your capstone works on the happy path, try it with a keyboard, a narrow screen and an interrupted refresh. Then give a new reader enough information to run your demo and recover when it stalls.",
     "outcomes": [
-      "prioritize and document the three costliest defects",
-      "check empty, loading, error and success states",
-      "verify setup from a fresh clone",
-      "rehearse a failure and recovery with a labeled fallback"
+      "Distinguish a first visit from a completed list.",
+      "Keep a save receipt visible while retrying a failed read.",
+      "Check keyboard recovery and long names on a narrow screen.",
+      "Verify the README in a fresh clone and rehearse a five-minute demo."
     ]
   },
   "12-5": {
-    "summary": "You’ve shipped the capstone and rehearsed your demo. In the final session, show what the application can do, explain its limits and leave enough information for someone else to run it.",
+    "summary": "You’ve built a tutor ledger. Could someone else tell what happened to Tuesday’s lesson? For anyone finishing a first capstone, this final workshop turns a local demonstration into a handoff. Show a mistake and a recovery, answer a reviewer’s questions and choose one observation that would make you change the product.",
     "outcomes": [
-      "record the tested release and answer five implementation questions",
-      "score the project using evidence",
-      "assemble a maintenance handoff",
-      "turn outside feedback into one measurable experiment with a deadline"
+      "Record a five-minute demo that distinguishes a saved status from a payment.",
+      "Answer five questions using files and observations.",
+      "Score ten rows twice and identify missing evidence.",
+      "Write repeatable setup instructions and a dated experiment."
     ]
   }
 }

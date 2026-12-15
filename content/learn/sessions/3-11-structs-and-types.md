@@ -15,392 +15,280 @@ say:
 
 ## The hook
 
-Your scoreboard works until one saved record says its score is the string “ten”. The display still looks like text, so the mistake survives until sorting or addition. Types let you state an intention near the function that depends on it and ask the compiler to check the connections it can see. That promise has limits: an annotation does not inspect arbitrary JSON at runtime. Today you build both halves, a typed core for trusted records and a boundary that checks the untrusted values before they reach it.
+Bron finished the dungeon with ten points. Cy earned seven. The winner gets a crown and the team gets a coin for each point. You load the saved game, check both names and both scores, and hit **Pay team**. Out come 107 coins.
+
+The players would like to run another round before you fix it.
+
+```mamba
+bron = JSON.parse '{"name":"Bron","score":"10"}'
+cy = JSON.parse '{"name":"Cy","score":7}'
+present "#{bron.name}: #{bron.score}"
+present "#{cy.name}: #{cy.score}"
+present "Coins: #{bron.score + cy.score}"
+present typeof bron.score, typeof cy.score
+```
+
+The two labels look perfectly reasonable. The last line prints `string number`. When one side of `+` is text, these values join as text. Reverse the order of the players and predict the payout. Try it. Now take the quotes off the ten **inside** the saved record and repeat both orders.
+
+By the end of this session you’ll have a scoreboard that refuses the bad save, says which player needs attention and leaves the last good scores on screen. You’ll also make a deliberate mistake in your own source and learn to spot it before the first coin drops.
 
 ## The idea
 
-A struct names a record shape; an annotation says what a value or function is expected to provide. Neither is a magic constructor or a database validator. Distinguish a compile-time contradiction from a runtime input failure. The former should stop a strict build, and the latter should produce the application’s chosen error behavior. Guard nullable values before reading their properties. The current checker does not narrow their types after a guard. Array and function annotations describe element and call contracts, not just the appearance of one example object.
+Think about when you learn each score. You wrote Cy’s score in a test file yesterday. Your compiler gets to see that file. Bron might send his save next Tuesday, long after you’ve shipped the game. Your running program gets to see that save. You need a way to ask the same question at both times.
 
-Before opening the reference laboratory, make the prediction below in your own notes. Keep the prediction when it is wrong and add the correction beside it. A corrected prediction is evidence of a changed model; replacing it with the answer hides the part you need to practice.
+A **type annotation** gives the compiler an expectation. Read `score :: Number` out loud as “score should be a number.” A **struct** gives a group of expectations a name. Write `ScoreEntry` once and you can talk about one player, a list of players, or a function that turns a player into a line of text. MambaScript removes the type information as it generates JavaScript.
 
-Before compiling, annotate the input and output of a totalScore function. Predict which mismatch strict mode can identify when a literal string is supplied where a number is required. Then consider a value returned by JSON.parse: explain why parsing successfully does not prove its fields match your struct. Finally predict the behavior of a nullable lookup that returns nothing for a missing player. Write separate expected outcomes for compilation and execution.
+A **validator** is an ordinary function you write. It runs whenever you call it, so it can inspect the values that actually arrive. Pick a rule for your game. Here scores may include fractions, must be finite and can never go below zero. Even if you knew for certain you’d receive a number, you’d still need to enforce that last rule. A perfectly good number can make a lousy score.
+
+### Place your bets
+
+Before you run the next examples, make two columns in your notes. Label them **Will strict mode let this run?** and **Would I pay the team?** Give each of these cases a row.
+
+- Your source says `score :: Number = "10"`.
+- Your source says `score :: Number = -2`.
+- Your source says `score :: Number = JSON.parse '"10"'`.
+- Your source says `score :: Number = 0`.
+
+For the third row, trace the two sets of quotes with your finger. The outside single quotes delimit a MambaScript string. The inside double quotes are part of the JSON that the parser receives. Take a guess even if that distinction feels slippery. We’re going to test it in isolation.
+
+One more prediction. Sketch the signature of `totalScore`. If you receive a whole list of players and pay one amount, which end of the signature needs square brackets? Keep that sketch beside you as we build the calculation.
 
 ## The demonstration
 
-The following reading laboratory brings the relevant language rules and complete examples into one place. Work through one example at a time. For each, identify its inputs, the value it returns and any state it changes. The linked reference pages in Side quests remain available when you need a shorter lookup later.
+Use a scratch file for each example. Run it with `npx mamba --strict scratch.mamba`. Later you’ll assemble the pieces in `typed-scoreboard.mamba`. The checkpoint stands on its own, so you can also run it here in the lesson.
 
-### Reading laboratory: structs and types
-
-A type annotation says what kind of value a name is meant to hold: `age :: Int` means `age` holds a whole number. The compiler checks the program against its annotations before it runs and tells you, with a code frame, when a value does not fit. A `struct` names a shape for records (`struct Item` with `name :: String` and `price :: Float`), so a whole record can be checked at once. Annotations are optional and disappear from the compiled program. The checker can determine some types from context and treats unknown values as `Any`.
-
-> **If you already know JavaScript:** types are erased at compile time like TypeScript's, but the system is small and gradual: `Any` by default, warnings by default (`--strict` makes them errors), structural `struct` types, `T?` for nullable, `T[]` for arrays and `(A, B) -> R` for functions; there are no union types, interfaces as such, or general inference for every expression.
-
-### Syntax
-
-| Form | Meaning |
-|---|---|
-| `age :: Int` | declare `age` as an `Int` |
-| `age :: Int = 30` | declare and assign |
-| `(name :: String, level :: Int) -> …` | parameter types |
-| `(name :: String) :: String -> …` | a return type after the parameter list |
-| `label :: String?` | nullable: `String`, `nothing` or `missing` |
-| `names :: String[]` | a list of strings |
-| `add :: (Int, Int) -> Int` | a function type (also `Int * Int -> Int`) |
-| `struct Item` + indented `name :: String` lines | a named shape for records |
-| `struct Item3 implements Item` + more lines | a shape that extends another |
-| `blueprint Pixel implements Point` | check a blueprint's members against a struct |
-| `struct Box<T>` with `value :: T`, used as `Box<Int>` | a generic struct |
-
-Built-in types: `Any`, `String`, `Int`, `Float`, `Number`, `Boolean`, `BigInt`, `Object`, `Null`, `Undefined`, `Void`. `Int` values are accepted where `Float` or `Number` is required; not the other way round. The annotation needs spaces around `::`: `a :: B` is a type, `a::b` reaches a prototype.
-
-| Mode | How | What happens on a mismatch |
-|---|---|---|
-| warn (default) | nothing to do | the message prints, the program still compiles and runs |
-| error | `mamba --strict`, `MAMBA_TYPECHECK=error` | the compile fails with exit code 1 |
-| off | `mamba --no-typecheck`, `MAMBA_TYPECHECK=off` | nothing is checked |
-
-### Examples
+### 1. Give the formatter one job
 
 ```mamba
-age :: Int = 30
-name :: String = "Ava"
-scores :: Int[] = [72, 95]
-present age, name, scores.length
-```
-Prints `30 Ava 2`. The annotations are documentation the compiler reads; the output is three plain assignments.
-
-```mamba
-greet = (who :: String) :: String -> "hi #{who}"
-present greet "Ava"
-add :: (Int, Int) -> Int = (a, b) -> a + b
-present add 1, 2
-```
-Prints `hi Ava` and `3`. Parameter and return types on the function; a function type on a variable. Call `greet 42` and `--strict` refuses with "expected String, but this value is Int".
-
-```mamba
-struct Item
+struct ScoreEntry
   name :: String
-  price :: Float
+  score :: Number
 
-tea :: Item =
-  name: "tea"
-  price: 2.5
-describe = (item :: Item) :: String -> "#{item.name} costs $#{item.price.toFixed 2}"
-present describe tea
-present describe {name: "cake", price: 4.75}
+formatEntry = (entry :: ScoreEntry) :: String ->
+  "#{entry.name}: #{entry.score}"
+
+aria :: ScoreEntry =
+  name: 'Aria'
+  score: 0
+
+present formatEntry aria
+present formatEntry {name: 'Bron', score: 10}
 ```
-Prints `tea costs $2.50` and `cake costs $4.75`. A struct names the shape once; any record with those members (a literal included) fits it. Leave `price` out of the literal and the compiler says the value is `{name :: String}`, not an `Item`.
 
-```mamba
-label :: String? = nothing
-label = "set"
-present label
-count :: Int = 2
-total :: Float = count * 2.5
-present total
-anything :: Any = 1
-anything = "two"
-present anything
-```
-Prints `set`, `5`, `two`. `String?` admits `nothing`; an `Int` is accepted as a `Float`; `Any` accepts values of different kinds.
+The first three lines describe the fields a player needs. The blank line is a good place to pause. How many players exist so far? Zero. The first actual player appears at `aria`. The second is a short record passed directly to the formatter. Both records fit because they supply the right fields with the right types. You don’t have to call a constructor.
 
-```mamba
-struct Point
-  x :: Number
-  y :: Number
+Inside the parentheses, `entry :: ScoreEntry` tells the checker what the formatter can expect from its caller. After the parentheses, `:: String` tells the caller what the formatter promises in return. The last expression builds that string. The two lines of output should be `Aria: 0` and `Bron: 10`.
 
-struct Point3 implements Point
-  z :: Number
+In the second call, change `score: 10` to `score: "10"`. Run the whole file again in strict mode. Did Aria get a line this time? A mismatch anywhere in this example stops compilation before even the first `present` runs. Repair the score, then try changing the formatter’s last expression to `entry.score`. Which promise did you break this time? Restore the text before moving on.
 
-blueprint Pixel implements Point
-  x :: Number
-  y :: Number
-  constructor: (@x, @y) ->
+### 2. Read a diagnostic all the way down
 
-struct Box<T>
-  value :: T
-
-distance = (a :: Point, b :: Point) :: Number ->
-  Math.sqrt (a.x - b.x) ** 2 + (a.y - b.y) ** 2
-
-origin :: Point =
-  x: 0
-  y: 0
-deep :: Point3 =
-  x: 3
-  y: 4
-  z: 12
-px = make Pixel 6, 8
-wrapped :: Box<Int> =
-  value: 42
-present distance(origin, deep), distance(origin, px), wrapped.value
-```
-Prints `5 10 42`. A `Point3` is a `Point` with more; a `Pixel` promises the `Point` members and the compiler checks the promise; a generic `Box<T>` is filled in where it is used. `distance` accepts the values that have the required point fields.
-
-### Where it breaks
-
-**By default a type error is a warning: the program still runs with the wrong value.** Save `age :: Int = "thirty"` followed by `present age` in a disposable file. Here is the relevant part of the warning, then the printed value.
+Put exactly one line in a new file named `bad.mamba`. Type `score :: Number = "10"` and save it. Run `npx mamba --strict bad.mamba`. Here are the parts to locate in your terminal.
 
 ```text
-app.mamba:1:1  TypeError  age is declared as Int, but this value is String
+bad.mamba:1:1  TypeError  score is declared as Number, but this value is String
 
-> 1 | age :: Int = "thirty"
-    | ^^^^^^^^^^^^^^^^^^^^^
+> 1 | score :: Number = "10"
+    | ^^^^^^^^^^^^^^^^^^^^^^
 
-  age :: Int means every value assigned to age must be Int. The value on this line is String.
+  score :: Number means every value assigned to score must be Number. The value on this line is String.
 
-  Fix: make the value Int, or change the annotation to age :: String if String is what you meant.
+  Fix: make the value Number, or change the annotation to score :: String if String is what you meant.
 
   See https://mambascript.org/docs/reference/errors#ms2001
-thirty
 ```
 
-Run with `--strict` in your build and test scripts so a mismatch stops the build (exit code 1) instead of scrolling past. Keep examples designed to trigger warnings separate from the files you expect to pass.
+The first two numbers after the file name point to line one, column one. The underline covers the assignment. The final link ends in `#ms2001`. That’s where to find the diagnostic code, MS2001, even when the headline just says TypeError. You can also run `npx mamba --strict --json bad.mamba` and read the `code` field directly.
 
-**A plain type does not admit `nothing`.** `x :: String = nothing` is a type error ("this value is Null"). Say what you mean with `?`:
+The compiler offers two plausible repairs because it doesn’t know your game. A jersey number like `"007"` could reasonably stay a string. Here we add scores, so take the quotes off the ten. Before you do, append `present score` on a second line and run `npx mamba bad.mamba` without the flag. The default mode warns and then prints `10`. Switch back to strict mode and the warning becomes a build failure. Now make the repair and run again.
 
-```mamba
-x :: String? = nothing
-x = "later"
-present x
-```
-Prints `later`.
-
-**A decimal is not an `Int`.** `i :: Int = 1.5` is an error, while `f :: Float = 1` is fine: whole numbers fit the wider types, not the reverse. Pick `Float` or `Number` for anything that may carry a fraction (prices, averages).
-
-**Redeclaring a name with a different type is an error; reassigning it is not.** `n :: Int = 1` then `n = 2` is fine; `n :: String = "x"` afterwards is a double bind (MS2002). Annotate once, at the first assignment.
-
-**Checks follow annotations, not values.** The checker knows the type of literals and of annotated names; a value that arrives untyped (from `JSON.parse`, a library, a parameter without an annotation) is `Any` and flows anywhere. Validate the data first. Then pass it to a function such as `(body :: Order) ->` so the compiler can check how the function uses the record. The [Types in depth](/docs/hard-parts/types-in-depth/) page covers what is and is not checked.
-
-**Give a generic function a body.** For a form that works with both parsers, put `first<T> :: T[] -> T` on one line and `first = (items) -> items[0]` on the next. The annotation alone creates no function at runtime. See [Generics at call sites](/docs/fancy/generics-at-call-sites/).
-
-**Types leave no trace.** Nothing checks at run time: a record built from user input with the wrong shape passes straight through an `:: Item` annotation unless the checker could see where it came from. Validate input with code; use types to keep the code honest.
-
-### Reading laboratory: types in depth
-
-A type annotation is a note to the compiler about what kind of value a name is meant to hold: `age :: Int`, `name :: String`, `items :: Order[]`. The compiler reads the notes, follows every assignment and every call, and tells you when a value does not fit, before the program runs. Where the checker cannot establish a type, `Any` lets the value pass through. This is *gradual* typing, where you add notes to the places that matter (the public surface of a model, a controller, a utility) and leave the rest alone. The notes cost nothing at run time, because they vanish from the compiled output. The hard part is knowing what the checker actually verifies, so that you trust it exactly as far as it deserves.
-
-> **If you already know JavaScript:** annotations are `::` after the name, erased at compile time; `struct` is an interface; `T?` is `T | null | undefined`; `T[]`, `(A, B) -> R`, `A -> B -> C` are the array, function and curried function types; `blueprint C implements S` checks members against a struct; generics are `struct S<T>`, `blueprint C<A>`, `f<T> :: …`, instantiated at the call. The checker warns by default and fails with `--strict`; there are no unions, literal types, narrowing or `.d.ts` files (see [vs TypeScript](/docs/reference/vs-typescript/)).
-
-### Syntax
-
-| Form | Meaning |
-|---|---|
-| `x :: T` | declare `x` of type `T` |
-| `x :: T = v` | declare and assign |
-| `(a :: T, b :: U) :: R -> …` | parameter and return types |
-| `T?` | nullable: `T`, `nothing` or `missing` |
-| `T[]`, `T?[]`, `T[]?` | an array of `T`; of nullable `T`; a nullable array |
-| `(A, B) -> R`, `A * B -> R` | a function type, two spellings |
-| `A -> B -> C` | a curried function type |
-| `()` | `Void` |
-| `{x :: Int, y :: Int}` | an inline structural type |
-| `struct Name` + indented `m :: T` lines | a named structural type |
-| `struct Name implements A, B` | a struct that extends others |
-| `struct S<T>`, `blueprint C<A>`, `f<T> :: …`, `f<Int> x`, `make C<Int>` | generics, instantiated where used |
-| `blueprint X inheritsFrom Y implements Z` | a class whose members are checked against `Z` |
-| `T...` | a splat parameter type |
-
-Built-in types: `Any`, `String`, `Int`, `Float`, `Number`, `Boolean`, `BigInt`, `Object`, `Null`, `Undefined`, `Void`.
-
-### Examples
+### 3. Pay the team once
 
 ```mamba
-# annotate the public surface; the compiler checks every assignment and call against it
-struct Point
-  x :: Int
-  y :: Int
-
-distance = (a :: Point, b :: Point) :: Number ->
-  Math.hypot a.x - b.x, a.y - b.y
-
-origin :: Point =
-  x: 0
-  y: 0
-present distance origin, {x: 3, y: 4}
-
-anything = JSON.parse '7'
-count :: Int = anything
-present count
-```
-Prints `5` and `7`. The untyped `anything` flows into an `Int` slot without complaint: that is the gradual part, and it is how JSON, library results and the rest of the untyped world enter a typed program.
-
-```mamba
-# nullable, arrays and function types, in both spellings
-maybeName :: String? = nothing
-maybeName = 'Sera'
-scores :: Int[] = [90, 85]
-add :: (Int, Int) -> Int = (a, b) -> a + b
-mul :: Int * Int -> Int = (a, b) -> a * b
-curried :: Int -> Int -> Int = (a) -> (b) -> a + b
-present maybeName, scores.length, add(1, 2), mul(3, 4), curried(1)(2)
-```
-Prints `Sera 2 3 12 3`. `String?` accepts `nothing`; a plain `String` would not.
-
-```mamba
-# a generic struct is instantiated where it is used; implements checks a blueprint against a struct
-struct Box<T>
-  value :: T
-
-ints :: Box<Int> =
-  value: 1
-words :: Box<String> =
-  value: 'one'
-
-struct Named
+struct ScoreEntry
   name :: String
+  score :: Number
 
-blueprint User implements Named
-  name :: String
-  constructor: (@name) ->
+addScore = (sum :: Number, entry :: ScoreEntry) :: Number ->
+  sum + entry.score
 
-present ints.value, words.value, (make User 'ann').name
-```
-Prints `1 one ann`.
+totalScore = (entries :: ScoreEntry[]) :: Number ->
+  _.reduce entries, addScore, 0
 
-```mamba
-# a realistic one: a typed model layer, where the checker guards the shapes the rest of the app relies on
-struct Order
-  id :: String
-  customer :: String
-  cents :: Int
-  shipped :: Boolean
-
-struct Summary
-  count :: Int
-  cents :: Int
-  pending :: String[]
-
-orders :: Order[] = [
-  {id: 'o-1', customer: 'Sera', cents: 1600, shipped: yes}
-  {id: 'o-2', customer: 'Bran', cents: 4200, shipped: no}
-  {id: 'o-3', customer: 'Kestrel', cents: 275, shipped: no}
+players :: ScoreEntry[] = [
+  {name: 'Aria', score: 0}
+  {name: 'Bron', score: 10}
+  {name: 'Cy', score: 7}
 ]
 
-summarise = (list :: Order[]) :: Summary ->
-  unshipped = _.reject list, (order :: Order) -> order.shipped
-  pending :: String[] = _.pluck unshipped, 'customer'
-  addCents = (sum :: Int, order :: Order) :: Int -> sum + order.cents
-  total :: Int = _.reduce list, addCents, 0
-  {count: list.length, cents: total, pending}
-
-money = (cents :: Int) :: String -> "$#{(cents / 100).toFixed 2}"
-
-report = summarise orders
-present report.count, money(report.cents), report.pending.join ', '
-```
-Prints `3 $60.75 Bran, Kestrel`. A caller who passes `summarise` a list of the wrong shape, or reads `report.total` instead of `report.cents`, hears about it at compile time; the output has no trace of `Order` or `Summary`.
-
-### What is checked
-
-The checker runs after parsing and before code generation, as a walk over the whole file. Where a type is known on both sides, it compares them; where either side is `Any`, it stays quiet. In order:
-
-- **Assignments to annotated variables.** `x :: Int = 'a'` and a later `x = 'later'` are both reported: a name keeps the type of its first declaration. Plain reassignment with a fitting value is fine; a second annotation with a different type is an error.
-- **Function arguments and returns.** Calling `add 1, 'x'` where `add` takes two `Int`s is reported; so is a body whose last expression does not fit the declared return type (`(n :: Int) :: String -> n`). A callback passed to a typed function parameter is checked against that parameter's function type.
-- **Structs and `implements`.** An object assigned to a struct type must have every member with a fitting type; a `blueprint … implements S` must declare the members of `S` with fitting types.
-- **Nullability.** `T` rejects `nothing`; `T?` accepts it. There is no narrowing: after `if x?`, `x` is still `T?` to the checker.
-- **Arrays.** `Int[]` rejects a `String[]` value and a reassignment to one.
-- **Generics.** A `struct Box<T>` used as `Box<Int>` has its `T` replaced by `Int` for that use, and the member values are checked against the result.
-- **BigInt mixing.** `1n + 1` is reported (MS2007), because the engine would throw at run time.
-- **Double declarations.** Two annotations for one name with different types.
-
-An unknown type name can stop a strict build. An untyped value inferred as `Any`, on the other hand, can pass through without a diagnostic. Check external data at runtime.
-
-The numeric chain deserves a word: `Int` is the narrowest, `Float` is wider and `Number` is the broadest of the three. A whole number fits a `Float` slot and a decimal fits a `Number` slot; a decimal does not fit an `Int` slot (`n :: Int = 1.5` is reported). `String` and `Boolean` stand alone.
-
-### The three modes
-
-| Mode | How to select | What happens |
-|---|---|---|
-| `warn` (default) | nothing to do | every type error and warning is printed to standard error; the compile continues and the program runs |
-| `error` | `mamba --strict`, `mambascript --strict`, `typeCheck: 'error'`, `MAMBA_TYPECHECK=error` | the first error throws a `MambaScript.TypeError`; `mamba -c` exits 1 |
-| `off` | `--no-typecheck`, `typeCheck: 'off'`, `MAMBA_TYPECHECK=off` | the checker is skipped |
-
-A message names the file and position, the two types, a reason, and a fix, with a frame that underlines the span:
-
-```text
-app.mamba:1:1  TypeError  age is declared as Int, but this value is String
-
-> 1 | age :: Int = 'thirty'
-    | ^^^^^^^^^^^^^^^^^^^^^
-
-  age :: Int means every value assigned to age must be Int. The value on this line is String.
-
-  Fix: make the value Int, or change the annotation to age :: String if String is what you meant.
-
-  See https://mambascript.org/docs/reference/errors#ms2001
+present totalScore players
+present totalScore []
 ```
 
-In a project, the usual arrangement is `warn` while writing, `--strict` in `check.js` and in continuous integration, and `MAMBA_TYPECHECK=error` for a test run that must fail on a type mistake (`npm run test:strict` in the reference applications).
+Compare the function with your sketch. The brackets sit on the input. Each step takes the amount so far and one entry, then hands the next step a new amount. If you wanted to describe the callback itself, you could write its type as `(Number, ScoreEntry) -> Number`. The word after the arrow describes what comes back. In the function definition above, the expression after the arrow actually does the work.
 
-### Where it breaks
+Trace the money with three coins on paper. The running total starts at zero. Aria leaves it at zero, Bron takes it to ten and Cy takes it to seventeen. Cross everyone off the list. With nobody to visit, the starting value is the final answer. That explains the two lines of output, `17` and `0`.
 
-**The checker trusts `Any` completely.** A value typed as `Any`, such as a parsed JSON response, flows into any typed slot. The annotation then *documents* the shape and *checks later code against it*, but does not verify the value at run time. Validate at the boundary (see [Error-handling design](/docs/hard-parts/error-handling-design/)); annotate after it.
+Try a function type on a variable. Here’s a tiny way to give the announcer a choice of voice without changing any scores.
 
-**Check the elements of typed arrays.** The strict checker rejects `xs :: Int[] = [1, 'two']` because the second value is a string. Use `[1, 2]` for integers. Choose `Any[]` only when mixed values are intentional.
+```mamba
+announce :: (String, Number) -> String = (name, score) ->
+  "#{name} earned #{score} points!"
+present announce 'Cy', 7
+```
 
-**Define every required member.** If `Named` requires `name :: String`, a blueprint that `implements Named` must provide it. A constructor parameter such as `@name` defines the member. An empty constructor alone fails the strict check with MS2008.
+Swap the two arguments in the call. Read the disagreement, put them back, then change the sentence to something your arena announcer would actually shout. Keep the result a string. The caller gets the same kind of answer in every voice.
 
-**No narrowing, no unions.** `x :: Int?` stays nullable after `if x?`; there is no `Int | String`, no literal type, no `keyof`. Where you need one of several shapes, use a struct with a required tag that distinguishes the cases, or `Any` with a run-time `consider`.
+### 4. Let a player be absent
 
-**Types are structural, not nominal.** Two structs with the same members are interchangeable; a `{x :: Int, y :: Int}` literal fits `Point` whatever it was called. That is usually what you want, and occasionally lets a wrong-but-same-shaped value through.
+```mamba
+struct ScoreEntry
+  name :: String
+  score :: Number
 
-**Annotations on the left, dots for modules.** `x :: App.Models.User` refers to a type inside a `module` namespace; a type the checker cannot find produces a warning and is treated as `Any`.
+scoreFor = (entries :: ScoreEntry[], name :: String) :: Number? ->
+  player = _.find entries, (entry) -> entry.name is name
+  return nothing unless player?
+  player.score
 
-**`struct` produces no code.** You cannot `grab` a struct from another file at run time, because nothing exists to grab. Structs are per-file today; repeat the declaration or keep the typed surface and its types in the same file.
+players :: ScoreEntry[] = [{name: 'Aria', score: 0}]
+forEvery name in ['Aria', 'Ghost']
+  points = scoreFor players, name
+  label = if points? then points otherwise 'no entry'
+  present name, label
+```
 
-**Untyped JavaScript libraries stay untyped.** There are no declaration files, so `express()`, `mongoose.model` and friends are `Any`. Annotate the functions *you* write around them.
+The question mark on `Number?` belongs to the type. A nullable number can hold a number, `nothing` or `missing`. This lookup deliberately returns `nothing` when it cannot find a player. The question mark on `points?` is a test that runs. It answers yes for zero. Aria gets `0` and Ghost gets `no entry`.
 
-**Generics are instantiated at the use site only.** `f<T> :: (T) -> T` checks each call with the `T` that call supplies; there is no inference of `T` from the argument when it is not written, so `f<Int> 1` is the explicit form.
+Replace `points?` with `points` for one run. Both players disappear into the same category because zero counts as false in a condition. Put the question mark back. If your arena awards a participation badge to anyone who entered, which player should get one?
 
-**A type error in `warn` mode still runs the program.** The output is produced and executed; the message went to standard error. If a mistake "did nothing", check the terminal, or run with `--strict`.
+### 5. See what slips through
+
+```mamba
+score :: Number = JSON.parse '"10"'
+present typeof score
+present score + 7
+```
+
+Strict mode lets this one run. You’ll see `string` and `107`. The checker treats the result of this call as `Any`, a type that can pass through the assignment. The JavaScript that runs still receives the original string. To inspect it, use `npx mamba --strict -p scratch.mamba` and find the line containing `JSON.parse`. Look for anything on that line that would turn the result into a number or reject a string.
+
+Try the second and fourth rows from your notes too. Both numeric literals fit the annotation. Only zero qualifies for this arena. That leaves us with two jobs at the entrance to the scoreboard. Inspect the shape of each record, then enforce the scoring rules.
+
+![](trace:scores)
 
 ### Checkpoint: typed-scoreboard
 
-This checkpoint makes a small part of the lesson executable. Read every assertion before pressing Run. The final ok line is reached only after those assertions pass; it is not a substitute for the independent quest below.
+Predict the exact lines that should appear for Aria and Bron. This program receives two separate saves. It can report each one independently. In the quest, a whole team arrives in one save and you’ll have to decide whether to replace the board at all.
 
 ```mamba run=typed-scoreboard
 struct ScoreEntry
   name :: String
   score :: Number
+
 formatEntry = (entry :: ScoreEntry) :: String -> "#{entry.name}: #{entry.score}"
-validEntry = (entry) ->
-  entry? and typeof entry.name is 'string' and typeof entry.score is 'number' and Number.isFinite(entry.score) and entry.score >= 0
-sample =
-  name: 'Aria'
-  score: 0
-panic 'zero rejected' unless validEntry sample
-panic 'string score accepted' if validEntry {name: 'Bron', score: '10'}
-panic 'format failed' unless formatEntry(sample) is 'Aria: 0'
+
+problem = (entry) :: String? ->
+  return 'expected a record' unless entry?
+  return 'expected a record' if typeof entry isnt 'object' or Array.isArray entry
+  return 'name must be text' if typeof entry.name isnt 'string'
+  return 'score is missing' unless entry has 'score'
+  return 'score must be a number' if typeof entry.score isnt 'number'
+  return 'score must be finite' unless Number.isFinite entry.score
+  return 'score must be at least zero' if entry.score < 0
+  nothing
+
+aria = JSON.parse '{"name":"Aria","score":0}'
+bron = JSON.parse '{"name":"Bron","score":"10"}'
+panic 'zero rejected' if problem(aria)?
+panic 'format failed' unless formatEntry(aria) is 'Aria: 0'
+panic 'string score accepted' unless problem(bron) is 'score must be a number'
+panic 'null accepted' unless problem(nothing) is 'expected a record'
+panic 'array accepted' unless problem([]) is 'expected a record'
+panic 'number accepted' unless problem(7) is 'expected a record'
+panic 'bad name accepted' unless problem({name: 7, score: 0}) is 'name must be text'
+panic 'missing score accepted' unless problem({name: 'Cy'}) is 'score is missing'
+panic 'infinity accepted' unless problem({name: 'Cy', score: Infinity}) is 'score must be finite'
+panic 'negative accepted' unless problem({name: 'Cy', score: -1}) is 'score must be at least zero'
+
+present "Accepted | #{formatEntry aria}"
+present "Rejected | Bron: #{problem bron}"
 present 'ok: typed-scoreboard'
 ```
 
+![](checkpoint:typed-scoreboard)
+
+Read the early returns from top to bottom. A save containing `null` becomes `nothing`, so the very first check stops us before we try to read a field. Arrays also count as objects in JavaScript, which explains the separate array test. Once we can safely inspect fields, we ask whether the record has a score. A score of zero passes that test.
+
+Why bother with the finite check? Try `JSON.parse '1e400'` in a scratch file and print the result. That number is too large to represent as a finite JavaScript number. The team definitely doesn’t get that many coins.
+
 ## Where it breaks
 
-A successful strict compile is not proof that external data is valid. A missing field can still arrive through an unchecked runtime boundary, and an annotation should not replace an explicit check there. A broad or unknown value may hide the very contradiction you expected the checker to find. Keep an intentional bad example in your own temporary file for a diagnostic drill, then remove it from the accepted program. Do not weaken strict mode just to make the message disappear.
+**The wrong guard can hide two different bugs.** Try testing `entry.score` for truth. Zero will look absent and the string `"10"` will look fine. Test whether the field exists, then test its kind. A message that says “score is missing” sends you hunting for a missing key. “Score must be a number” sends you hunting for stray quotes.
+
+**A guard protects the running program.** The current checker still sees a value declared as `Number?` as nullable inside `if points?`. This is called a lack of *type narrowing*. Try declaring `points :: Number? = 0` and putting `amount :: Number = points` inside that guard. Strict mode reports MS2001. For a display, choose the text to show in each branch as we did for Ghost. For a payout, calculate from the complete, validated list.
+
+**A filtered loop can quietly lose a teammate.** Printing just the players with positive scores makes a reasonable highlight reel. Importing just the players who pass validation would let a damaged save replace the previous board with half a team. Stop on the first invalid row and keep the original board intact.
 
 ## Your turn
 
-Define a ScoreEntry struct with name and score fields, then annotate a formatting function and a total function. Test an empty array, a zero score and two positive scores. Write a validator for parsed input that checks the object, the field kinds and any domain restriction such as a nonnegative score. Distinguish an absent player from a player with score zero. Make the invalid-input message describe the field that failed.
+Close the demonstration and build `typed-scoreboard.mamba` from your notes. Start with `ScoreEntry`, a typed formatter and a typed total function. Use `panic` checks for an empty list, one zero and two positive scores. Give the two positive players different scores so a function that doubles the first score can’t pass. Run `npx mamba --strict typed-scoreboard.mamba`.
 
-Work in a new `.mamba` file. Keep the first implementation small enough to trace by hand, then run it with `mamba --strict` and the file name. After it works, change one boundary input and predict the new output before running again. For browser behavior, compile the source to the JavaScript file loaded by your HTML; do not paste raw MambaScript into DevTools and mistake a syntax error for a failed language rule.
+Add a lookup for Aria and Ghost. Prove the answers differ even when Aria finishes with zero. Then build a validator that can explain which field failed. Test it with one changed field at a time. Try a number as the name, a missing score, a quoted score and a negative score. Which of those records would satisfy the struct if written as a literal?
+
+For a victory announcement, use a filtered loop to print a line for each player who earned points. Check the original list afterwards. Aria should still have her place on the full board. Keep the announcement separate from your import decision.
 
 ## The quest
 
-Build a typed scoreboard import flow. Read a JSON string containing fictional entries, parse it under attempt, and validate every entry before passing it to typed calculations. Return a tagged failure with an index and reason if one entry is malformed. Keep parsing errors separate from shape errors and shape errors separate from domain errors. The accepted core should calculate total, highest score and display lines without converting strings or inventing defaults. Your evidence includes a valid list, an empty list, malformed JSON, a missing score, a string score and a negative score. Create a temporary compile-time mismatch and record the diagnostic code, location and fix in your notes; the final checked source must not contain the mismatch. Explain one case the checker can catch and one case only your runtime validator can catch. Add the import flow to a copy of your arena scoreboard so a failed import cannot overwrite a valid existing result.
+### Rescue the last good save
+
+Work on a copy of your arena scoreboard. Give it an import function that accepts a JSON string. Here’s the team the judges will use for the first round.
+
+```json
+[{"name":"Aria","score":0},{"name":"Bron","score":10},{"name":"Cy","score":7}]
+```
+
+**Parse the save.** Put just the `JSON.parse` call under `attempt`. In `onFail`, return a record with `ok: no`, `kind: 'parse'` and a reason. If the text parses but the result is a single record instead of a list, return a shape failure. Neither case has a player index yet. Keep calculations outside the handler so a bug in your arithmetic won’t get blamed on the file.
+
+**Check every row.** Use `forEvery entry, index in entries` so you can tell the judges exactly where to look. Return the first failure with `ok: no`, its kind, the zero-based index and a reason. Use `shape` for a missing or wrongly typed field and `domain` for a numeric score the game forbids. Keep quoted numbers as evidence. Converting them or filling in missing scores would hide a broken save.
+
+**Calculate and commit.** Once every entry passes, call the typed functions. Return a success record with `ok: yes` and a board containing the total, the highest score and the display lines. For an empty list, return total zero, highest `nothing` and no lines. A player who scores zero can still have the highest score, so check list length before finding the maximum. Update the arena’s state and render the new board only on success. On failure, show the reason separately.
+
+![](trace:scoreboard)
+
+### Make the judges try to break it
+
+Start each failure test with the good team on screen. Adjust one thing in the saved text, run the import and compare the displayed names and numbers with the original. Check the stored board too. A stale display can make a broken update look safe until the next render.
+
+| Input | Expected decision |
+|---|---|
+| The judges’ team | Total 17, highest 10, three lines in input order |
+| `[]` | Accept an empty board |
+| Just `[` | Parse failure |
+| One record without the surrounding brackets | Shape failure for the whole save |
+| Delete Bron’s score field and its preceding comma | Shape failure at index 1, missing score |
+| Quote Bron’s ten | Shape failure at index 1, wrong kind of score |
+| Change Cy’s seven to `-7` | Domain failure at index 2 |
+
+That last row matters. Two players have already passed when Cy’s score fails. If you see only Aria and Bron on screen, find the first line that changes arena state and move it past the validation loop.
+
+Save one more piece of evidence. In a disposable copy of your source, introduce an incompatible annotated assignment. Record its code, location and suggested repair. Fix it and rerun in strict mode. Explain why that mistake stopped the build while the quoted ten in a save needed your own check.
 
 ## Side quests
 
-Read [Structs and types](/docs/basics/structs-and-types/), [Types in depth](/docs/hard-parts/types-in-depth/) when a specific rule needs a second pass. Choose the smallest example that answers your question, change one input and explain the result. The reference is a tool for resolving a question, not another checklist to scroll past.
+- Open [Structs and types](/docs/basics/structs-and-types/) and find the café example. Give the cake an extra field, then leave out its price. Which change breaks the formatter’s contract?
+- In [Types in depth](/docs/hard-parts/types-in-depth/), find the order summary. Predict the total for an empty list and try reading `report.total` instead of `report.cents`. How does that message differ from a bad assignment?
+- Look up your code in the [error reference](/docs/reference/errors/). Compare the short catalogue entry with the actual message from your file. Underline the part of the suggested fix that makes sense for a payout.
 
-### Read the whole diagnostic before changing a type
+### Where you’ll use this in Kofu
 
-The error reference maps diagnostic codes to the rule, cause and repair. In a disposable copy of your scoreboard, introduce one incompatible annotated assignment. Record the code, highlighted source location and suggested fix; then repair the actual value or contract and compile again. Do not switch strict checking off to make the message disappear. A passing compile proves the checker accepts the declared relationship, so retain separate runtime validation for untrusted input. Read [read the whole diagnostic before changing a type](/docs/reference/errors/) and save the result with this session’s artifact.
+A registration form needs a name. A player sends three spaces. The value is a string, so which other rule does the server need? Follow the two buttons in [Kofu’s server functions guide](https://kofu.codecomeup.com/docs/actions/).
+
+![](checkpoint:spaces)
+
+Compare that with a score of zero. The question in both cases is what counts as a valid entry for this particular field.
 
 ## Before next session
 
-Keep adding useful annotations to internal calculations, collections and named callbacks, not just exported functions. The typed summary uses `_.reject` for shipped orders, `_.pluck` for customer names and `_.reduce` with an explicit zero for cents. Empty input therefore produces zero cents and an empty pending list. Runtime boundary validation still handles data that did not originate in checked source.
+Keep the working source, your predictions and the judges’ results together in your learning repository. Include the failed diagnostic in your notes and commit the repaired source. If you inspected the generated JavaScript, label it clearly so tomorrow you edit the right file.
 
-State which checks happen before JavaScript is emitted and which happen when imported data arrives. Explain why a struct declaration alone is not a runtime validator. Keep the diagnostic evidence separate from the accepted runnable source. In the async workshop, the same typed core will receive values after waiting, and those values still need trustworthy boundaries.
-
-Your save point is the source file, the predictions and the evidence from the quest. Record which case failed first, what rule explained it and what changed. If you cannot explain the repair without reading the final code, repeat that case with different values before continuing. Commit the accepted source and notes in your own learning repository; keep generated inspection output clearly labeled so you know which file to edit next time.
+Give a teammate a one-minute tour. Show them where a typo in your code gets caught, where Bron’s quoted score gets rejected and where a good board finally replaces the old one. Next session the scores might arrive after a wait. What still has to happen between receiving the response and paying the team?

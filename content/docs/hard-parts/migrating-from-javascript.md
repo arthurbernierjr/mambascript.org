@@ -50,7 +50,7 @@ The construct-by-construct table, from the compiler's corpus-authoring guide (`t
 | `function* g() { yield 1; yield* other() }` | `g = ->` / `  yield 1` / `  yield from other()` |
 | `arr.slice(1, 3)` | `arr[1...3]` (or `.slice`); `arr[1..]`, `arr[-2..]`, `str[1..2]` |
 | `x => x * 2` | `(x) -> x * 2`; `=>` keeps `this` (it compiles to a function, so `arguments` is its own) |
-| `Math.pow(a, b)`, `a ** b` | `a ** b` uses native exponentiation in version 2.0.2. Versions 2.0.0 and 2.0.1 use `Math.pow` |
+| `Math.pow(a, b)`, `a ** b` | `a ** b` uses native exponentiation in version 2.0.3. Versions 2.0.0 and 2.0.1 use `Math.pow` |
 | `#private` fields, `get x()`, `static x = 1` in a class | not supported: `_private` properties, a method, and `@x = 1` in the blueprint body |
 | `f({a: 1})` | `f {a: 1}` with braces, or `f a: 1` for a trailing implicit object |
 | `import x from 'm'`, `export default x`, `export {a}` | `grab x from 'm'`, `share x`, `share {a}` |
@@ -277,7 +277,7 @@ acct.addInterest()
 present acct.balance(), acct._balance, acct areYouA Account, Account.audit()
 present Object.keys acct
 ```
-With MambaScript 2.0.1, use the two calls above. In version 2.0.2, you can also write `acct.deposit(100).addInterest()`. The last line of `deposit` returns `@`, the same object that received the call. Because `acct` is a `Savings` instance, the checker keeps `addInterest` available. A method that creates a new `Account` or declares an `Account` result exposes only the methods available on `Account`.
+With MambaScript 2.0.1, use the two calls above. In version 2.0.3, you can also write `acct.deposit(100).addInterest()`. The last line of `deposit` returns `@`, the same object that received the call. Because `acct` is a `Savings` instance, the checker keeps `addInterest` available. A method that creates a new `Account` or declares an `Account` result exposes only the methods available on `Account`.
 
 Prints `102 102 true 1 accounts opened` and `[ 'rate', 'owner', '_balance' ]`: the balance is a method, the underscore property is visible, and a `@param` in a subclass constructor is assigned before `super` runs (the output is ES5, so there is no "must call super first" rule). See [Blueprints](/docs/basics/blueprints/), [this](/docs/hard-parts/this/) and [Prototype patching](/docs/fancy/prototype-patching/).
 
@@ -398,11 +398,11 @@ Prints `true`, `dark`, `0 true` and `1`. The fix for the detached method is the 
 
 **Spreads in front.** `f(...xs)` and `{...a}` are rejected with a hint (MS1128): the dots go after.
 
-**BigInt powers.** Version 2.0.2 accepts `2n ** 3n`. Mixing a BigInt and an Int still produces MS2007. Use repeated multiplication in 2.0.0 and 2.0.1.
+**BigInt powers.** Version 2.0.3 accepts `2n ** 3n`. Mixing a BigInt and an Int still produces MS2007. Use repeated multiplication in 2.0.0 and 2.0.1.
 
 **A trailing comma does not continue a call.** `f 1,` then an indented `2` is "this line is indented but nothing opened a block". Use parentheses across lines, or one line.
 
-**Chained callbacks.** In version 2.0.2, a leading dot on the next indented line continues the chain. To support 2.0.0 and 2.0.1 too, write `.map((x) -> x * 2)` before `.filter((x) -> x > 2)`.
+**Chained callbacks.** In version 2.0.3, a leading dot on the next indented line continues the chain. To support 2.0.0 and 2.0.1 too, write `.map((x) -> x * 2)` before `.filter((x) -> x > 2)`.
 
 **`or=` on a fresh name.** `x or= v` and `x and= v` need `x` assigned earlier in the file; `x ?= v` declares it.
 
@@ -413,7 +413,7 @@ Prints `true`, `dark`, `0 true` and `1`. The fix for the detached method is the 
 - 3.1 Mana Basics (Variables, Data Types, Operators, and Control Flow): the first aside that shows the JavaScript next to each construct, `is` from the first line — /learn/3-1-mana-basics/
 - 3.2 Spell Crafting (Functions, Scope, Closures, and Array Methods): `->` against `=>`, the loop that remembers — /learn/3-2-spell-crafting/
 - 3.4 Objects and Orcs (Object-Oriented Programming): `blueprint` against `class`, and why there are no private fields — /learn/3-4-objects-and-orcs/
-- 9.6 The Runesmith's Forge (TypeScript Conversion and Design Doc): a project moved one boundary at a time with the test suite as proof, which is the method for any migration — /learn/9-6-the-runesmiths-forge/
+- Keep one test for an accepted request and one for a refusal as you change each handler. In [The Runesmith’s Forge](/learn/9-6-the-runesmith-s-forge/), compare the fields that survive both versions of a message parser.
 
 ## Go deeper
 

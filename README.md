@@ -6,9 +6,9 @@ exists; the gates check both directions and the global acceptance criteria.
 
 ```bash
 npm ci --include=dev # install the locked compiler and build tools from npm
-npm run build        # registry + content + installed compiler -> public/
+npm run build        # build the authoring snapshot and the language site
 npm test             # build, then every gate; non-zero when one fails
-npm start            # serve public/ with Express (set PORT as needed)
+npm start            # serve language-dist/ with Express
 npm run screenshots  # public/ at 1440 / 834 / 390 -> screenshots/ (needs `npx playwright install chromium`)
 ```
 
@@ -35,7 +35,7 @@ For the standalone site gates, run `MAMBA_SITE_SKIP=examples npm test -- --stric
 Run `npm run build:strict` before checking the guides. The checks above cover the course and the rendered site. These additional checks exercise the interactive material.
 
 - `npm run test:visual` opens all five guides at three screen widths, exercises each diagram and checks the practice prompts. It requires Playwright Chromium.
-- `npm run test:guide-examples` runs the programs on both parsers. Install `mambascript@2.0.2` and `@codecomeup/kofu@2.0.2` in the test environment. To test another clean install, set `GUIDE_MODULES` to the absolute path of its `node_modules` directory.
+- `npm run test:guide-examples` runs the programs on both parsers. Install `mambascript@2.0.3` and `@codecomeup/kofu@2.0.3` in the test environment. To test another clean install, set `GUIDE_MODULES` to the absolute path of its `node_modules` directory.
 - `npm run test:references` compares the 20 reviewed annotations with the sibling source checkouts named in `scripts/reference-sources.json`. This maintainer check needs those checkouts. Ordinary site builds use the reviewed text in `build/render/reference-text.json`.
 
 ## Architecture
@@ -125,3 +125,11 @@ The Super Coder course site's design system (typography, components, the ⌘K pa
 prev/next pager, reveal motion off under `prefers-reduced-motion`) with MambaScript's own palette: ink-dark
 rooms, mamba green acting, gold highlighting, coral punctuating. Dark first, high contrast, no pure white,
 self-hosted fonts, zero external network calls.
+
+## Course and language outputs
+
+`npm run build:strict` writes the complete authoring snapshot to `public/` and the language site to `language-dist/`. Use `npm run start:author` to test lessons in the authoring snapshot. Use `npm start` to check the language site. The language site sends old course links to the matching Code Come Up lesson. Verify the lessons at their destination before enabling those redirects.
+
+### Checking the example applications
+
+The site builds with its locked npm packages alone. The full integration suite also checks the five original applications. Set `MAMBA_EXAMPLES_ROOT` to the parent directory containing the example repositories when they live outside the default sibling layout. Run `npm run test:examples` to repeat that check after building.

@@ -10,7 +10,7 @@ installed = process.env.GUIDE_MODULES or path.resolve(__dirname, '../node_module
 compiler = path.join installed, 'mambascript'
 kofu = path.join installed, '@codecomeup/kofu'
 unless fs.existsSync path.join(kofu, 'package.json')
-  panic make Error 'Install @codecomeup/kofu@2.0.2 and mambascript@2.0.2 in the guide test environment.'
+  panic make Error 'Install @codecomeup/kofu@2.0.3 and mambascript@2.0.3 in the guide test environment.'
 folder = path.join __dirname, '../content/docs/reference'
 expected =
   'inside-the-compiler': ['14','AssignOp total\nPlusOp MultiplyOp','12',/total = \(2 \+ 3\) \* 4;/,'0\n14']
@@ -29,7 +29,7 @@ grab {render} from '@codecomeup/kofu/core/render'
 grab {route} from '@codecomeup/kofu/router'
 grab assert from 'node:assert/strict'
 checkCounter = ->
-  markup = render Counter
+  markup = render Home
   dom = make JSDOM '<main id="kofu"></main><script id="kofu-data" type="application/json"></script>', {url: 'https://example.org/'}
   global.window = dom.window
   global.document = dom.window.document
@@ -38,7 +38,7 @@ checkCounter = ->
   document.getElementById('kofu-data').textContent = JSON.stringify {path: '/', data: {}}
   control = host.querySelector 'button'
   assert.equal control.textContent, '0'
-  root = waitForIt hydrate {routes: [route '/', Counter]}
+  root = waitForIt hydrate {routes: [route '/', Home]}
   assert.equal host.querySelectorAll('button').length, 1
   assert.equal host.querySelector('button'), control
   control.click()

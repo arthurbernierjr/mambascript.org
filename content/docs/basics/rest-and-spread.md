@@ -2,79 +2,91 @@
 title: Rest and spread
 section: docs
 tier: basics
-description: Three dots after a name either gather the values that were left over into one list or record, or pour a list or record out into separate values.
-sessions: [3.2, 3.3]
+description: Collect leftover values, pass a list as separate arguments and copy records without sharing accidental changes.
+sessions: [3.2, 3.3, 11.1]
 go-deeper: ["YDKJS: ES6 & Beyond ch2 — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch2.md", "MDN: Spread syntax — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Spread_syntax", "Book: 03 Functions"]
 ---
 # Rest and spread
 
-Three dots after a name do one of two jobs, depending on where they stand. In a place that *receives* values (a parameter list, or a pattern that takes a value apart) the dots **gather**: `(items...) ->` collects every argument into one list called `items`, and `{id, rest...} = user` collects every member the pattern did not name into a record called `rest`. In a place that *supplies* values (a call, a list, a record) the dots **pour out**: `Math.max scores...` hands each number of `scores` to `Math.max` as a separate argument, `[a..., b...]` joins two lists, and `{defaults..., size: 2}` copies every member of `defaults` into a new record and then sets `size`. The first job is called rest; the second, spread.
+You have three scores in a list. A function expects one argument per score. Use **spread** to supply those arguments. Inside the function, a **rest** parameter can gather as many arguments as arrive.
 
-> **If you already know JavaScript:** these are rest parameters, spread arguments, array spread, object spread (`Object.assign({}, …)`) and object rest (a helper that copies the keys not named); the dots go *after* the expression (`args...`), and `{...a}` or `...args` is an error with a hint. A list spread uses `Array.from`, so sets, maps and other iterables spread too.
+```mamba
+scores :: Int[] = [7, 12, 9]
+report = (label :: String, values...) ->
+  present label, values.length, Math.max values...
+
+report "Finals", scores...
+```
+
+This prints `Finals 3 12`. Follow the dots through the call. `scores...` supplies three arguments after the label. The parameter `values...` gathers them into one list. Finally, `Math.max values...` passes the numbers separately again.
+
+> **If you already know JavaScript**, put the dots **after** the expression. List spread uses `Array.from`, and record spread uses `Object.assign` with a new target. Record rest collects the remaining own enumerable string keys. It leaves out symbols.
 
 ## Syntax
 
-| Form | Where | Meaning |
-|---|---|---|
-| `(items...) -> …` | parameters | gather every argument into the list `items` |
-| `(label, items...) -> …` | parameters | the first argument is `label`, the rest is `items` (also `(first..., last)` and `(a, mid..., z)`) |
-| `f list...` | a call | pour `list` out as separate arguments |
-| `[a..., b...]`, `[1, list..., 4]` | a list | join lists; anything iterable (a string, a `Set`) spreads too |
-| `{record..., key: value}` | a record | copy the members of `record`, then set `key`; later members win |
-| `[first, others...] = list` | a pattern | gather the leftover items into `others` ([Destructuring](/docs/basics/destructuring/)) |
-| `{id, rest...} = record` | a pattern | gather the members not named into `rest` |
-| `({id, rest...}) -> …`, `forEvery {n, rest...} in list` | parameters, loops | the same pattern anywhere a value is taken apart |
-
-A spread copies one level: the new list or record holds the same inner values as the old one, not copies of them. Object rest collects the remaining own enumerable string keys. Numeric index keys can appear before other keys even when written later.
+| Form | Meaning |
+|---|---|
+| `(items...) -> items` | gather every argument, including an empty list for a call with no arguments |
+| `(first, middle..., last) -> middle` | gather arguments between the first and last |
+| `f list...` | pass each item as a separate argument |
+| `[a..., b...]` | join two lists |
+| `{record..., key: value}` | copy the record and then set `key` |
+| `[first, others...] = list` | keep the first item and gather the rest |
+| `{id, rest...} = record` | read `id` and collect the remaining fields |
+| `({id, rest...}) -> rest` | unpack a record as it enters a function |
 
 ## Examples
 
-```mamba
-sum = (numbers...) -> numbers.reduce ((a, b) -> a + b), 0
-present sum()
-present sum 1, 2, 3
-```
-Prints `0` and `6`. `numbers` is a list however many arguments arrive, including none.
+### Gather a variable number of arguments
 
 ```mamba
-scores = [7, 12, 9]
-present Math.max scores...
-tag = (label, items...) -> "#{label}: #{items.join ', '}"
-present tag "potions", "red", "blue"
+add = (total :: Number, price :: Number) :: Number -> total + price
+sum = (prices...) :: Number -> _.reduce prices, add, 0
+present sum()
+present sum 1, 2, 3
+
 between = (first, middle..., last) -> [first, middle, last]
 present between 1, 2, 3, 4
 present between 1
 ```
-Prints `12`, `potions: red, blue`, `[ 1, [ 2, 3 ], 4 ]` and `[ 1, [], undefined ]`. A spread feeds a list to a function that wants separate values; a rest may sit at the end, the start or the middle of the parameters, and gathers whatever is left (possibly nothing).
+
+This prints `0`, `6`, `[ 1, [ 2, 3 ], 4 ]` and `[ 1, [], undefined ]`. The initial total of zero covers an empty list. With one argument to `between`, the first parameter takes it, the middle list is empty and the last parameter is `missing`. A rest parameter can also come first, as in `(earlier..., last) -> earlier`.
+
+### Add items at both ends
 
 ```mamba
-a = [2, 3]
-present [1, a..., 4, [5]...]
-word = "hey"
+middle :: Int[] = [2, 3]
+present [1, middle..., 4]
+word :: String = "hey"
 present [word...]
 present [make Set([1, 1, 2])...]
 [first, others...] = [10, 20, 30]
 present first, others
 ```
-Prints `[ 1, 2, 3, 4, 5 ]`, `[ 'h', 'e', 'y' ]`, `[ 1, 2 ]`, then `10 [ 20, 30 ]`. In a list the dots join; a string spreads into its characters and a `Set` into its members; in a pattern they gather the tail.
+
+This prints `[ 1, 2, 3, 4 ]`, `[ 'h', 'e', 'y' ]`, `[ 1, 2 ]` and `10 [ 20, 30 ]`. In a list, the dots expand an iterable such as a string or a Set. In a [pattern](/docs/basics/destructuring/), they gather the tail.
+
+### Override a default and remove a field
 
 ```mamba
-player = {name: "Ava", level: 3, stats: {hp: 10}}
-promoted = {player..., level: 4}
-present promoted, player.level
-present {level: 9, player...}
-defaults = {theme: "dark", size: 12}
-present {defaults..., size: 14}
-present {nothing..., a: 1}
-{name, rest...} = player
-present name, rest
+defaults = {size: "regular", milk: "oat"}
+options = {size: "large"}
+present {defaults..., options...}
+present {options..., defaults...}
+
+order = {id: 7, item: "latte", size: "large"}
+{id, details...} = order
+present id, details
 ```
-Prints `{ name: 'Ava', level: 4, stats: { hp: 10 } } 3`, then `{ level: 3, name: 'Ava', stats: { hp: 10 } }`, `{ theme: 'dark', size: 14 }`, `{ a: 1 }`, and `Ava { level: 3, stats: { hp: 10 } }`. A record spread makes a changed copy and leaves the original alone; whichever member comes later wins, so put the overrides after the spread; spreading `nothing` adds nothing; a rest in a pattern keeps what the pattern did not name.
+
+The first two calls print `{ size: 'large', milk: 'oat' }` and `{ size: 'regular', milk: 'oat' }`. The last value for a key wins, so put customer choices after defaults. The final call prints `7 { item: 'latte', size: 'large' }`. You can now pass the details separately from the order ID.
+
+### Forward an order to a logger
 
 ```mamba
 DEFAULTS = {size: "regular", milk: "oat", sugar: 0}
 
-placeOrder = (customer, options, items...) ->
+placeOrder = (customer :: String, options, items...) ->
   choices = {DEFAULTS..., options...}
   lines = ("#{item} (#{choices.size}, #{choices.milk} milk)" forEvery item in items)
   {customer, choices, lines, count: items.length}
@@ -86,80 +98,88 @@ log order.customer, "ordered", order.count, "drinks"
 log line forEvery line in order.lines
 present order.choices
 ```
-Prints `[cafe] Ava ordered 2 drinks`, `[cafe] latte (regular, oat milk)`, `[cafe] mocha (regular, oat milk)`, then `{ size: 'regular', milk: 'oat', sugar: 1 }`. The order takes any number of drinks after the fixed arguments; the options are merged over the defaults with two spreads; the logger gathers what it is given and prints it after the `[cafe]` prefix.
+
+The logger prints `[cafe] Ava ordered 2 drinks`, then `[cafe] latte (regular, oat milk)` and `[cafe] mocha (regular, oat milk)`. The final record is `{ size: 'regular', milk: 'oat', sugar: 1 }`. The logger gathers its arguments, adds a prefix and spreads the original arguments into `present`.
+
+### What changed in the second budget?
+
+Sera gets a higher quote for the same work. She wants to compare both quotes tomorrow. Build a new record so she can still read the first one.
+
+```mamba
+original = {passes: 200, service: 25}
+revised = {original..., service: 35}
+bill = ({passes, service}) -> passes * service
+present bill original
+present bill revised
+present original.service
+```
+
+You should see `5000`, `7000` and `25`. Reverse the order inside the second record to `{service: 35, original...}`. Which quote wins? Spread copies the top level. If both budgets contain the same list of invoices, editing an invoice in that list can still affect both.
+
+In [Rallying the Villagers](/learn/11-1-rallying-the-villagers/), explain the $2,000 difference before calculating how much the guild has left.
 
 ## Where it breaks
 
-**The dots go after the name, never before.** `{...a}` names the fix in its message; `f ...args` is a plain syntax error:
+**Put the dots last.** Both parsers reject `{...a}` and `f ...args`. The fast parser reports MS1128 for the record and MS1125 for the call. Write `{a...}` and `f args...`. A single pattern can gather the rest only once, so `{a..., b...} = record` fails with MS1302.
 
-```text
-app.mamba:2:9  SyntaxError  expected ... after o to spread it into the object, found '}'
-
-  Inside braces a member expression can only appear as a spread (expr...); a key is a plain name, string or number.
-
-  Fix: write o... to spread it, or give the member a key: name: o.x.
-```
-Write `{a...}`, `f args...`, `[list...]`.
-
-**A spread copies one level only.** The copy holds the same inner records as the original:
+**A copy still shares nested records.** Predict what happens to the original player's health when each copy changes.
 
 ```mamba
 player = {name: "Ava", stats: {hp: 10}}
-copy = {player...}
-copy.stats.hp = 0
-present player.stats.hp
-copy.name = "Bo"
-present player.name
-```
-Prints `0` and then `Ava`. Changing an inner record through the copy changes the original; changing a top-level member does not. Copy the inner record as well (`{player..., stats: {player.stats...}}`) or use `_.cloneDeep` from the [standard library](/docs/basics/standard-library/).
-
-**Spreading `nothing` into a list fails; into a record it is harmless.** `{nothing..., a: 1}` is `{a: 1}`, but `[nothing...]` stops the program with `object null is not iterable`. When a list may be missing, give it a fallback first: `[(items orElse [])...]`.
-
-**A pattern may gather the rest only once.** `{a..., b...} = o` is refused:
-
-```text
-app.mamba:1:8  SyntaxError  a pattern can collect the rest only once
-
-  rest... gathers every key that the other members did not name; a second rest... would have nothing left to gather.
+shared = {player..., name: "Bo"}
+separate = {player..., stats: {player.stats...}}
+deep = _.cloneDeep player
+shared.stats.hp = 0
+present player.name, player.stats.hp
+present separate.stats.hp, deep.stats.hp
 ```
 
-**Handing a list to a rest parameter gives a list of one list.** `total [1, 2, 3]` puts one list into `prices`; spread it:
+This prints `Ava 0` and `10 10`. The new name belongs to `shared`, but both records point at the same `stats`. Copy the inner record too when you intend to change it. For a deeper tree of plain records and lists, the [standard library](/docs/basics/standard-library/) offers `_.cloneDeep`. The same sharing rule applies to items inside a copied list.
+
+**Handle absent lists.** `{nothing..., a: 1}` produces `{a: 1}`. In a list, `[nothing...]` throws a `TypeError`. Use `[(items orElse [])...]` if an absent list should contribute zero items.
+
+**One list counts as one argument.**
 
 ```mamba
-total = (prices...) -> prices.reduce ((a, b) -> a + b), 0
-present total [1, 2, 3]
-present total [1, 2, 3]...
+collect = (items...) -> items
+scores :: Int[] = [7, 12, 9]
+present collect scores
+present collect scores...
 ```
-Prints `01,2,3` (the number 0 joined to the list's text) and then `6`.
 
-**A spread after a brace-less record is a separate argument.** `f a: 1, rest...` passes the record `{a: 1}` and then each item of `rest`; it does not spread into the record:
+This prints `[ [ 7, 12, 9 ] ]` and `[ 7, 12, 9 ]`. The extra pair of brackets in the first result is the rest parameter gathering its one argument.
+
+**Braces decide which values belong to the record.**
 
 ```mamba
-f = (args...) -> args
-rest = [2, 3]
-present f a: 1, rest...
-present f {a: 1, rest}
+collect = (args...) -> args
+rest :: Int[] = [2, 3]
+present collect a: 1, rest...
+present collect {a: 1, rest}
+present {a: 1, rest...}
 ```
-Prints `[ { a: 1 }, 2, 3 ]` and `[ { a: 1, rest: [ 2, 3 ] } ]`. Use braces when the list belongs inside the record, and remember that `{a: 1, rest...}` would spread the list's positions in as keys.
 
-**`arguments` inside `=>` is not the outer function's.** A rest parameter is the readable way to get the argument list and works in both kinds of function:
+These print `[ { a: 1 }, 2, 3 ]`, `[ { a: 1, rest: [ 2, 3 ] } ]` and `{ '0': 2, '1': 3, a: 1 }`. The first call passes three arguments. The second passes one record holding the list. Spreading that list into a record instead gives each position a key. Index keys appear first.
+
+**Capture arguments explicitly.** A nested `=>` function has its own `arguments`. Give the outer function a rest parameter to keep the outer arguments available.
 
 ```mamba
-g = -> (=> arguments.length)()
-h = (args...) -> (=> args.length)()
-present g(1, 2), h(1, 2)
+innerCount = -> (=> arguments.length)()
+outerCount = (args...) -> (=> args.length)()
+present innerCount(1, 2), outerCount(1, 2)
 ```
-Prints `0 2`.
+
+This prints `0 2`. The nested calls receive zero arguments. The outer calls each receive two.
 
 ## In the course
 
-- 3.2 Spell Crafting: Functions, Scope, Closures, and Array Methods (/learn/3-2-spell-crafting/)
-- 3.3 The Proving Grounds: Destructuring, copying, counting, and three problems without a net (/learn/3-3-the-proving-grounds/)
+- [3.2 Spell Crafting](/learn/3-2-spell-crafting/) covers function parameters and closures.
+- [3.3 The Proving Grounds](/learn/3-3-the-proving-grounds/) explores what a copy shares.
 
 ## Go deeper
 
-- You Don't Know JS: ES6 & Beyond, chapter 2 "Syntax" (spread/rest) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch2.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
-- MDN: Spread syntax — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Spread_syntax; Rest parameters — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/rest_parameters
-- Smooth MambaScript: 03 Functions (/book/03-functions/)
-- Basics: Destructuring (/docs/basics/destructuring/); Functions and defaults (/docs/basics/functions-and-defaults/); Arrays and slicing (/docs/basics/arrays-and-slicing/); Objects (/docs/basics/objects/)
-- Reference: Object rest and spread (/docs/reference/#object-rest-and-spread); Program structure (/docs/reference/#program-structure)
+- [Destructuring](/docs/basics/destructuring/), [Functions and defaults](/docs/basics/functions-and-defaults/), [Arrays and slicing](/docs/basics/arrays-and-slicing/) and [Objects](/docs/basics/objects/)
+- [Object rest and spread](/docs/reference/#object-rest-and-spread) and [Program structure](/docs/reference/#program-structure)
+- [Smooth MambaScript, chapter 03, Functions](/book/03-functions/)
+- [You Don't Know JS, ES6 & Beyond, chapter 2, Syntax](https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch2.md) by Kyle Simpson, CC BY-NC-ND 4.0
+- MDN on [spread syntax](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Spread_syntax) and [rest parameters](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/rest_parameters)

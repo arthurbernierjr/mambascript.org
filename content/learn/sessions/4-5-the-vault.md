@@ -1,9 +1,9 @@
 ---
 title: The Vault
 subtitle: MongoDB and databases in general
-hook: "A variable dies when the process dies. A database is the other kind of memory: documents on disk, queried by fields, shared by every request."
+hook: "A recruit brings yesterday’s receipt to the counter. After a restart the number still works, but it points to somebody else’s quest."
 read: 50
-artifact: "A written model of a quest collection: documents, a unique field, and the difference between a find and a scan"
+artifact: "VAULT.md with a quest document, a restart test, a unique index and a comparison of query plans"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,319 +12,317 @@ docs:
   - /docs/basics/waitforit/
   - /docs/basics/objects/
 say:
-  - "A database outlives the process. A variable does not."
-  - "MongoDB stores documents, which are JSON-like objects, in collections."
-  - "An index is how a find stays fast. A unique index is also a rule."
+  - "What happens to yesterday’s receipt when the counter starts again at one?"
+  - "Read the same document from a second process using its stored identity."
+  - "A filter names the matches. The query plan shows how MongoDB found them."
 ---
 
 ## The hook
 
-Restart the process from last session and curl `GET /quests`. The array is empty. The creates you watched return 201 lived in the memory of that one process, and the operating system took the memory back when the process exited. Nothing in Express saves your objects. A database is the other kind of memory: a separate program whose job is to keep documents after your server stops, to let every request see the same documents, and to refuse a write that breaks a rule you declared. MongoDB keeps those documents in collections. An index can help a query find matching documents without scanning the collection. A unique index is also a rule.
+Yesterday’s receipt says `/quests/1`. The recruit who filed **Ring the bell** comes back to see who took the job. The bell is still silent. The receipt leads to **Fetch the water**.
 
-By the end of the session you can describe a quest collection on paper: the fields a document needs, which field is unique, what `_id` is for, and why a find on an unindexed field becomes a scan. You can say, without a metaphor doing the work, why a variable is not a database.
+Can that happen on the server you built in [The Counter’s Three Laws](/learn/4-4-the-counter-s-three-laws/)? Try it before you install anything. Open two Bash terminals in `~/projects/guild-door`. Start `npm start` in A. In B, use the port A printed if yours differs from 3000.
 
-> *The process remembers until it dies. The vault remembers after the process is gone.*
+```bash
+base=http://localhost:3000
+curl -i -H 'Content-Type: application/json' \
+  -d '{"title":"Ring the bell"}' "$base/quests"
+curl -i "$base/quests/1"
+```
+
+Look for `201 Created`, the location `/quests/1` and a successful read of the bell quest. Stop A with Ctrl-C and run `npm start` there again. Keep B open. Before sending the next three requests, predict the first and last HTTP statuses.
+
+```bash
+curl -i "$base/quests/1"
+curl -i -H 'Content-Type: application/json' \
+  -d '{"title":"Fetch the water"}' "$base/quests"
+curl -i "$base/quests/1"
+```
+
+First you get a 404. Then the new quest gets number 1. The very same address now returns 200 and the water quest. Look at the first two lines of `quests-model.mamba`. Starting over at `quests = []` explains the 404. Starting over at `nextId = 1` explains the much more worrying 200.
+
+![](trace:oldReceipt)
+
+Stop A. Leave that server code alone today. We’ll give a second program just one clue, the identity of a saved quest. Can it get the right card back after the program that filed it has gone away?
 
 ## The idea
 
-A database is a program that stores data outside the address space of your server. You talk to it over a connection. The Node process holds the connection, the credentials, and the query it is about to send. It does not hold the collection. When the driver acknowledges an insert, the document is the database's responsibility. Kill `node` and start it again. The connection is new. The document is still there, because it was never a property of the Node heap. That survival is durability. The array in `quests-model.mamba` has the opposite property. It is durable only for as long as that process stays up, which is a polite way of saying it is not durable.
+Picture two copies of the counter running at the same time. Each Node process has its own memory. The first copy can add three quests and the second can still see an empty board. Sharing the file that creates an array gives each process instructions for building a board of its own.
 
-MongoDB's unit of storage is a document. A document is a set of fields. The values can be strings, numbers, booleans, dates, arrays, or nested documents. You can look at one and recognize JSON. On disk the database stores BSON, a binary encoding that adds types JSON does not have, including the type of `_id`. You type JSON-like objects in the shell. The database keeps documents. The word for a group of documents is a collection. Quests live in one collection. Users will live in another. A database, in MongoDB's sense, is a named group of collections. One process of yours might use a database called `guild`, with collections `quests` and, later, `users`. Keep those words. A tutorial that borrows the vocabulary of another kind of database is talking about a different system, or it is being careless with this one.
+A **database** gives those two programs somewhere to keep a shared board. We’ll use MongoDB. Its server runs in a separate process and stores data on disk. A **driver** is a library our program uses to connect to that server, request a change or ask a question and read the answer.
 
-Collections do not make every document wear the same fields. You can insert `{ title: "Ring the bell" }` and then insert `{ title: "Fetch the water", status: "open", hero: "Ada" }`. Both land. That freedom is useful when a document genuinely has optional detail, and it is also how bad data gets in. Nothing in the storage engine checks that a quest has a title unless you add something that checks. Next session Mongoose will check in the application. Today, notice that the database will store whatever document you hand it, and the only structural guarantees you get for free are the ones you create on purpose: `_id`, and any indexes you build.
-
-`_id` is the identity field. When you omit `_id` in this exercise, the MongoDB driver generates an ObjectId for the insert. An ObjectId is 12 bytes. In the shell and in JSON it usually appears as 24 hexadecimal characters. Two inserts do not share an `_id`. Last session’s `nextId` counter resets on restart. Two server processes could assign the same number independently. The stored `_id` survives a restart. When a later route says `/quests/:id`, that segment will be this value, not a count you kept in a process variable.
-
-An index is a second structure, maintained beside the collection, that maps a field's value to the documents that hold it. The collection already has an index on `_id`. A find by `_id` uses that index. A find by `title`, or by `hero`, reads documents until it has answered the query, unless you built an index on that field. Reading the documents one after another is a collection scan. At twenty documents you will not feel it. At two million documents it is a different program: every unindexed find walks the collection, and every extra field you filter in application code after the fact means you already paid to read more than you needed. The index costs something on the write, because an insert or an update has to update the index too. You pay that cost so the read does not scan. The side quest on indexes is that trade, read on purpose before the collection is large enough to make the lesson expensive.
-
-A unique index is the same structure plus a rule. `createIndex({ hero: 1 }, { unique: yes })` tells the database that two documents may not store the same `hero` value. The second insert fails with a duplicate key error. The database allowed the earlier duplicate because you never forbade it. Unique is not a comment in your README. It is a structure MongoDB enforces when the write arrives. If the index does not exist yet, the second write succeeds, and you now have two documents and a false belief.
-
-The Express process's job narrows. It opens a connection when it starts, it sends queries, it turns the result into the HTTP response you already know how to write. It is not the vault. Two requests handled by the same process see the same documents because both queries go to the same database, not because they share a module-level array. Two Node processes, behind a later deploy, can do the same, which an array can never do. You are not deploying two processes today. You are drawing the boundary so you do not paint yourself into the array.
-
-What you should be able to draw on a napkin: Node holds a connection. A database holds collections. A collection holds documents. A document has fields and an `_id`. A useful index can avoid a collection scan. A unique index is a rule. Restarting Node does not empty the collection. Restarting Node does empty the array.
+Mark two boxes on paper. Put Node on the left and MongoDB on the right. Draw the connection. Where should the next quest live if the entire left box can disappear? Which program needs to stay available for a second reader?
 
 ![](diagram:session-4-5/fig1-model)
 
 ### Documents, in the shape a quest actually has
 
-Sit with one document and name every field before you insert fifty of them.
+In MongoDB a named **database** groups collections. A **collection** holds documents. A **document** holds named fields. Give your right box a database named `guild`, a collection named `quests` and one card. The short name `guild.quests` tells a reader both where to go and which collection to open.
 
-A quest needs a `title`. It needs a `status`, and you already decided the default is `open` when the client omits it. It may name a `hero`. It does not need a copy of the whole hero's biography stuffed inside it if a hero is about to become its own collection. Nesting is for data that belongs to this quest and is read with it: a list of steps, each step a small document with a `label` and a `done` flag, is a fair nested array. A nested copy of a user, duplicated into every quest they touch, will go stale the first time the user changes name. The document model lets you embed. It does not tell you when embedding is a copy you will regret. For this session the quest stays flat: `title`, `status`, `hero`, and the `_id` you do not invent.
+Sketch this card in MambaScript. You can run it alone to check the spelling. Which part would you give to a recruit who only asked for the job title?
 
 ```mamba
 quest =
-  title: "Ring the bell"
-  status: "open"
-  hero: "Ada"
+  title: 'Ring the bell'
+  status: 'open'
+  hero: 'Ada'
+
+present quest.title
 ```
 
-That object is what you would send to an insert. After the database accepts it, the stored document also has `_id`. Your in-memory model used `id` as a string you incremented. The stored field is `_id`. The HTTP layer can still present it as `id` later, in the representation, if you want the client to see a friendlier name. The collection itself uses `_id`. Write the difference down. Mixing them is how a route looks up `id`, finds nothing, and returns 404 for a document that is sitting right there.
+You’ll get `Ring the bell`. That’s an ordinary object. The driver can turn its fields into a [MongoDB document](https://www.mongodb.com/docs/manual/core/document/). MongoDB represents documents in **BSON**, a binary format with some extra types beyond JSON. One of those types, `ObjectId`, is about to matter to the person holding the receipt.
 
-Field types are part of the shape even when the collection will not enforce them. `status` is a string from a small set: `open`, `done`, `failed`. `title` is a string and it is required in your rules, even though a bare insert will accept a document without it. `hero` is a string, and it is the field you will make unique if each hero can hold only one quest across all statuses. Write "required" and "unique" on the paper model as intentions. Next session those intentions become a schema and an index. Today they are still intentions unless you create the index yourself in the shell. The evidence line is that you can say which fields a quest must have before Mongoose enforces them.
+Add a small table to `VAULT.md` in `guild-door`. Make the last column your predictions for a collection with no rules of our own yet. Come back and correct it as the evidence comes in.
 
-Before you add the unique index, several documents may omit `hero`. Once the single-field unique index shown below exists, only one document can have a missing or null `hero`. Give each sample quest a distinct hero unless you are deliberately testing a duplicate. A document that omits `title` is not a different kind of quest. It is a broken one. Flexibility does not mean you stop having a shape. It means the shape is your rule, living in the application and in the indexes, rather than a rigid form the storage engine fills with empty columns.
+| Field | What the guild wants | Will a plain insert enforce it? |
+|---|---|---|
+| `_id` | A distinct identity for this document | Try leaving it out. |
+| `title` | A string with some text after trimming | Try leaving it out too. |
+| `status` | A string, `open`, `done` or `failed`, starting at `open` when omitted | Who supplies that default? |
+| `hero` | An optional string, one stored quest per named hero | Try assigning Ada twice. |
+
+An ordinary collection like this one has a unique index on `_id` from the start. When you omit that field, our [driver supplies an ObjectId](https://www.mongodb.com/docs/drivers/node/current/crud/insert/). The shell or driver can display its 12 bytes as 24 hexadecimal characters. A URL can carry those characters as text. To look up the document with this driver we’ll turn the text back into an ObjectId.
+
+A title would make a poor receipt number. What if two villages both need a bell rung? A quest can also change its title and keep the same `_id`. The identity answers “which card?” even when the writing on that card changes.
+
+A field can hold another document or an array. Suppose the clerk wants a checklist. A list of steps, each with its own label and completion flag, belongs naturally on the quest. Now suppose the clerk wants Ada’s current biography on every job she’s ever done. How many copies would need changing every time she updated it? For this experiment keep the card flat. We’ll store just the name.
 
 ### The shell, so you can see durability without Express
 
-Nothing so far has installed a database. Do that now, once, from the official pages, and nowhere else. You want MongoDB Community Server running locally on port 27017, and the shell, `mongosh`, beside it. Follow the installation page for your machine: macOS at https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-os-x/ (Homebrew: `brew tap mongodb/brew && brew install mongodb-community && brew services start mongodb-community`, which installs `mongosh` with it), Ubuntu on WSL or on its own at https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-ubuntu/ (the `mongodb-org` package includes `mongosh`; start the server the way that page's "Run MongoDB Community Edition" section shows), and any other Linux from the index at https://www.mongodb.com/docs/manual/installation/. If your install did not bring the shell, https://www.mongodb.com/docs/mongodb-shell/install/ is the shell's own page. First check the shell from a terminal.
+Use a **local practice server**. Follow the [MongoDB Community installation guide](https://www.mongodb.com/docs/manual/installation/) for your system, including its instructions to start the service. There are separate guides for [macOS](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-os-x/) and [Ubuntu](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-ubuntu/). Run Node and MongoDB in the same environment for the loopback address below.
+
+The server program is `mongod`. The optional interactive MongoDB shell is `mongosh`. Our commands go into Bash and our database operations go into a MambaScript file. You can finish the lab without installing the interactive shell. If you have it, `mongosh --version` tells you which shell you installed. We’ll test the server itself with a ping.
+
+In B, still in `guild-door`, install the official Node driver. Keep the existing compiler, server and project settings.
 
 ```bash
-mongosh --version
-# The MambaScript driver program below checks the connection.
+npm install mongodb
+npm ls mongodb
 ```
 
-This command checks the shell version only. The program below also sends a ping to MongoDB. Look for `ok: 1` in its output. If the connection fails, verify the local service and port before continuing.
-
-`mongosh` is an administrative shell whose input language is JavaScript. Our application experiments stay in MambaScript. Create `vault-step.mamba` in the guild-door project and install the official driver with `npm install mongodb`. Use this runner, placing each small operation below inside its `attempt` block, after the connection. The `db` object here deliberately exposes two named driver collections so the examples below have a visible owner. It is not the shell's global `db`.
+Save this complete file as `vault-step.mamba`. Its local address ends in the name of our practice database. If you already use `guild` for anything, choose an unused local name such as `guild_bell_lab` now. Use that same name for every program in this experiment.
 
 ```mamba
 grab {MongoClient, ObjectId} from 'mongodb'
 
-main = ->
-  client = make MongoClient 'mongodb://127.0.0.1:27017/guild'
-  attempt
-    waitForIt client.connect()
-    database = client.db 'guild'
-    db =
-      quests: database.collection 'quests'
-      vault_driver_practice: database.collection 'vault_driver_practice'
-    present waitForIt database.command {ping: 1}
-    # Replace this line with one operation block below, indented four spaces.
-    present waitForIt db.quests.find({}).toArray()
-  regardless
-    waitForIt client.close()
+uri = 'mongodb://127.0.0.1:27017/guild'
+client = make MongoClient uri, {serverSelectionTimeoutMS: 4000}
 attempt
-  waitForIt main()
-onFail err
-  complain err.message
+  waitForIt client.connect()
+  database = client.db()
+  db = {quests: database.collection 'quests'}
+  ping = waitForIt database.command {ping: 1}
+  present database.databaseName, ping.ok
+
+  # Operation
+  present waitForIt database.listCollections({name: 'quests'}).toArray()
+onFail error
+  complain error.code, error.message
   process.exitCode = 1
+regardless
+  waitForIt client.close()
 ```
 
-Run `npx mamba vault-step.mamba` after each edit. The first run prints the ping result and an empty array if this is a fresh collection. Keep the connection and `regardless` cleanup in place for every experiment. The insert below waits for acknowledgement, then materializes the cursor into an array before printing it.
+Run this command now and after each change to the file.
 
-```mamba
-waitForIt db.quests.insertOne {
-  title: "Ring the bell"
-  status: "open"
-  hero: "Ada"
-}
-present waitForIt db.quests.find({}).toArray()
+```bash
+npx mamba --strict vault-step.mamba
 ```
 
-An empty filter selects all documents. `toArray()` collects the results for `present`. You will see `_id` on the document even though you did not pass one. Copy that value. Find by it using `present waitForIt db.quests.findOne({_id: make ObjectId "PASTE_ID"})`; replace the placeholder with the copied 24-character id. The next example instead searches by title, so compare the two filters.
+Expect `guild 1` followed by `[]`. The first line gives the database name and the server’s answer to the ping. The second lists collections named `quests`. If anything appears in that list on your first run, choose a **new** local database name in the URI and run the check again. Even an empty old collection can still have indexes. Leave previous work intact. To replay the entire lab, start here with another unused name.
 
-```mamba
-present waitForIt db.quests.find({
-  title: "Ring the bell"
-}).toArray()
-```
+Trace the first wait and the last one. The program waits for a connection before asking the server anything. `regardless` closes the client on success and on failure. Each trip through this file ends with the terminal prompt coming back. Start it again and you have a new Node process, even if the code hasn’t changed.
 
-Let the runner exit. If a `node` server is running, stop it too, with Ctrl-C. Run the program again with only `present waitForIt db.quests.find({}).toArray()` in the operation slot. The document is there. That is the durability evidence. Do the contrasting experiment with the array model from last session: create a quest, stop `node`, start `node`, `GET /quests`. The body is `[]`. The write never left memory. Both experiments belong in your notes. One of them is a database. The other is a variable that happened to live inside a server.
-
-Insert a second document with the same `hero` and no unique index. `find` shows two. Try building the index now: `waitForIt db.quests.createIndex({hero: 1}, {unique: yes})` fails because those two documents already violate the rule. Find them with `present waitForIt db.quests.find({hero: 'Ada'}).toArray()`, copy the `_id` of the extra record, and remove only that record with `waitForIt db.quests.deleteOne({_id: make ObjectId 'PASTE_EXTRA_ID'})`. Confirm one Ada remains. Now build the index and try a third insert:
-
-```mamba
-waitForIt db.quests.createIndex {
-  hero: 1
-}, {
-  unique: yes
-}
-waitForIt db.quests.insertOne {
-  title: "Fetch the water"
-  status: "open"
-  hero: "Ada"
-}
-```
-
-The third insert fails with a duplicate key error. The number you will see again is `11000`. The earlier index build failed for the same reason: a unique index cannot be created on data that already violates it. Removing the duplicate let the index build; the index then refused the next duplicate. "We will check in the route" is not this test. Two clients can pass a route-level check at the same time. The index is the check that still runs when the application forgets.
+**For each operation below**, replace everything between `# Operation` and `onFail error`. Indent the new lines two spaces to match the ping. Keep any extra indentation inside a block. Run the file once and read the result before moving on. Save the original runner somewhere in your editor so you can always recover the frame.
 
 ### Finds, scans, and what an index is buying
 
-A filter is not an index. `{ title: 'Ring the bell' }` says which documents qualify. It does not say how the database should locate them. With no index on `title`, the plan is a collection scan: examine documents, keep the ones whose `title` matches. With an index on `title`, the plan can look up the value and jump to the matches. `_id` is already indexed, so a find by the document's identity does not scan. That is why "look up the quest we just inserted" feels instant, and why a search box on an unindexed field feels the same until the collection grows.
+A **filter** describes the documents that qualify. The empty object `{}` matches every document. The object `{hero: 'Ada'}` selects the cards assigned to Ada. Neither tells MongoDB how to find them.
 
-You can ask the database what it did. `explain` is the tool.
+Imagine twenty cards spread across a table. You can read every title and set the bell quests aside. That’s a **collection scan**. You could also keep an alphabetical list of titles with directions to the matching cards. That’s the idea behind an **index**. Each new card means extra work to keep that list up to date. A **unique index** adds a rule. Once Ada has an entry, MongoDB will refuse to give a second card the same entry.
 
-```mamba
-present waitForIt db.quests.find({
-  title: "Ring the bell"
-}).explain "executionStats"
-```
-
-Inspect `queryPlanner.winningPlan` and `executionStats.executionStages`, including nested stages. A `FETCH` stage may contain an `IXSCAN` that found keys before the database fetched documents. A `COLLSCAN` means the planner chose to scan the collection. It may do that even when an index exists. Record the chosen plan, `totalDocsExamined` and `totalKeysExamined` before and after indexing. Tiny collections may show little difference.
-
-The order of fields inside a compound index matters when you get there. A single-field index is enough for this session: one index on `hero` if hero is how you look quests up, and the unique flag if the rule is one quest per hero. Do not index every field because the list was short. Each index is more work on insert and on update. The read you actually do, by id or by the field on the map, is the one that earns an index. The side quest is the cost of having them and the cost of not having them. Read it while creating an index is still a one-line command.
-
-`find` returns a cursor. In the shell it prints documents. In the driver it is something you iterate or turn into an array. A find that matches nothing returns no documents. It does not throw. Absence and failure are different, which matches the HTTP lesson: an empty result for a collection is an empty list, and a lookup of one id that matches nothing is a missing resource. The database is not angry. It is empty-handed.
+Try looking up a card by number in an alphabetical list of titles. How useful is that list now? We’ll ask MongoDB which route it chose for each search. Keep the question the same when you compare two routes.
 
 ### What the Node process still owns
 
-Draw the process and the database as two boxes with a line between them. On the process side: the Express stack, the model functions, a connection object, and whatever variables you have not moved yet. On the database side: the `guild` database, the `quests` collection, the documents, the `_id` index, and the unique index on `hero`.
+On the left of your drawing, put `client`, the driver’s connection and the filter we’re about to send. The variable `db.quests` gives the driver a way to address the collection. Creating that handle doesn’t bring the cards into Node. A query can bring back a copy. Changing a field on that copy affects only the copy until you send a write.
 
-The connection string belongs in the environment, `process.env.MONGODB_URI`, not in a commit. The string contains the host, the port, and the database name. A local development string points at your machine. A hosted database points somewhere else. The code should not care which, beyond the value of that variable. You are not required to finish the driver wiring today if the session's artifact is the written model. You are required to stop adding features to the array as if it were the vault.
-
-If the database is down, the connection fails and the process should say so and refuse to listen. A server that listens and then throws on the first request is a hung or 500-shaped outage you could have caught at startup. Last session's error handler will turn a failed query into a 500 once you are querying per request. Startup is the place where "I cannot see the vault" is a fatal line in the terminal, not a stack trace in a client's body.
-
-Shared data is the other consequence. Two curls hit two request handlers. Both call the model. If the model queries the collection, both see the insert that happened in between. If the model reads a module-level array, both see it only until one of the processes restarts, and a second process sees a different array. The HTTP map did not change. `POST /quests` is still 201. The owner of the bytes moved out of the process.
+Keep the local address in this isolated exercise free of passwords. When Express takes over, it will read `process.env.MONGODB_URI` from private configuration and connect before it starts listening. If the connection fails, the server can report that at startup. During a request the controller will still choose the HTTP reply, just as it did last session.
 
 ### Bad data, named in advance
 
-Write the failures on the model so next session's schema is a translation, not a discovery.
-
-A quest with no `title` must not be stored. A `status` outside `open`, `done`, and `failed` must not be stored. Two documents must not claim the same `hero` once you have decided hero is unique. `_id` is generated at insertion and is not a field the client sends on create. A find by `_id` uses the identity index. A find by `title` scans until you index `title`. Documents may include extra fields today, because the collection will not stop them, and that is the hole a schema is for.
-
-If you cannot say those sentences about your own collection, you do not have a model yet. You have a sample insert. The artifact is the sentences.
+Circle the entries in your table that **the guild** cares about. Which program, if any, checks each one? The old controller trimmed titles and the old model supplied `open`. Both are stopped. A new collection has no validator for our quest fields. The driver will send the fields you give it. Keep this prediction handy for a deliberately unfinished card.
 
 ## The demonstration
 
-Run the driver experiment against a local MongoDB. Then run the memory experiment against the server you already have. Write down both results. The point is the difference, observed, not a new framework.
+### File one card and keep only the receipt
 
-For an optional second experiment, save the following as `vault-check.mamba` in `~/projects/guild-door`. It uses the driver you installed for `vault-step.mamba` and a separate local collection. Follow the setup instructions below before running `npx mamba vault-check.mamba`. Keep this experiment separate from the Express server.
-
-```mamba
-grab {MongoClient: MongoClient} from "mongodb"
-
-main = ->
-  uri = "mongodb://127.0.0.1:27017/guild"
-  client = make MongoClient uri
-  waitForIt client.connect()
-  quests = client.db("guild").collection "vault_driver_practice"
-  result = waitForIt quests.insertOne {
-    title: "Ring the bell"
-    status: "open"
-    hero: "Ada"
-  }
-  present "inserted", result.insertedId
-  found = waitForIt quests.findOne {
-    _id: result.insertedId
-  }
-  present "found", found and found.title
-  waitForIt client.close()
-attempt
-  waitForIt main()
-onFail err
-  complain err
-  process.exit 1
-```
-
-Before the first run, use the operation slot in `vault-step.mamba` to drop only the scratch collection with `waitForIt db.vault_driver_practice.drop()`. On a first-ever run it may report NamespaceNotFound; that means there was no scratch collection to clear. This removes only the optional experiment's scratch collection and its indexes; `db.quests` and the work above stay intact. Do this once at the start of a repeat attempt too, not between the two runs.
-
-Run it twice. You get two documents and two different `insertedId` values. Stop the process. The documents remain. Query them from the runner with `present waitForIt db.vault_driver_practice.find({}).toArray()`. That is the evidence named in this session: a document inserted before the restart is still there after it, and `_id` does not collide with the next insert.
-
-Keep one of those two Ada documents before building the index. In the same runner, replacing the operation block:
+Use the operation slot. Before running this write, decide which fields you expect to see if the driver supplies an identity.
 
 ```mamba
-keepAda = waitForIt db.vault_driver_practice.findOne {
-  hero: "Ada"
-}
-waitForIt db.vault_driver_practice.deleteMany {
-  hero: "Ada"
-  _id: {
-    $ne: keepAda._id
-  }
-}
-waitForIt db.vault_driver_practice.createIndex {
-  hero: 1
-}, {
-  unique: yes
-}
+card = {title: 'Ring the bell', status: 'open', hero: 'Ada'}
+result = waitForIt db.quests.insertOne card
+present result.acknowledged, result.insertedId.toHexString()
 ```
 
-The scratch collection now contains one Ada and its own unique index. Run the script again with the same `hero`, and watch the duplicate key error. The Node process did not decide that. The database did. If the script's `onFail` only prints the message, read it. `11000` is the code you will handle on purpose when the model layer is Mongoose.
+Run once. Look for `true` and your own 24 characters. Save those characters in `VAULT.md`. The server acknowledged the write and the driver gave you the identity. The program that held `card` has already ended. Leave MongoDB running.
 
-For the scan, use the same runner. `explain` a find on `title` before you index `title`, and again after `waitForIt db.quests.createIndex({title: 1})`. Record both plans, even if the planner chooses a scan twice. The checkpoint below assumes an indexed lookup with one match. Real queries can examine many keys and documents.
+Replace the entire operation, **including the insert**, with this read. Replace `PASTE_BELL_ID` with your 24 characters, keeping the quotes.
+
+```mamba
+receipt = 'PASTE_BELL_ID'
+present waitForIt db.quests.findOne {_id: receipt}
+identity = make ObjectId receipt
+saved = waitForIt db.quests.findOne {_id: identity}
+present saved
+```
+
+The first search prints `null`. That’s `nothing` in MambaScript. The text looks right but has the wrong type. The second search brings back the document with an `_id` and all three fields, including Ada’s name. Compare the id with your receipt. Run the read again. Still the bell?
+
+![](checkpoint:receipt)
+
+You’ve demonstrated that the stored write survived the **client process** ending. This is one test of persistence. MongoDB stayed up the whole time. A test of recovery after the database machine loses power would ask a different question about durability.
+
+### Can Ada take another job?
+
+Run the next operation once. Predict whether the two documents will share an identity, a hero, both or neither.
+
+```mamba
+second = {title: 'Fetch the water', status: 'done', hero: 'Ada'}
+result = waitForIt db.quests.insertOne second
+present result.insertedId.toHexString()
+matches = db.quests.find {hero: 'Ada'}
+present waitForIt matches.toArray()
+```
+
+Save the water id separately. You should see both titles, two identities and one shared hero name. The driver’s [`find` method](https://www.mongodb.com/docs/drivers/node/current/crud/query/retrieve/) gives you a **cursor**, a way to read a sequence of results. `toArray()` collects them all. That’s convenient for this tiny collection. `findOne` gives you a promise for one document or `nothing`. If no cards match, what will `toArray()` give you?
+
+Try declaring a rule about **all** stored cards, including completed ones.
+
+```mamba
+present waitForIt db.quests.createIndex {hero: 1}, {unique: yes}
+```
+
+Expect this run to fail. Look for `11000` and the duplicate value `Ada`. The `1` requests ascending key order. The `unique` option requires distinct entries. MongoDB has to build those entries for the cards already on the board. The two Adas make that impossible. Record **index build** next to this failure.
+
+Keep both cards. For this practice board the clerk confirms that **Grace** completed the water job. Correct that one assignment using the water id. The other fields in the filter are a second check on your choice.
+
+```mamba
+waterId = make ObjectId 'PASTE_WATER_ID'
+target = {_id: waterId, title: 'Fetch the water', hero: 'Ada'}
+result = waitForIt db.quests.updateOne target, {$set: {hero: 'Grace'}}
+present result.matchedCount, result.modifiedCount
+present waitForIt db.quests.find({hero: 'Ada'}).toArray()
+```
+
+Expect `1 1` and just the bell quest. `$set` changes one field and leaves the others in place. If you got `0 0`, read both cards with `present waitForIt db.quests.find({}).toArray()`. Check the identity and current hero before you try again.
+
+Repeat the **index build** operation. This time you should see `hero_1`. Try the next write only after the build succeeds.
+
+```mamba
+newCard = {title: 'Light the lamps', status: 'open', hero: 'Grace'}
+present waitForIt db.quests.insertOne newCard
+```
+
+Look for `11000` again. Record **insert** beside this failure. Why Grace? Her other quest is already done. The index has only the name to go on. It has no way to tell an open assignment from a completed one. A rule about one *open* quest per hero would require a different design.
+
+### Read the board after a failed write
+
+```mamba
+present waitForIt db.quests.find({hero: 'Grace'}).toArray()
+present waitForIt db.quests.find({title: 'Light the lamps'}).toArray()
+present waitForIt db.quests.indexes()
+```
+
+Expect one water quest, `[]` and index descriptions for `_id_` and `hero_1`. Find the unique flag on `hero_1`. The second read succeeded and found no lamps. The previous write failed. Which of those operations ran `onFail`?
+
+Now test the guild’s title and status rules with one intentionally incomplete document. Use this once, in your fresh practice database only.
+
+```mamba
+result = waitForIt db.quests.insertOne {hero: 'Lin'}
+present waitForIt db.quests.findOne {_id: result.insertedId}
+```
+
+Lin gets an `_id` and a hero field. There’s no title and no default status. Put a mark beside each missing check in your table. Leave the example here as evidence. Next session’s application will use a separate database.
+
+### Ask how much work a search did
+
+We have three documents and only one bell quest. Copy this operation somewhere you can reuse it. Run it once before adding a title index. Then change just the filter to `{_id: make ObjectId 'PASTE_BELL_ID'}` using your actual id and run it again.
+
+```mamba
+filter = {title: 'Ring the bell'}
+report = waitForIt db.quests.find(filter).explain 'executionStats'
+stats = report.executionStats
+present JSON.stringify report.queryPlanner.winningPlan
+present stats.nReturned, stats.totalDocsExamined, stats.totalKeysExamined
+```
+
+The long line is the winning plan. The short line counts results, documents examined and index keys examined, in that order. For the title, look for `COLLSCAN` and `1 3 0`. For the identity, look for the special id lookup (sometimes called `IDHACK`) or a scan of the `_id_` index. Stage names vary by server version. Use the [explain results guide](https://www.mongodb.com/docs/manual/reference/explain-results/) to interpret your output.
+
+Now replace the operation with this one and run it.
+
+```mamba
+present waitForIt db.quests.createIndex {title: 1}
+```
+
+Expect `title_1`. Restore the **original title search** above, keeping the same spelling and case. Run it once more. Find `IXSCAN` inside the plan if MongoDB chose the index. The outer `FETCH` can mean that the server retrieved the actual document after locating an index entry.
+
+| Search | Stage or index name | Returned | Documents examined | Keys examined |
+|---|---|---|---|---|
+| Title before | | | | |
+| Bell id | | | | |
+| Title after | | | | |
+
+Copy this table into your notes. An indexed title search here might show `1 1 1`. If the planner picks a scan twice, record both scans. On three cards, reading the whole board can be a reasonable choice. Your evidence is the plan and the work it reports. It takes a different experiment to measure the speed of a busy service.
+
+![](trace:titleIndex)
+
+### A checkpoint you can break
+
+Try this on the page. It models a desk keeping an extra list by hero. Both the array and the `Map` live in memory. The question here is whether we can keep them in agreement when a write fails. Look for the earliest line where the board could change.
 
 ```mamba run=checkpoint-4-5
 check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic make Error message
-  present "PASS:", message
+  panic make Error message unless condition
+  present 'PASS:', message
 
-memoryStore = ->
-  rows = []
-  insert: (doc) -> rows.push doc
-  all: -> rows.slice()
-  restart: -> rows = []
+cards = []
+byHero = make Map
 
-diskStore = ->
-  rows = []
-  seq = 0
-  insert: (doc) ->
-    copy = _.clone doc
-    seq += 1
-    copy._id = "id-#{seq}"
-    rows.push copy
-    copy
-  all: -> rows.slice()
-  restartProcess: -> rows.length
+fileQuest = (card) ->
+  return no if byHero.has card.hero
+  cards.push card
+  byHero.set card.hero, card
+  yes
 
-memory = memoryStore()
-memory.insert {
-  title: "Ring the bell"
-}
-memory.restart()
-check memory.all().length is 0, "a variable dies when the process restarts"
-disk = diskStore()
-saved = disk.insert {
-  title: "Ring the bell"
-  hero: "Ada"
-}
-check disk.restartProcess() is 1, "a document inserted before restart is still there after it"
-second = disk.insert {
-  title: "Fetch the water"
-  hero: "Grace"
-}
-check saved._id isnt second._id, "each insert receives its own _id"
-check typeof saved._id is "string" and saved._id.length > 0, "identity is assigned by the store"
+bell = {title: 'Ring the bell', hero: 'Ada'}
+water = {title: 'Fetch the water', hero: 'Grace'}
+lamps = {title: 'Light the lamps', hero: 'Grace'}
+check fileQuest(bell), 'Ada gets the bell'
+check fileQuest(water), 'Grace gets the water'
+check fileQuest(lamps) is no, 'the second Grace assignment fails'
+check cards.length is 2, 'the board still holds two cards'
+check byHero.get('Grace').title is water.title, 'the first assignment survives'
 
-insertHero = (docs, hero, unique) ->
-  if unique
-    i = 0
-    while i < docs.length
-      if docs[i].hero is hero
-        return {
-          ok: no
-          code: 11000
-        }
-      i += 1
-  docs.push {
-    hero: hero
-  }
-  ok: yes
-openVault = []
-check insertHero(openVault, "Ada", no).ok is yes, "the first write lands"
-check insertHero(openVault, "Ada", no).ok is yes, "without a unique rule the duplicate lands too"
-guarded = []
-check insertHero(guarded, "Ada", yes).ok is yes, "the first hero is stored under a unique index"
-duplicate = insertHero guarded, "Ada", yes
-check duplicate.ok is no and duplicate.code is 11000, "a unique index rejects the second hero"
+scan = (hero :: String) ->
+  seen = 0
+  matches = []
+  forEvery card in cards
+    seen += 1
+    matches.push card if card.hero is hero
+  {seen, matches}
 
-examineCount = (indexed :: Boolean, documentsInCollection :: Number) ->
-  if indexed
-    return 1
-  documentsInCollection
-check examineCount(no, 2000000) is 2000000, "an unindexed find reads the collection"
-check examineCount(yes, 2000000) is 1, "an index keeps the find off the full scan"
-
-requiredFields = (doc) ->
-  missingResult = []
-  unless doc.title
-    missingResult.push "title"
-  unless doc.status
-    missingResult.push "status"
-  missingResult
-check requiredFields({
-  title: "Ring the bell"
-  status: "open"
-}).length is 0, "a quest shape can be stated before a schema enforces it"
-check requiredFields({
-  status: "open"
-}).indexOf("title") isnt -1, "a document without a title is already the wrong shape"
-present "ok: checkpoint-4-5"
+report = scan 'Grace'
+check report.seen is 2, 'the scan visited both cards'
+check report.matches.length is 1, 'only one matched'
+check report.matches[0] is byHero.get('Grace'), 'both paths found the same card'
+check scan('Lin').matches.length is 0, 'a successful search can be empty'
+present 'ok: checkpoint-4-5'
 ```
 
-The checkpoint models the vault. It does not open a socket and it does not prove your local MongoDB is running. The driver session does that. If the runner cannot connect, the database is not running, or the URI is wrong. That failure is about the connection box on your napkin, not about Express.
+![](checkpoint:checkpoint-4-5)
 
-The in-memory model uses `_.clone` for a shallow copy of these plain fixture records. Nested objects would still be shared; this is not a substitute for a database serialization boundary. `_.cloneDeep` is available when independent nested ordinary data is actually required, but this example neither stores nested documents nor claims that arbitrary host objects can be cloned.
+Move `cards.push card` just above `return no if byHero.has card.hero`. Predict which check will fail first. The clerk still says the duplicate failed. What will someone looking at the board see? Restore the order and run again. This model can test the sequence of decisions. Only the driver exercise tested the database.
 
 ## Where it breaks
 
@@ -332,56 +330,81 @@ The in-memory model uses `_.clone` for a shallow copy of these plain fixture rec
 
 ### Data in a variable
 
-Restart the process and the array is empty. The write never left memory. The 201 you returned was honest about the HTTP request and silent about durability. The client thinks the quest exists. The next process has never heard of it.
+Your program says the hero changed. A fresh reader still sees Ada. Look at the line that made the change. Did it assign to `saved.hero`, or did it send `updateOne` and wait for the result? Test the difference without writing anything. Replace the operation and use your bell receipt.
 
-The fix is to insert into the collection and to treat the driver's acknowledgement as the moment you may send 201. A push onto an array, followed by `res.status(201)`, is the bug, even if the handler is split into a beautiful model module. The module is still the process. Look at where the object lives after the handler returns. If the only copy is in a local variable or a module-level array, you are in this diagnosis. Prove the repair the way the evidence line says: insert, stop the process, start it, read the document back from the database.
+```mamba
+identity = make ObjectId 'PASTE_BELL_ID'
+card = waitForIt db.quests.findOne {_id: identity}
+card.hero = 'Jo'
+reread = waitForIt db.quests.findOne {_id: identity}
+present card.hero, reread.hero
+```
 
-A close cousin is trusting a fixture you typed into the file. The fixture looks like data. It is source code. It vanishes the moment you deploy a different file, and it is shared by no one. Seed scripts that insert documents are fine. Arrays that pretend to be the seed are the variable again.
+Expect `Jo Ada`. A printed object tells you what’s in the local variable. A second lookup tells you what another reader can get from the collection. In the Express version, wait for the write to succeed before reporting a successful create. Keep the receipt and verify it through a new read.
+
+If you get `null` even with the right type of id, first compare the printed database name with your notes. Then list these practice cards and check the exact 24 characters. If the ping line never appears, investigate the connection first. Confirm the local service is running and the URI uses the correct host and port. A failed connection can’t tell you whether any quests exist.
 
 ### No unique rule
 
-Two documents claim the same hero, or the same email when you get to users. The database allowed it because you never forbade it. The route even checked `find` first and then inserted, and two requests passed the `find` before either insert landed. That race is why the check belongs in a unique index and not only in an `if`.
+Suppose two clerks both ask, “Does Grace have a card?” The board is empty. They both hear “no” before either writes. Each clerk can pass the same check and then assign Grace a quest. Draw the four actions in time order. Which step should the database refuse?
 
-Create the index. If creation fails with a duplicate key error, the collection already contains duplicates. Find them, decide which document wins, remove or change the other, then create the index again. After it exists, the second insert errors with code `11000`. Handle that in the application when the model layer exists. Until then, you should at least see the error in the shell and recognize it. A unique: true comment in a note, with no index in `getIndexes()`, is the same bug as no rule at all.
+Inspect `present waitForIt db.quests.indexes()`. If there’s no unique index on `hero`, a second write with that name can succeed. If the build itself failed, check the existing assignments before trying again. Correct a practice record by identity only when you know which assignment is wrong. On a real board this decision belongs to the people responsible for those records.
+
+If a duplicate is refused even though you see no repeated name, look at the key value in the error. Our [single-field unique index](https://www.mongodb.com/docs/manual/core/index-unique/) also keeps an entry for a missing hero. That entry uses the same key as `null`. Try the unassigned cards below to see why this matters.
 
 ### Scan
 
-A find on an unindexed field reads the collection. Fine at twenty documents. A different program at two million. The symptom is a request that used to be quick and now spends its time in the database while the Node thread waits on the socket. Adding CPU to Express does not build an index.
+The clerk gets the right answer but examines every card. Read the winning plan for the filter the clerk actually used. An index on `hero` doesn’t put the titles in order. A search for a common title can also bring back enough of the collection that scanning it makes sense.
 
-Run `explain` on the filter you actually send. If you see a collection scan on `title` or `hero`, build the index for the field the read uses, or stop filtering that way. Do not paper over it by loading the collection into an array and filtering in MambaScript. That is a scan you moved into the process, plus a copy of the vault in the variable you just swore to abandon. The index is the smaller structure that answers the find. The collection stays on the database side of the line.
+Check which documents you asked MongoDB to return. Fetching everything with `find({}).toArray()` and using `_.filter` afterward forces Node to receive every card before it can discard any. Put the condition into the database filter and compare the number returned with the number examined. Which cost did you remove even if MongoDB still scans the collection?
 
 ## Your turn
 
-1. Write the quest document on paper. Fields, types, which are required, which is unique, and how the driver supplies `_id` when you omit it.
-2. Start MongoDB locally and run `vault-step.mamba` against the `guild` database. Insert a quest. Copy its `_id`. Find it by that `_id` and by its title.
-3. Stop only your practice server. Run `vault-step.mamba` again with just the read operation. Confirm the document is still there. Then restart your Express process and confirm the in-memory list is empty. Write both observations in complete sentences.
-4. Insert a second quest with the same `hero`. Then create a unique index on `hero`. If the index refuses to build, remove the duplicate and create it again. Insert one more duplicate and copy the error, including `11000`.
-5. `explain` a find on `title` before and after an index on `title`. Write down whether each plan scanned the collection or used the index.
-6. Sketch the two boxes, process and database, and put the connection string on the line between them. The string in your notes can be the local URI. Do not paste a password into the note if you add one later.
+Use the same operation slot. Keep a note of your predictions and the actual results. Run each new insert once.
 
-If the driver cannot connect, or the ping in the runner did not print an object with `ok: 1`, go back to that step and finish it before you continue. The lesson is the documents you can still see after the process is gone.
+1. Give another village a quest with the same title. Use `result = waitForIt db.quests.insertOne {title: 'Ring the bell', hero: 'Kai', status: 'open'}` followed by `present result.insertedId.toHexString()`. Can the title index accept this? Can the hero index?
+2. Run the title report again. Expect two matches. How many documents and index entries did your server examine? Look up the original bell receipt again. Which hero do you get? What could go wrong if a receipt supplied only a title?
+3. Use `present waitForIt db.quests.insertOne {title: 'Find the key', status: 'open'}` to post a job nobody has taken. Then change just the title to `Find the map` and run again. Predict what MongoDB will print for the duplicate value.
+4. Give the map quest an explicit `hero: nothing` and retry. Why does the same key still collide? Read the opening of [Sparse indexes](https://www.mongodb.com/docs/manual/core/index-sparse/). Which of those cards would a sparse index skip? Which would it include?
+5. Finish the two boxes on your drawing. Add the index names to the correct side. Show what travels each way during a read. Cross out Node and tell another reader what they would need to retrieve Ada’s card.
+
+You should see one successful unassigned post followed by two `11000` errors for the null key. A sparse index skips a document that omits the field. A field explicitly set to `nothing` is present and still gets an entry. Our plain index taught us something worth changing before we let the whole guild post unassigned work.
 
 ## The quest
 
 ![](diagram:session-4-5/fig3-evidence)
 
-Write `VAULT.md`. It is the model of the quest collection, in your words, and it has to include:
+Finish `VAULT.md` for the next shift. A new clerk should be able to find the right bell quest even though the board now has two. Give them six short sections.
 
-- The database name and the collection name, and a statement that these are documents in a collection.
-- One sample document, including an `_id` you actually received from an insert, with the fields you require.
-- The unique field, the index command you ran, and the duplicate-key result you got when you violated it.
-- The difference, from your own restarts, between the array and the collection.
-- Which find used the `_id` index, and which find scanned until you added an index.
-- A sentence on what the Express process holds instead of the data: the connection, not the documents.
+- **Where to look.** Name the practice database and collection. Include the two boxes showing who holds the connection and who keeps the documents.
+- **What a card needs.** Include your field table and the actual bell document with its assigned `_id`. Mark which rules the database enforced and what happened to Lin’s title and status.
+- **How to follow a receipt.** Compare the two visits to `/quests/1` with the later read by ObjectId. Explain what stopped, what kept running and why a text lookup returned `null`.
+- **Which writes failed.** Show the index command. Give the error code and the conflicting value for the failed build and for the rejected insert after the repair.
+- **How searches worked.** Include your three plan rows and the result after Kai joined. Use your own counts. Explain how you can get the same answer with different amounts of work.
+- **What to change.** The guild wants to allow many unassigned quests. Write the rule for a named hero and the reason to leave `hero` out entirely on an unassigned card.
 
-Six short sections are enough. Commit `VAULT.md`. Do not commit a dump of the database, and do not commit a URI that contains a password. The paper model is the artifact. The documents stay in the vault.
+Stage `VAULT.md` and the dependency changes from installing the driver in `package.json` and `package-lock.json`. Check `git diff --cached` before committing. Leave private settings, database files and experimental runner copies out. Keep the local runner for your own next read.
+
+### What if two tabs try to save?
+
+Try **Give both tabs the same starting point** in Kofu’s [Database integration guide](https://kofu.codecomeup.com/docs/database/). This is a separate practice project. You’ll run both writes from one program. Imagine you check **Buy milk** on your phone just as an old tab on your laptop tries to clear it. Both have the right task ID. What other clue can the database check?
+
+![](checkpoint:tabs)
+
+The phone saved revision 5. The laptop still asked to change revision 4. Try the second write again with revision 5 and predict all three lines before you run it.
 
 ## Side quests
 
-MongoDB is one answer in the SQL-versus-NoSQL trade-off, and the unique field plus the find-by-id you will write next are indexes, with a cost on the write and a cost if you skip them.
+In [Objects](/docs/basics/objects/), try the field-presence example with an unassigned card. Predict which keys survive a trip through JSON. In [waitForIt](/docs/basics/waitforit/), compare a completed search with no result to a failed lookup. Which case would justify a 404 on an item route?
+
+Compare a relational design with the document design. In SQL you might keep one row per quest and one row per checklist step, connected by the quest id. In MongoDB you might keep the steps in an array inside each quest. Draw both versions for one bell and three steps. Which arrangement makes it easiest to bring back one whole checklist? What would you search to list every unfinished step across the guild?
+
+Price one more index. If readers almost always present a receipt and seldom ask for titles, which index is earning its upkeep? Explain why the guild might keep the hero index even if nobody searches by hero.
 
 ## Before next session
 
-Next session puts a keeper at the door of this collection. Mongoose is a schema, a model, and validators that run when you save, and its queries support `waitForIt`. The collection is still the collection. Read the Mongoose guide's opening, the validation page, and the section of the queries page that shows JavaScript await on a find; our source spells that wait `waitForIt`. Arrive knowing that `unique` is an index helper and not a validator that runs in MambaScript, because the validation page says so and the duplicate you just produced is the proof.
+Bring `VAULT.md` to [The Vault Keeper](/learn/4-6-the-vault-keeper/). Leave the practice collection as it stands. We’ll start the application with a fresh database named `guild_keeper`. The application will check the title and supply a default status. The new hero index will be both unique and sparse.
 
-Bring `VAULT.md`. The schema you write should be a translation of that page, not a new invention with a different set of fields. Leave MongoDB running; it is a service now, and it stays up between sessions. Stop your practice server with Ctrl-C.
+Read the opening of the [Mongoose schema guide](https://mongoosejs.com/docs/guide.html), the section on [unique indexes and validation](https://mongoosejs.com/docs/validation.html#the-unique-option-is-not-a-validator) and the first example in [Queries](https://mongoosejs.com/docs/queries.html). Which layer should reject Lin’s unfinished card? Which layer refused the second Grace assignment?
+
+Leave Express stopped. Keep the local MongoDB service available for the next exercise or start it again when you return.

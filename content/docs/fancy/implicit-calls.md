@@ -2,136 +2,128 @@
 title: Implicit calls
 section: docs
 tier: fancy
-description: Call a function without parentheses, pass an object without braces, and continue the arguments on the lines below; the rules that decide where such a call ends, and the three shapes that end somewhere else than you meant.
-sessions: [3.2, 3.4, 4.3]
+description: Read calls written with spaces and see which function gets a comma, an object or the next line.
+sessions: [3.2, 3.4, 3.18, 4.3]
 go-deeper: ["MDN: Functions — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Functions", "Book: 03 Functions", "Reference: Indentation and lines"]
 ---
 # Implicit calls
 
-An *implicit call* is a function call written without parentheses: `present total` instead of
-`present(total)`. The function name comes first, a space, then the arguments separated by commas, and the
-call runs to the end of the line. Objects passed this way may drop their braces too (`listen port: 3000`),
-and the arguments may continue on indented lines below the call. The result reads like an instruction:
-`save order`, `greet 'Ada', '?'`. The cost is that the compiler, not you, decides where the call ends,
-and it always decides "as far as possible".
-
-> **If you already know JavaScript:** `greet 'Ada', '?'` is `greet('Ada', '?')`; `listen port: 3000` is
-> `listen({port: 3000})`; a function name on its own, `present greet`, passes the function as a value, as it
-> would in JavaScript, and never calls it.
+In `present total`, the space starts an **implicit call**. The compiler supplies the parentheses you can see in the JavaScript tab, `present(total);`. If a result goes missing, follow the commas. In `present greet 'Ada', '?'`, who gets the question mark?
 
 ## Syntax
 
-| Form | Meaning |
+| Write | Read it as |
 |---|---|
-| `f a, b` | `f` called with `a` and `b`; the arguments run to the end of the line |
-| `f a, key: 1, other: 2` | a trailing object without braces becomes the last argument |
-| `f` then indented `key: value` lines | the object continues below the call |
-| `f(` then indented arguments then `)` | arguments one per line, no commas needed |
-| `list.sort (a, b) -> a - b` | a function written last is the last argument |
-| `f (g 2), 3` | parentheses around one argument keep it one argument |
-| `f` on its own | not a call: the function itself, as a value |
-| `f()` | a call with no arguments; without the parentheses nothing is called |
+| `greet 'Ada', '?'` | Call `greet` with two arguments. |
+| `present greet 'Ada', '?'` | Give `present` the single result of `greet('Ada', '?')`. |
+| `f a, key: 1, other: 2` | Give `f` the value `a` and one trailing object with two fields. |
+| `f` followed by indented `key: value` lines | Pass one object whose fields live on the following lines. |
+| `f(` followed by arguments on separate lines and a closing `)` | List arguments without commas between the lines. |
+| `f (g 2), 3` | Finish the inner call before giving `3` to `f`. |
+| `list.sort (a, b) -> a - b` | Pass a comparison function to a method. |
+| `f` and `f()` | Take the function as a value or call it with zero arguments. |
 
-A string glued to a name with no space, `tag"text"`, is not an implicit call but a
-[tagged template](/docs/fancy/tagged-templates/).
+A quote touching a function name, as in `tag"text"`, starts a [tagged template](/docs/fancy/tagged-templates/). A space changes what arguments the function receives.
 
 ## Readable alternative
 
-Parentheses. They cost two characters and remove every question about where the call ends. Use them
-whenever a call sits inside another call, whenever the last argument is a function you will chain past,
-and whenever an object argument is followed by anything else on the line.
+When two readers give a comma to different functions, name the intermediate result or close the inner call yourself. For an object argument, braces make the field boundaries visible.
 
 ```mamba
-listen = (options) -> "listening on #{options.host}:#{options.port}"
-# fancy: implicit-calls: the object has no braces and the call has no parentheses (https://mambascript.org/docs/fancy/implicit-calls)
-present listen host: 'localhost', port: 3000
+address = (options) -> "#{options.host}:#{options.port}"
+# fancy: implicit-calls: the final fields make one object (https://mambascript.org/docs/fancy/implicit-calls/)
+present address host: 'guild.example', port: 3000
+present address {host: 'guild.example', port: 3000}
 
-# the plain form says the same thing
-present listen({host: 'localhost', port: 3000})
+options =
+  host: 'guild.example'
+  port: 3000
+present address options
 ```
-It prints `listening on localhost:3000` twice. The agent skill writes the comment above when it leaves
-a call brace-less and parenthesis-free in a place where a reader would have to stop and count.
+
+All three lines print `guild.example:3000`. Each call takes one object and produces one string. The last form gives you a convenient place to inspect `options` or reuse the same settings.
 
 ## Examples
 
+### Pass a result to another function
+
 ```mamba
-greet = (name, punctuation = '!') -> "hello #{name}#{punctuation}"
+greet = (name :: String, punctuation :: String = '!') :: String ->
+  "hello #{name}#{punctuation}"
 present greet 'Ada'
 present greet 'Ada', '?'
 present Math.max 3, 9, 4
 ```
-It prints `hello Ada!`, `hello Ada?` and `9`. Each call runs to the end of its line, so
-`present greet 'Ada', '?'` is one `present` call whose single argument is one `greet` call with two
-arguments.
+
+You get `hello Ada!`, `hello Ada?` and `9`. Open the translation and read outward from `greet('Ada', '?')`. The comma sits inside the call to `greet`. That’s how the question mark replaces the default exclamation mark. On the last line `Math.max` takes all three numbers.
+
+### Supply a callback
 
 ```mamba
-present [3, 1, 2].sort (a, b) -> a - b
-present [1, 2, 3].map (n) -> n * 2
-total = [1, 2, 3].reduce ((sum, n) -> sum + n), 0
-present total
+numbers = [3, 1, 2]
+doubled = _.map numbers, (n) -> n * 2
+total = _.reduce doubled, ((sum, n) -> sum + n), 0
+present doubled, total
 ```
-It prints `[ 1, 2, 3 ]`, `[ 2, 4, 6 ]` and `6`. A function written as the last argument needs no
-parentheses; a function that is *not* the last argument (the `reduce` callback, followed by the `0`)
-takes a pair of them so the compiler knows where its body stops.
+
+The result is `[ 6, 2, 4 ] 12`. In the first call the callback goes last. In the second there’s a starting sum after the callback. The parentheses around the function show the reader exactly where its body ends. Another option is to name it `add` and write `_.reduce doubled, add, 0`.
+
+### Continue an object on the following lines
 
 ```mamba
-listen = (options) -> "#{options.host}:#{options.port}"
-present listen
-  host: 'localhost'
-  port: 3000
-present listen host: 'guild.org', port: 80
+label = (request) -> "#{request.side} plays round #{request.round}"
+present label
+  side: 'East'
+  round: 4
+present label {side: 'West', round: 5}
 ```
-It prints `localhost:3000` and `guild.org:80`. The object continues below the call on indented lines,
-one member per line, no braces and no commas, and the brace-less object on one line is the other spelling
-of the same call.
+
+You get `East plays round 4` and `West plays round 5`. The indented lines belong to the same argument. Line breaks can separate properties here. The second version puts the whole object on one line.
+
+### Call a constructor and methods
 
 ```mamba
 blueprint Order
   constructor: (@customer, @items = []) ->
-  add: (name, price) ->
+  add: (name :: String, price :: Number) ->
     @items.push {name, price}
     @
-  total: -> (item.price forEvery item in @items).reduce ((sum, price) -> sum + price), 0
+  total: -> _.reduce @items, ((sum, item) -> sum + item.price), 0
 
 order = make Order 'Ada'
 order.add 'rice', 12
 order.add 'beans', 8
 present "#{order.customer} owes #{order.total()}"
 ```
-It prints `Ada owes 20`. `make Order 'Ada'`, `order.add 'rice', 12` and the string in `present` are all
-implicit calls; this is the everyday shape, where the arguments are short values and the line ends where
-the thought ends.
+
+You get `Ada owes 20`. Find the customer passed to the constructor, the two arguments passed to each `add` and the empty pair of parentheses that asks the order for its total.
 
 ## Where it breaks
 
-**A call inside a call swallows every argument after it.** `f g 2, 3` means `f(g(2, 3))`: the inner call
-takes the `3`, because an implicit call runs to the end of the line, and the outer call receives one
-argument. Parenthesise the inner call, or its arguments, to keep the `3` for `f`.
+### The outer call gets too few arguments
 
 ```mamba
-f = (a, b) -> [a, b]
-g = (x) -> x * 10
-present f g 2, 3
-present f g(2), 3
-present f (g 2), 3
+items = [4, 9]
+first = (list) -> list[0]
+box = (a, b) -> [a, b]
+present box first items, 12
+present box (first items), 12
+present box first(items), 12
 ```
-It prints `[ 20, undefined ]`, then `[ 20, 3 ]` twice. `g(2)` with no space is a complete value;
-`(g 2)` with the space is the same value in parentheses.
 
-**A name alone is a value, not a call.** `present h` prints the function; `present h()` prints what it
-returns. Forgetting the parentheses on a call with no arguments does not call anything, and the
-program carries on with a function where it expected a result.
+The first result is `[ 4, undefined ]`. The translation contains `box(first(items, 12))`. The inner call received the twelve, and `first` only reads its list. Both repairs give `[ 4, 12 ]`. In each translation, find the closing parenthesis before the comma.
+
+### A function arrives instead of its result
 
 ```mamba
-h = -> 'ran'
-present h
-present h()
+read = -> 'ran'
+present typeof read
+present read()
 ```
-It prints `[Function: h]` and then `ran`.
 
-**A space before a minus turns subtraction into a call.** `x -1` is read as `x(-1)`, because a name
-followed by a space and an argument-shaped thing is an implicit call. `x - 1` and `x-1` are both
-subtraction. Keep the spaces on both sides of an operator, or on neither.
+You get `function` and `ran`. Pass the name alone when the recipient should decide when to run the function. Use `()` when you want the answer now.
+
+### A minus sign starts an argument
 
 ```mamba
 x = 5
@@ -142,9 +134,10 @@ attempt
 onFail e
   present e.message
 ```
-It prints `4`, `4` and then `x is not a function`.
 
-**Wrap callbacks in chains that must run across versions.** Older compilers can attach an indented `.filter` to the end of a `.map` callback. Version 2.0.2 keeps this chain on the list. These parentheses make the grouping clear on both versions.
+The first two lines print `4`. The third spelling becomes `x(-1)`. You asked the number five to act as a function. Node reports `x is not a function`. Use spaces on both sides of subtraction.
+
+### A reader loses track of a method chain
 
 ```mamba
 doubled = [1, 2, 3]
@@ -152,43 +145,47 @@ doubled = [1, 2, 3]
   .filter((n) -> n > 2)
 present doubled
 ```
-It prints `[ 4, 6 ]`.
 
-**A trailing comma does not continue a call.** `f 1,` with the `2` on the next indented line is an
-error (`this line is indented but nothing opened a block`, MS1101). Put the arguments on one line or
-inside parentheses, one per line.
+This prints `[ 4, 6 ]`. The native methods here make the next dot easy to follow. Find `}).filter` in the output. The callback has closed and `filter` runs on the array returned by `map`. Version 2.0.3 also keeps this indented chain on the array with `.map (n) -> n * 2` and `.filter (n) -> n > 2`. The explicit boundaries help readers using older versions.
+
+### A trailing comma leaves the line unfinished
+
+Writing `box 1,` and indenting `2` on the next line gives [MS1101](/docs/reference/errors/#ms1101) with the fast parser. Open the argument list explicitly.
 
 ```mamba
-f = (a, b) -> [a, b]
-present f(
+box = (a, b) -> [a, b]
+present box(
   1
   2
 )
 ```
-It prints `[ 1, 2 ]`.
 
-**A trailing condition after a brace-less object guards the value, not the call.** `save name: 'x' if
-ready` always calls `save`. The rule and its fix (braces) are on the
-[postfix forms](/docs/fancy/postfix-forms/) page.
+You get `[ 1, 2 ]`. The final parenthesis closes `box` before its result goes to `present`.
+
+### The condition guards the wrong thing
+
+With `save name: 'x' if ready`, the condition belongs to the last field. MambaScript 2.0.3 warns with [MS2011](/docs/reference/errors/#ms2011) and rejects the ambiguous form under `--strict`. Choose which action you mean.
+
+```mamba
+ready = no
+save = (entry) -> present entry
+save {name: 'x'} if ready
+save name: ('x' if ready)
+ready = yes
+save {name: 'x'} if ready
+```
+
+The first save is skipped. The second runs and prints `{ name: undefined }`. The third prints `{ name: 'x' }`. In the JavaScript tab, find the difference between an `if` outside the call and a conditional inside its argument. See [postfix forms](/docs/fancy/postfix-forms/) for more examples.
 
 ## In the course
 
-- 3.2 Spell Crafting ([/learn/3-2-spell-crafting/](/learn/3-2-spell-crafting/)): the first functions,
-  called with and without parentheses, and callbacks as the last argument.
-- 3.4 Objects and Orcs ([/learn/3-4-objects-and-orcs/](/learn/3-4-objects-and-orcs/)): `make` and method
-  calls with implicit arguments.
-- 4.3 The Listening Door ([/learn/4-3-the-listening-door/](/learn/4-3-the-listening-door/)): Express
-  routes, where `app.get '/menu', (req, res) ->` is an implicit call with a trailing function.
+- [3.2 Spell Crafting](/learn/3-2-spell-crafting/) introduces calls and callbacks.
+- [3.4 Objects and Orcs](/learn/3-4-objects-and-orcs/) uses constructors and methods.
+- [3.18 Reading Your Compiled JavaScript](/learn/3-18-reading-your-compiled-javascript/) follows a missing argument into a nested call.
+- [4.3 The Listening Door](/learn/4-3-the-listening-door/) passes route handlers to Express.
 
 ## Go deeper
 
-- MDN: [Functions](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Functions), the
-  parenthesised calls every implicit call compiles to.
-- Smooth MambaScript, chapter 03 Functions ([/book/03-functions/](/book/03-functions/)): calling,
-  passing and returning functions, written in the implicit style throughout.
-- Reference: [Indentation and lines](/docs/reference/#indentation-and-lines) for how a statement ends
-  and how arguments continue below a call; [the style guide](/docs/reference/style-guide/) on braces
-  around an object passed to a call.
-- Basics: [Functions and defaults](/docs/basics/functions-and-defaults/) and
-  [Objects](/docs/basics/objects/) for the plain forms; Fancy: [Tagged templates](/docs/fancy/tagged-templates/)
-  for the one place a name touching a string is not a call.
+- Look up [functions on MDN](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Functions) or read [Smooth MambaScript, chapter 3](/book/03-functions/).
+- Check [indentation and lines](/docs/reference/#indentation-and-lines) and the [style guide](/docs/reference/style-guide/) for multiline calls.
+- Revisit [functions and defaults](/docs/basics/functions-and-defaults/) and [objects](/docs/basics/objects/).

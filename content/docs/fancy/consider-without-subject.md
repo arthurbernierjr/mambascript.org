@@ -2,145 +2,99 @@
 title: consider without a subject
 section: docs
 tier: fancy
-description: Write a consider with no value after it, so each when is a yes-or-no test and the first one that passes wins; it replaces a ladder of if and else if.
+description: Choose the first rule that passes, put overlapping rules in order and decide what happens when none pass.
 sessions: [3.1, 3.8]
 go-deeper: ["YDKJS: Types & Grammar ch5 — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch5.md", "MDN: switch — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/switch", "Book: 02 Basic MambaScript", "Reference: consider → switch"]
 ---
 # consider without a subject
 
-A normal `consider` names a value and each `when` offers something to compare it with. Leave the value out,
-and `consider` becomes a list of tests: each `when` holds a condition that is either true or false, the
-conditions are checked from the top, and the first true one picks the branch. It reads like a table of rules
-("when the score is 90 or more, an A; when 80 or more, a B; otherwise an F") and it is a value, so it can sit
-on the right of an `=` or be the last line of a function. The cost is that the shape looks like a value
-comparison and is not one, so a reader has to notice the missing subject.
+A library can lend a book only if a copy is available and the reader has a current card. Which message should the desk show when both checks fail? A `consider` with nothing after the keyword lets you put the most important rule first. Each `when` asks its own question. The first truthy answer chooses the branch.
 
-> **If you already know JavaScript:** it compiles to `switch (false) { case !(cond1): …; case !(cond2): … }`,
-> a known idiom that turns `switch` into an if/else-if chain. Each `case` still ends in a `break` or a
-> `return`, so there is no fallthrough.
+> **If you already know JavaScript:** The compiler switches on `false` and negates each condition. A truthy condition becomes a matching case. The next branch cannot run by falling through.
 
 ## Syntax
 
-```mamba fragment
-consider
-  when condition1 then result1
-  when condition2
-    several lines
-    result2
-  otherwise fallback
-```
-
-| Rule | What happens |
+| Part | Job |
 |---|---|
-| tests run top to bottom | the first condition that is true picks the branch and the rest are not evaluated |
-| truthiness counts | a condition is tested the way `if` tests it: `0`, `''`, `nothing` and `missing` are false |
-| `otherwise` is optional | with no match and no `otherwise`, the value is `missing` |
-| it is a value | `grade = consider …` and `present consider …` work |
+| `consider` alone on its line | Start a set of conditions |
+| `when condition then value` | Choose a value if the condition passes |
+| `when condition` followed by an indented block | Run several steps and use the last expression as the result |
+| `otherwise fallback` | Supply a value if every condition fails |
+
+Use this form when different rules inspect different facts or when several thresholds overlap. To match one value against a list of exact choices, put that value after `consider` and use [when lists](/docs/fancy/when-lists/).
 
 ## Readable alternative
 
-The plain form is an `if` / `otherwise if` / `otherwise` ladder. The subject-less `consider` is the readable one
-only when every branch is a single rule and the branches line up as a table.
+With just one question, an `if` is enough. For a small sequence, use `otherwise if` if that makes the order easier to follow.
 
 ```mamba
-score = 85
-# fancy: consider-without-subject: each when is a test, the first true one wins (https://mambascript.org/docs/fancy/consider-without-subject)
-grade = consider
-  when score >= 90 then 'A'
-  when score >= 80 then 'B'
-  otherwise 'F'
+borrow = (copies, current) ->
+  if copies is 0 then "join waiting list"
+  otherwise if not current then "renew card"
+  otherwise "borrow"
 
-# the plain form
-gradePlain =
-  if score >= 90 then 'A'
-  otherwise if score >= 80 then 'B'
-  otherwise 'F'
-present [grade, gradePlain]
+present borrow 0, no
+present borrow 2, no
 ```
-It prints `[ 'B', 'B' ]`.
+
+This prints `join waiting list`, then `renew card`. The first call fails both requirements. The order of the branches decides which message appears.
 
 ## Examples
 
+### Set the priority at the desk
+
 ```mamba
-grade = (score) ->
+borrow = (copies, current) ->
   consider
-    when score >= 90 then 'A'
-    when score >= 80 then 'B'
-    when score >= 70 then 'C'
-    otherwise 'F'
-present (grade s forEvery s in [95, 85, 72, 10])
+    when copies is 0 then "join waiting list"
+    when not current then "renew card"
+    otherwise "borrow"
+
+present borrow 0, no
+present borrow 2, no
+present borrow 2, yes
 ```
-It prints `[ 'A', 'B', 'C', 'F' ]`. The order of the tests is the logic: 95 passes the first test and never
-reaches the second.
+
+The first two results match the earlier version. The last prints `borrow`. The function returns the selected message because `consider` is its final expression.
+
+### Watch the conditions run
 
 ```mamba
-n = 15
-present consider
-  when n % 15 is 0 then 'fizzbuzz'
-  when n % 3 is 0 then 'fizz'
-  when n % 5 is 0 then 'buzz'
-  otherwise n
-```
-It prints `fizzbuzz`. The whole `consider` is the argument of `present`, because it is a value.
+score = 85
+reached = (cutoff) ->
+  present "checking #{cutoff}"
+  score >= cutoff
 
-```mamba
-order = {paid: yes, shipped: no}
-status = consider
-  when order.shipped then 'on its way'
-  when order.paid then 'packing'
-  otherwise 'waiting for payment'
-present status
+medal = consider
+  when reached(90) then "gold"
+  when reached(80) then "silver"
+  when reached(70) then "bronze"
+  otherwise "none"
+present medal
 ```
-It prints `packing`. Each `when` tests a different fact about the order, which is exactly what a subject
-`consider` cannot do.
 
-```mamba
-calls = []
-check = (name, result) -> calls.push name; result
-r = consider
-  when check('first', no) then 'a'
-  when check('second', yes) then 'b'
-  when check('third', yes) then 'c'
-present [r, calls]
-```
-It prints `[ 'b', [ 'first', 'second' ] ]`. The third test was never run: once a branch is chosen, the
-remaining conditions are skipped, so a condition with a side effect only runs if everything above it failed.
+You see `checking 90`, `checking 80` and `silver`. A score of 85 also qualifies for bronze. Once silver wins, the program skips the call to `reached(70)`. Put any work that must happen every time before or after the whole decision.
 
 ## Where it breaks
 
-**No match and no `otherwise` gives `missing`.** A function that ends in a subject-less `consider` with no
-fallback returns `undefined` for the cases nobody listed. Add `otherwise`, even if it only panics.
+**Zero can be a meaningful answer.** The condition `when copies` fails for zero and passes for any positive count. Use `when copies is 0` to ask whether the shelf is empty. Empty text, `nothing` and `missing` also fail a plain truthiness check.
 
-```mamba
-present (consider
-  when no then 1)
-```
-It prints `undefined`.
+**A missing subject can hide a mistake.** In `consider copies`, the branch `when 1` matches exactly one copy. Remove `copies` and `when 1` always passes because `1` is truthy.
 
-**The tests are truthiness tests, not comparisons with anything.** `when v` with `v = 0` is false, the same
-way `if v` is. When you mean "is `v` zero", say so.
+**A missing fallback can leave a result empty.** Delete `otherwise "none"` from the medal example and set `score = 60`. All three checks run and `present medal` prints `undefined`, the JavaScript value for `missing`.
 
-```mamba
-v = 0
-present consider
-  when v then 'truthy'
-  when v is 0 then 'zero'
-```
-It prints `zero`.
+**Loop exits have a separate rule.** A plain `bail` in a `consider` statement inside a loop exits that decision. See [labeled loops](/docs/fancy/labeled-loops/) to end the surrounding loop.
 
-**Forgetting the subject by accident silently changes the meaning.** `consider x` followed by `when 1`
-compares `x` with `1`; `consider` followed by `when 1` tests whether `1` is true (it always is) and takes
-the first branch every time. If a `consider` always picks its first branch, check the line with the keyword.
+## Your turn
 
-**`bail` inside a `consider` leaves the `consider`, not the loop around it.** This is true for every
-`consider`; see [labeled loops](/docs/fancy/labeled-loops/) for the fix.
+Move the bronze rule to the top. Predict the medal and the number of checks for a score of 90. Run it, then restore the original order and try 90 again.
+
+**Check your answer.** Both runs make one check. Bronze wins in the first run because 90 reaches 70. Gold wins in the second because 90 reaches 90. Start with the highest threshold when the goal is to award the highest qualifying medal.
 
 ## In the course
 
-- 3.1 Mana Basics ([/learn/3-1-mana-basics/](/learn/3-1-mana-basics/)): how a program picks a road, with
-  `if` ladders first and `consider` next.
-- 3.8 Everything is an expression ([/learn/3-8-everything-is-an-expression/](/learn/3-8-everything-is-an-expression/)):
-  `consider` on the right side of an `=`.
+- [3.1 Mana Basics](/learn/3-1-mana-basics/) introduces conditional dialogue. Check which line a player hears when two rules apply.
+- [3.8 Everything Is an Expression](/learn/3-8-everything-is-an-expression/) shows how to save the chosen result.
 
 ## Go deeper
 

@@ -23,7 +23,7 @@ present receipt 0
 present receipt 1
 ```
 
-This is the calculation without a browser. One count supplies both labels. If the count changes, the question is **who knows to run the calculation again, and who writes the result to the DOM?**
+Run the calculation in the [playground](/examples/playground/). Expect `Empty bag`, then `1 in bag · $4`. Change the second count to 3 and predict the price before you run it. The same count supplies both labels. In a browser, **who runs the calculation again, and who writes the result to the DOM?**
 
 FIGURE-UI
 

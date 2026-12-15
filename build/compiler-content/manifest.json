@@ -1,9 +1,9 @@
 {
-  "compilerVersion": "2.0.2",
-  "sourceCommit": "4016668d8bf111c17647d0d9c7dbdefdc2ad160d",
+  "compilerVersion": "2.0.3",
+  "sourceCommit": "2b5ac7d3d70e0f1e714abfb4f3bd81c0baeb83e6",
   "files": {
-    "LICENSE": "2a9283ffdbe12b4c667ca7116162454a1f1806fb37978be944e677ee55e385a9",
-    "README.md": "11f36e4fbe90afd97c7489cf42cacee6f44b339ef521761b03c2f4768d8c85d6",
+    "LICENSE": "d173bef716dcb32b3fc1bdd92d1f8e59994ed5aa870a0a7a09c4683284a92660",
+    "README.md": "9a2f549d493f6f07bd5c9105086cd3b1bb53f25ac28b2cad8a89ddd736d6c2e2",
     "book/README.md": "2e93a4745a5d0f0396d4104625b67a6cef006d559b7623cec8df00547d35d53d",
     "book/expected/00-Foreword.txt": "9f05da4cc46d0ca90010dbad53809128bf08aa0cd35d5da0f35d437e18c4ad3d",
     "book/expected/01-Introduction.txt": "a1a32df5f75aaad9e02f3b7d2844f1d9bb3e7a5479b222caf503894f3c85a3c9",
@@ -53,7 +53,7 @@
     "book/src/A3-Microbench.mamba": "408951bec214efb76aa6986a18929fbbd768c38e6025df7be9559c9979bb7100",
     "book/src/A3-Queen.mamba": "a927985cb4f42f3b4db726b6f3bbae29b8ad665ae28eabb4aed8595ef6875da0",
     "book/src/A4-NoSolutions.mamba": "73afa3840fa71370399a231ed81b1e5942979ea22c13a8c2d8bfc31027a538e1",
-    "docs/tests/README.md": "9657b4c6aa43e01ea4cb035ce61afc4a1a9a2115cf6b704b6b250ce098768360",
+    "docs/tests/README.md": "5a5d9eec6ab30a95c82a6eba365095bc9a7fd7437ecda0975875f2ae82321e3a",
     "docs/tests/classic.md": "349e210da1c30a8edf5a3d78b4da2de2c5aac79dacc708cf3cb142dd7d2822ab",
     "docs/tests/corpora.md": "4dd8fbb6d76b61093d4c6fde7d58aeb23e27f3554d54ced81d83c96f6fef76a8",
     "docs/tests/gates.md": "88ce936140e213eef5feddf8452bd5091f3e87a90086a5126d11eefbe4a2e98f",

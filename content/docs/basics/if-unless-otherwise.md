@@ -3,12 +3,12 @@ title: if, unless, otherwise
 section: docs
 tier: basics
 description: Making a program choose between two or more roads, in block form, on one line, or as a value you assign.
-sessions: [3.1, 3.8]
+sessions: [3.1, 3.8, 12.4]
 go-deeper: ["YDKJS: Get Started ch2 — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/get-started/ch2.md", "MDN: if...else — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/if...else", "Book: 02 Basic MambaScript"]
 ---
 # if, unless, otherwise
 
-`if` asks a question and runs the indented lines under it only when the answer is `yes`; `otherwise` gives the lines to run when it is `no`; `otherwise if` adds another question in between. `unless` is `if not`, for the times a negative question reads better. A short body can sit on the same line after `then`, or the whole thing can be turned around: `present "ready" if ready`. And because everything in MambaScript is an expression, an `if` can be the value you assign to a variable or return from a function.
+`if` asks a question and runs the indented lines under it only when the answer is `yes`; `otherwise` gives the lines to run when it is `no`; `otherwise if` adds another question in between. `unless` is `if not`, for the times a negative question reads better. A short body can sit on the same line after `then`, or the whole thing can be turned around: `present "ready" if ready`. An `if` can also choose a value to assign to a variable or return from a function.
 
 > **If you already know JavaScript:** `if`/`else if`/`else` with `otherwise` as a synonym for `else`; `unless c` is `if (!c)`; the postfix forms compile to a plain `if`; an `if` used as a value becomes a ternary or an immediately-invoked function.
 
@@ -49,7 +49,17 @@ otherwise if score >= 50
 otherwise
   present "keep going"
 ```
-Prints `silver`. The questions are tried from the top and the first `yes` wins; nothing after it runs.
+Prints `silver`. A score of `72` also clears `50`, but the first `yes` wins. If we tested for bronze first, every silver and gold score would get bronze.
+
+```mamba
+score = 72
+if score >= 70
+  present "silver"
+if score >= 50
+  present "unlocked the next round"
+present "round over"
+```
+Prints `silver`, `unlocked the next round`, then `round over`. Give each reward its own `if` when a player can earn both. The last line is back at the left edge and runs whatever the score.
 
 ```mamba
 ready = no
@@ -80,6 +90,7 @@ orders = [
   {id: 1, total: 12.5, paid: yes, rush: no}
   {id: 2, total: 80, paid: no, rush: yes}
   {id: 3, total: 45, paid: yes, rush: yes}
+  {id: 4, total: 40, paid: yes, rush: no}
 ]
 
 shippingFor = (order) ->
@@ -96,7 +107,27 @@ forEvery order in orders
   present "order #{order.id}: #{shippingFor order}"
   complain "order #{order.id} is unpaid" unless order.paid
 ```
-Prints `order 1: standard`, `order 2: hold` (plus a warning `order 2 is unpaid`), `order 3: overnight`. The rules read in the order a person would state them, and the first that applies decides.
+Prints `order 1: standard`, `order 2: hold` (plus a warning `order 2 is unpaid`), `order 3: overnight`, then `order 4: free`. Even a rush order has to be paid first. Order 3 qualifies for free shipping too, but the rush check comes first. Order 4 gets free shipping right at the cutoff.
+
+### Does zero mean the work is done?
+
+A new tutor and a returning tutor both have zero lessons to check. Only one of them has ever saved a lesson. Decide which question to ask first.
+
+```mamba
+summary = (total :: Int, open :: Int) :: String ->
+  return 'No lessons yet' unless total
+  return 'All checked' unless open
+  if open is 1 then 'One to check' otherwise "#{open} to check"
+
+present summary 0, 0
+present summary 1, 0
+present summary 2, 1
+present summary 2, 2
+```
+
+Read the four answers as a new tutor, someone caught up, someone with one lesson left and someone with two. Swap the first two checks. Now the new tutor sees `All checked`. Both conditions were true. The first return decided the answer.
+
+Use these branches after a successful read with valid counts. If the request failed, the program doesn’t know either count. [Sprint 4](/learn/12-4-sprint-4-polish/) gives that reader a way to retry.
 
 ## Where it breaks
 
@@ -111,7 +142,7 @@ present label
 ```
 Prints `undefined` then `down`. When you assign an `if`, give it both roads.
 
-**A postfix `if` after a brace-less object binds to the last value, not to the call.** `save name: name, age: age if valid` gives `age` the value `missing` when `valid` is `no`, and still calls `save`:
+**Decide whether to skip the call or just leave one field empty.** A trailing `if` after a record written without braces belongs to the last field. Make the choice explicit.
 
 ```mamba
 saved = []
@@ -121,7 +152,7 @@ save name: "Ava", age: (30 if valid)
 save {name: "Ava", age: 30} if valid
 present saved
 ```
-Prints `[ { name: 'Ava', age: undefined } ]`: the first call explicitly groups the conditional field. The second skips the whole call. Removing the parentheses from the first field triggers MS2011 in version 2.0.2 and stops a strict build. See the [style guide](/docs/reference/style-guide/).
+Prints `[ { name: 'Ava', age: undefined } ]`: the first call explicitly groups the conditional field. The second skips the whole call. Removing the parentheses around `30 if valid` triggers MS2011 in version 2.0.3 and stops a strict build. See the [style guide](/docs/reference/style-guide/).
 
 **`else` binds to the nearest `if`.** Indentation decides which `if` an `otherwise` belongs to; keep them aligned:
 

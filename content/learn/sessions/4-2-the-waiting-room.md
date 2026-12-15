@@ -19,128 +19,127 @@ say:
 
 ## The hook
 
-[Last session](/learn/4-1-the-runtime-beyond-the-browser/) you started a process that listens on port 3000 and answers `GET /` with a sentence. You knocked on it with curl. Curl is a separate program, so the waiting happened outside your code. Today the knock comes from MambaScript. A second file in the same folder, `client.mamba`, asks the server for `/` with `fetch`, and between the asking and the answer there is a gap your program has to live through. The thing that fills that gap is a promise. The keyword that lets you wait on it without your whole program going blind is `waitForIt`.
+A recruit sends you a message. “I tried the guild door twice. Both times I got an error. Did the night shift go home?”
 
-By the end of the session you can watch one request end three different ways, in order, in your own terminal. The server answers 200 and you print the body. The server answers 404 and you print that it said no. The server is stopped and `fetch` throws, and you catch it and print that nothing came back. Those are not three bugs. They are the three endings every request you write for the rest of this unit can have, and one short pattern handles all three. The database calls in [the vault](/learn/4-5-the-vault/), the routes in [the listening door](/learn/4-3-the-listening-door/), and the form in [the quest slate](/learn/4-12-the-quest-slate/) all reuse it.
+Open the two results you saved at the end of [The Runtime Beyond the Browser](/learn/4-1-the-runtime-beyond-the-browser/). One has a number after `HTTP/1.1`. The other says curl couldn’t connect. Which result would convince you that somebody was still on duty?
 
-> *You hand the courier a letter and the courier leaves. You hold a ticket with nothing written on it yet. The ticket is the promise.*
+Now imagine a button on the recruit’s screen that says **Try again**. Pressing it a dozen times won’t add a missing path to your server. Fixing the spelling of a path won’t start a stopped server. The recruit needs to know which problem to solve. You already know how to read the difference in curl. Today you’ll teach a program to read it.
+
+Keep the personalized greeting from last session. It’s about to do a second job for you. When two different projects can answer on port 3000, how will you know which one picked up?
 
 ## The idea
 
-Node runs your compiled MambaScript on one thread. You met that sentence last session. A network request takes milliseconds, sometimes seconds, and your thread cannot stand still for it, so the request is handed to the operating system and your function keeps going. The question is what your function holds in its hand while the answer is in transit. The answer is a promise. [The Promise reference](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise) calls it an object that represents the eventual completion or failure of an asynchronous operation and its resulting value. Read that as a receipt. The work is not done. The receipt is real now, and it will be stamped later.
+In [Session 3.12](/learn/3-12-waitforit/) you waited for scores. This time you’ll start a real request and have to make two decisions about the answer. First, did your client get a response it can inspect? If so, does the response say the request succeeded?
 
-A promise starts **pending**. It can remain pending indefinitely. If it **settles**, there are two possible outcomes, **fulfilled** with a value, or **rejected** with a reason. The reason is usually an `Error`. A promise settles once. It cannot be fulfilled and then rejected, and it cannot be fulfilled twice. Once it has settled, anyone who asks it later gets the same answer. This is the part people skip, and it is the part that makes the rest make sense. You are not polling. You are not re-running the request. You hold one object whose state can change at most once.
+A **promise** gives you something to work with while the first question is still open. Call `fetch url` and you get a promise right away. The call starts the work. You can give that promise a name, pass it to another function or wait for it.
 
-`fetch(url)` returns a promise immediately. The operation may already be underway; the response is not synchronously available when that line finishes. If you print the return value you see `Promise { <pending> }`, and that print is correct, not broken. The promise is fulfilled when the server's status line and headers have arrived. It is fulfilled with a `Response` object. It is rejected only when no response could be obtained at all: the connection was refused, the host name did not resolve, the network dropped. [Using Fetch](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch) says this in one sentence that is worth copying by hand: the promise does not reject on HTTP errors. A 404 is an HTTP error. It is a complete, well-formed answer whose status happens to be 404. The promise is fulfilled. Whether the server said yes is a second question, and the `Response` answers it through [`response.ok`](https://developer.mozilla.org/en-US/docs/Web/API/Response/ok), which is `true` for any status from 200 through 299 and `false` otherwise.
+A promise starts **pending**. It might stay pending. Once it **settles**, it has one of two outcomes. It’s **fulfilled** with a value or **rejected** with a reason. It can settle only once. Waiting on the same promise twice gives you the same outcome. To try the request again you have to call `fetch` again. Keep [MDN’s Promise reference](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise) handy for those three state names.
 
 ### `waitForIt`, and the function it lives in
 
-`waitForIt` is how you read the receipt without writing a callback. [The await reference](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await) describes it as pausing the function until the promise settles. Say it the way you would say it to a friend: wait here, then continue. If the promise is fulfilled, `waitForIt` gives you the value, and the next line runs with it. If the promise is rejected, `waitForIt` throws the reason at that line, as if you had written `panic` yourself. That is why `attempt` and `onFail` work on an awaited promise. The `onFail` is catching a throw that `waitForIt` performed on your behalf.
+Try this in a scratch file called `timing.mamba`. You can leave both servers stopped. We’ll supply a status ourselves with `Promise.resolve 404`. That gives us a promise that’s already fulfilled with the number 404. Before running `npx mamba timing.mamba`, decide where you expect to see `Back in the caller`.
 
-The pause is local. While your function is paused at a `waitForIt`, the thread is free. Other callbacks run. A server keeps answering other clients. When the promise settles, your function is queued to continue from the line after the `waitForIt`, with the value in hand. The event loop from last session is doing the delivery. You did not write a callback, but a callback is what the runtime registered for you.
+```mamba
+report = (pending) ->
+  present 'Inside report'
+  status = waitForIt pending
+  present "Read #{status}"
+  status
 
-Write `waitForIt` inside an ordinary MambaScript function. The compiler marks that function async automatically; you do not write an `async` keyword. The compiled function always returns a promise. Returning `'saved'` resolves that promise with `'saved'`; a `panic` or an unhandled rejected wait rejects it. The caller can wait inside another function, attach `.then` and `.catch`, or deliberately pass the promise to a framework that handles it. Ignoring a rejected promise is the unhandled failure you will investigate below. The [asynchrony guide](/docs/hard-parts/asynchrony/) connects this source syntax to the JavaScript async function that Node executes.
+ticket = Promise.resolve 404
+result = report ticket
+present 'Back in the caller'
+present result areYouA Promise
+present waitForIt result
+```
 
-You can also chain callbacks. `.then` registers a handler for fulfillment and returns a new promise. A following `.catch` handles rejection anywhere earlier in that chain, including a failure inside the callback. In this client, use `waitForIt` so you can follow the successful path from top to bottom and handle failures with `attempt/onFail`.
+You should see `Inside report`, `Back in the caller`, `true`, `Read 404` and finally `404`. Which line lets the caller have a turn?
+
+The first `present` inside `report` runs right away. At `waitForIt pending`, the function pauses. Even with a value ready, it will resume later. Meanwhile its caller receives a promise for the result of `report` and gets to print two lines. When the caller reaches its own wait, `report` can resume, print the status and return the number. Only then can the last `present` print that number.
+
+![](trace:waitTurns)
+
+Notice the two promises. The one named `ticket` came from `Promise.resolve`. The one named `result` came from calling `report`. MambaScript sees a wait inside an ordinary function and makes that function asynchronous. You don’t have to add a keyword to the arrow. In the compiled JavaScript, look for `async` on the function and [`await`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await) where you wrote `waitForIt`.
+
+While a function is waiting, the runtime can run other work, including another visitor’s handler. The [asynchrony guide](/docs/hard-parts/asynchrony/) traces the order of those turns. You can also register a function to run on fulfillment with `.then` and handle rejection with `.catch`. Each call gives you a new promise. Today we’ll keep the work in one function so you can trace it with a finger.
 
 ### Two failures that look the same from the chair
 
-Here is the distinction the rest of the unit depends on, and it is the one most tutorials blur. When a request goes wrong, there are two completely different shapes.
+Take the curl output for `/nope`. Cover everything below the first blank line. You can still see the status and the headers. That’s enough for [`fetch`](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch) to fulfill its promise with a `Response` object. The body can still be on its way.
 
-The first shape: a response arrived, and it says no. The status is 404 because the path does not exist, or 400 because the body was wrong, or 500 because the server threw. The promise from `fetch` is **fulfilled**. `waitForIt fetch(url)` returns normally. Your `onFail` does not run, because nothing was thrown. Use `unless response.ok` to handle that status. The server is alive, reachable, and disagreeing with you. That is useful information, and it comes with a status code that tells you which kind of disagreement.
+Look up the number in `response.status`. Now ask [`response.ok`](https://developer.mozilla.org/en-US/docs/Web/API/Response/ok) whether that number falls between 200 and 299, inclusive. For a 404 the answer is false. A 500 works the same way. Both give your program a real response to inspect. An `unless response.ok` guard lets you report the status and leave early.
 
-The second shape: no response at all. The server process is stopped, or you typed the port wrong, or the machine is off the network. There is no status, because there is no status line. The promise from `fetch` is **rejected**, with a `TypeError` whose message in Node is `fetch failed`. `waitForIt fetch(url)` throws. Your `onFail` runs. `response` is still `missing`, because the assignment on the right of `waitForIt` never completed. If you reach for `response.ok` here you get a second error on top of the first.
-
-Use `attempt/onFail` to catch a rejected request. If a response arrives, `unless response.ok` catches a refusal. Practice both checks with the short pattern below.
-
-```mamba
-readDoor = (url :: String) ->
-  response = missing
-  attempt
-    response = waitForIt fetch url
-  onFail err
-    # no response: the server is stopped or the address is wrong
-    return "not saved (no response)"
-  unless response.ok
-    # a response arrived and said no
-    return "not saved (" + response.status + ")"
-  "saved"
-
-attempt
-  present waitForIt readDoor "http://localhost:3000/"
-onFail error
-  complain error.message
-```
-
-The `return` inside the `onFail` is not decoration. It keeps `unless` from reading `.ok` off `missing`. If you prefer not to return early, set `response` to a stand-in object inside the `onFail` instead. Either way, the line after the `onFail` must be safe to run whether or not the `onFail` ran.
-
-What you should be able to draw on a napkin: `fetch` returns a promise at once, in the pending state. The promise settles once. Fulfilled means a `Response` arrived, and `response.ok` says whether it was a yes. Rejected means nothing arrived, and `waitForIt` throws it into your `onFail`. A function containing `waitForIt` becomes async automatically and hands its caller a promise of its own.
+Now pick up the curl result from after you stopped the server. Try to point to the status. There isn’t one. In this experiment the connection failed, so the promise from `fetch` rejects. At the wait, MambaScript raises the reason. Put the wait inside `attempt` and `onFail err` gives you that reason as `err`. Return from there before trying to read any fields on `response`. The assignment never finished.
 
 ![](diagram:session-4-2/fig1-model)
 
+![](trace:waitStatus)
+
+Draw two branches for the promise. Split only the fulfilled branch into two according to `ok`. You’ve just drawn three paths through a program with only two ways for its promise to settle.
+
+Keep a little room under the successful path. If you want the greeting, [`response.text()`](https://developer.mozilla.org/en-US/docs/Web/API/Response/text) gives you a second job to wait for. Reading a body can fail even after you’ve seen a 200. In that case you’d want to keep the evidence that a server replied.
+
 ### Why this comes before the router
 
-In the next session, Express 5 forwards a rejected promise from your route handler to error middleware. In Session 4.5, you’ll wait for MongoDB to connect. Later, a Kofu form will confirm a save only after receiving a successful response. Today you can practice handling all three request outcomes by changing a URL or stopping your server with Ctrl-C.
+Imagine a recruit trying to save a quest. A 400 can tell the form to ask for a title. If the connection disappears, the recruit may need to check whether the quest was saved before trying again. A missing reply alone can’t tell us what happened on the server. Today we’ll use GET requests that only read data. In [The Quest Slate](/learn/4-12-the-quest-slate/) the difference will affect what you tell someone about their work.
 
 ## The demonstration
 
-One folder, the one from last session, `~/projects/guild-door`. `server.mamba` is unchanged. You add one file beside it. Node 24 ships `fetch` as a global, documented on the [Node globals page](https://nodejs.org/api/globals.html#fetch), so there is nothing to install.
+Open two terminals, A for the server and B for the client. Run `cd ~/projects/guild-door` in each. Leave `fullstack-lab` stopped. In this folder you should have the `server.mamba` that sends your greeting on `/` and `ok` on `/health`. Leave `/nope` unregistered. [Node 24 supplies `fetch`](https://nodejs.org/api/globals.html#fetch), so you already have what you need.
 
-Write `client.mamba`:
+Create `NOTES.md`. Make space for three runs. For each one write a prediction, then paste the three lines your client actually prints. Keep the prediction even if you change your mind. Later it can show you exactly which step surprised you.
+
+Save the following as `client.mamba` beside the server. If your server uses another port, replace 3000 in the default address and in each command you try.
 
 ```mamba
-url = process.argv[2] or "http://localhost:3000/"
+url = process.argv[2] or 'http://localhost:3000/'
 
 load = (url :: String) ->
-  present "pending: " + url
-  response = missing
+  present "pending: #{url}"
   attempt
     response = waitForIt fetch url
   onFail err
-    present "no response: " + err.message
-    return "no response"
+    present "no response: #{err.message}"
+    return 'no response'
+
   unless response.ok
-    present "said no: " + response.status
-    return "said no (" + response.status + ")"
+    present "said no: #{response.status}"
+    return "said no (#{response.status})"
+
   body = waitForIt response.text()
-  present "answered: " + response.status + " " + body
-  "ok"
+  present "answered: #{response.status} #{body}"
+  'ok'
+
 attempt
   result = waitForIt load url
   present "result: #{result}"
 onFail error
-  complain "Could not read the response body: #{error.message}"
+  complain "Could not finish: #{error.message}"
 ```
 
-Read it top to bottom before you run it. `process.argv[2]` is the first word after the file name on the command line, so you can point the client at a different path without editing the file. `load` becomes async because its body contains `waitForIt`; no extra declaration is needed. The first `present` runs before this function asks `fetch` to start work. That line is your pending marker. The `attempt` wraps only the `waitForIt fetch`, because that is the only line that can throw for the no-response case. `response.text()` is a second promise, because the body can arrive after the headers, so it has its own `waitForIt`. The final `attempt` is the caller. `waitForIt load url` receives the result, and `onFail` reports a failure while reading the response body. Top-level `waitForIt` is valid MambaScript: the compiler supplies the asynchronous wrapper. The final `"ok"` is the successful return value; the explicit returns above it leave early after rejection or refusal.
+Start reading at the bottom. The caller asks `load` to visit one URL and waits for its result. You can give it an address as the first argument after the filename. That’s the value in `process.argv[2]`. With no argument it visits the home page.
 
-Three runs. Write your prediction down before each one, in `NOTES.md` in the same folder, as one line. Then run, and put the real lines under the prediction.
+Now trace `load`. The word `pending` is a label we print just before starting the request. It will print even if the address is wrong. Follow the two early returns. Each prints a detail for the person at the terminal and gives the caller a string it can use. On success, `'ok'` is the function’s last expression, so MambaScript returns it for you.
 
-**Run one: the server answers.** Prediction first. Which line prints first, `pending` or `answered`? What status do you expect, and what body? Start the server in one terminal:
+Why two `attempt` blocks? The inner one handles a failure to get a response. The outer one lets the caller report a failure that escaped from `load`, including a failed body read. That way a problem reading text won’t send the recruit looking for a stopped server.
 
-```bash
-cd ~/projects/guild-door
-npx mamba server.mamba
-```
+In B, run `npx mamba --strict -c -p client.mamba`. Find the three waits in the generated JavaScript. Can you name the value each one needs? The compiler wraps this script so it can wait at the top level. Printing that output sends no request.
 
-It prints `listening on 3000`. In a second terminal:
+**Run one.** Start A with `npm start`. Wait for `listening on 3000`. In your notes, predict the first word of each line and the greeting you expect. Then run this in B.
 
 ```bash
-cd ~/projects/guild-door
 npx mamba client.mamba
 ```
 
-You see three lines, in this order:
-
 ```text
 pending: http://localhost:3000/
-answered: 200 The door is open.
+answered: 200 Cloud Guild v24.13.0
 result: ok
 ```
 
-`pending` printed first because it ran before the `waitForIt`. `answered` printed when the promise fulfilled and the body promise fulfilled after it. `result: ok` printed last, after `waitForIt load url` supplied its result. If your `GET /` sends your name and Node version from last session's quest, the body is that string instead of the sentence. Fine. The status is still 200.
+Your guild name and Node version belong on the middle line. Compare the version with `node -v`. If the body is a page of HTML, look at the folder in A. A different project may be answering. A 200 by itself doesn’t tell you whose door you reached.
 
-**Run two: the server says no.** Prediction: the server is still running. You ask for a path it does not have. Does `onFail` run? What is `response.ok`? Which line prints, `said no` or `no response`? Leave the server running and, in the second terminal:
+**Run two.** Leave A running. Change only the path. Predict whether the inner `onFail` will run and which number you’ll see if it doesn’t.
 
 ```bash
 npx mamba client.mamba http://localhost:3000/nope
@@ -152,9 +151,9 @@ said no: 404
 result: said no (404)
 ```
 
-The promise was fulfilled. The `onFail` did not run. The `Response` has status 404 and `ok` is `false`, so the `unless` guard ran. Look at the server's terminal. Express logged nothing, because last session's server has no logger yet, but it did answer: 404 is Express's built-in reply when no route matches. You can confirm with `curl -i http://localhost:3000/nope` and read the status line. The server is alive and disagreeing with you.
+Check with `curl -i --max-time 3 http://localhost:3000/nope`. Find `HTTP/1.1 404 Not Found`. Can you find a body too? Express supplies one when it can’t find a matching route. Our client chooses to report the status and return early. The absence of text from our transcript tells you what we chose to print.
 
-**Run three: no server.** Prediction: you stop the server. Does `pending` still print? Does `said no` print? What does `err.message` say? In the first terminal, press Ctrl-C. The prompt comes back. In the second terminal:
+**Run three.** Change the URL back to the home page. Predict what the caller will print if `fetch` rejects. Stop A with Ctrl-C and wait for the shell prompt. Run this in B.
 
 ```bash
 npx mamba client.mamba
@@ -166,70 +165,65 @@ no response: fetch failed
 result: no response
 ```
 
-`pending` still printed, because the request had not been attempted yet. Then `fetch` tried to connect, the operating system refused, and the promise rejected with a `TypeError` whose message is `fetch failed`. `waitForIt` threw it. The `onFail` ran. The `unless` guard never ran, because the function returned from inside the `onFail`. There is no status. There was never a status line to read. If you want the underlying reason, `err.cause` carries it, and its `code` is `ECONNREFUSED`, which reads as connection refused. Compare it with the curl line you wrote down in 4.1 step 5. Curl spells the same refusal as `Failed to connect to localhost port 3000 ... Connection refused`, or `Couldn't connect to server` on newer curl. Same refusal, two spellings: curl never prints the token `ECONNREFUSED`, and Node never prints curl's sentence.
+Compare the middle line with last session’s curl error. Node’s wording can vary. In this run we know why the connection failed because we stopped A ourselves. The same message could appear if you chose the wrong port. When you don’t have that history, check the address before deciding who went home.
+
+![](checkpoint:three-visits)
 
 ### The timeline, side by side
 
-| Run | What you typed | First line | Second line | Third line | How the promise settled |
-|---|---|---|---|---|---|
-| One | `npx mamba client.mamba` with the server up | `pending: http://localhost:3000/` | `answered: 200 The door is open.` | `result: ok` | fulfilled, `ok` true |
-| Two | `npx mamba client.mamba http://localhost:3000/nope` | `pending: http://localhost:3000/nope` | `said no: 404` | `result: said no (404)` | fulfilled, `ok` false |
-| Three | `npx mamba client.mamba` after Ctrl-C on the server | `pending: http://localhost:3000/` | `no response: fetch failed` | `result: no response` | rejected, `onFail` ran |
+| Visit | Promise from `fetch` | `response.ok` | Promise from `load` |
+|---|---|---|---|
+| Home | Fulfilled with a 200 response | True | Fulfilled with `ok` |
+| Unknown path | Fulfilled with a 404 response | False | Fulfilled with `said no (404)` |
+| Door stopped | Rejected | No response to check | Fulfilled with `no response` |
 
-Each run starts with `pending`. The second line tells you which path ran. You see `answered` after reading the successful response body, `said no` inside `unless response.ok`, or `no response` inside `onFail`. The final `result` line prints only after `waitForIt load url` resolves.
+Cover the last column and reconstruct it. The surprise is in the last cell. `onFail` handled the rejection and returned a string. To its caller, `load` finished normally. This is why the last line says `result` even when there’s no reply.
 
 ### A small model you can run here
 
-The page cannot start your server or reach your port, so the checkpoint below replaces `fetch` with three fake versions: one that resolves to `{ ok: yes, status: 200 }`, one that resolves to `{ ok: no, status: 404 }`, and one that rejects with `TypeError('fetch failed')`. It runs the same handling against each, with the words the form in 4.12 will put on its notice, and it checks the order of a pending and settled log.
+The Run button can test your decisions without making a request to your machine. In this model we supply a promise in place of calling `fetch`. Follow `held` first. Which of the two messages inside `describe` can run before the caller checks the length of `log`?
 
 ```mamba run=checkpoint-4-2
-check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic make Error message
-  present "PASS:", message
 log = []
-
-load = (fetchLike) ->
-  log.push "pending"
-  response = missing
+describe = (request) ->
+  log.push 'pending'
   attempt
-    response = waitForIt fetchLike()
+    response = waitForIt request
   onFail err
-    log.push "settled: rejected " + err.message
-    return "not saved (no response)"
-  log.push "settled: fulfilled " + response.status
-  unless response.ok
-    return "not saved (" + response.status + ")"
-  "saved"
+    log.push 'rejected'
+    return 'no response'
+  log.push 'fulfilled'
+  return "said no (#{response.status})" unless response.ok
+  'ok'
 
-answers = (status :: Number) ->
-  ->
-    Promise.resolve {
-      ok: status >= 200 and status < 300
-      status: status
-    }
+reply = (status :: Number) ->
+  Promise.resolve {status, ok: 200 <= status < 300}
 
-noServer = ->
-  Promise.reject make TypeError "fetch failed"
-yesResponse = waitForIt load answers 200
-check yesResponse is "saved", "a 200 response is saved"
-noResponse = waitForIt load answers 404
-check noResponse is "not saved (404)", "a 404 arrived, said no, and was not a rejection"
-silence = waitForIt load noServer
-check silence is "not saved (no response)", "a rejected fetch is caught as no response"
-check log.length is 6, "each call logged once pending and once settled"
-check log[0] is "pending" and log[1] is "settled: fulfilled 200", "pending is logged before the promise settles"
-check log[3] is "settled: fulfilled 404", "the 404 settled as fulfilled, not rejected"
-check log[5] is "settled: rejected fetch failed", "the no-response case settled as rejected with the TypeError message"
-held = load answers 200
-check held areYouA Promise, "calling an async function without waitForIt hands you a promise"
-check log.length is 7 and log[6] is "pending", "the pending line already ran, the settled line has not"
-waitForIt held
-check log.length is 8, "after waitForIt, the settled line has run"
-present "ok: checkpoint-4-2"
+check = (actual, expected) ->
+  panic make Error "Expected #{expected}, got #{actual}" if actual isnt expected
+  present 'PASS', actual
+
+held = describe reply 200
+check held areYouA Promise, yes
+check log.length, 1
+check waitForIt held, 'ok'
+check log[1], 'fulfilled'
+
+refusal = waitForIt describe reply 404
+check refusal, 'said no (404)'
+check log[3], 'fulfilled'
+
+failure = Promise.reject make TypeError 'fetch failed'
+check waitForIt describe(failure), 'no response'
+check log[5], 'rejected'
+present 'ok: checkpoint-4-2'
 ```
 
-What it proves: the shape of the handling. One `attempt` for the rejection, one `unless` for the refusal, one final expression for success, and the pending line always ahead of the settled line. It also proves that an async function called without `waitForIt` gives you a promise and not a result. What it does not prove: that your server is running, that port 3000 is the right port, or that `fetch` in your Node behaves the way the fake does. The three runs in your terminal are the demonstration. The model only checks that you can say what each run showed. One more thing to notice: the block uses `waitForIt` at the top level. MambaScript 2.0 wraps a top-level asynchronous program in an async function, so it can also run through `npx mamba`. Inside a function, `waitForIt` makes that function async automatically. There is no `async` declaration to add or remove in MambaScript. The checkpoint deliberately keeps one promise in `held` before awaiting it, so the distinction between a pending promise and its eventual value remains visible.
+![](checkpoint:checkpoint-4-2)
+
+Try predicting what would happen for 201, then 500. To check, copy the block to your scratch file and replace 200 in the call to `reply` with 201. Change 404 to 500 in both the call and its expected string. Keep the range in `reply` unchanged. Why do both calls still put `fulfilled` in the log?
+
+The model uses ordinary records with two fields. It can check the order in which the code runs and which path you chose. You still need the real client to check the address, the server and the greeting.
 
 ## Where it breaks
 
@@ -237,58 +231,73 @@ What it proves: the shape of the handling. One `attempt` for the rejection, one 
 
 ### Forgot the `waitForIt`
 
-The symptom is `Promise { <pending> }` printed where a status or a body should be, or `missing` read off a value that looks right in the editor. The cause is a line like `response = fetch(url)` with no `waitForIt`, so `response` is the receipt, not the `Response`. `response.ok` on a promise is `missing`, `not missing` is `yes`, and your code reports every request as a refusal while the server is answering 200. The second version of the same bug is calling `load(url)` from the bottom of a file and printing its return value, which is also a promise, because `load` is `async`.
+Suppose the client prints `said no: undefined`. Check that middle word against your three runs. Which real HTTP reply has a status of `undefined`?
 
-Put `waitForIt` in front of the call that returns a promise, inside the function doing the asynchronous work. At the bottom of a script, use top-level `waitForIt` inside `attempt/onFail`, as `client.mamba` does. A named `main = ->` can organize a larger program, but its caller must still await it and handle rejection. A quick test: print the value and read the first word. If it says `Promise`, you are holding the receipt.
+Before changing the server, try `present response areYouA Promise` just above the guard. If you see `true`, you’re trying to read the status from the promise. Its missing `ok` field counts as false in the guard, so even a perfectly good greeting can take the refusal path. Wait for the response before checking its fields.
+
+The same mistake can happen one step later. If the status is correct but you see `[object Promise]` where the greeting belongs, inspect the value from `response.text()`. Try to name the missing wait from the part of the output that still works.
 
 ### An unhandled rejection
 
-The symptom is a stack trace that begins `TypeError: fetch failed`, a `[cause]` block mentioning `ECONNREFUSED`, and then `Node.js v24` and your prompt. The process exited with code 1. The cause is a promise that rejected with nobody listening: a `waitForIt fetch` with no `attempt` around it inside a function nobody caught, or a `load(url)` called without `.catch` and without `waitForIt`. Node treats an unhandled rejection as fatal. It does not print a warning and carry on. It prints the error and exits.
+Read the last row of the table again. Imagine removing the inner handler. Now the rejection escapes from `load` and reaches the caller’s wait. The outer handler still has a chance to print `Could not finish`. Remove that handler too and leave the promise from `load` unattended. Where can the error go?
 
-Catch it where you can say what to do about it. In `client.mamba` that is the `attempt/onFail` around the `waitForIt fetch`, which turns a dead process into a `no response` line and a normal exit. Next session Express catches the rejection from an `async` route for you and hands it to your error handler. The rule does not change: somebody has to be holding the promise when it rejects. To reproduce an unhandled rejection, you must remove both the inner handler and the caller’s handler. Follow step 7 below on a disposable copy.
+Under [Node’s default settings](https://nodejs.org/api/cli.html#--unhandled-rejectionsmode), an unhandled rejection in this script ends the process with an error. Look for `TypeError: fetch failed` and a cause such as `ECONNREFUSED`. A filename or a line of runtime code can appear above the message. Find the first line that mentions your file. It points back to a place where you can act.
+
+If you see only `pending` and the program keeps running, you may still be waiting. Think back to the home route that logged a visit but never sent a reply. Try the same address with curl’s three-second limit. Stop a stuck client with Ctrl-C in B. There’s no three-second limit in our client.
 
 ### Asking the wrong parser to read the file
 
-A `.mamba` file is compiler input. `node --check client.mamba` is the wrong diagnostic: Node's parser does not understand MambaScript indentation, `grab`, or `waitForIt`. Depending on the invocation it reports an unknown extension or a JavaScript syntax error. That does not tell you whether your MambaScript is valid.
-
-Run `npx mamba --strict -c -p client.mamba` to compile and print without executing it. Inspect the output: the function containing `waitForIt` is emitted as an async function and the wait becomes JavaScript's await. Do not edit that output. Fix the source, then compile again. A missing closing parenthesis or a bad indentation level produces a compiler error before any fetch occurs. A refused socket after successful compilation is a runtime error. Keeping those two stages separate stops you reinstalling packages to fix a typo.
+`node --check client.mamba` asks a JavaScript parser to read MambaScript. It might complain about the extension or the source. Use `npx mamba --strict -c -p client.mamba` to check the code you wrote. If that fails, there’s no need to restart a server yet. A compiler can check the whole client with the door stopped.
 
 ## Your turn
 
-Make the three endings yours, in `~/projects/guild-door`. The server is last session's `server.mamba`, unchanged. Write every prediction before its run.
+You’ve run the client three times. Now change one piece of the experiment at a time. Keep your working client open for comparison. Write the next middle line you expect in your notes before each run.
 
-1. Create `client.mamba` with the file from the demonstration. Run `npx mamba --strict -c -p client.mamba`. It prints the generated JavaScript without executing the request. A syntax error here prints the third diagnosis with a caret; fix it before you start a server.
-2. Start the server in terminal one with `npx mamba server.mamba` and confirm the line `listening on 3000`.
-3. In terminal two, write your prediction for run one in `NOTES.md`, then run `npx mamba client.mamba`. The second line is `answered: 200` followed by your `GET /` body. The third line is `result: ok`.
-4. Write your prediction for run two, then run `npx mamba client.mamba http://localhost:3000/nope`. The second line is `said no: 404`. The third line is `result: said no (404)`. Confirm with `curl -i http://localhost:3000/nope` that the status line is `HTTP/1.1 404 Not Found`.
-5. Watch `unless response.ok` let a successful response through. 4.1 step 3 already added `GET /health` to `server.mamba`, so `npx mamba client.mamba http://localhost:3000/health` prints `answered: 200 ok` on the second line, where `/nope` printed `said no: 404`. Now turn a 404 into a 200 yourself. Run `npx mamba client.mamba http://localhost:3000/ping` and read `said no: 404`. Add `app.get '/ping', (req, res) -> res.send 'pong'` to `server.mamba`, restart the server with Ctrl-C and `npx mamba server.mamba`, run the same command again, and watch the second line change to `answered: 200 pong`. Same client, same guard, different answer.
-6. Write your prediction for run three. Press Ctrl-C in terminal one. In terminal two run `npx mamba client.mamba`. The second line is `no response: fetch failed`. The third line is `result: no response`.
-7. Copy the client to `broken.mamba`. Inside `load`, replace the entire `attempt/onFail` block with `response = waitForIt fetch url`. Replace the final top-level `attempt/onFail` block with `load url` on its own line. With the server stopped, run `npx mamba broken.mamba`. Both handlers are gone, so the rejected promise escapes. Look for `TypeError: fetch failed` and check the nonzero exit status with `echo $?`. Run the original client again and confirm `result: no response` and exit status 0.
-8. In `broken.mamba`, remove the closing parenthesis from `response.text()`. Run `npx mamba --strict -c -p broken.mamba` and record the compiler diagnostic. Restore the parenthesis and compile again. How does this failure differ from the network rejection in step 7?
-9. Break it a third way. In the original client, change `response = waitForIt fetch url` to `response = fetch url`, start the server, and run `npx mamba client.mamba`. The second line is `said no: undefined`, because `response.ok` on a promise is `missing`. Put the `waitForIt` back and stop the server.
+1. **Try a familiar path.** Restart A with `npm start`. In B, run `npx mamba client.mamba http://localhost:3000/health`. Find `answered: 200 ok`. Where did the first `ok` come from? Where did the one in `result: ok` come from?
+2. **Make a path appear.** Try `npx mamba client.mamba http://localhost:3000/ping`. After the 404, copy the health route above `app.listen`, change the new path to `/ping` and change its text to `pong`. Save `server.mamba` and repeat the command before restarting. Then stop A, start it again and repeat once more. Which visit finally prints `answered: 200 pong`? Keep this new route.
+3. **Read too soon.** In B, run `cp client.mamba broken.mamba` to make a practice copy. In the copy replace `response = waitForIt fetch url` with `response = fetch url`. Run `npx mamba broken.mamba`. Explain `said no: undefined`, then put back the wait and run again.
+4. **Read twice.** In the copy insert `waitForIt response.text()` immediately above `body = waitForIt response.text()` at the same indentation. Run the copy against the home page. The first read uses up the body. The second fails. Look for `Could not finish` and the absence of a `result` line. If two people need the text, what variable could you share? Undo the extra read.
+5. **Let the failure travel.** Stop A. In the copy replace the entire inner `attempt` through `return 'no response'` with the single line `response = waitForIt fetch url`. Indent it two spaces inside `load`. Leave the caller alone for one run. Confirm you see `Could not finish`.
+6. **Let the failure escape.** Replace the final `attempt` through the end of the copy with `load url` at the left margin. Run `npx mamba broken.mamba`, then immediately run `echo $?` in the same shell. Record the error message and the exit code. Run `npx mamba client.mamba` and check `echo $?` again. Expect 1 from the copy and 0 from the original. Both tried a stopped server. Only one took responsibility for reporting the failure.
+7. **Break the spelling.** In the copy remove the closing parenthesis from `response.text()`. Run `npx mamba --strict -c -p broken.mamba`. Save the diagnostic. If the caret points to `load url`, follow the indentation back into the block that just ended. Look for an opening bracket that never got its partner. Restore the parenthesis and compile again. Why can the same file now compile and still fail when you run it?
 
-If `npx mamba client.mamba` prints nothing at all and returns to the prompt, check that the final `attempt` block calls `waitForIt load url`. If it prints `pending` and hangs for a long time, the address points at a machine that drops packets instead of refusing them; check the host and port in the URL.
+The first `ok` in step one was sent by the health handler. The second came from the last expression in `load`. Check that distinction against your new `/ping` transcript. Only one of those words changed.
 
 ## The quest
 
 ![](diagram:session-4-2/fig3-evidence)
 
-The deliverable is `client.mamba` committed in `~/projects/guild-door` beside `server.mamba`, with `NOTES.md` in the same folder holding the evidence. `NOTES.md` is one page, in this order:
+Answer the recruit’s question in `NOTES.md`. Keep the page short enough for the next person on duty to read beside a terminal.
 
-- The three transcripts, each one your prediction line followed by the three real lines, pasted exactly, headed `Run one: answered`, `Run two: said no`, `Run three: no response`.
-- The pattern from The idea, the `attempt`, the `unless` guard and the early `return`, written by hand from memory, not pasted. Write it out and then compare it with the fragment in The idea.
-- Under the pattern, two sentences in your own words: which of the two failures the `attempt` is for, and which the `unless` guard is for.
-- One line naming the three outcomes a request can have and the state of the promise in each: fulfilled with `ok` true, fulfilled with `ok` false, rejected.
-- The exact first line of the stack trace from step seven, and the compiler diagnostic from step eight.
+- Head the three visits `Run one: answered`, `Run two: said no` and `Run three: no response`. Under each prediction keep the three lines your working client produced. Label each visit with the state of the `fetch` promise and the value of `ok` if you had a response.
+- Close the client. From memory write the part of `load` from the first `attempt` through the second early return. Reopen the file and compare. Explain why the first return has to come before the guard.
+- Write two sentences to the recruit. Which result proves a server answered? What would you check first for the other one?
+- Include the error line and exit codes from step six and the compiler diagnostic from step seven. Mark which failure happened before a request could start.
 
-Commit `client.mamba` and `NOTES.md`. `node_modules` stays out, the same `.gitignore` as before. Push to the `guild-door` repository you created last session. If you kept `RUNTIME.md` from 4.1, leave it. `NOTES.md` is the ledger for this session and the next ones; 4.3 adds `STACK.md` beside it.
+Keep `RUNTIME.md`. Stage `server.mamba`, `client.mamba` and `NOTES.md` with `git add server.mamba client.mamba NOTES.md`. Review `git diff --cached`. Check that the new route is there and that the scratch files, dependencies and local settings are out. Commit the three files and push to the `guild-door` repository you set up last session.
+
+### Why does a Kofu button catch a 400?
+
+Follow [Server functions](https://kofu.codecomeup.com/docs/actions/) through **Send spaces**. Look for the request with a 400 in the Network panel. The browser got a response. So how did the message reach `onFail`?
+
+![](checkpoint:refusal)
+
+The generated Kofu client reads the JSON, sees the unsuccessful status and raises an error. Your function is waiting on that client. Now take the browser offline and try **Send Ari**.
+
+![](checkpoint:offline)
+
+There’s no 400 to read this time. Go back online and check that the next greeting arrives. A greeting is safe to repeat. If the button placed an order, a lost reply would leave a harder question. Did the shop receive it?
 
 ## Side quests
 
-The promise sheet is the full set of combinators and traps behind today's one pattern, and the grit essay is for the evening you run the client a fourth time and it still says `fetch failed`, because the server you forgot to start is the most common bug in this unit and it is not a sign of anything.
+Open [waitForIt](/docs/basics/waitforit/) and try the two-kettle example. If you were checking both `/health` and `/ping`, which request could start before the other finished? Sketch a way to report both outcomes even if one check fails.
+
+In [attempt, onFail, regardless and panic](/docs/basics/attempt-onfail/), try the menu import. Compare a failed assignment there with the missing `response` here. What makes it possible to keep serving the old menu? What would go wrong if you showed yesterday’s 200 as the result of today’s failed check?
 
 ## Before next session
 
-[Next session](/learn/4-3-the-listening-door/) replaces `server.mamba` with a stack: a logger, `express.json()`, a router mounted at `/quests`, a 404 middleware, and a four-argument error handler. One of its routes is an `async` function that throws on purpose, and Express forwards that rejection to the error handler for you. You now know what that sentence means. The route returns a promise because it is `async`. The promise rejects because the function threw. Express is the one holding the promise, so Express is the one whose `onFail` runs. The route you write by hand with `Promise.reject` and no `return` is the unhandled rejection from today's second diagnosis, moved inside a server. Read the asynchronous section of [the Express error-handling guide](https://expressjs.com/en/guide/error-handling.html) once before you sit down, with today's three transcripts beside it.
+Leave the door stopped. In [The Listening Door](/learn/4-3-the-listening-door/) you’ll put a logger and a router behind it. Keep `client.mamba` handy. You’ll still be able to check the home page and `/nope`, and you’ll have a route that fails on purpose.
 
-Stop the server with Ctrl-C if it is still up. Nothing stays running between sessions. `~/projects/guild-door` now holds `server.mamba`, `client.mamba`, `NOTES.md`, the manifest, and the lockfile. 4.3 starts by replacing `server.mamba` in that same folder; `client.mamba` stays where it is and still works against the new stack, because `GET /` still answers and `/nope` is still a 404, and the third run is still one Ctrl-C away.
+Read the section on promises in the [Express error-handling guide](https://expressjs.com/en/guide/error-handling.html). Express 5 can forward a rejection from a promise a handler returns. Remember that MambaScript returns a function’s last expression for you. A promise left as that expression can reach Express. Starting the work and then leaving with a bare `return` can hide it.
+
+When you get to [The Vault](/learn/4-5-the-vault/), the work you wait for will include a database connection. Bring one question from today’s table. If that job fails, who has its promise and what can they tell the person waiting?

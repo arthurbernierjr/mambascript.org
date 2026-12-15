@@ -49,7 +49,7 @@ present "starting"
 complain "potions are low"
 present "finished"
 ```
-Prints `starting` and `finished` on standard output, with `potions are low` on standard error in between. Run with `mamba app.mamba 2> warnings.txt` and the complaint lands in the file while the output stays on screen.
+Prints `starting` and `finished` on standard output, with `potions are low` on standard error in between. Save those three lines as `messages.mamba` in your practice project. Pick a fresh filename for the warnings. Run `npx mamba messages.mamba 2> warnings.txt`, then `cat warnings.txt`. Which message disappeared from the terminal during the first command? `2>` redirected only the warnings.
 
 ```mamba
 players = ["Ava", "Bo", "Cy"]
@@ -73,7 +73,8 @@ report = (orders) ->
     line = "#{String(order.id).padEnd 3} #{order.customer.padEnd 9} #{order.total.toFixed(2).padStart 6}"
     present line
     complain "order #{order.id} is unpaid" unless order.paid
-  revenue = (o.total forEvery o in orders when o.paid).reduce ((a, b) -> a + b), 0
+  credit = (total, order) -> if order.paid then total + order.total otherwise total
+  revenue = _.reduce orders, credit, 0
   present "paid revenue: $#{revenue.toFixed 2}"
 
 report orders
@@ -82,7 +83,7 @@ Prints an aligned three-column table, then `paid revenue: $57.50`; the warning `
 
 ## Where it breaks
 
-**Assigning to `present` anywhere in the file turns off the automatic definition.** The compiler sees that the program defines `present` itself and does not add its own; because variables are hoisted, every use *above* the assignment then calls `missing`:
+**Assigning to `present` anywhere in the file turns off the automatic definition.** In the simplest case, you call `present "before"` and assign `present = 3` on the next line. The name already exists when the call runs, but its value is still `missing`. Look for the assignment even if the error points at the call.
 
 ```text
 app.mamba:3
@@ -101,7 +102,7 @@ Do not reuse `present` or `complain` as variable names. To wrap the printer, giv
 ```
 Prints `1 0 [ 1, 2 ]`, `2 1 [ 1, 2 ]`, then `1`, `2`. Wrap it in a small function when only the item should print.
 
-**Deeply nested records are cut short.** Past two levels the printer writes `[Object]`:
+**Deeply nested records are cut short.** In Node.js the default console formatter abbreviates deep objects. The browser console may offer an expandable tree. Try this example in Node.js.
 
 ```mamba
 big = {level1: {level2: {level3: {level4: "deep"}}}}

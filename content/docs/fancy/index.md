@@ -28,9 +28,7 @@ rows: forEvery row, r in grid
       bail rows
 present 'search over'
 ```
-It prints `found at row 1, column 0` and then `search over` (a labeled loop needs a line after it, or
-it is read as an object; the page explains). The comment names the page, says what the line does, and links
-here, which is the whole rule: a fancy form may be used when it is the right tool, and it gets a comment.
+The first row has index 0. The value 3 sits in the next row, at column 0. You’ll see `found at row 1, column 0` and then `search over`. Change the target to 9. Only the last line should print. Keep that line after the labeled loop so the parser can distinguish the label from an object key.
 
 ## The pages
 
@@ -51,7 +49,7 @@ here, which is the whole rule: a fancy form may be used when it is the right too
 | [Heregex](/docs/fancy/heregex/) | `///…///` regular expressions with whitespace, comments and interpolation |
 | [Macros](/docs/fancy/macros/) | `__LINE__`, `__FILENAME__`, `__DATE__`, `__TIME__`, `__MAMBA_VERSION__` replaced at compile time |
 | [Blueprint bodies](/docs/fancy/blueprint-bodies/) | the body runs as code: generated methods, private helpers, `@` statics |
-| [Prototype patching](/docs/fancy/prototype-patching/) | `Blueprint::method = ->`, extending built-ins, `Symbol.iterator` by hand |
+| [Prototype patching](/docs/fancy/prototype-patching/) | how adding a method to a local blueprint affects instances you already made |
 | [Sequences](/docs/fancy/sequences/) | several statements on one line with `;` |
 | [consider without a subject](/docs/fancy/consider-without-subject/) | each `when` is a test; the first true one wins |
 | [when lists](/docs/fancy/when-lists/) | `when 1, 2 then …`: several values per branch, no fallthrough |
@@ -61,8 +59,4 @@ here, which is the whole rule: a fancy form may be used when it is the right too
 
 ## How to read this tier
 
-Come here when you meet a fancy form in someone else's code, or when a Basics page says "there is a
-shorter way". Read the **Readable alternative** first, then the examples, then **Where it breaks**, which
-is longer on these pages than elsewhere because the forms have more edges. When you write one yourself,
-copy the comment from the page. The agent skill, the prompts and every example repository on this site
-follow the same rule, so a fancy form without its comment is a review finding.
+Find the unfamiliar expression, read its longer equivalent and run both with the same input. If the compact version takes longer to explain, keep the longer one. When you choose the shorter form, leave a comment explaining the decision, as in the search above.

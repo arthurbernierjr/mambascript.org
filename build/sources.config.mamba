@@ -11,7 +11,7 @@ COMPILER_CONTENT = path.join SITE, 'build', 'compiler-content'
 compilerFile = (relative :: String) :: String ->
   installed = path.join COMPILER, relative
   if fs.existsSync installed then installed otherwise path.join COMPILER_CONTENT, relative
-OBELISK = path.resolve SITE, '..'
+OBELISK = process.env.MAMBA_EXAMPLES_ROOT or path.resolve SITE, '..'
 
 sources =
   SITE: SITE

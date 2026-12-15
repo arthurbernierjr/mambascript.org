@@ -1,9 +1,9 @@
 ---
 title: The Gatekeeper
 subtitle: Nginx, Reverse Proxies, and Process Management
-hook: "Your server has an address and nothing answering it. Today Nginx takes the public door, a Node process waits behind it on a loopback port, and pm2 brings that process back after a crash and after a reboot."
+hook: "Bran can see the sign on the door. Sera gets 502. Both of them hit the same server. Which part of the hall is still working?"
 read: 65
-artifact: "Nginx serving /var/www/hall-client on port 80 and proxying /api/ to a pm2-managed Node process on a loopback port, with a reboot-tested startup hook and docs/runbook.md"
+artifact: "A runbook for a static page and an Express practice app behind Nginx, with separate checks for process recovery and a full reboot"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,86 +12,78 @@ docs:
   - /docs/hard-parts/error-handling-design/
   - /docs/basics/modules/
 say:
-  - "Nginx owns 80 and 443; the app owns a loopback port nobody else can reach."
-  - "proxy_pass with a path replaces the matched prefix; without one it forwards the path untouched."
-  - "pm2 startup, paste the printed command, then pm2 save, then reboot to prove it."
+  - "Bran refreshed the sign. Did anybody ask Node for anything?"
+  - "Put a finger on the slash after the port. What path will Express see?"
+  - "The process came back. Now show me the request that worked after it came back."
 ---
 
 ## The hook
 
-Last session ended with a hardened machine and a Node that refused to start for want of a secret. Open `http://YOUR_DROPLET_IP` in a browser right now and the tab spins and gives up, because port 80 is allowed through the firewall and nothing on the server is listening there. Today something listens. Nginx takes the public ports, serves a page from a directory, and forwards everything under `/api/` to a Node process that only the server itself can reach. Then pm2 takes custody of that process so it survives you closing the terminal, survives a crash, and survives `sudo reboot`.
+Bran says the site’s up. He refreshes the page and reads you the sign.
 
-By the end of the session a browser anywhere opens `http://YOUR_DROPLET_IP` and sees a page you wrote, `curl http://YOUR_DROPLET_IP/api/ping` returns JSON from Express, `curl http://YOUR_DROPLET_IP:3000/health` times out because the firewall is doing its job, and `pm2 list` after a reboot shows the process `online` with nobody having started it. You will also have made a 502 on purpose, read the exact line Nginx writes about it, and put it back.
+> The hall is under construction.
 
-> *The land has a wall now and a gate in the wall. Behind the gate, a clerk who never sleeps hands each visitor to the right room.*
+Sera says it’s down. She asks the same server for `/api/ping` and gets `502 Bad Gateway`. Bran refreshes again. Same sign.
+
+I’m going to give you both of their jobs. Before you touch a setting, you’ll have to tell me which person should see a change. You’ll even take the Node process down yourself. See if Bran notices.
+
+In [Claiming Territory](/learn/6-1-claiming-territory/) you made a way back into a server. Today you give it a public page, a tiny practice API and a way to recover after a reboot. The real hall stays offline. Plain HTTP can expose or alter anything you send. Use only the practice requests here. Leave logins, tokens, letters and the client build out of this exercise.
 
 ## The idea
 
-Nginx is a web server and a reverse proxy. The first job is the one GitHub Pages did for you: given a directory and a path, send the file. The second job is the one this unit needs: accept a connection from the public internet, open a second connection to a process on the same machine, forward the request, and relay the answer. The browser never learns that a Node process exists. It talked to Nginx on port 80 and got a response.
+### Who answered Bran?
 
-Why not let Express listen on 80 itself? Three reasons that matter at your scale. Ports below 1024 belong to root, and you do not want the hall running as root. Nginx serves static files faster than Express will and does TLS termination next session so Express never touches a certificate. And one Nginx can front several apps on several ports under one address, which is how a second project lands on this same droplet without a second droplet. The pattern is edge, upstream, process, and the figure draws it in that order.
+**Nginx** is a web server. Give it a directory, put `index.html` inside and it can answer Bran all by itself. For Sera it acts as a **reverse proxy**. It accepts her request, makes a second request to another server and brings back the answer. That second server is called the **upstream**. Ours is Express running in Node.
 
 ![](diagram:session-6-2/fig1-model)
 
-### Server blocks and the two directories
+Put your finger where the two trips split. Both start with HTTP on port 80. Only Sera’s trip needs a second connection, to `127.0.0.1:3000` on the practice machine. That address is **loopback**. If you type it on your laptop you’re asking your laptop. Type it in an SSH session and you’re asking the rented machine.
 
-Nginx configuration lives in `/etc/nginx/`. `nginx.conf` is the main file, and you leave it alone. `sites-available/` holds one file per site; `sites-enabled/` holds symlinks to the ones that are live. The package ships a site called `default` that serves the welcome page. The workflow for every change is the same four commands: edit the file in `sites-available`, make sure the link exists in `sites-enabled`, `sudo nginx -t` to check syntax, `sudo systemctl reload nginx` to apply it without dropping connections. A reload after a failed test applies nothing, which is why the test comes first.
+That’s why we [give Node a host explicitly](https://nodejs.org/api/net.html#serverlistenport-host-backlog-callback). Omitting it can make Node listen on every interface. We also leave the firewall rules from 6.1 in place. Nginx can reach Node locally without opening another public port.
 
-A `server` block answers for a `listen` port and a `server_name`. In the configuration below, the longest matching `location` prefix wins. `root` names the directory, and `try_files $uri $uri/ =404` checks for a file, then a directory, then answers 404. Today `server_name` is the IP address. Next session it becomes your domain. Unmatched names go to the default server for that address and port. The name `_` has no special wildcard meaning.
+### What survives a restart?
 
-### What `proxy_pass` does to the path
+Imagine you wrote `node --require mambascript/register server.mamba` on a piece of paper. It tells you how to start the app. Who’s going to read it at three in the morning?
 
-A `location /api/` block with `proxy_pass http://127.0.0.1:4100;` forwards the request path untouched: `/api/items` arrives at Express as `/api/items`. The same block with `proxy_pass http://127.0.0.1:4100/;`, one trailing slash more, replaces the matched prefix with that slash: `/api/items` arrives as `/items`. The nginx reference states the rule as "if proxy_pass is specified with a URI, the part of the request URI matching the location is replaced by that URI." Both forms are useful. Only one of them matches the hall, whose routes are written with `/api/` in them, `app.get('/api/inbox', ...)`, so the form without a trailing slash is the one you want. Write the mapping beside the block when you edit it: incoming `/api/inbox` must reach Express as `/api/inbox`.
+**PM2** runs the process in the background, keeps its output and can launch a replacement when it exits. Its **ecosystem file** is your written set of start instructions. At boot Ubuntu’s service manager, **systemd**, can start PM2. PM2 can then restore the list of processes you **saved**. Editing the file, changing the running process and saving the list are three different actions.
 
-Use `127.0.0.1`, not `localhost`, in `proxy_pass`. Nginx resolves `localhost` from `/etc/hosts` when it starts, and on Ubuntu that name has both an IPv6 and an IPv4 entry. A Node process bound to IPv4 only then gets intermittent 502s as Nginx tries `[::1]` first. The numeric address removes the ambiguity, and it matches what "loopback port" in the figure means: an address only this machine can dial.
-
-The `proxy_set_header` lines matter because the upstream connection is a new connection. Without `Host $host`, Express sees `127.0.0.1:4100` as the host. Without `X-Forwarded-For`, every request appears to come from `127.0.0.1`, which is Nginx. Without `X-Forwarded-Proto`, Express cannot tell that the original request was HTTPS. The `Upgrade` and `Connection` pair exist so a WebSocket handshake can pass through later; they cost nothing now.
-
-### Why a terminal is not a process manager
-
-`node --require mambascript/register server.mamba` runs as a child of your shell. Close the SSH session and the shell gets a hangup, and the child goes with it. If the process throws and exits, it stays exited. If the machine reboots, nothing knows to start it. A process manager is a daemon that owns your process instead of the shell: it restarts on exit, keeps the stdout and stderr in files you can tail, and registers itself with systemd so that the whole list comes back on boot. pm2 is the one the Node world uses, and it is an npm package installed globally.
-
-Run `pm2 startup` as your deployment user. Review the command it prints, including the path to pm2 and the username, then run that command with `sudo` to install the startup service. Use `pm2 save` to write the current process list to `~/.pm2/dump.pm2`. The systemd unit restores this list at boot. Save again when the list changes. Reboot to verify that the app starts automatically.
-
-An ecosystem file turns the command line you typed into a file in the repo. `pm2 start ecosystem.config.js` reads the name, the script, the working directory, the restart policy, and any environment the process should see. Next session's hall will use one more field, `node_args`, to pass `--env-file=.env` so Node reads the secrets file on the server the same way it does on your laptop. The test app today uses the `env` field instead, so you can see that the `PORT` setting reaches `process.env.PORT`.
-
-### Two connections, two checks
-
-A 502 from Nginx means "I accepted the client's connection and could not get a good answer from the upstream." It does not say whether the process is dead, listening on another port, or crashing on every request. So the diagnosis is two curls, in this order. First, on the server, hit the upstream directly: `curl http://127.0.0.1:3000/health`. If that fails, the problem is the process, and Nginx is innocent. If that succeeds, hit the public path through Nginx: `curl http://YOUR_DROPLET_IP/api/ping`. If that fails, the problem is the proxy block. The checkpoint below models exactly that decision, because it is the one you will make at two in the morning.
+Here’s my bet. We can make Sera get a 502 even while PM2 says `online`. Write down one way you think that could happen.
 
 ## The demonstration
 
-Two SSH sessions to the droplet, both as `deploy`; call them Terminal A and Terminal B. The laptop terminal is a third window. Everything today happens on the server except the curls marked laptop. Where you are at the start of today:
+### Choose your desk
 
-```text
-laptop      ~/projects/hall-api and ~/projects/hall-client · nothing running
-server A    ssh deploy@YOUR_DROPLET_IP · /home/deploy/hall-api and hall-client cloned · only sshd listening
-server B    second ssh session, same user · used for curl and logs
-browser     http://YOUR_DROPLET_IP · spins and gives up, nothing on port 80 yet
-```
+**Rehearsal.** No server or purchase needed. Skip the machine commands. Draw columns for the path Sera asked for, the path Express saw and the status she got back. Fill them in before reading each result. Run the checkpoint, then write the runbook using your predictions. Label the server and reboot checks **unverified**.
 
-Install and look, in Terminal A:
+**Live practice.** Use the dedicated Ubuntu 24.04 machine from 6.1. You’ll replace the package’s sample site and reboot the machine. Stop if it serves anyone else. Confirm you can still get to the provider’s recovery console and open two fresh SSH connections as `deploy` using the login you verified in 6.1. The machine continues to cost money while you work.
+
+| Window | Job |
+| --- | --- |
+| Laptop, outside SSH | Play Bran and Sera. Use the public address from your private notes in place of `203.0.113.10`, a documentation address. |
+| Server A | Install Nginx and run Node in the foreground. |
+| Server B | Inspect the listener, change Nginx and manage PM2. |
+
+In A, run `whoami`, `node --version` and `sudo ufw status`. Expect `deploy`, Node 24 and an active firewall with SSH, HTTP and HTTPS allowed. Neither practice port, 3000 or 3001, needs a rule. Leave both hall repositories alone.
+
+### Give Bran a sign
+
+In **A**, install Ubuntu’s web server.
 
 ```bash
-# server, Terminal A
 sudo apt update
-sudo apt install -y nginx
-systemctl status nginx --no-pager
+sudo apt install nginx
+sudo systemctl enable --now nginx
+systemctl is-active nginx
+systemctl is-enabled nginx
+ls -l /etc/nginx/sites-enabled/
 ```
 
-```text
-● nginx.service - A high performance web server and a reverse proxy server
-     Loaded: loaded (/usr/lib/systemd/system/nginx.service; enabled; preset: enabled)
-     Active: active (running) since Sat 2026-11-14 15:02:11 UTC; 3s ago
-```
+Look for `active` now, `enabled` for boot and a single `default` link pointing to the package’s sample configuration. If you find other sites, stop and check you’re on the practice machine. From the **laptop**, try `curl -i --max-time 10 http://203.0.113.10/`. Look for 200 and the Nginx welcome page. If that fails, solve the first connection before adding a second one.
 
-`active (running)` and `enabled` are the two words to read. From the laptop, `curl -I http://203.0.113.10` prints `HTTP/1.1 200 OK` and a `Server: nginx/1.24.0 (Ubuntu)` header, and a browser shows the welcome page. Port 80 went from a spinner to a page because a process now listens on it.
-
-The directory the hall will eventually live in, with ownership that lets you write and Nginx read, still in Terminal A:
+In **A**, make a directory the deployment user can write and Ubuntu’s Nginx workers can read.
 
 ```bash
-# server, Terminal A
-sudo install -d -o deploy -g www-data -m 0750 /var/www/hall-client
+sudo install -d -o deploy -g www-data -m 2750 /var/www/hall-client
 nano /var/www/hall-client/index.html
 ```
 
@@ -105,23 +97,25 @@ nano /var/www/hall-client/index.html
 </head>
 <body>
   <h1>The hall is under construction.</h1>
-  <p>The guild will open its doors soon.</p>
 </body>
 </html>
 ```
 
-`install -d` makes the directory owned by `deploy` with group `www-data`, which is the user Nginx runs as. Mode `0750` lets the group read and traverse, and keeps everyone else out. You write the file as yourself, no `sudo`. The site file:
+Save in nano with **Ctrl+O**, **Enter**, then **Ctrl+X**. The leading 2 on the directory makes new files inherit its group. Give the group read access to the page and test as the worker account.
 
 ```bash
-# server, Terminal A
-sudo nano /etc/nginx/sites-available/hall
+chmod 0640 /var/www/hall-client/index.html
+sudo -u www-data head /var/www/hall-client/index.html
+sudoedit /etc/nginx/sites-available/hall
 ```
+
+An [Ubuntu site file](https://ubuntu.com/server/docs/how-to/web-services/configure-nginx/) describes a **server block**. Save this one. The two `listen` lines accept IPv4 and IPv6. For requests with no matching name, `default_server` picks this block on each socket. The underscore is just a name.
 
 ```nginx
 server {
-    listen 80;
-    listen [::]:80;
-    server_name 203.0.113.10;
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
 
     root /var/www/hall-client;
     index index.html;
@@ -132,344 +126,356 @@ server {
 }
 ```
 
-Enable it and retire the default:
+`root` says where to look. `try_files` checks for a file and then a directory. If neither exists the visitor gets 404. The directory at `/` has an index, our sign.
+
+Enable the site **once**, after checking that `default` really is the package link. `unlink` removes the link and leaves the original file available for recovery.
 
 ```bash
-# server, Terminal A
-sudo rm /etc/nginx/sites-enabled/default
 sudo ln -s /etc/nginx/sites-available/hall /etc/nginx/sites-enabled/hall
-sudo nginx -t
-sudo systemctl reload nginx
-```
-
-```text
-nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
-nginx: configuration file /etc/nginx/nginx.conf test is successful
-```
-
-Reload the browser tab: your heading. Nginx is serving a directory you own. That is the static half of the final shape, and in 6-4 the webpack build lands in that same directory.
-
-Now a process to stand behind it. Not the hall yet, because the hall needs a database; a forty-line Express app whose only purpose is to be an upstream, in Terminal A:
-
-```bash
-# server, Terminal A
-mkdir -p ~/test-app && cd ~/test-app
-npm init -y
-npm install express mambascript@2
-nano server.mamba
-```
-
-```mamba
-grab express from "express"
-
-app = express()
-
-port = process.env.PORT or 3000
-app.get "/", (req, res) ->
-  res.json {message: "Hello from Node behind Nginx", host: req.get "host"}
-app.get "/health", (req, res) ->
-  res.json {status: "ok", uptime: Math.round process.uptime()}
-app.get "/api/ping", (req, res) ->
-  res.json {pong: yes, path: req.originalUrl, from: req.get("x-forwarded-for") or "direct"}
-app.use (req, res) ->
-  res.status(404).json {error: "no route for " + req.originalUrl}
-app.listen port, "127.0.0.1", ->
-  present "listening on #{port}"
-```
-
-`port` reads `process.env.PORT` so an ecosystem file can set it later. The 404 handler echoes the path Express saw, which is the instrument for the trailing-slash lesson. Start it in Terminal A, and it holds that terminal:
-
-```bash
-# server, Terminal A
-node --require mambascript/register server.mamba
-```
-
-```text
-listening on 3000
-```
-
-In Terminal B, prove the upstream on its own, then prove the firewall from the laptop:
-
-```bash
-# server, Terminal B
-curl -s http://127.0.0.1:3000/health
-```
-
-```text
-{"status":"ok","uptime":12}
-```
-
-From the laptop, `curl -m 5 http://203.0.113.10:3000/health` prints `curl: (28) Connection timed out after 5001 milliseconds`. Port 3000 is not in the UFW list, so the outside cannot reach the process, and that is the design. Now the proxy, in Terminal B:
-
-```bash
-# server, Terminal B
-sudo nano /etc/nginx/sites-available/hall
-```
-
-```nginx
-server {
-    listen 80;
-    listen [::]:80;
-    server_name 203.0.113.10;
-
-    root /var/www/hall-client;
-    index index.html;
-
-    # /api/ping must reach Express as /api/ping: no trailing slash on proxy_pass
-    location /api/ {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_cache_bypass $http_upgrade;
-    }
-
-    location / {
-        try_files $uri $uri/ =404;
-    }
-}
-```
-
-```bash
-# server, Terminal B
+sudo unlink /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-From the laptop:
+The `&&` lets the reload run only if the test succeeds. Read any warnings too. If the test fails, fix the named file and line, then repeat just the last command. To return to the untouched sample on this fresh setup, unlink only the `hall` link you created, link `/etc/nginx/sites-available/default` back into `sites-enabled/` and test before reloading. Fix the files before rebooting, even if the old page still works.
+
+On the **laptop**, repeat Bran’s curl. Read the heading. A 200 on its own would have let the welcome page pass.
+
+### Give Sera someone to ask
+
+On the laptop, check that `npm view mambascript@2.0.3 version` prints `2.0.3`. If that version is unavailable, use the rehearsal and leave the installation unverified.
+
+In **A**, make a new project beside the hall. Start in a fresh directory so you can tell which dependencies belong to the practice app.
 
 ```bash
-# laptop
-curl -i http://203.0.113.10/api/ping
+mkdir ~/test-app && cd ~/test-app
+npm init -y
+npm pkg set type=commonjs
+npm install express@5 mambascript@2.0.3
+nano server.mamba
 ```
 
-```text
-HTTP/1.1 200 OK
-Server: nginx/1.24.0 (Ubuntu)
-Content-Type: application/json; charset=utf-8
+If the directory already exists, inspect it before continuing. We’ll use CommonJS for PM2’s configuration and the MambaScript loader for the server. The special 404 gives you a clue for one path without echoing everything a stranger might put in a URL.
 
-{"pong":true,"path":"/api/ping","from":"198.51.100.23"}
+```mamba
+grab express from 'express'
+
+app = express()
+port = Number(process.env.PORT or '3000')
+
+app.get '/health', (req, res) ->
+  res.json {status: 'ok'}
+
+app.get '/api/ping', (req, res) ->
+  res.json {pong: yes, path: req.path}
+
+app.use (req, res) ->
+  message = if req.path is '/ping' then 'no route for /ping' otherwise 'Not found'
+  res.status(404).json {error: message}
+
+app.listen port, '127.0.0.1', (err) ->
+  panic err if err exists
+  present "listening on #{port}"
 ```
 
-Read the three facts in that response. `Server` is Nginx, because Nginx answered the laptop. The body is from Express, because Nginx forwarded. `from` is your laptop's public address, because `X-Forwarded-For` carried it; without that header Express would have printed `direct`. Now `curl http://203.0.113.10/` still returns the HTML page, because `/` matched the static block and `/api/` matched the proxy block. Longest prefix wins.
+In **A**, check the code and start it. The last command holds that terminal.
 
-Break the path on purpose. Change `proxy_pass` to `http://127.0.0.1:3000/;` with the trailing slash, test, reload, and curl `/api/ping` again:
+```bash
+npx mamba --strict -c -p server.mamba
+PORT=3000 node --require mambascript/register server.mamba
+```
+
+Wait for `listening on 3000`. In **B**, inspect the address and try both routes.
+
+```bash
+ss -ltn 'sport = :3000'
+curl -i http://127.0.0.1:3000/health
+curl -i http://127.0.0.1:3000/api/ping
+```
+
+Look in the **local** address column for `127.0.0.1:3000`. Stop the app with **Ctrl+C** in A if it shows a wildcard or public address. Check the host in `app.listen`. Expect 200 on both requests, first `{"status":"ok"}` and then `{"pong":true,"path":"/api/ping"}`.
+
+On the **laptop**, `curl --max-time 5 http://203.0.113.10:3000/health` should fail to connect. A refusal or a timeout can happen for several reasons. You have stronger evidence in the listener address and the firewall rules. If you get an HTTP reply there, stop and identify the machine and listener before continuing.
+
+Now ask for `http://203.0.113.10/api/ping` from the **laptop** with `curl -i`. Predict it first. Node’s listening, but nobody told Nginx about it yet. On this fresh site Nginx looks for a file and returns its own 404.
+
+### Follow one slash
+
+In **B**, use `sudoedit /etc/nginx/sites-available/hall`. Inside `server`, just above `location /`, add this block. Leave the static block in place.
+
+```nginx
+location /api/ {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+Of these two [prefix locations](https://nginx.org/en/docs/http/request_processing.html), the longer match wins. `/health` stays on the file side. `/api/ping` takes the proxy. Nginx passes the host and sets the peer address and scheme it saw on the first connection. The app doesn’t use those headers for identity. Read [Express behind proxies](https://expressjs.com/en/guide/behind-proxies/) before changing what Express trusts.
+
+In **B**, apply this and every later Nginx edit with the same check.
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+On the **laptop**, run the pair. Keep these commands handy.
+
+```bash
+curl -i --max-time 10 http://203.0.113.10/
+curl -i --max-time 10 http://203.0.113.10/api/ping
+```
+
+Bran gets the heading. Sera gets 200 and `{"pong":true,"path":"/api/ping"}`. Compare the path with B’s direct request.
+
+Here are the two response bodies from a local rehearsal. We asked Node for `/health` directly, then sent `/api/ping` through Nginx.
+
+![](checkpoint:success)
+
+Now give the port a tail. Change only the end of `proxy_pass` to `:3000/;` in **B**. Test, reload and repeat the pair. Bran still sees the sign. Sera gets a second kind of 404.
 
 ```text
 HTTP/1.1 404 Not Found
-
+…
 {"error":"no route for /ping"}
 ```
 
-Express told you what it received: `/ping`. The `/api/` prefix was replaced by `/`. Remove the trailing slash, test and reload. Confirm that 200 returns. That is the Wrong path diagnosis, seen once with your own instrument.
+Only your Express handler writes that sentence. Ask B for `/api/ping` directly again. It works. Which four characters disappeared on Sera’s trip?
 
-Now the process manager. In Terminal A, Ctrl-C the running app; the laptop curl now returns `502 Bad Gateway`, and `sudo tail -n 2 /var/log/nginx/error.log` shows `connect() failed (111: Connection refused) while connecting to upstream`. Remember that line. Then, in Terminal A:
+| End of `proxy_pass` | Incoming path | Path Express sees |
+| --- | --- | --- |
+| `:3000;` | `/api/ping` | `/api/ping` |
+| `:3000/;` | `/api/ping` | `/ping` |
+| `:3000/desk/;` | `/api/ping` | `/desk/ping` |
 
-```bash
-# server, Terminal A
-sudo npm install -g pm2
-cd ~/test-app
-pm2 start server.mamba --name test-app --interpreter node --node-args="--require mambascript/register"
-pm2 list
-```
+For this simple prefix match, [a URI after the upstream address](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass) replaces the matching `/api/`. A single slash counts. Without a URI the original request path passes through here. Our hall also expects `/api/`. Restore `:3000;`, test, reload and verify the exact 200 body again.
 
-```text
-┌────┬────────────┬─────────┬─────────┬──────────┬────────┬──────┬───────────┐
-│ id │ name       │ mode    │ ↺       │ status   │ cpu    │ mem  │ user      │
-├────┼────────────┼─────────┼─────────┼──────────┼────────┼──────┼───────────┤
-│ 0  │ test-app   │ fork    │ 0       │ online   │ 0%     │ 48mb │ deploy    │
-└────┴────────────┴─────────┴─────────┴──────────┴────────┴──────┴───────────┘
-```
+![](trace:gateSlash)
 
-The laptop curl is 200 again, and Terminal A is free, because pm2 owns the process now. `pm2 logs test-app --lines 5` shows the `listening on 3000` line in the out log. Close Terminal A entirely and curl again: still 200. The shell is gone and the process is not.
+### Take Node away
 
-Boot, in the correct order, in Terminal B, the session you still have:
+In **A**, press **Ctrl+C**. Run the laptop pair. The sign stays up. Sera gets 502. In **B**, repeat the direct ping and read the recent errors.
 
 ```bash
-# server, Terminal B
-pm2 startup
+curl -i http://127.0.0.1:3000/api/ping
+sudo tail -n 10 /var/log/nginx/error.log
 ```
 
-```text
-[PM2] Init System found: systemd
-[PM2] To setup the Startup Script, copy/paste the following command:
-sudo env PATH=$PATH:/usr/bin /usr/lib/node_modules/pm2/bin/pm2 startup systemd -u deploy --hp /home/deploy
-```
+The direct connection should fail. Find your request by time and path. A line containing `Connection refused` and `while connecting to upstream` tells you where Nginx stopped. Keep the log private. Write down those words, then draw the last point Sera reached.
 
-Copy the printed line, yours, not this one, and run it. It writes a systemd unit called `pm2-deploy`. Then:
+### Give PM2 the same instructions
 
-```bash
-# server, Terminal B
-pm2 save
-sudo reboot
-```
-
-`pm2 save` prints `[PM2] Saving the process list to /home/deploy/.pm2/dump.pm2`. The reboot drops your sessions. Wait thirty seconds, `ssh deploy@203.0.113.10` from the laptop, call that session Terminal A again, and:
-
-```bash
-# server, Terminal A, a fresh session after the reboot
-pm2 list
-uptime
-```
-
-`test-app` is `online` with uptime measured in seconds, and nobody typed `pm2 start`. Curl from the laptop returns 200. That reboot is the evidence the figure calls Process.
-
-Finally, the process definition as a file, so the next person does not need to remember a command line:
-
-```bash
-# server, Terminal A
-nano ~/test-app/ecosystem.config.js
-```
+In **A**, still in `~/test-app`, save this as `ecosystem.config.js`. It’s [PM2 configuration](https://pm2.keymetrics.io/docs/usage/application-declaration/). `cwd` sets the working directory, `interpreter` selects Node and `node_args` loads the same MambaScript support you used by hand.
 
 ```js
-// ecosystem.config.js — PM2 configuration; application source stays .mamba
 module.exports = {
-  "apps": [
-    {
-      "name": "test-app",
-      "script": "server.mamba",
-      "cwd": __dirname,
-      "instances": 1,
-      "autorestart": true,
-      "watch": false,
-      "max_memory_restart": "200M",
-      "env": {
-        "NODE_ENV": "production",
-        "PORT": 3000
-      },
-      "interpreter": "node",
-      "node_args": "--require mambascript/register"
-    }
-  ]
-};
+  apps: [{
+    name: 'test-app',
+    cwd: __dirname,
+    script: 'server.mamba',
+    interpreter: 'node',
+    node_args: '--require mambascript/register',
+    exec_mode: 'fork',
+    instances: 1,
+    watch: false,
+    autorestart: true,
+    env: { NODE_ENV: 'production', PORT: '3000' }
+  }]
+}
 ```
+
+In **B**, use the system installation of Node from 6.1. Install [PM2](https://pm2.keymetrics.io/docs/usage/quick-start/) once, then run the app as `deploy`. A root-owned package installation and a root-owned app are different choices. Keep `sudo` off the app commands.
 
 ```bash
-# server, Terminal A
+cd ~
+sudo npm install --global pm2
+command -v pm2
+pm2 --version
 cd ~/test-app
-pm2 delete test-app
 pm2 start ecosystem.config.js
-pm2 save
+pm2 list
+pm2 logs test-app --lines 5 --nostream
 ```
 
-Change `PORT` to `3001` in that file, `pm2 restart ecosystem.config.js --update-env`, and the laptop curl is a 502 while `curl http://127.0.0.1:3001/health` on the server is fine: the ecosystem `env` reached the process, and Nginx is still pointed at 3000. Put it back to 3000, restart, save. You have now seen a 502 from both sides, process down and port moved.
+Look for `test-app`, `online` and the listening message. Repeat Sera’s curl. Close **A** with `exit` and ask again. The app answers even with A gone.
 
-A small model you can run here. It does not start Nginx or pm2. It models the `proxy_pass` path rule, the two-curl diagnosis, and the save-before-boot rule, and it proves you can state them. The reboot on your droplet is the proof that counts.
+Check a second promise. In **B**, write down the process ID printed by `pm2 pid test-app`. Send a termination signal to just this practice process.
+
+```bash
+pm2 sendSignal SIGTERM test-app
+```
+
+Give it a moment. Repeat `pm2 pid test-app` and `pm2 list`. Expect a new ID, a higher restart count and a working ping. You just watched PM2 replace an exited worker. `pm2 stop test-app` would have told PM2 to keep it stopped.
+
+### Win the bet
+
+In **B**, edit `ecosystem.config.js`. Change only `PORT` to `'3001'`. Leave Nginx alone.
+
+```bash
+pm2 restart ecosystem.config.js --update-env
+pm2 list
+pm2 logs test-app --lines 5 --nostream
+```
+
+After the new listening line, ask for the **same path** at both addresses.
+
+```bash
+curl -i http://127.0.0.1:3000/api/ping
+curl -i http://127.0.0.1:3001/api/ping
+```
+
+The old port refuses the connection. The new one gives you pong. On the **laptop**, Sera gets 502 while PM2 says `online`. What would happen if you restarted the same configuration five more times?
+
+Restore `'3000'`, repeat the restart command and check the direct and public pings. Leave 3001 closed. Save only the arrangement you intend to get back.
+
+Compare these three results from the same local test. For each request we printed just the status with `curl -sS -o /dev/null -w '%{http_code}\n'` followed by the URL. We tried the working rule, the extra slash, then an upstream with nothing listening.
+
+![](checkpoint:codes)
+
+### Ask the machine to start without you
+
+In **B**, run `pm2 startup` as `deploy`. It prints a privileged setup command. Read it before using it. Check the PM2 program against `readlink -f "$(command -v pm2)"`, the account against `whoami` and the home directory against `echo "$HOME"`. Expect systemd, `-u deploy` and `--hp` with that user’s home. Use only trusted system program directories in the privileged command’s search path. Stop if the paths point into a project or an unfamiliar installation.
+
+Run the reviewed command printed for **your** installation. That installs the [PM2 startup service](https://pm2.keymetrics.io/docs/usage/startup/). Then, as `deploy`, check that only the intended practice app is online and save the list.
+
+```bash
+systemctl is-enabled pm2-deploy
+pm2 list
+pm2 save
+test -s ~/.pm2/dump.pm2 && echo 'saved list exists'
+uptime -s
+```
+
+Look for `enabled` and the saved-list confirmation. The dump can contain environment values. Keep it private. Record the boot time. When the configuration changes later, check the running list and save again.
+
+Confirm the recovery console is available, your work is saved and you’re on the disposable practice server. In **B**, run `sudo reboot`. Your SSH session will drop.
+
+When the machine comes back, **before running any PM2 command**, try both laptop requests. Reconnect as `deploy`, then check the boot time and services.
+
+```bash
+uptime -s
+systemctl is-active nginx pm2-deploy
+pm2 list
+curl -i http://127.0.0.1:3000/api/ping
+```
+
+You want a new boot time, two active services, the practice app online and both public answers back. It may take a moment for the services to start. A low app uptime alone could mean somebody just restarted Node. Which check rules that explanation out?
+
+![](trace:gateBoot)
+
+### Rehearse two faults at once
+
+Keep Nginx pointed at 3000. Imagine the app moved to 3001 **and** the slash came back. Will you see the missing prefix yet? Predict the four rows before you run this model. It assumes Nginx is running, only one practice port has a listener and the boot checks use the repaired proxy path. It opens no sockets.
 
 ```mamba run=checkpoint-6-2
-check = (condition :: Boolean, message :: String) ->
-  panic make Error message unless condition
-  present 'PASS:', message
+# Both URLs use the same /api/ location. Only the slash after the port changes.
+forward = (path :: String, slash :: Boolean) ->
+  return path unless slash
+  '/' + path.slice '/api/'.length
 
-upstreamPath = (location :: String, proxyPass :: String, requestPath :: String) ->
-  match = proxyPass.match(/^https?:\/\/[^/]+(\/.*)?$/)
-  uri = match and match[1]
-  unless uri
-    return requestPath
-  uri + requestPath.slice location.length
+probe = (port, slash) ->
+  path = forward '/api/ping', slash
+  return '502' unless port is 3000
+  return "404 #{path}" unless path is '/api/ping'
+  "200 #{path}"
 
-check upstreamPath("/api/", "http://127.0.0.1:4100", "/api/inbox") is "/api/inbox", "no URI on proxy_pass forwards the path untouched"
-check upstreamPath("/api/", "http://127.0.0.1:4100/", "/api/inbox") is "/inbox", "a trailing slash replaces the matched prefix"
+forEvery port in [3000, 3001]
+  forEvery slash in [no, yes]
+    present port, slash, probe(port, slash)
 
-diagnose = (result) ->
-  unless result.direct
-    return "inspect the upstream process"
-  unless result.proxied
-    return "inspect the proxy block"
-  "request path works"
+panic 'Check the prefix' unless probe(3000, no) is '200 /api/ping'
+panic 'Which path arrived?' unless probe(3000, yes) is '404 /ping'
+panic 'Who could answer?' unless probe(3001, yes) is '502'
 
-check diagnose({direct: no, proxied: no}) is "inspect the upstream process", "Upstream first"
-check diagnose({direct: yes, proxied: no}) is "inspect the proxy block", "Proxy boundary isolated"
-check diagnose({direct: yes, proxied: yes}) is "request path works", "both connections answer"
+boot = (enabled, saved) ->
+  return 'no service' unless enabled
+  return 'no app' unless saved
+  probe saved.port, no
 
-boot = (steps) ->
-  saved = nothing
-  unit = no
-  running = ["test-app"]
-  _.each steps, (step) ->
-    if step is "startup"
-      unit = yes
-    if step is "save"
-      saved = running.slice()
-  if unit and saved then saved otherwise []
-
-check boot(["startup", "save"]).length is 1, "startup, then save, then the list survives a reboot"
-check boot(["startup"]).length is 0, "startup without save boots an empty list"
-check boot(["save"]).length is 0, "save without the startup unit boots nothing"
-
-present "ok: checkpoint-6-2"
+panic 'Check startup' unless boot(no, {port: 3000}) is 'no service'
+panic 'Save the app' unless boot(yes, nothing) is 'no app'
+panic 'Check the saved port' unless boot(yes, {port: 3001}) is '502'
+panic 'Try the saved app' unless boot(yes, {port: 3000}) is '200 /api/ping'
+present 'ok: checkpoint-6-2'
 ```
+
+![](checkpoint:checkpoint-6-2)
+
+Look at the last two rows. Until a request reaches Express, it can’t tell you that the path is wrong. Repair just the port. Which symptom comes next?
 
 ## Where it breaks
 
 ![](diagram:session-6-2/fig2-diagnosis)
 
-### 502 gateway error
+### Neither request reaches your page
 
-The public URL returns `502 Bad Gateway` with Nginx's own error page, and `/var/log/nginx/error.log` has a line ending `while connecting to upstream, client: ..., upstream: "http://127.0.0.1:3000/..."`. Nginx accepted the request and could not get an answer from the port in `proxy_pass`. Two causes dominate: the process is not running, or it is running on a different port than the block names. A third is a process that is up but crashes on the first request, which pm2 shows as a climbing restart count.
+In the SSH session, try `curl -i http://127.0.0.1/`. If you see the sign there, compare the laptop address, the provider’s network rules and `sudo ufw status`. If the local request fails too, check `systemctl status nginx --no-pager` and `sudo journalctl -u nginx -n 20 --no-pager`. A welcome page means a server did answer. Inspect the enabled links and the last test and reload. For a 403 on the index, repeat the read as `www-data` and check directory traversal permissions.
 
-Run the two curls in order. `curl http://127.0.0.1:3000/health` on the server: refused means the process is down or elsewhere, so `pm2 list` and `pm2 logs` are next, not the Nginx file. Answered means Nginx is pointed at the wrong place, so compare the port in the ecosystem file to the port in the site file. Do not restart everything and hope. The log line names the upstream address it tried; believe it.
+### Bran sees the sign and Sera gets an error
 
-### Wrong path
+Start with the exact upstream address in the active site. Run the direct ping from the server and the public ping from the laptop.
 
-`/api/ping` is 200 when you curl port 3000 directly and 404 through Nginx, and the 404 body says `no route for /ping`. The proxy rewrote the path. A `proxy_pass` with a URI part, even just `/`, replaces the matched `location` prefix with that URI. The hall's routes carry `/api/` in them, so the prefix must survive.
+| Direct ping | Public ping | Next move |
+| --- | --- | --- |
+| Connection refused | 502 | Compare `ss -ltn` with the Nginx error line. Check the process and its configured port. |
+| 200 | 502 | Match the log’s upstream address and timestamp to your test. Check the loaded site and whether the process keeps exiting. |
+| 200 | 404 with `no route for /ping` | Fix the prefix replacement. Test, reload and repeat. |
+| 200 | Nginx’s file 404 | Check which site and location matched. Did you reload? |
+| 404 | 404 | Check the method, path and running app before editing Nginx. |
 
-Remove the trailing slash from `proxy_pass`, test, reload, curl again. If you ever do want the prefix stripped, because an upstream expects `/inbox` and not `/api/inbox`, keep the slash and write the mapping as a comment above the block, because the next reader will not guess. Express's `req.originalUrl` is the instrument: log it, or echo it in the 404 as the test app does, and compare it to what you typed.
+A 502 means a gateway couldn’t get a usable upstream response. The number alone won’t tell you which repair to make. A healthy `/health` can coexist with a broken `/api/ping`.
 
-### Lost process after reboot
+### It only worked until the reboot
 
-The droplet rebooted for a kernel update, or you ran `sudo reboot`, and the site is a 502 until you SSH in and start the app by hand. Either the startup unit was never installed, or `pm2 save` ran before `pm2 start`, so the saved list was empty, or `pm2 startup` printed its command and you did not paste it.
-
-`systemctl status pm2-deploy` tells you whether the unit exists and ran. Keep the saved process file private because it may contain environment values. Check the process names in `pm2 list`. Fix the order: start the app, `pm2 startup`, paste the printed `sudo env ...` line, `pm2 save`, reboot again. Until the reboot has happened and `pm2 list` showed `online` afterwards, the setup is a process that happens to be running.
+Check `systemctl status pm2-deploy --no-pager` and `sudo journalctl -u pm2-deploy -b --no-pager`. A missing unit sends you back to the startup command. If it started but the list is wrong, check the login account and that you saved the intended process. If the app keeps restarting, inspect `pm2 logs test-app --lines 50 --nostream`. Fix the first error, verify both pings, save the corrected list and repeat the reboot check. A manual start can restore service while leaving the boot problem unsolved.
 
 ## Your turn
 
-Repeat the demonstration on your droplet and write down the line each step prints.
+Sera sends three notes. Write your next check and what you expect to learn **before** proposing a fix.
 
-1. `sudo apt install -y nginx`, then `systemctl status nginx --no-pager`. You see `active (running)`. From the laptop, `curl -I http://YOUR_DROPLET_IP` prints `HTTP/1.1 200 OK`.
-2. `sudo install -d -o deploy -g www-data -m 0750 /var/www/hall-client` and write `index.html` there with your own heading. Create `/etc/nginx/sites-available/hall` with the static block, remove the `default` link, add the `hall` link, `sudo nginx -t` prints `test is successful`, reload. The browser shows your heading at `http://YOUR_DROPLET_IP`.
-3. Create `~/test-app` with the Express file above and `node --require mambascript/register server.mamba` in Terminal A. In Terminal B, `curl -s http://127.0.0.1:3000/health` prints `{"status":"ok",...}`. From the laptop, `curl -m 5 http://YOUR_DROPLET_IP:3000/health` times out.
-4. Add the `location /api/` proxy block with `proxy_pass http://127.0.0.1:3000;`, test, reload. From the laptop, `curl -i http://YOUR_DROPLET_IP/api/ping` prints `200` and a body with `"path":"/api/ping"`.
-5. Add a trailing slash to `proxy_pass`, reload, curl again. You see `404` and `"no route for /ping"`. Remove the slash, reload, confirm `200`.
-6. Ctrl-C the app in Terminal A. The laptop curl prints `502 Bad Gateway`. `sudo tail -n 2 /var/log/nginx/error.log` shows `connect() failed (111: Connection refused)`.
-7. `sudo npm install -g pm2`, `pm2 start server.mamba --name test-app --interpreter node --node-args="--require mambascript/register"`, `pm2 list` shows `online`. Close Terminal A. The laptop curl is `200` again.
-8. `pm2 startup`, paste the printed `sudo env PATH=...` command, `pm2 save`, `sudo reboot`. After thirty seconds, SSH back in and `pm2 list` shows `test-app` `online`.
-9. Write `ecosystem.config.js` as above, `pm2 delete test-app`, `pm2 start ecosystem.config.js`, `pm2 save`. Change `PORT` to `3001`, `pm2 restart ecosystem.config.js --update-env`, and confirm the laptop curl is `502` while `curl http://127.0.0.1:3001/health` on the server is `200`. Restore `3000`, restart, save.
+1. “The sign’s here. I got a 404.” Ask for one more detail that distinguishes the file server’s miss from the practice API’s miss.
+2. “You showed me a green process. I still get 502.” Give two different observations that would locate the listener.
+3. “It came back when I started it.” Which evidence disappeared when she did that? Write the order you’ll use on the next boot.
 
-If step 4 is a 502 before you have touched anything, go back to step 3: is the app still running in Terminal A?
+For rehearsal, change the saved port in the checkpoint’s last check to 3001. Predict the failure, run it and put it back. For live practice, inspect the next two requests in `sudo tail -n 10 /var/log/nginx/access.log`. Match the times, paths and statuses. Which request needed the upstream?
 
 ## The quest
 
 ![](diagram:session-6-2/fig3-evidence)
 
-Write the runbook you would want during an outage. Keep the real paths, port mappings, logs and screenshots private. Commit a `docs/runbook.md` template with examples and placeholders for the details below.
+Write `docs/runbook.md` in the **laptop** copy of `hall-api`. A runbook is a short set of instructions someone else can follow during an outage. Open with the sign and the ping. Say what each proves. Mark each result **observed**, **modeled** or **unverified**.
 
-- The four-command Nginx change workflow, using example paths in the public template.
-- The pm2 commands you actually use: start from the ecosystem file, `list`, `logs --lines 50`, `restart`, `delete`, `save`, and where the dump file lives.
-- The path mapping sentence for `/api/`, and what the 404 body looked like when the slash was wrong.
-- The two-curl diagnosis for a 502, with the two commands and what each outcome means.
-- The reboot result: the `pm2 list` table after `sudo reboot`, pasted, with the uptime column.
-- Where the three logs are: pm2 out and error, Nginx access, Nginx error, and the `journalctl -u nginx` form.
-- One line on the port change experiment: what moved, what did not, and which curl told you.
+- Include the edit, enabled-link check, syntax test and reload. Show the path Express got with and without the slash.
+- Give the two curl commands using example addresses. Add the moved-port result and the smallest repair for each of Sera’s notes.
+- Include the PM2 start, list, logs and restart commands. Explain when to remove a retired process with `pm2 delete test-app` and when to save a changed list. Keep the practice app for now.
+- Locate PM2’s output and error files under `~/.pm2/logs/`, the private saved list, Nginx’s access and error logs under `/var/log/nginx/` and both service journals. Include the boot checks in order.
+- Record separate results for leaving the shell, replacing a worker and rebooting. On the live path keep `6-2-502.png` and `6-2-after-reboot.png` **outside the repository** in private notes. Capture the relevant error and the fresh app row. Pair that row with the changed boot time and both public results.
 
-Evidence: the committed `docs/runbook.md`, a screenshot named `6-2-after-reboot.png` of `pm2 list` with a fresh uptime, and a screenshot named `6-2-502.png` of the Nginx error log line.
+Keep real addresses, account details, environment values, logs and screenshots out of Git. Review the example instructions on the laptop.
+
+```bash
+git status --short
+git check-ignore .env
+git add -- docs/runbook.md
+git diff --cached --stat
+git diff --cached
+```
+
+Once you’ve confirmed `.env` is ignored and only the public template is staged, run `git commit -m "6-2: trace the sign and the ping"`. Check `git log --oneline -1` and `git status --short`.
+
+### Follow a click beyond the proxy
+
+Use the fullstack greeting on your laptop. Try **Two replies behind one address** in [Kofu server rendering](https://kofu.codecomeup.com/docs/rendering/). Watch the first click on **Say hello**. Copy just the request paths, replacing the action identifier with `:id`. Which paths would miss the hall’s `/api/` rule?
+
+![](checkpoint:click)
 
 ## Side quests
 
-Read [Error handling](/docs/hard-parts/error-handling-design/) and distinguish a process that cannot start, a proxy that cannot reach it and a handler that intentionally rejects a request. Use the [PM2 ecosystem reference](https://pm2.keymetrics.io/docs/usage/application-declaration/) to check interpreter and node_args settings.
+In [Error-handling design](/docs/hard-parts/error-handling-design/), find three cases where Sera might say “I can’t read the letter.” Which one can happen before a request ever reaches Express? In [Modules](/docs/basics/modules/), follow `grab express` through the CommonJS loader. Which line of the PM2 configuration lets Node load a `.mamba` file?
 
 ## Before next session
 
-Leave everything running. The droplet now carries Nginx on port 80 and pm2 holding `test-app` on 3000, and both come back after a reboot. Close your SSH sessions with `exit`. Nothing runs on the laptop. State at close:
+On the live path leave Nginx serving the sign and PM2 running `test-app` on loopback, back on 3000. Close SSH with `exit`. The real hall still has no server settings. Its startup checks settings, connects to MongoDB and prepares the models before listening. It has neither of our practice routes. Later you’ll test it with a real hall request.
 
-```text
-laptop      ~/projects/hall-api and ~/projects/hall-client · docs/runbook.md pushed · nothing running
-server A    ssh deploy@YOUR_DROPLET_IP · Nginx on 80 serving /var/www/hall-client · test-app on 3000 under pm2 · closed with exit
-server B    closed with exit
-browser     http://YOUR_DROPLET_IP · your under-construction heading
-```
-
-Next session the IP gets a name. You register a domain, point an A record at `YOUR_DROPLET_IP`, change `server_name` to that name, and let certbot fetch a Let's Encrypt certificate so the address bar shows `https://`. Have a payment method ready for the registrar; prices vary by ending, and the session teaches you where to read the renewal price before you buy. Read the Let's Encrypt "how it works" page from next session's docs list once, just enough to know what a challenge is. The session starts on the laptop, at a registrar's search box.
+Keep your runbook on the laptop. In [The Teleportation Network](/learn/6-3-the-teleportation-network/) you’ll give the sign and ping a name and HTTPS. You can rehearse without buying anything. Live work needs the practice server and control of a dedicated DNS zone. Check registration and renewal costs before spending money.

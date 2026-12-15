@@ -15,8 +15,8 @@ docs:
 say:
   - "a transition is the trip between two values of one property; name the property, the duration, and the curve"
   - "a transform paints the element somewhere else and leaves its layout box where it was"
-  - "keyframes are a list of stops that can run on their own; forwards means stay on the last stop"
-  - "cover fills the frame and crops; contain keeps every pixel and leaves bars"
+  - "keyframes can run on their own, and forwards holds the ending pose after a finite animation"
+  - "cover fills the frame and can crop, contain shows the whole picture and can leave space"
   - "two underscores mean part of, two hyphens mean a version of, and each part has a class of its own"
 ---
 
@@ -115,7 +115,7 @@ A transition has two stops and needs a trigger. A keyframe animation has as many
 }
 ```
 
-The shorthand is name, duration, timing function, delay, iteration count, direction, fill mode. You will not need all of them every time. You will need `forwards` whenever the animation's job is to arrive somewhere and stay. Without it, the element plays the last stop and then snaps back to the rule it had before the animation. A title that fades in and then vanishes was missing `animation-fill-mode: forwards`. The other value people meet is `both`, which also applies the first stop during the delay, so a delayed fade stays invisible while it waits instead of flashing the finished state and then disappearing. If the subtitle waits 0.3 seconds, set its opacity to 0 in the resting rule as well, and use `forwards` or `both`. Otherwise the delay shows the subtitle at full opacity, then the animation starts from invisible. That blink is the bug.
+Read `fade-in-up 0.8s ease forwards` aloud. That is the name, duration, curve and fill mode. You can also give an animation a delay, an iteration count and a direction. When a finite animation ends, the ordinary rules take over again. If they already match the last frame, you will see no jump. If the resting rule says `opacity: 0`, the title vanishes. `forwards` holds the ending pose. `both` also applies the starting pose during a delay. That is a good way to keep a subtitle from flashing up before its entrance.
 
 `infinite` loops. A count of `3` plays three times and, without a fill mode, returns to the underlying style. `alternate` plays forward, then backward. A spinner wants `linear` and `infinite`. A pulse wants `ease-in-out` and `infinite`. An entrance wants `ease` and `forwards` and exactly one play.
 
@@ -129,7 +129,7 @@ A **block** is a component that means something alone: `.quest-card`, `.navbar`,
 
 ![](diagram:session-2-4/fig4-bem)
 
-The element name repeats the block. That looks long the first afternoon and saves you the first time two components both want a class called `.title`. `.quest-card__title` cannot collide with `.navbar__title` because they are different strings. You do not write `.quest-card .title` anymore. The descendant was only doing the job the longer name does in the open, and the descendant was two classes of specificity, `(0, 2, 0)`, which is how the fights in Session 2.2 started. A BEM class is one class. The column stays at one. A modifier is a second class on the same element, still one column, and source order or the order you wrote the two rules decides the rest. You already know how to referee that.
+The element name repeats the block. That looks long the first afternoon and saves you the first time two components both want a class called `.title`. `.quest-card__title` cannot collide with `.navbar__title` because they are different strings. You do not write `.quest-card .title` anymore. The descendant was only doing the job the longer name does in the open, and the descendant was two classes of specificity, `(0, 2, 0)`, which is how the fights in Session 2.2 started. A BEM class is one class. The column stays at one. Write the modifier as a separate rule after the base class. When both rules set the same property, the later rule wins. The order of the names in the HTML changes nothing. You already know how to referee that.
 
 The HTML carries both the block and the modifier: `class="quest-card quest-card--featured"`. The modifier does not replace the block. It adds. The element does not include the modifier of the block in its own name unless the element itself varies: `.quest-card__title` is the title of every card, featured or not. `.quest-card__badge--legendary` is a badge that has a legendary version.
 
@@ -139,21 +139,30 @@ The grid from last session made boxes. Photographs do not arrive in the shape of
 
 ![](diagram:session-2-4/fig5-image-frame)
 
-`object-fit: cover` fills the frame and crops whatever does not fit. That is the one for cards and heroes, where an even row matters more than seeing the corner of the photo. `object-fit: contain` keeps every pixel and leaves bars. That is the one for a diagram, a logo, or a product shot that must not lose an edge. `fill`, the old default when you set both width and height, stretches. You almost never want `fill`. Say `cover` or `contain` out loud when you set the height, so the choice was a choice.
+`object-fit: cover` fills the frame and crops whatever does not fit. That is the one for cards and heroes, where an even row matters more than seeing the corner of the photo. `object-fit: contain` shows the whole image and leaves space if the shapes differ. That is the one for a diagram, a logo, or a product shot that must not lose an edge. `fill`, the old default when you set both width and height, stretches. You almost never want `fill`. Say `cover` or `contain` out loud when you set the height, so the choice was a choice.
 
 `aspect-ratio: 16 / 9` holds the frame to a ratio so the height follows the width and a missing image does not collapse the card. Pair it with `object-fit` and `width: 100%`. `display: block` on the image removes the gap that inline images leave under themselves, a few pixels of line-height that read as a mysterious margin.
 
 `max-width: 100%` and `height: auto` is still the rule for an image in a column of text, where there is no fixed frame. The fixed frame is for when the layout, not the file, decides the shape.
 
-Two files for two screens is `srcset` and `sizes`, or a `<picture>` with a `<source>` per range. The browser picks. You still write one `img` with an `alt`, because the source that matches is what gets shown and the `img` is the fallback and the accessible name. Do not ship a card image with an empty alt unless it is decorative, and a quest banner is not decorative. This page cannot fetch a set of hero files, so the stage uses a drawing packed into the address. On your machine, use real files, and run them through something that compresses them before they go in the repository. A four-megabyte photograph in a 300-pixel card is a slow page with a small picture.
+If the picture carries information, write an `alt` that gives it to someone who cannot see the picture. If it is only decoration, use `alt=""`. Before you ship, check the file size in Network. A four-megabyte photograph in a 300-pixel card is a slow page with a small picture. You can offer the browser smaller and larger files later with `srcset` and `sizes`.
 
 > **Note:** Six sentences to drop before the file. *Transitions and animations are the same*: a transition is two values and a trigger, an animation is a list of stops that can run alone. *Motion needs MambaScript*: the stylesheet does the UI. Script is for when the motion depends on data. *Animate everything*: motion is a signal, and a page of signals is noise, and some of your readers need none. *Transform changes where the element sits in the layout*: it changes where it is painted. *BEM is a library*: it is a spelling rule. *The names are too long*: `.quest-card__title` is findable. `.ct` is a puzzle you will lose.
 
 ## The demonstration
 
-The file is `enchantments.html` and `enchantments.css`, the same workshop the rest of the session finishes; what follows is its first third. The head is the boilerplate, the viewport, and the stylesheet link. Skip the Google Fonts line unless you want it. The body is a workshop: a row of buttons, a spinner, a card. BEM from the first class.
+Create `enchantments.html` and `enchantments.css`. Use the boilerplate with the viewport and stylesheet link. Start the stylesheet with the border-box reset from Session 2.2. In the body, make a `main` with an `h1` and four sections. Give each an `h2`. Leave room for buttons, a card, a spinner and navigation. Keep this workshop open as you build the two smaller practice pages.
 
-**The buttons.** Rest, hover, pressed. The transition lives on `.btn`. The destinations live on `:hover` and `:active`. Modifiers only change color.
+**The buttons.** Put this in the first section. Without the second class both buttons would wear the same coat.
+
+```html
+<div class="actions" id="buttons">
+    <button type="button" class="btn btn--primary">Accept quest</button>
+    <button type="button" class="btn btn--outline">Read terms</button>
+</div>
+```
+
+Rest, hover, pressed. The transition lives on `.btn`. The destinations live on `:hover` and `:active`. Modifiers only change color.
 
 ```css
 .btn {
@@ -184,19 +193,21 @@ The file is `enchantments.html` and `enchantments.css`, the same workshop the re
 
 .btn--primary:hover { background: #2fd48f; }
 
-.btn--danger {
+.btn--outline {
     background: transparent;
-    color: #f03038;
-    border-color: #f03038;
+    color: #00613d;
+    border-color: #00613d;
 }
 
-.btn--danger:hover {
-    background: #f03038;
+.btn--outline:hover {
+    background: #00a868;
     color: #07110c;
 }
 ```
 
-Set the duration to `2s` once, hover, and watch the curve. Then put it back. `ease`, `linear`, and `ease-out` on that slow one are the three paces. The stage runs the lift as a real CSS transition and asks the browser how many animations that transition became. Then it settles, so you can hover the card yourself. If your system has reduced motion on, the stage says so and the card stays put, which is the right answer. The listeners are only here. In the file, `:hover` is the whole mechanism.
+Give `.actions` the row from last session, `display: flex`, `flex-wrap: wrap` and `gap: 1rem`. Make a third button now. Give it `btn btn--secondary` and pick a different pair of resting and hover colors. Hold the mouse down. Which rule puts it back on the ground?
+
+Set the transform duration to `2s` once and watch the curve on the way up and back. Try `linear` and `ease-out`, then restore `0.2s ease`. The stage applies a slower lift to a card. Read the animation count and hover it yourself. With reduced motion on, the card stays put. The listeners are only here. In the file, the stylesheet handles the lift.
 
 ```html stage=lift
 <article id="lift-card">
@@ -237,6 +248,8 @@ if reduced
   present "reduced motion is on, so the card does not lift"
 present "ok: lift"
 ```
+
+![](checkpoint:lift)
 
 **The spinner.** Two stops, linear, forever. The dots are one animation and three delays. This is also where BEM shows up in the names: `.spinner-dots` is the block, `.spinner-dots__dot` is the element. In the HTML the ring is one empty `<div class="spinner"></div>`, and the dots are `<div class="spinner-dots">` holding three empty `<span class="spinner-dots__dot"></span>`.
 
@@ -313,7 +326,7 @@ present "ok: spin"
 
 On your machine the same motion is the `@keyframes` rule, not a script. The stage uses the Web Animations API because this page is not allowed to insert a stylesheet. The frames are the ones in the CSS above.
 
-**The names.** Take a card written with nested selectors and flatten it. Before: `.card .title` and `.card.featured`. After: `.quest-card__title` and `.quest-card--featured`. The stage is the after, and the script reads every class and says which kind it is. A name with `__` is an element. A name with `--` is a modifier. A name with neither, on this card, is the block. Anything that does not start with `quest-card` does not belong on it.
+**The names.** Take a card written with nested selectors and flatten it. Before: `.card .title` and `.card.featured`. After: `.quest-card__title` and `.quest-card--featured`. The stage is the after, and the script reads every class and says which kind it is. A name with `__` is an element. A name with `--` is a modifier. A name with neither, on this card, is the block. A button inside the card can still be its own `.btn` block. For this little inventory, count just the card names. How many do you see carrying both `__` and `--`?
 
 ```html stage=bem
 <article id="bem-card" class="quest-card quest-card--featured">
@@ -345,10 +358,40 @@ present "classes:", names.length, "· each one is a single class, specificity (0
 present "ok: bem"
 ```
 
+![](checkpoint:bem)
+
+**The frame.** Copy the card markup above into the second section. Give the card `id="quest"`. Put this image just above the title. Use a picture you own, like the file you saved in Session 2.1, and change the filename and description to match. Pick one that is tall or square so the experiment has an edge to lose.
+
+```html
+<img class="quest-card__image" src="portrait.png" alt="Aria in the blue cloak of the guild">
+```
+
+```css
+.quest-card__image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    background: #1a1a2e;
+}
+```
+
+Find a detail near the top of the original. Is it still there? Change `cover` to `contain` in DevTools. The missing edge comes back and the background shows on either side. The frame keeps its dimensions both times. Go back to `cover` and try `object-position: center top` to keep the hood in view. If the crop loses information, keep the whole picture instead.
+
+**The underline.** In the fourth section, give the links real places to land.
+
+```html
+<nav class="navbar" aria-label="Workshop">
+    <a class="navbar__link" href="#buttons">Buttons</a>
+    <a class="navbar__link" href="#quest">Quest</a>
+</nav>
+```
+
 The underline on a nav link is the one place a pseudo-element earns its keep, and it needs two things this unit has not used yet. The first is `position`. An element with `position: relative` stays exactly where the layout put it, and becomes the box that its positioned children measure from. A child with `position: absolute` is lifted out of the flow and placed by `top`, `right`, `bottom` and `left` against the nearest positioned ancestor, which is why the link gets `relative`: without it the bar would measure from the page. The second is `content`. A `::before` or `::after` is a box the stylesheet invents, and it does not exist until the rule gives it `content`, even an empty string; leave `content: ""` out and nothing is drawn, whatever else you set. The whole rule:
 
 ```css
 .navbar__link {
+    display: inline-block;
     position: relative;
     text-decoration: none;
 }
@@ -376,7 +419,7 @@ The `::after` is an empty bar, full width, two pixels tall, sitting just under t
 
 ## Where it breaks
 
-Three failures that look like the enchantment is broken, and one that is the enchantment being rude.
+Five places to look when the enchantment misbehaves.
 
 ```html stage=broken
 <div id="mover">This one is painted lower.</div>
@@ -404,9 +447,9 @@ present "ok: broken"
 
 **`display` does not take a second.** The panel says it is already `none`. There is no halfway display. If you want something to leave smoothly, transition `opacity` to 0 and, when the transition ends, set `display`. You can coordinate that switch with `transition-behavior: allow-discrete` or handle the `transitionend` event. An element with `opacity: 0` can still take focus and receive clicks, so check keyboard navigation before hiding controls this way.
 
-**The fade that snaps back.** `animation-fill-mode` left at `none`. The last keyframe plays and the element returns to its resting rule, which for a fade-in is often `opacity: 0` if you set that so the delay would not flash. The title appears and vanishes. Add `forwards`.
+**The fade that snaps back.** A title with `opacity: 0` at rest appears during its entrance and disappears when the animation lets go. Try `forwards`, then turn the animation off altogether. Can you still read the title? The next rule takes care of that.
 
-**Motion for someone who asked for less.** A spinner, a pulse, and a card that travels eight pixels are three different sizes of ask. Stop looping effects, remove the lift and leave text visible without waiting through a delay. Put the query at the bottom of the file so it wins:
+**Motion for someone who asked for less.** A spinner, a pulse, and a card that travels eight pixels are three different sizes of ask. Stop looping effects, remove the lift and leave text visible without waiting through a delay. Finish each stylesheet that moves something with this rule. Include the class you actually animated if you changed a name.
 
 ```css
 @media (prefers-reduced-motion: reduce) {
@@ -425,30 +468,30 @@ present "ok: broken"
 
 This is the rare `!important` that is earning its place: it has to beat durations you wrote on purpose, in a file you control, because the user's request outranks the flourish. Do not copy the habit into colors.
 
-**A tall image in a short frame, stretched.** Both width and height set, no `object-fit`. The face is wide. Add `object-fit: cover` or stop setting the height and let the ratio hold the frame. And an image with no `alt` is still unfinished, motion or not.
+**A tall image in a short frame, stretched.** Both width and height are set, and the face is wide. Choose `cover` or `contain` for a fixed frame. For an image in the story, keep `height: auto` and let the picture choose its height.
 
 ## Your turn
 
-`html-css-foundations`. Live Server. Hover with the mouse, and then turn on reduced motion in the rendering panel of DevTools and hover again.
+`html-css-foundations`. Live Server. Give each practice page a matching external stylesheet. In Chrome DevTools, open the command menu, search for **Show Rendering** and find **Emulate CSS media feature prefers-reduced-motion**. Pick `reduce`, reload and check the result. Switch back to **No emulation** afterward.
 
-**Exercise 1: one card (20 minutes).** `animated-card.html`. A `.quest-card` centered with flex, `max-width: 350px`. Transition `transform` and `box-shadow` over `0.3s ease`. Hover lifts it `translateY(-8px)` and adds a green-tinted shadow. The title transitions its color, and `.quest-card:hover .quest-card__title` is the rule that changes it, so the color moves when the card is hovered, not only when the title is. That selector has two classes and one pseudo-class, `(0, 3, 0)`, and it is the one allowed exception to one-class selectors: a state on the block reaching an element. The button has its own hover. Every class is BEM. Badge, description, footer, reward. Checkpoint: the card under it, if you add a second, does not jump.
+**Exercise 1: one card (20 minutes).** `animated-card.html` and `animated-card.css`. Copy the workshop card and add an Accept button. A `.quest-card` centered with flex, `max-width: 350px`. Transition `transform` and `box-shadow` over `0.3s ease`. Hover lifts it `translateY(-8px)` and adds a green-tinted shadow. The title transitions its color, and `.quest-card:hover .quest-card__title` is the rule that changes it, so the color moves when the card is hovered, not only when the title is. That selector has two classes and one pseudo-class, `(0, 3, 0)`, and it is the one allowed exception to one-class selectors: a state on the block reaching an element. The button has its own hover. Every class is BEM. Badge, description, footer, reward. Duplicate the card with a different id. Hover the first and check the second stays put. Bring the finished styles back into the workshop above the motion query.
 
-**Exercise 2: the hero (20 minutes).** `animated-hero.html`. A section, `min-height: 100vh`, centered on both axes. `@keyframes fade-in-up` from opacity 0 and `translateY(16px)` to opacity 1 and no translation. The title plays it once, `0.8s`, `forwards`. The subtitle plays it with `animation-delay: 0.3s`. Its base `opacity: 0` keeps it hidden during the delay; `forwards` keeps the final visible state after the animation. [`both`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/animation-fill-mode) can instead apply the first keyframe during the delay and keep the last one afterward. The call to action pulses, `scale(1)` to `scale(1.05)` and back, `2s`, `ease-in-out`, `infinite`, and also changes background on hover. BEM: `.hero__title`, `.hero__subtitle`, `.hero__cta`. The link's `href` can be `#top` if the section has `id="top"`.
+**Exercise 2: the hero (20 minutes).** `animated-hero.html` and `animated-hero.css`. A section, `min-height: 100vh`, centered on both axes. `@keyframes fade-in-up` from opacity 0 and `translateY(16px)` to opacity 1 and no translation. The title plays it once, `0.8s`, `forwards`. The subtitle plays it with `animation-delay: 0.3s`. Its base `opacity: 0` keeps it hidden during the delay; `forwards` keeps the final visible state after the animation. [`both`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/animation-fill-mode) can instead apply the first keyframe during the delay and keep the last one afterward. The call to action pulses, `scale(1)` to `scale(1.05)` and back, `2s`, `ease-in-out`, `infinite`, and also changes background on hover. BEM: `.hero__title`, `.hero__subtitle`, `.hero__cta`. Make the link a flex item or give it `display: inline-block` so the transform can scale it. The link's `href` can be `#top` if the section has `id="top"`.
 
 **The workshop (the rest of the session).** `enchantments.html` and `enchantments.css`. A style guide of four components, each in its own section.
 
 1. At least three buttons: primary, secondary, outline. Hover changes color, shadow, and transform. Active presses back down. Durations between `0.15s` and `0.4s`.
 2. A card with the lift from exercise 1, BEM all the way through.
-3. A spinner made only of CSS. A ring, or three dots with staggered negative delays. `@keyframes` with more than two stops somewhere on the page, the pulse counts.
+3. A CSS spinner. The dots already have more than two keyframe stops. If you choose the ring alone, add `50% { transform: rotate(180deg); }` between `from` and `to` so you can point to a middle stop on this page.
 4. A navigation whose underlines grow with `::after` and `scaleX`, from 0 to 1, origin on the left, the rule from the end of the demonstration.
 5. One image in a frame: `aspect-ratio: 16 / 9`, `object-fit: cover`, `width: 100%`, an `alt` that describes that image.
-6. `prefers-reduced-motion` at the bottom, so the spinner and the pulse stop.
+6. With reduced motion on, the spinner stops and the card and buttons stay put. Tab to the nav links and check that the underline still appears. On the hero page both lines of text should be visible immediately and the pulse should stop.
 7. The page still works at 320 pixels. The button row wraps. Nothing scrolls sideways.
 8. No class outside BEM. If you cannot say the block a class belongs to, it is not named yet.
 
-Stretch, in this order. A tooltip that fades in, positioned, not a title attribute. A card that turns over with `rotateY(180deg)` and `backface-visibility: hidden`, which is fiddlier than it looks and a good hour. The reduced-motion query you already have, checked in DevTools rather than assumed. An accordion is optional and is the one place a `max-height` transition is the usual hack. Know that it is a hack.
+Stretch, in this order. A tooltip that fades in, positioned, not a title attribute. A card that turns over with `rotateY(180deg)` and `backface-visibility: hidden`, which is fiddlier than it looks and a good hour. An accordion is optional and is the one place a `max-height` transition is the usual hack. Know that it is a hack.
 
-Ship it, and if the potion shop from 2.2 is still in generic class names, rename it in the same commit or the next one. The last two quest items are that rename plus two motions on `about-me.html`.
+Before you ship, change `.potion` to `.potion-card` in both files. Give the price and the title element names and any sale card a modifier alongside its base class. Check the shelf at 320 pixels again. On `about-me.html`, try an entrance for the heading and a hover for a link. Check both with reduced motion on. Then ship.
 
 ```bash
 git add .
@@ -472,7 +515,7 @@ A short preview, because a codebase will hand it to you one day whether or not y
 
 ## Side quests
 
-Open the project templates guide and choose a home for your workshop stylesheet in the static starter. Explain which hover and focus effects would still work if the browser script failed to load.
+Read **Static structure** in Project templates. Leave the generator for another day. Which file would hold your workshop rules? Which would hold the buttons? Now disable JavaScript in DevTools on your local workshop page and reload. Tab to a link, hover a card and watch the ring. Which effects needed a browser script? Re-enable JavaScript when you finish.
 
 ## Before next session
 
@@ -482,6 +525,6 @@ Then open a site you think is polished and hover one button slowly enough to see
 
 Next time: the character sheet. One landing page that uses the skeleton, the armor, the formation, and a little of today's motion, and then it goes on the internet with GitHub Pages. Have ready a picture of yourself or a mark you are willing to publish, and a sentence about what you are building. The enchantments stay small. The page is the point.
 
-> **Say:** "A transition is the trip between two values of one property. Name the property, the duration, and the curve. A transform paints the element somewhere else and leaves its layout box where it was. Keyframes are a list of stops that can run on their own, and forwards means stay on the last stop. Cover fills the frame and crops. Contain keeps every pixel and leaves bars. Two underscores mean part of. Two hyphens mean a version of. Each part has a class of its own."
+> **Say:** "A transition is the trip between two values of one property. Name the property, the duration, and the curve. A transform paints the element somewhere else and leaves its layout box where it was. Keyframes are a list of stops that can run on their own, and forwards holds the ending pose after a finite animation. Cover fills the frame and can crop. Contain shows the whole picture and can leave space. Two underscores mean part of. Two hyphens mean a version of. Each part has a class of its own."
 
 The bones did not change. They learned a breath, and they learned when to hold it.

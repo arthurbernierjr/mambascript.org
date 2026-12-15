@@ -1,18 +1,86 @@
-# Examples: T-EXAMPLE (an application: what it is, how it was built, the parity proof, the code
-# tour) and the playground (the compiler in the browser).
-grab site from '../site.config'
+# The gallery and articles share only these reviewed illustrations.
+grab path from 'path'
+grab {sources} from '../sources.config'
+grab U from '../util'
 grab {renderMarkdownPage} from './plain'
 grab {renderDoc} from '../render/doc'
-grab {escapeHtml, icon, chip, codePanel, callout} from '../render/components'
+grab {escapeHtml, icon, chip} from '../render/components'
+
+previews =
+  'EX-CAFE':
+    file: 'receipt.svg'
+    subject: 'Full stack'
+    alt: 'Illustrated receipt for two coffees at three dollars each and one four-dollar bun, totaling ten dollars.'
+    caption: 'A sample order. Three items fit on two lines.'
+  'EX-COOKOUT':
+    file: 'contacts.svg'
+    subject: 'Express API'
+    alt: 'Illustrated GET request for two members. A sees Bakery and Florist. B gets an empty list.'
+    caption: 'Two sample responses, shortened to show just the contact names.'
+  'EX-KINGCHRISSY':
+    file: 'soundtrack.svg'
+    subject: 'Browser audio'
+    alt: 'A gold record marked with a crown. The playback position advances with the speaker muted.'
+    caption: 'An illustration of the quietest moment in the portfolio. The song is playing.'
+  'EX-ELEVEN28':
+    file: 'flipbook.svg'
+    subject: 'Canvas'
+    alt: 'Illustrated sequence of a lilac top in three poses. Frame 64 sits halfway along the scroll track.'
+    caption: 'Three drawings from a sample sequence. Scrolling either way selects a frame.'
+  'EX-DEVONIE':
+    file: 'packing.svg'
+    subject: 'Browser storage'
+    alt: 'Illustrated packing list with the sketchbook and pencils checked. The umbrella is still unpacked.'
+    caption: 'An imaginary packing list. Two of the three boxes are checked.'
+
+previewImage = (ctx, page) ->
+  {file, alt} = previews[page.id]
+  """<img src="/assets/examples/#{file}?v=#{ctx.buildId}" width="800" height="500" alt="#{escapeHtml alt}">"""
+
+renderGallery = (ctx, pages) ->
+  cards = pages.map (p) ->
+    if p.id is 'EX-PLAYGROUND'
+      visual = """<div class="example-editor"><code><span>present</span> 6 * 7</code><samp>→ 42</samp></div>"""
+      subject = 'Try it yourself'
+      description = 'Change a line of MambaScript, see the JavaScript it produces and run it in your browser.'
+    otherwise
+      visual = previewImage ctx, p
+      subject = previews[p.id].subject
+      description = p.description
+    """
+    <a class="example-card" href="#{p.url}">
+      #{visual}
+      <div class="example-copy">
+        <span class="example-subject">#{escapeHtml subject}#{icon 'arrow-right'}</span>
+        <h2 id="example-#{p.id.toLowerCase()}">#{escapeHtml p.title}</h2>
+        <p>#{escapeHtml description}</p>
+      </div>
+    </a>
+    """
+  "<div class=\"example-gallery\">#{cards.join ''}</div>"
 
 renderExamplePage = (ctx, page) ->
-  renderMarkdownPage ctx, page, {
+  preview = previews[page.id]
+  runnables = []
+  out = waitForIt renderMarkdownPage ctx, page, {
     file: page.sourceFile
     keepTitle: yes
     source: ''
-    eyebrow: 'EXAMPLES · APPLICATION'
-    chips: [chip('MambaScript 2.0')]
+    eyebrow: "Examples · #{preview.subject}"
+    beforeBody: """<figure class="example-figure">#{previewImage ctx, page}<figcaption>#{escapeHtml preview.caption}</figcaption></figure>"""
+    codeExtra: (index, code, lang, meta) ->
+      name = meta.match(/^run=([a-z0-9-]+)$/)?[1]
+      return nothing unless name?
+      ok = "ok: #{name}"
+      panic make Error("Invalid example in #{page.id}") unless lang is 'mamba' and code.includes ok
+      file = "#{name}.mamba"
+      rel = "examples/#{page.id.toLowerCase()}/#{file}"
+      abs = path.join sources.PUBLIC, 'assets', 'src', rel
+      U.write abs, code + '\n'
+      runnables.push {file, rel, abs, lang, ok: name}
+      {title: file, run: {src: "/assets/src/#{rel}", mode: 'worker', lang, ok}}
   }
+  {out..., runnables}
 
 renderPlaygroundPage = (ctx, page) ->
   sample = """
@@ -30,7 +98,7 @@ renderPlaygroundPage = (ctx, page) ->
   present 'ok: playground'
   """.replace /\\#/g, '#'
   body = """
-  <p>Write MambaScript on the left. The compiler (the same <code>lib/</code> that runs under Node, bundled for the browser) compiles it with the hand-written parser as you go; <strong>Run</strong> executes the JavaScript in an isolated sandbox and shows what it prints. Compile errors are rendered exactly as the <code>mamba</code> command prints them: the frame, the why, the fix and the <code>See</code> link into the <a href="/docs/reference/errors/">error reference</a>.</p>
+  <p>Press <strong>Run</strong> to greet two names. Replace <code>'world'</code> with a name of your own and watch the JavaScript change as you type. Run it again to hear from your new greeter.</p>
   <div class="playground" id="playground" data-playground>
     <div class="pg-pane pg-source">
       <div class="pg-head"><span class="code-lang">MAMBA</span><span class="pg-title">source.mamba</span><span class="pg-actions"><label class="pg-opt"><input type="checkbox" id="pg-strict" checked> strict types</label><label class="pg-opt"><input type="checkbox" id="pg-peg"> PEG parser</label><button type="button" class="run-btn" id="pg-run">#{icon 'play'}<span>Run</span></button></span></div>
@@ -50,7 +118,8 @@ renderPlaygroundPage = (ctx, page) ->
       <pre class="pg-out code-out-body" id="pg-output" aria-live="polite"></pre>
     </div>
   </div>
-  <p class="muted">Keyboard: <kbd class="kbd">⌘↵</kbd> / <kbd class="kbd">Ctrl+↵</kbd> runs. Everything runs in your browser; nothing is sent anywhere. The sandbox has no network and no storage.</p>
+  <p>Try deleting a closing bracket. The compiler points to the problem and suggests a fix. Follow its link to the <a href="/docs/reference/errors/">error reference</a> for more context.</p>
+  <p class="muted">Run with <kbd class="kbd">⌘↵</kbd> or <kbd class="kbd">Ctrl+↵</kbd>. The compiler runs in your browser. The sandbox has no network or storage.</p>
   """
   headings = [{level: 2, text: 'Write, compile, run', id: 'write-compile-run'}]
   html = renderDoc ctx, {
@@ -68,4 +137,4 @@ renderPlaygroundPage = (ctx, page) ->
   }
   {html, search: {headings: (h.text forEvery h in headings), text: 'playground compile run MambaScript in the browser diagnostics'}, facts: {}}
 
-share {renderExamplePage, renderPlaygroundPage}
+share {renderExamplePage, renderPlaygroundPage, renderGallery, previews}

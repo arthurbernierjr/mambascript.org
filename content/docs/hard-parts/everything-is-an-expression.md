@@ -2,192 +2,216 @@
 title: Everything is an expression
 section: docs
 tier: hard-parts
-description: Most control structures can produce a value, so an if, a consider, an attempt or a loop can sit on the right of an equals sign or be the last line of a function, and a function returns its last line without being told.
-sessions: [3.1, 3.2, 9.3]
-go-deeper: ["YDKJS: Types & Grammar (1st ed.) ch5 Grammar — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch5.md", "MDN: Expressions and operators — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Expressions_and_operators", "Book: 03 Functions"]
+description: Follow the value of a condition, a loop or an error handler into an assignment or a function result.
+sessions: [3.1, 3.2, 3.8, 9.3]
 ---
 # Everything is an expression
 
-In many languages a program is made of two kinds of thing: *statements*, which do something (an `if`, a loop, a `try`), and *expressions*, which are worth something (`2 + 2`, a function call). MambaScript lets many familiar statements serve as expressions. An `if` is worth the branch that ran; a `consider` is worth its matching `when`; an `attempt` is worth whichever of its blocks finished; a loop is worth the list of its body's values; and a function is worth its last line, so `return` is rarely written. This removes a whole category of temporary variables and makes a function read as a description of its answer. It also has a few consequences you must know, because a loop that quietly builds a list, or a `return` that is quietly missing, will surprise you until you do.
+What does a function return when it ends in a loop? Try predicting the last line before running this example.
 
-> **If you already know JavaScript:** JavaScript does not allow an `if` statement on the right of an assignment. MambaScript compiles `x = if c then a otherwise b` to an `if` that assigns in each branch (or a ternary), `x = consider …` to a `switch` inside an immediately-called function, and a loop in value position to a collecting function with an `accum$` array. A function implicitly returns its final expression. Finish with an explicit `return` when a trailing loop should run only for its side effects.
+```mamba
+register = (names) ->
+  roster = {}
+  forEvery name in names
+    roster[name] = yes
+
+present register ["Ada", "Bo"]
+```
+
+It prints `[ true, true ]`. Each assignment gives back the value it stored. The loop collects those two values into a list, and the function returns the list. The roster was built correctly, but the caller never received it.
+
+An **expression** is code that produces a value. A **statement** is a step in a program. Many MambaScript constructs can do either job. A **value position** is a place where a result is needed, such as the right side of an assignment, an argument to a call or the final expression of a function. In that last position MambaScript supplies an **implicit return**.
+
+## Choose what the caller receives
+
+Move the roster onto its own line after the loop. Now the loop does the work and the last line chooses the result.
+
+```mamba
+register = (names) ->
+  roster = {}
+  forEvery name in names
+    roster[name] = yes
+  roster
+
+present register ["Ada", "Bo"]
+```
+
+It prints `{ Ada: true, Bo: true }`. With no names, this version returns an empty record. The first version returns an empty list.
+
+If a function only sends output, end it with a bare `return` to avoid collecting the results of all those calls.
+
+```mamba
+announce = (names) ->
+  forEvery name in names
+    present "Welcome, #{name}"
+  return
+
+result = announce ["Ada", "Bo"]
+present result
+```
+
+It prints `Welcome, Ada`, `Welcome, Bo` and `undefined`. A bare `return` ends the function with `missing`. Without that line, each call to `present` would contribute one `missing` to the returned list.
 
 ## Syntax
 
-| Form | Meaning |
+| Form | Result |
 |---|---|
-| `x = if c then a otherwise b` | the value of the branch that ran; `if` with no `otherwise` is `missing` when false |
-| `x = consider v` + `when` lines | the value of the matching `when` body (or `otherwise`) |
-| `x = attempt … onFail e …` | the last expression of the block that finished |
-| `x = (expr forEvery item in list when cond)` | a comprehension: the collected values |
-| `x = (body while cond)`, loops in tail position | the collected body values |
-| `f = -> … last` | a function returns its last expression |
-| `return` on its own line | return `missing` and stop collecting |
-| `a = (b = 4) + 1` | assignment is an expression worth the assigned value |
-| `do -> …` | run a block as a value |
+| `if test then a otherwise b` | The selected branch's last expression. `unless` reverses the test. |
+| `consider item` with `when` branches | The first matching branch's last expression, or the fallback. |
+| `attempt` with `onFail` | The successful block's last expression, or the handler's if it recovers. |
+| `forEvery`, `while`, `until` or `loop` in a value position | A list of the body results collected before the loop stops. |
+| `(value forEvery item in items when test)` | A comprehension that collects one value per item passing the filter. |
+| `a = (b = 4) + 1` | Stores `4` in `b` and `5` in `a`. |
+| `do -> …` | Runs the function immediately and gives back its result. |
+| `Local = blueprint` | Stores the blueprint's constructor in `Local`. |
 
-## Examples
+The title is shorthand. Control words like `return`, `bail` and `keepGoing` direct execution. You cannot use them as ordinary values wherever a number or string would fit.
+
+## Turn a decision into a value
+
+A menu board needs one line per item. `consider` selects the availability text, `if` chooses a marker for higher prices, and the final string combines the answers.
 
 ```mamba
-# if, consider and attempt as values
-grade = (score) ->
-  if score >= 90 then 'A' otherwise if score >= 80 then 'B' otherwise 'C'
+menu = [
+  {name: "coffee", price: 3, stock: 12}
+  {name: "bagel", price: 2, stock: 0}
+  {name: "soup", price: 6, stock: 2}
+]
 
-sizeOf = (n) ->
-  consider n
-    when 0 then 'none'
-    when 1, 2 then 'few'
-    otherwise 'many'
+describe = (item) ->
+  availability = consider
+    when item.stock is 0 then "sold out"
+    when item.stock < 3 then "only #{item.stock} left"
+    otherwise "in stock"
+  badge = if item.price >= 5 then "*" otherwise ""
+  "#{item.name}#{badge}: #{availability}"
 
-safeParse = (text) ->
+board = (describe item forEvery item in menu)
+present board.join "\n"
+```
+
+It prints three lines.
+
+```text
+coffee: in stock
+bagel: sold out
+soup*: only 2 left
+```
+
+With no subject after `consider`, each `when` supplies its own test. The bagel satisfies both tests. Put the zero check first so the board never says “only 0 left”. To hide sold-out items entirely, add `when item.stock > 0` after `in menu` in the comprehension.
+
+### What happens when no branch runs?
+
+```mamba
+badge = if no then "New"
+label = consider 3
+  when 1 then "Small"
+  when 2 then "Medium"
+
+present badge, label
+present label orElse "Other size"
+```
+
+It prints `undefined undefined` and `Other size`. Both decisions produced `missing`. Use `otherwise` when every path needs a result, or `orElse` when the caller should choose the default. A trailing condition can also skip a whole assignment and preserve an earlier value. See [Postfix forms](/docs/fancy/postfix-forms/).
+
+## Recover a value from a failed step
+
+```mamba
+readCount = (text) ->
   attempt
     JSON.parse text
-  onFail
-    'invalid'
+  onFail err
+    panic err unless err areYouA SyntaxError
+    missing
+  regardless
+    present "Checked input"
 
-present grade(95), grade(85), grade(10)
-present sizeOf(0), sizeOf(2), sizeOf(7)
-present safeParse('{"ok":1}'), safeParse('{nope')
+present readCount "0"
+present readCount "oops"
 ```
-Prints `A B C`, `none few many` and `{ ok: 1 } invalid`. None of the three functions says `return`, and none needs a temporary to hold the answer.
+
+It prints `Checked input`, `0`, `Checked input` and `undefined`. The successful parse supplies the first result. The handler supplies the second. Cleanup runs first on the way out, and its last expression leaves the chosen result intact. An explicit `return` or `panic` in `regardless` can override that result. See [Error handling](/docs/basics/attempt-onfail/).
+
+## Decide which iterations contribute a result
+
+A filter leaves out entries. A conditional **inside** the loop can leave a place for each input, even if its result is `missing`.
 
 ```mamba
-# a loop used as a value collects its body
-doubled = (n * 2 forEvery n in [1, 2, 3])
-present doubled
+stock = [3, 0, 2]
 
-tens = (xs) ->
-  forEvery x in xs
-    x * 10
-present tens [1, 2]
+byShelf = forEvery count in stock
+  if count > 0 then count
 
+available = forEvery count in stock
+  keepGoing if count is 0
+  count
+
+present byShelf
+present available
+present (count forEvery count in stock when count > 0)
+```
+
+It prints `[ 3, undefined, 2 ]`, `[ 3, 2 ]` and `[ 3, 2 ]`. The first list keeps shelf positions aligned with the original list. `keepGoing` jumps over the collection step. A `when` filter gives the shorter list directly.
+
+```mamba
 countdown = (n) ->
   while n > 0
     n -= 1
+
 present countdown 3
+present countdown 0
 ```
-Prints `[ 2, 4, 6 ]`, `[ 10, 20 ]` and `[ 2, 1, 0 ]`. The second function has no comprehension syntax at all; the loop is simply its last line, so its values are returned. The third shows that `while` collects too, and that the collected value is the body's last expression (`n -= 1` is worth the new `n`).
+
+It prints `[ 2, 1, 0 ]` and `[]`. The assignment produces the new count on every pass. A loop that never runs contributes no values. A collected loop needs room for its results, so let it run as a statement when you only need its effects.
+
+## Follow the evaluation order
 
 ```mamba
-# an explicit return turns collecting off; an if that is not taken is worth missing
-quiet = (xs) ->
-  forEvery x in xs
-    x * 10
-  return
-present quiet [1, 2]
-
-maybe = (flag) -> if flag then 'taken'
-present maybe(yes), maybe(no)
-```
-Prints `undefined` and `taken undefined`.
-
-```mamba
-# assignment is an expression and side effects happen in reading order
-b = 0
-a = (b = 4) + 1
-present a, b
-i = 1
-present i++, ++i, i += 2
 trail = []
-note = (v) -> trail.push v; v
+note = (value) ->
+  trail.push value
+  value
+
 total = note(1) + note(2) * note(3)
 present total, trail
 ```
-Prints `5 4`, `1 3 5` and `7 [ 1, 2, 3 ]`.
 
-```mamba
-# a realistic one: a menu board computes every line as a value
-struct Item
-  name :: String
-  price :: Float
-  stock :: Int
-
-menu = [
-  {name: 'coffee', price: 3.5, stock: 12}
-  {name: 'bagel', price: 2.75, stock: 0}
-  {name: 'soup', price: 6, stock: 2}
-]
-
-describe = (item :: Item) :: String ->
-  availability = consider
-    when item.stock is 0 then 'sold out'
-    when item.stock < 3 then "only #{item.stock} left"
-    otherwise 'in stock'
-  badge = if item.price >= 5 then '*' otherwise ''
-  "#{item.name}#{badge}: #{availability}"
-
-board = (describe item forEvery item in menu when item.stock > 0 or item.price < 3)
-present board.join '\n'
-cheapest = menu.reduce (best, item) -> if item.price < best.price then item otherwise best
-present cheapest.name
-```
-Prints `coffee: in stock`, `bagel: sold out`, `soup*: only 2 left` and `bagel`. Every variable in `describe` is assigned from a construct that would be a statement elsewhere; `reduce`'s callback is a one-line `if` whose value is the accumulator.
-
-## What a construct is worth
-
-**`if` / `unless`.** The last expression of the branch that ran. With no `otherwise`, a skipped branch produces `missing`. That happens for a false `if` condition or a true `unless` condition. The postfix forms (`x if c`, `x unless c`) are the same `if` written after its body and are also expressions, though they read best as statements.
-
-**`consider`.** The last expression of the `when` body that matched, or of `otherwise`. With no match and no `otherwise`, `missing`. Without a subject, each `when` is a boolean test and the first true one wins.
-
-**`attempt`.** The last expression of the attempt block if it finished, otherwise of the `onFail` block. `regardless` runs but is never the value.
-
-**Loops.** `forEvery`, `while`, `until` and `loop` in value position collect the last expression of each iteration into a new array, skipping iterations that `keepGoing` past the end. A comprehension `(expr forEvery x in xs when c)` is this with the body written first. A loop in *statement* position (not the last line, not on the right of `=`) still runs its body but skips the result array.
-
-**Functions.** The last expression of the body. If the last line is an `if`, the return is pushed into each branch; if it is a loop, the loop is collected; if it is an assignment, the assigned value is returned; if it is a call to something that returns nothing, so does the function. `return` on its own line returns `missing`.
-
-**Assignment.** The value assigned, which is why `a = b = 0` and `a = (b = 4) + 1` work. `x ?= v` and `x or= v` are expressions too.
-
-**Blueprints and `do`.** `blueprint` is an expression worth the constructor (`Local = blueprint`), and `do ->` runs a block and is worth its result.
+It prints `7 [ 1, 2, 3 ]`. The calls run left to right. Multiplication has higher precedence than addition, so the arithmetic is `1 + (2 * 3)`. If `note` ended at `trail.push value` it would return the new length of the list. Try `note(4)` as the first call. The total becomes `10` with the final `value` line and stays `7` without it.
 
 ## What it compiles to
 
-Reading the output of `mamba -c -p` makes the rules concrete. A function ending in `if` becomes an `if` with a `return` in each branch. A `consider` on the right of `=` becomes a `switch` inside a function that is called immediately, with `return` in each case. A collected loop becomes a function taking an `accum$` array, pushing each body value and returning the array; the comprehension and the tail-position loop produce the same code. An `attempt` as a value can become an immediately invoked function with a `return` in both `try` and `catch`. None of this costs anything you would not have written by hand, and when a `waitForIt` is inside, the wrapping function becomes `async` and is awaited. See [Reading the compiled JavaScript](/docs/hard-parts/reading-the-compiled-javascript/) for the helpers' names.
+Save the menu example in `menu.mamba` and run `mamba -c -p menu.mamba`. Look for a `switch` inside a function called immediately to supply `availability`. The simple `if` becomes a conditional expression. The comprehension builds an array named something like `accum$` and pushes each description into it. Compare that with the second `register` example, where the loop fills the roster and needs no result array. See [Reading the compiled JavaScript](/docs/hard-parts/reading-the-compiled-javascript/).
 
 ## Where it breaks
 
-**A function that ends in a loop returns a list you did not ask for.** Event handlers, setup functions and test bodies often end with a loop; each one builds and returns an array. An unexpected array can fail a test when the runner expects a promise or no return value. End the function with `return` when the loop's values are not the answer.
+**A label can become a record key.** In the final position of a function, `rows: forEvery …` can produce a record with a `rows` field holding the collected results. Put a separate result after a labeled loop when you intend to use the name for control flow.
+
+**Check which construct `bail` exits.** An ordinary `bail` inside a `when` exits the surrounding `consider`. To leave the entire loop, name it and use `bail` with that name.
 
 ```mamba
-setup = (names) ->
-  registry = {}
-  forEvery name in names
-    registry[name] = yes
-present setup ['a', 'b']
-
-setupQuiet = (names) ->
-  registry = {}
-  forEvery name in names
-    registry[name] = yes
-  registry
-present setupQuiet ['a', 'b']
+seen = []
+items: forEvery item in [1, 2, 3, 4]
+  consider item
+    when 2 then bail
+    when 3 then bail items
+  seen.push item
+present seen
 ```
-Prints `[ true, true ]` and `{ a: true, b: true }`. The first version returns the collected `yes` values; the second says what it means.
 
-**A function whose last line prints returns `missing`.** `present` returns nothing, so a helper that ends with `present …` returns `missing`, and so does a function ending in `return`. If a caller uses the value, put the value on the last line.
+It prints `[ 1, 2 ]`. At `2`, execution continues after `consider` and pushes the item. At `3`, execution leaves the loop before the push.
 
-**`if` without `otherwise` is a legitimate value.** `x = if no then 1` leaves `x` as `missing`. Give the default branch a value, or use `x = (if c then 1) ? fallback` when `missing` is the signal you want.
+## If you already know JavaScript
 
-**Side effects run in reading order, including inside one expression.** `note(1) + note(2) * note(3)` reads the three calls left to right even though `*` is applied first. Chained comparisons read each operand once, in order. A default parameter expression runs only when the argument is `nothing` or `missing`.
-
-**A labeled loop in value position is an object.** `rows: forEvery …` on the last line of a function is read as an object with a key `rows`, not a label, because that is what the syntax means in value position. Put a result line after a labeled loop that ends a function.
-
-**A `bail` inside `consider` leaves the `consider`, not the loop.** Because `consider` compiles to a `switch`, `bail` is its `break`. Label the loop (`items: forEvery …`, `bail items`) to leave the loop from inside a `when`.
-
-**The value of a `consider` with no match is `missing`, not an error.** Add an `otherwise` that panics when every case should be covered: `otherwise panic "unknown kind #{kind}"`.
-
-**Postfix forms bind to the nearest value, not the whole statement, after an implicit object.** `save name: n if ok` makes the `if` part of the value of `name`. Use an indented `if ok` block to guard the whole call. For a short inline record, `save {name: n} if ok` works too.
+JavaScript's `if` and `switch` are statements. MambaScript can use them to produce values by placing returns inside the branches or wrapping a statement in a function. Look at the result a caller needs before deciding whether a final loop should collect its body values.
 
 ## In the course
 
-- 3.1 Mana Basics (Variables, Data Types, Operators, and Control Flow): the first `if` that is worth something, and `consider` without `break` — /learn/3-1-mana-basics/
-- 3.2 Spell Crafting (Functions, Scope, Closures, and Array Methods): the implicit return, and why `map` callbacks need no `return` — /learn/3-2-spell-crafting/
-- 9.3 Trial of Wits (Algorithm Patterns and Whiteboard Practice): the slow version as the oracle, written as a comprehension — /learn/9-3-trial-of-wits/
-- Unit 3 addition, "Everything is an expression" (`if`/`consider`/`attempt` as values, loops that collect, implicit return): this page is its reading.
+Read the last line of `minSubarrayLen` in [9.3 Trial of Wits](/learn/9-3-trial-of-wits/). If no stretch of days reaches the target, `best` stays at `Infinity`. Which number does the final `if` expression give the caller?
 
 ## Go deeper
 
-- You Don't Know JS: Types & Grammar, 1st edition, chapter 5 "Grammar" (statements and expressions, completion values, operator precedence) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch5.md — You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0. The topics follow its chapter; the explanations and code here are original.
-- MDN: Expressions and operators — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Expressions_and_operators
-- Smooth MambaScript, chapter 3, Functions — /book/03-functions/
-- Reference: Program structure, Conditionals, Comprehensions — /docs/reference/#program-structure, /docs/reference/#conditionals, /docs/reference/#comprehensions
-- Related pages: /docs/basics/if-unless-otherwise/, /docs/basics/consider-when/, /docs/fancy/comprehensions/, /docs/fancy/postfix-forms/, /docs/fancy/consider-without-subject/, /docs/hard-parts/reading-the-compiled-javascript/
+- [if, unless, otherwise](/docs/basics/if-unless-otherwise/), [consider and when](/docs/basics/consider-when/) and [Comprehensions](/docs/fancy/comprehensions/)
+- [Program structure](/docs/reference/#program-structure), [Conditionals](/docs/reference/#conditionals) and [Loops](/docs/reference/#loops)
+- [Smooth MambaScript, chapter 3](/book/03-functions/)
+- [You Don't Know JS, Types & Grammar, chapter 5](https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch5.md) by Kyle Simpson, CC BY-NC-ND 4.0
+- [MDN, Expressions and operators](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Expressions_and_operators)

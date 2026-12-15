@@ -2,136 +2,160 @@
 title: Values and types
 section: docs
 tier: basics
-description: The kinds of value a MambaScript program works with, the words for the special ones, and how to ask a value what kind it is.
+description: Recognize text, numbers, booleans, absent values, lists, records and functions. Find out what typeof can tell you and when to ask a second question.
 sessions: [3.1, 3.15]
 go-deeper: ["YDKJS: Get Started ch2 — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/get-started/ch2.md", "YDKJS: Types & Grammar ch1 — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch1.md", "MDN: JavaScript data types — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures", "Book: 02 Basic MambaScript"]
 ---
 # Values and types
 
-Everything a program handles is a value: the number `42`, the text `"Ava"`, the answer `yes`, a list of orders, a function. Every value has a type, which is the kind of thing it is, and the type decides what you can do with it: you can add two numbers, you can ask a text how long it is, you can call a function. MambaScript gives the special values plain names: `yes` and `no` for the two answers, `nothing` for "there is deliberately no value here", and `missing` for "nobody has put a value here yet".
+Your ticket says seat `012`. The usher has sold twelve tickets. Which of those two values should go up by one when another fan walks in? Which one needs to keep its leading zero?
 
-> **If you already know JavaScript:** the types are JavaScript's own (number, bigint, string, boolean, null, undefined, symbol, object, function); `yes`/`no` are `true`/`false`, `nothing` is `null` and `missing` is `undefined` (`void 0` in the output).
+A **value** is a piece of data your program can use. Its **type** tells you what kind of data you have. Keep a seat label as text so you can print it exactly. Keep a count as a number so you can add to it. Use a boolean for a question with two answers, such as “Has the ticket been scanned?”
+
+> **If you already know JavaScript** — `yes` and `no` are JavaScript’s `true` and `false`. `nothing` is `null`, and `missing` is `undefined`. Functions are callable objects. They get their own `typeof` result.
 
 ## Syntax
 
-| Kind | Written as | Type name (`typeof`) |
+| Kind | Example | What `typeof` returns |
 |---|---|---|
 | Number | `42`, `3.5`, `1_000_000`, `0xFF` | `number` |
 | Big whole number | `9_007_199_254_740_993n` | `bigint` |
 | Text (string) | `'single'`, `"double with #{value}"`, `"""heredoc"""` | `string` |
 | Answer (boolean) | `yes`, `no` (also `on`, `off`, `true`, `false`) | `boolean` |
-| No value, on purpose | `nothing` (also `null`) | `object` (an old quirk of the runtime) |
-| No value yet | `missing` (also `undefined`) | `undefined` |
-| List (array) | `[1, 2, 3]`, `["tea", "cake"]` | `object` |
-| Record (object) | `{name: "Ava", level: 3}` | `object` |
+| Null | `nothing` (also `null`) | `object` |
+| Undefined | `missing` (also `undefined`) | `undefined` |
+| Symbol | `Symbol 'ticket'` | `symbol` |
+| List (array) | `[1, 2, 3]` | `object` |
+| Record (object) | `{name: 'Ava', seat: '012'}` | `object` |
 | Function | `(a, b) -> a + b` | `function` |
 
-Two questions you can ask a value: `typeof value` gives the type name as text; `value areYouA Blueprint` asks whether it was built from a given blueprint (an array `areYouA Array`, a date `areYouA Date`). Optional type annotations (`age :: Int`) are a separate feature, covered in [Structs and types](/docs/basics/structs-and-types/).
+The first seven kinds are called **primitives**. Lists, records and functions are all kinds of object. `typeof value` gives you a string at runtime. An annotation such as `age :: Int` lets the compiler check your code before execution. See [Structs and types](/docs/basics/structs-and-types/) for annotations.
 
 ## Examples
 
-```mamba
-present typeof 42, typeof "Ava", typeof yes, typeof nothing, typeof missing
-```
-Prints `number string boolean object undefined`. The `object` for `nothing` is a thirty-year-old quirk of the runtime that every language built on it inherits; use `is nothing` to identify that value exactly. The `exists` check excludes both `nothing` and `missing`.
+### Keep a label and a count
 
 ```mamba
-order = {item: "tea", quantity: 2, paid: no, note: nothing}
-present typeof order
-present typeof order.item, typeof order.quantity, typeof order.paid
-present order.note is nothing, order.coupon is missing
+seat = '012'
+tickets = 12
+present seat, seat.length
+present tickets + 1
+present typeof seat, typeof tickets
 ```
-Prints `object`, then `string number boolean`, then `true true`. A record's members each have their own type, and a member nobody set reads as `missing`.
+
+[`present`](/docs/basics/present-and-complain/) prints `012 3`, `13` and `string number`. Try changing the seat to `'A12'`. The label changes, but its length and type stay the same.
+
+### Inspect one ticket
+
+A **record** keeps related values under names. Each named field can hold a different type. This ticket has a seat, a price in cents, a flag that tells us whether it’s been scanned and an empty note.
 
 ```mamba
-values = [1, "two", yes, nothing, missing, [3], {four: 4}, (-> 5)]
-forEvery value in values
-  present typeof value
+ticket =
+  seat: '012'
+  cents: 500
+  scanned: no
+  note: nothing
+
+present typeof ticket
+present typeof ticket.seat, typeof ticket.cents, typeof ticket.scanned
+present ticket.note is nothing, ticket.coupon is missing
+present ticket.scanned, ticket.scanned exists
 ```
-Prints `number`, `string`, `boolean`, `object`, `undefined`, `object`, `object`, `function`, one per line. Lists and records both say `object`; use `Array.isArray value` to tell a list apart.
+
+You get `object`, `string number boolean`, `true true` and `false true`. The runtime prints `yes` as `true` and `no` as `false`. Look at that last pair. The ticket has a recorded answer to the scan question, even though the answer is no.
+
+We chose `nothing` to mark an empty note. Reading a field that doesn’t exist, such as `ticket.coupon`, gives `missing`. An author could also assign `missing` explicitly. If you need to know whether a record owns a field, ask `Object.hasOwn ticket, 'coupon'`.
+
+### Tell lists apart from records
 
 ```mamba
-describe = (value) ->
-  if value is nothing then "deliberately empty"
-  otherwise if value is missing then "never set"
-  otherwise if Array.isArray value then "a list of #{value.length}"
-  otherwise if typeof value is "function" then "something to call"
-  otherwise "a #{typeof value}: #{value}"
-
-present describe nothing
-present describe missing
-present describe [1, 2, 3]
-present describe present
-present describe "Ava"
-present describe 7
+seats = ['012', '013']
+ticket = {seat: '012'}
+present typeof seats, typeof ticket, typeof nothing
+present Array.isArray(seats), Array.isArray(ticket)
+present seats areYouA Array
 ```
-Prints `deliberately empty`, `never set`, `a list of 3`, `something to call`, `a string: Ava`, `a number: 7`. The `if` / `otherwise if` / `otherwise` chain handles the values shown and supplies the function’s result.
+
+This prints `object object object`, `true false` and `true`. Use `Array.isArray` when you need to know whether you have a list. To ask whether a value is an instance of a particular [blueprint](/docs/basics/blueprints/), write `value areYouA Blueprint`.
+
+### Make a field report
+
+The arena receives a report with seat labels and round scores. One score arrived as text. Find it without checking the ticket by hand.
 
 ```mamba
-guild = {name: "Night Owls", founded: 2024, members: ["Ava", "Bo"], active: yes, motto: nothing}
+kind = (value) ->
+  if value is nothing then 'nothing'
+  otherwise if Array.isArray value then 'list'
+  otherwise typeof value
 
-report = (record) ->
-  forEvery key, value of record
-    kind = if value is nothing then "nothing" otherwise if Array.isArray value then "list" otherwise typeof value
-    present "#{key}: #{kind}"
-  return
+report =
+  seat: '012'
+  scores: [0, '20', 37]
+  paid: yes
+  note: nothing
 
-report guild
+forEvery own key, value of report
+  present key, kind value
+
+forEvery score, index in report.scores when typeof score isnt 'number'
+  present "Check score at index #{index}", kind score
 ```
-Prints `name: string`, `founded: number`, `members: list`, `active: boolean`, `motto: nothing`. Walking a record key by key and naming each value's kind is how you check data that arrived from somewhere else before you trust it. The `return` at the end stops the function from handing back the list the loop would otherwise collect.
+
+The first loop prints `seat string`, `scores list`, `paid boolean` and `note nothing`. The last expression that runs inside `kind` supplies the answer. That’s how the helper can give the list and the empty note more useful labels than `object`.
+
+The second loop prints `Check score at index 1 string`. Index zero belongs to the first item, so look at the second score. Remove the quotes from `'20'` and run again. The warning goes away. This check only catches a wrong type. It would still let a negative number or `NaN` through.
 
 ## Where it breaks
 
-**`typeof nothing` is `"object"`.** Testing for an empty value with `typeof` therefore cannot tell `nothing` from a record. Compare directly, or use `exists`:
+**An empty note looks like an object.** The runtime gives `typeof nothing` the historical answer `'object'`. Ask about the value directly when the distinction matters.
 
 ```mamba
 note = nothing
-present typeof note is "object"
-present note is nothing
-present note exists
+coupon = missing
+present typeof note, typeof coupon
+present note is nothing, note is coupon
+present note exists, coupon exists
+present (note orElse 'none'), (coupon orElse 'none')
 ```
-Prints `true`, `true`, `false`. `exists` is `no` for both `nothing` and `missing`, which is almost always the question you meant to ask.
 
-**`nothing` and `missing` are different values, but most checks should treat them alike.** `nothing is missing` is `no`. The existence words (`exists`, `orElse`, `?=`) treat them the same on purpose:
+This prints `object undefined`, `true false`, `false false` and `none none`. `exists` and `orElse` treat both values as absent. Try setting `note` to `''`. An empty string exists, so the fallback will leave it alone. See [Comparisons](/docs/basics/comparisons/) and [Booleans](/docs/basics/booleans/) for when to test existence or truthiness.
+
+**Two values print alike.** The quotes disappear when you print a string on its own. Check the types before using `+`.
 
 ```mamba
-a = nothing
-b = missing
-present a is b
-present a exists, b exists
-present (a orElse "default"), (b orElse "default")
+label = '12'
+count = 12
+present label, count
+present label is count
+present label + 1, count + 1
+present Number(label) is count
 ```
-Prints `false`, `false false`, `default default`. See [Comparisons](/docs/basics/comparisons/) for `is`, and [Booleans](/docs/basics/booleans/) for which values count as `no` in an `if`.
 
-**A number and a text that look alike are not the same value.** `"1"` is text, `1` is a number, and `is` never pretends otherwise:
+You get `12 12`, `false`, `121 13` and `true`. The first addition joins text. The second adds numbers. `Number` gives you a converted value and leaves the original label intact.
+
+**Two reports contain the same scores.** Use `is` to ask whether two names refer to one list. Use `_.isEqual` from the [standard library](/docs/basics/standard-library/) to compare the contents of these lists.
 
 ```mamba
-present "1" is 1
-present Number("1") is 1
-present "1" + 1
-present "3" * 2
+scores = [0, 20, 37]
+same = scores
+saved = [0, 20, 37]
+present scores is saved, scores is same
+present _.isEqual scores, saved
+same[1] = 25
+present scores[1], saved[1]
+present _.isEqual scores, saved
 ```
-Prints `false`, `true`, `11`, `6`. Adding text to anything joins text (`"1" + 1` is `"11"`), while `*`, `-` and `/` turn text into numbers first; convert on purpose with `Number`, `String` or `parseInt`, so nobody has to remember which operator does what.
 
-**Lists and records are compared by identity, not by contents.** Two lists with the same items are two different values:
-
-```mamba
-present [1, 2] is [1, 2]
-same = [1, 2]
-present same is same
-present JSON.stringify([1, 2]) is JSON.stringify([1, 2])
-```
-Prints `false`, `true`, `true`. To compare contents, compare item by item, or use `_.isEqual` from the [standard library](/docs/basics/standard-library/).
+Expect `false true`, `true`, `25 20` and `false`. Both `same` and `scores` reach the list you edited. The saved report has its own list. Replace `saved = [0, 20, 37]` with `saved = scores`. Can that version tell you what the score was before the edit?
 
 ## In the course
 
-- 3.1 Mana Basics: Variables, Data Types, Operators, and Control Flow (/learn/3-1-mana-basics/)
-- 3.15 Types and coercion: `is` is strict, truthiness, `NaN`, why `==` also compares strictly (/learn/3-15-types-and-coercion/)
+- [3.1 Mana Basics](/learn/3-1-mana-basics/) introduces values, variables and operators.
+- [3.15 Types and Coercion](/learn/3-15-types-and-coercion/) protects a scoreboard from bad form entries.
 
 ## Go deeper
 
-- You Don't Know JS: Get Started, chapter 2 "Surveying JS" — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/get-started/ch2.md; Types & Grammar, chapter 1 "Types" — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch1.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
-- MDN: JavaScript data types and data structures — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
-- The Hard Parts: Types and coercion (/docs/hard-parts/types-and-coercion/)
-- Reference: Values (/docs/reference/#values)
+- You Don't Know JS, [Get Started, chapter 2, Surveying JS](https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/get-started/ch2.md) and [Types & Grammar, chapter 1, Types](https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch1.md). You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0.
+- [MDN on JavaScript data types and data structures](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures)
+- [Smooth MambaScript, chapter 2](/book/02-basic-mambascript/)
+- [Types and coercion](/docs/hard-parts/types-and-coercion/) and [Values in the reference](/docs/reference/#values)

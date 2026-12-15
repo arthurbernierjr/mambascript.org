@@ -18,24 +18,24 @@ say:
 
 ## The hook
 
-This is it. Build day. Arena day. The training arc is over and the tournament arc begins now.
+The Arena opens today. Pick a game you can explain in one sentence. What does a player do, how do they win and what can go wrong?
 
-Over five sessions you learned to store data, write reusable functions, build object-oriented systems, manipulate the DOM and handle events. Each of those came with a lab and a quest, and each quest was a piece of a game pretending to be something else. The Monster Manual was a set of enemies. The Quest Log was a UI with state. Today you stop pretending and forge all of it into one thing: a real, playable, deployed game. Not a tutorial. Not a code-along. Your game, your rules, your code, with a live URL that anyone on the planet can open.
+Bring the enemies from your Monster Manual or borrow the way the Quest Log kept the screen in sync with its data. This time a player should be able to play a whole round, lose, try again and win, all at the same URL.
 
 > *Word has spread across the realm. The Grand Arena is hosting its first-ever Builder's Championship, a tournament where adventurers prove their worth not with swords, but with code. Every competitor must enter the arena with a fully functional browser game, built from scratch using nothing but the three sacred arts: HTML, CSS, and MambaScript. No enchanted frameworks. Bring the standard library and write your own game logic. Just raw skill and three hours in the forge.*
 
-Five sessions ago you did not know what a variable was. Today you ship a product. That is not normal progress; keep that in mind at the two-hour mark when the win check is wrong for the third time.
+Before you start the clock, skim **The quest** and choose a game. A small game with a working restart is worth more than a giant map you can only walk around once.
 
-This session is shaped differently from the earlier sessions in this unit. The teaching part is short, about twenty minutes of reading, because the teaching is already done; what is new today is the **architecture** every browser game shares and the handful of utilities you have not met yet (timers, random numbers, shuffling, deployment). After that the session is three build sprints, a deploy, and playtesting. The page gives you a complete reference game you can read and run, a skeleton to adapt to your own game, and a stage where the two bugs that eat project days are allowed to happen in front of you.
+Allow about three hours for planning, building, deploying and playtesting after you read the examples. If you're short on time, stop at a sprint checkpoint. The first demo gives you a small working game, the next two show how to manage time and turns, and the last lets you break a timer on purpose.
 
 Every demo here runs live, as in 3.5: the HTML is a fenced-off corner of this page, **Run live** executes the script against it, and the console under the code keeps logging while you play. One new thing: games have timers, and a timer started by a stage keeps ticking until something stops it. On this page, pressing Run live again stops whatever the previous run left running and says so in the console. Your own page will not be so polite, which is the point of the last stage.
 
 ## The idea
 
-**Every browser game is the same five parts.** Game state, a render function, event handlers, a win/lose checker and a reset. The state is an object or a set of variables that describes everything about the game at this moment: score, lives, timer, board, whose turn. `render()` reads that state and makes the DOM match it. Handlers respond to clicks and keys by changing state and then calling `render()`. The win/lose checker looks at state and decides whether the game is over. Reset puts state back to the start and renders. That is an **event-driven architecture**: user actions trigger events, events call handlers, handlers update state, state updates re-render the DOM.
+**Use five parts for this game.** Game state holds the score, lives, board or turn. A handler responds to an event like a click. It checks whether the move is legal, updates state, and asks a win/lose checker whether the round has ended. Then `render()` reads state and makes the DOM match. A reset restores the starting state and calls `render()` too. This is an **event-driven architecture**.
 
 
-Keep the picture. It answers the question that stalls most first games, "where does this code go?", every single time. A click happened: that is an event, so a handler. The handler needs to know if the game is over: that is a guard, reading state. Something changed: that is state. The screen needs to catch up: that is `render()`. If you find yourself writing DOM code inside a handler, stop and ask whether it belongs in `render()`. Almost always, it does.
+Trace a click through Guess the Rune. A player chooses Water. Have they already tried Water? The guard can stop the move. Otherwise, save the guess and check the secret before checking the limit. A correct third guess still wins. Now `render()` can show the result.
 
 **The rules of the arena.** These are the battle-tested practices that separate a game that works on Wednesday from one that still works when you add a feature on Friday.
 
@@ -63,16 +63,24 @@ Here `applyMove` is the function you write to update the game state for the play
 
 *Split big renders.* When `render()` grows, break it into `renderBoard()`, `renderScore()`, `renderMessage()` and have `render()` call all three.
 
-**Three utilities you have not met.** `setInterval callback, ms` schedules repeated calls and returns an ID. A busy event loop can delay a call. Use `clearInterval id` to stop the timer. That is your countdown clock and, in Whack-a-Mole, your mole scheduler. `Math.random()` returns a float from 0 up to but not including 1, so `Math.floor(Math.random() * (max - min + 1)) + min` is a random integer from `min` to `max` inclusive; the `+ 1` is the part people forget, and without it the top value never appears. The **Fisher-Yates shuffle** randomises an array in place by walking from the end and swapping each element with one chosen uniformly from the start through its own position, inclusive; it is the right way to shuffle a deck or a question list, and `array.sort -> Math.random() - 0.5` is the wrong way, because it is biased: the comparator breaks `sort`'s rules, and the order it gives is visibly skewed.
+**Three utilities for game day.**
 
-**Deployment.** GitHub Pages serves static files straight from a repository. The main file must be `index.html`, in the root of the repo. Push, then in the repo's **Settings → Pages** set the source to *Deploy from a branch*, pick `main` and `/ (root)`, save, then open the address shown in Pages once deployment finishes. Every push after that redeploys automatically.
+- **Clock.** `setInterval callback, ms` schedules repeated calls and returns an ID. Keep it and call `clearInterval id` when the round ends. A busy browser can delay a tick. For one delayed action, like turning two cards back over, use `setTimeout callback, ms`. Cancel it with `clearTimeout id` on restart so an old move can't affect a fresh board.
+- **Random integer.** `Math.random()` gives a number from 0 up to but excluding 1. For a six-sided die, multiply by 6, round down to get 0 through 5, then add 1. For any two small integer bounds with `min <= max`, the number of choices is `max - min + 1`.
+- **Shuffle.** Copy the deck. Start at its last position and swap that card with a uniformly chosen card from the first position through the current one. Move back one position and repeat. That's the Fisher–Yates shuffle. Including the current position means a card can stay put. A random comparator in `sort` can give inconsistent answers for the same two cards and bias the result.
+
+**Deployment.** This project uses the root of the repository as the GitHub Pages source. Put `index.html`, `style.css` and the generated `app.bundle.js` there and use relative URLs. Pages will serve the files you push. Build the bundle before each push.
 
 > **Say:** "State is the single source of truth; the DOM is a display. Guard, update state, render: every handler, in that order. Do not store what you can compute. Whoever starts a timer owns its id and must clear it. An ugly working game beats a perfect plan with no code."
 
 **The battle plan.** Staring at an empty file is where most projects die. Veterans do not start by coding; they start by planning, and the plan has a fixed order.
 
 
-Write **user stories** first, one per feature, from the player's side: *"As a player, I want to see my remaining lives so that I know how close I am to losing."* Each story is a to-do item. **Wireframe** the screen on paper: boxes and labels. The wireframe tells you what HTML elements you need and, more importantly, what data the game must track. **Pseudocode** the tricky bits, the win check and the turn flow, in plain language before writing MambaScript. **List your state**: everything the game must remember while running. Then **organise `app.mamba` into labelled sections**, always the same five, in this order: constants, state variables, cached DOM elements, functions, event listeners. Then **code in the proven order**: assign `missing` to state variables that `init()` will fill; write `init()`, which sets every state value and ends by calling `render()`; stub `render()`; write each handler as guard → update → `render()`; after every function assignment is in place, register the listeners and call `init()` for the starting screen; one user story at a time. **Commit at every milestone.** Board renders? Commit. Win check works? Commit. Your history should tell the story of the build.
+1. Write a **user story** for each feature. *As a player, I want to see my remaining lives so I know how close I am to losing.*
+2. Sketch a **wireframe** on paper. Draw the controls, the message area and anything that changes when you play.
+3. Write the trickiest rule in plain language. What happens if the last correct move also uses up the last attempt?
+4. List what you need to remember. Which values should survive a restart?
+5. Give `app.mamba` five sections in order. Use constants, state, cached DOM elements, functions and event listeners. Define all the functions before you register listeners and call `init()`. Commit each working milestone.
 
 ## The demonstration
 
@@ -153,7 +161,7 @@ handleGuess = (evt) ->
   return unless btn
   return if outcome isnt nothing
   idx = Number btn.dataset.idx
-  return if guesses.includes idx
+  return if idx in guesses
   guesses.push idx
   if idx is secret
     outcome = "win"
@@ -171,11 +179,11 @@ present "ok: skeleton"
 
 The render helpers exist for their side effects; their callers do not consume a result. They finish naturally after the final update. The handler’s early returns are different: those guards stop invalid moves before state changes. Use `=>` only for the timer and event callbacks that must retain the game instance’s `@`.
 
-Play it once to a win and once to a loss, then read the console. The first line gives the secret away on purpose: the state knows the answer from the first millisecond, and the screen shows only what `render()` chooses to show. That gap, between what the game knows and what it displays, is the whole architecture. Notice that `handleGuess` never touches a class or a text node. It checks three guards, changes two variables, and calls `render()`. Notice that `init` is the reset: there is no separate reset function because resetting *is* initialising. And notice how little `renderBoard` has to think: it does not know which button was just clicked; it simply makes every button match the state, every time. That is slower than updating one button, and for nine or sixteen or a hundred elements it does not matter at all, while the simplicity matters enormously.
+Find the secret in the console. Choose one wrong rune twice. The counter should stay at 1. Pick another wrong rune, then the secret. You should win on guess 3. Reset and try three **different** wrong runes for a loss. The first line gives the secret away on purpose: the state knows the answer from the first millisecond, and the screen shows only what `render()` chooses to show. That gap, between what the game knows and what it displays, is the whole architecture. Notice that `handleGuess` never touches a class or a text node. It checks three guards, changes two variables, and calls `render()`. Notice that `init` is the reset: there is no separate reset function because resetting *is* initialising. And notice how little `renderBoard` has to think: it does not know which button was just clicked; it simply makes every button match the state, every time. That is slower than updating one button, and for nine or sixteen or a hundred elements it does not matter at all, while the simplicity matters enormously.
 
 ### 2. The class shape, with a timer
 
-Stage 2 is the same architecture written as a class, the shape to copy for Option B or D. Dungeon Whacker: nine holes, a ten-second round, a mole that moves every second. This is the shape to copy for anything with a clock.
+Dungeon Whacker uses a `blueprint` to keep a ten-tick round, nine holes and the clock together. The mole moves on every tick and after each hit. This demo tracks a personal best. For Option B you'll also need faster moves, a longer round and a target score for a win.
 
 ```html stage=arena-timer
 <h3>Dungeon Whacker</h3>
@@ -275,7 +283,7 @@ blueprint Game
       up = @isPlaying and idx is @activeHole
       el.textContent = if up then "M" otherwise "·"
       el.classList.toggle "lit", up
-    @startBtn.textContent = if @isPlaying then "Running…" otherwise if @best > 0 then "Play again" otherwise "Start"
+    @startBtn.textContent = if @isPlaying then "Running…" otherwise if @timeLeft is 0 then "Play again" otherwise "Start"
     if @isPlaying
       @messageEl.textContent = "Hit the lit hole."
     otherwise
@@ -287,11 +295,11 @@ game = make Game()
 present "ok: arena-timer"
 ```
 
-Start a round and watch the console count hits and misses while the clock runs down. Then press **Start** again mid-round and read the warning: the guard refused. Three things in this class are worth stealing exactly as written. The interval's id is **state** (`@intervalId`), so `endGame()` can find and clear it; a timer whose id you threw away cannot be stopped. `start()` calls `clearInterval` *before* `setInterval`, so even if a bug somewhere left a timer running, starting a round cannot create a second one. And the listeners use bound arrows, `=> @start()`, because a method handed straight to `addEventListener` loses its `@`, which was Rule 2 of `@` in session 3.4; here is where it bites in practice.
+Start a round and watch the console count hits and misses while the clock runs down. Then press **Running…** mid-round and read the warning: the guard refused. Three things in this class are worth stealing exactly as written. The interval's id is **state** (`@intervalId`), so `endGame()` can find and clear it; a timer whose id you threw away cannot be stopped. `start()` calls `clearInterval` *before* `setInterval`, so even if a bug somewhere left a timer running, starting a round cannot create a second one. And the listeners use bound arrows, `=> @start()`, because a method handed straight to `addEventListener` loses its `@`, which was Rule 2 of `@` in session 3.4; here is where it bites in practice.
 
 ### 3. The reference game: Tic-Tac-Toe
 
-A whole game, in the labelled-sections style, that you can read in five minutes and that passes the architecture must-haves on the project checklist (state in MambaScript, DOM manipulation, win, lose, restart); your game must add a class, a second event type, a phone layout and a deploy. It is also where "do not store what you can compute" stops being a slogan: there is no `moveCount`, and the tie is a one-liner.
+This two-player game remembers the running score across rounds. Look for how it detects a tie without counting moves. Use the turn logic as a reference. Your submission also needs a meaningful blueprint, two types of events, a phone layout and a deployment.
 
 ```html stage=tictactoe
 <h3>Tic-Tac-Toe</h3>
@@ -395,11 +403,13 @@ init()
 present "ok: tictactoe"
 ```
 
-Play a game to a win and one to a tie, then read `getWinner`. There is no counter of moves anywhere in the file; "no winner and no `nothing` squares" is the tie, read straight from the board. Now look at `record`. It *is* stored, and that is correct: the record across games cannot be computed from the current board, so it has to be remembered. The rule is not "store nothing"; the rule is "store only what you cannot compute". Then look at how X and O are encoded: `1` and `-1`, so a winning line sums to `3` or `-3`. That trick turns eight `if` statements into one `reduce`, and it is the kind of representation choice that makes the rest of a game easy or hard; spend five minutes on it before you write the handlers for your own.
+![](checkpoint:tictactoe)
 
-### 4. The utilities, proven
+Number the squares 0 through 8 from the top left, row by row. Play `0, 3, 1, 4, 2` for an X win. Press **Play again**, then try `0, 1, 2, 4, 3, 5, 7, 6, 8` for a tie. Expect `X 1 · O 0 · ties 1` after these two rounds on a fresh board. Now read `getWinner`. There is no counter of moves anywhere in the file; "no winner and no `nothing` squares" is the tie, read straight from the board. Now look at `record`. It *is* stored, and that is correct: the record across games cannot be computed from the current board, so it has to be remembered. The rule is not "store nothing"; the rule is "store only what you cannot compute". Then look at how X and O are encoded: `1` and `-1`, so a winning line sums to `3` or `-3`. That trick turns eight `if` statements into one `reduce`, and it is the kind of representation choice that makes the rest of a game easy or hard; spend five minutes on it before you write the handlers for your own.
 
-Random numbers and shuffles are easy to get almost right. This runs in the worker and checks the two classic mistakes.
+### 4. Check the utilities
+
+Predict the highest die roll in each loop. Then run the code. A sample can expose a bug, but even 10,000 rolls can't prove a die is fair. For a shuffle we can check something exact. Sorting the result should give us the same cards, including every duplicate.
 
 ```mamba run=utils
 randomInt = (min :: Int, max :: Int) :: Int ->
@@ -434,8 +444,8 @@ present "deck: ", deck.join " "
 present "dealt:", dealt.join " "
 if deck.join("") isnt "AABBCCDD"
   panic "shuffle mutated the original"
-if [dealt...].sort().join("") isnt "AABBCCDD"
-  panic "shuffle lost or invented a card"
+sortCards = (cards :: String[]) :: String[] -> _.sortBy cards, _.identity
+panic "shuffle changed membership" unless _.isEqual sortCards(dealt), sortCards deck
 moved = 0
 n = 0
 while n < 1000
@@ -443,22 +453,11 @@ while n < 1000
     moved += 1
   n += 1
 present "shuffled 1,000 times: #{moved} orders differed from the original"
-max = 0
-n = 0
-while n < 100000
-  max = Math.max max, Math.random()
-  n += 1
-present "largest of 100,000 Math.random() calls:", max, "(always below 1)"
-secondDeal = shuffle deck
-sortCards = (cards :: String[]) :: String[] -> _.sortBy cards, _.identity
-panic "shuffle changed membership" unless _.isEqual sortCards(secondDeal), sortCards deck
-panic "shuffle mutated input" unless deck.join("") is "AABBCCDD"
 panic "empty shuffle changed" unless shuffle([]).length is 0
-present "shuffle checked with library sort:", secondDeal
 present "ok: utils"
 ```
 
-The second line of output is the one to remember: drop the `+ 1` and a six-sided die never rolls six, and nothing crashes to tell you. The shuffle copies first (`[array...]`) so the original deck is untouched, which matters when you want to shuffle the same question list again for the next playthrough. If `shuffle` ever lost or duplicated a card, the `panic` would have ended the run before the ok line.
+The second line of output is the one to remember: drop the `+ 1` and a six-sided die never rolls six, and nothing crashes to tell you. The shuffle copies first (`[array...]`) so the original deck is untouched, which matters when you want to shuffle the same question list again for the next playthrough. The first deal is checked with `_.sortBy`, which returns a sorted copy, and `_.isEqual`, which compares the contents. A valid shuffle can leave the order unchanged.
 
 ## Where it breaks
 
@@ -574,15 +573,42 @@ Then press **+1 by reading the label**. The label said `Score: 0`; `parseInt("Sc
 
 ### Compile the source the browser will load
 
-The browser does not execute a `.mamba` file directly. In your new game folder, run `npm init -y`, run `npm install mambascript@2` and add `node_modules/` to `.gitignore`. Write your game in `app.mamba` and run `npx mamba --strict -c app.mamba` after each edit. If you use `_`, install `esbuild` locally, run `npx esbuild app.js --bundle --platform=browser --outfile=app.bundle.js` and load that bundle in your HTML. The Run panels already perform this translation; your own repository must do it too.
+Choose a game under **The quest** first. These commands use `memory-game` as an example. Use your own game name consistently. From the directory where you keep projects, set up a fresh game once.
 
-Treat the generated file as an output, and make every behavioral correction in the MambaScript source. A fix typed only into generated JavaScript disappears on the next compile. Before publishing, compile again, load the page through a local HTTP server, and check that the browser requests the correct JavaScript path. A working source file and a stale output file can disagree; the Network panel tells you which output the visitor actually received. Commit the source and whichever generated output your static hosting workflow needs.
+```bash
+mkdir memory-game && cd memory-game
+git init
+npm init -y
+printf 'node_modules/\napp.js\n' >> .gitignore
+npm install mambascript@2
+npm install --save-dev esbuild
+```
+
+Create `index.html`, `style.css` and `app.mamba` in this folder. Start `app.mamba` with a line you can recognise in the browser console.
+
+```mamba
+present "Arena ready"
+```
+
+Run both steps together after every source edit. The compiler writes `app.js`. The bundler includes dependencies such as the standard library for `_`. Using the bundle for every game keeps the script tag the same as your game grows.
+
+```bash
+npx mamba --strict -c app.mamba && npx esbuild app.js --bundle --platform=browser --outfile=app.bundle.js
+```
+
+Add these lines inside the `<head>` of your HTML document. The viewport line lets you test the layout at a phone's actual width.
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="./style.css">
+<script src="./app.bundle.js" defer></script>
+```
+
+Open the page in your local preview and check for `Arena ready` in the console. If the line is missing, check that the build succeeded and look for `app.bundle.js` in the Network panel. Keep editing `app.mamba`. A rebuild replaces any edits made directly in the generated files. This branch-based deployment needs the bundle committed alongside the source. The intermediate `app.js` stays local.
 
 ## Your turn
 
-Project day is structured as three build sprints with checkpoints, and the sprints are the plan. Do them in order. Do not skip Sprint 1 because "the HTML is the easy part"; a game with no layout has nowhere to render, and you may have to rewrite your MambaScript handlers when the markup changes.
-
-**Sprint 1: HTML + CSS foundation (25 minutes).** Make the folder and the repository first, so every checkpoint below can be a commit: `mkdir -p ~/projects/memory-game && cd ~/projects/memory-game && git init`. The examples on this page use `memory-game`; if you chose another arena, name the folder for that game and nothing else changes. Create `index.html`, `style.css` and `app.mamba`; compile the source to `app.js` and link the CSS in `<head>` and the script with `<script src="app.bundle.js" defer></script>` after bundling `app.js` as described in 3.5. When the program has no module dependencies, a plain `app.js` script is sufficient. Read your quest-log page from the previous session for the script-tag placement, then close it and build the new layout yourself. Build the whole layout before adding behavior: the board area, the score and timer displays, the message line, the start/restart button, and any form your game needs. Hard-code a few pieces (two cards face up, a mole in a hole, the first question) so you can style the states before they exist. Checkpoint: the game is visible, styled and responsive in the browser, and `app.mamba` is still empty.
+**Sprint 1 · HTML and CSS (25 minutes).** Build the screen from your wireframe. Hard-code a few pieces, such as two face-up cards or a mole in a hole, so you can style the states before the game runs. Include a message area and a restart button. Choose two event types now. For example, let a player click a card and use a `change` event on a difficulty menu to start a new round. Two buttons listening for `click` count as just one type. Check that the board fits a narrow screen and the console still says `Arena ready`. Commit the layout.
 
 **Sprint 2: core game logic (40 minutes).** Open `app.mamba` and write the five comment headers. Fill them in the proven order: declare state; write `init()` ending in `render()`; stub `render()` as a `present` of the state; write the handlers one user story at a time, each one guard → update → `render()`; then register the listeners and call `init()` below all function assignments. By the end of the sprint the game should respond to input and the score should change. Checkpoint: you can play, badly, and the console shows the state changing with every click. Commit.
 
@@ -591,7 +617,6 @@ Project day is structured as three build sprints with checkpoints, and the sprin
 Then **deploy (20 minutes)**. On GitHub, create an empty public repository called `memory-game` (no README, no `.gitignore`; the files already exist on your machine). Then, in the game folder:
 
 ```bash
-cd ~/projects/memory-game
 git status --short
 # Review files and commit any final changes before pushing.
 git branch -M main
@@ -603,7 +628,7 @@ git push -u origin main
 
 The remote is the SSH form, `git@github.com:…`, because 1.4 set you up with a key; an HTTPS remote uses separate credentials that a credential manager can store. The GitHub step and the remote can also be one line, as in 1.4: `gh repo create memory-game --public --source=. --remote=origin --push`. Open the URL in an incognito window. If you see a 404, check the deployment status, the URL, the branch and the spelling and location of `index.html`. Then spend the rest of the time **playtesting**: send the URL to a friend or someone in your house and ask four questions. Does it work? Is it fun? Is anything confusing? Any bugs? Write down what they say before you argue with it.
 
-> **Tip:** Test after every handler, not after every hundred lines. Save, refresh, click, read the console. The bug you introduced thirty seconds ago is easy to find; the one from forty minutes ago has friends.
+> **Tip:** Test after every handler, not after every hundred lines. Save, compile, bundle, refresh, click and read the console. The bug you introduced thirty seconds ago is easy to find; the one from forty minutes ago has friends.
 
 ## The quest
 
@@ -612,7 +637,7 @@ The remote is the SSH form, `git@github.com:…`, because 1.4 set you up with a 
 **The Arena Championship: Build Your Browser Game.** This is the Unit 3 project. Pick one arena and build it with MambaScript, its standard library and browser APIs. Write the game logic yourself.
 
 
-- **Option A, Memory Card Game (The Matching Spell).** A grid of 12 to 20 face-down cards (6 to 10 pairs). Click two to flip them; after a short delay they stay up if they match and flip back if they do not. Track attempts and time. Win when every pair is matched. Set a time or attempt limit so a player can also lose. Suggested class: `Card` with `value`, `isFlipped`, `isMatched`, `element`. You will want `shuffle` and a `setTimeout` for the flip-back. Use the live skeleton above as a reference only after your first independent attempt.
+- **Option A, Memory Card Game (The Matching Spell).** A grid of 12 to 20 face-down cards (6 to 10 pairs). Click two to flip them; after a short delay they stay up if they match and flip back if they do not. Track attempts and time. Win when every pair is matched. Set a time or attempt limit so a player can also lose. Suggested class: `Card` with `value`, `isFlipped`, `isMatched`, `element`. You will want `shuffle` and a `setTimeout` for the flip-back. Lock the board while a pair is visible. Test a third click during the delay, then restart during the delay. The new board should stay untouched.
 - **Option B, Whack-a-Mole (Dungeon Whacker).** 9 to 12 holes; moles appear at random for one to two seconds and come faster as time goes on; a 30 to 60 second limit; score and high score. Choose a target score that determines whether the player wins when time runs out. Suggested class: `Mole` with `holeIndex`, `isVisible`, `speed`, `element`. You will want `setInterval`, `clearInterval` and `randomInt`, and you have the shape in stage 2.
 - **Option C, Quiz Game (The Sage's Trial).** At least ten questions with four choices each, shuffled every playthrough; a correct answer gives +10 and green feedback; a wrong answer costs one of three lives and shows red. Win by finishing the questions, lose by running out of lives, then show the final score and a play-again. Suggested class: `Quiz` with `questions`, `currentIndex`, `score`, `lives`.
 - **Option D, Simple RPG Battle (Arena Combat Simulator).** Create a character (name, class); fight three to five enemies in turns; each turn choose normal attack, special, defend or potion; enemies pick attacks at random; damage is attack minus defence (never below zero); potions are limited; a battle log shows every action. Win by defeating every enemy; lose when HP hits zero. Suggested classes: `Character` as the base, `Player` and `Enemy` extending it, and `Battle`. Your Monster Manual from 3.4 is most of this.
@@ -630,7 +655,7 @@ The linked MambaScript reference pages go deeper than one session can. Read them
 
 ## Before next session
 
-The manual Fisher–Yates shuffle remains because implementing and explaining that algorithm is the exercise. This shipped standard library has no `_.shuffle`, so retain the tested shuffle function for the game. Compare membership with the input rather than asserting a random order. `_.sortBy cards, (card) -> card` makes a sorted copy for that comparison. The render loops use `forEvery` with indented bodies because each performs several DOM changes; they do not need an extra callback scope. Follow Session 3.5’s browser bundling command whenever your game uses `_`.
+Keep your `shuffle` function if you need it for cards or questions. Try explaining why the final card needs a chance to stay where it is. Then see if you can explain why changing the labels on the buttons should never change the score.
 
 Before the next language session, in this order.
 

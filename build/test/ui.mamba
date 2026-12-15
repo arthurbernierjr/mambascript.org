@@ -24,7 +24,8 @@ add '/'
 add firstOf('T-DOC')
 add reg.byId['R-ERRORS']?.url
 add firstOf('T-BOOK')
-add firstOf('T-EXAMPLE')
+examples = (p forEvery p in reg.available when p.template is 'T-EXAMPLE')
+add p.url forEvery p in examples
 forEvery lesson in reg.available when lesson.template is 'T-SESSION'
   add lesson.url
 add reg.byId['LEARN']?.url
@@ -141,7 +142,7 @@ main = ->
             rect = img.getBoundingClientRect()
             rect.width / rect.height
           ))
-          g.check sizes.length is 4 and sizes.every((ratio) -> Math.abs(ratio - 1.6) < 0.02), "#{width}: gallery screenshots lost their 16:10 aspect ratio"
+          g.check sizes.length is examples.length and sizes.every((ratio) -> Math.abs(ratio - 1.6) < 0.02), "#{width}: each app needs a 16:10 gallery illustration"
         if url is reg.byId['LEARN']?.url
           g.check (waitForIt page.locator('.course-title').textContent()) is 'SUPER CODER', "#{width}: Learn has no course cover"
           g.check (waitForIt page.locator('main').textContent()).indexOf('Production order') is -1, "#{width}: internal course PRD leaked into Learn"
@@ -159,7 +160,7 @@ main = ->
           waitForIt page.locator('#pg-input').fill('x = (1')
           waitForIt page.waitForFunction((-> not document.querySelector('#pg-diag-pane').hidden and /SyntaxError|Fix:/.test document.querySelector('#pg-diag').textContent), nothing, {timeout: 10000})
           g.check yes, "#{width}: playground diagnostics render"
-        if width is 1440 and reg.byUrl[url]?.template is 'T-SESSION'
+        if width is 1440 and reg.byUrl[url]?.template in ['T-SESSION', 'T-EXAMPLE']
           forEvery live in (man.lives ? []) when live.url is url
             btn = page.locator(".run-btn[data-live][data-stage=\"#{live.name}\"]")
             waitForIt btn.click()

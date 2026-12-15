@@ -1,9 +1,9 @@
 ---
 title: Listening at the Tavern
 subtitle: User Research, Interviews, and Empathy Maps
-hook: "The guild hall is built. Nobody asked for it. Today you pick the capstone idea in one afternoon, open its repo, write seven questions that cannot be answered with a polite lie, and book the people who will answer them."
+hook: "A tutor has sent two texts about Tuesday’s lesson. The spreadsheet shows a blank under Paid? What would you ask before sending a third?"
 read: 60
-artifact: "The capstone repo with docs/research.md: a seven-question interview script that passes the Mom Test, one practice interview logged as P0, an empathy map built from it, and three to five real interviews booked for this week"
+artifact: "A capstone repo with a working problem in README.md and a seven-question guide, fictional P0 log, empathy map, reflection and fieldwork plan in docs/research.md"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,451 +12,351 @@ docs:
   - /docs/hard-parts/design-patterns/
   - /docs/basics/structs-and-types/
 say:
-  - "Ask about the last time it happened, not whether they would use it."
-  - "A quote is an observation. What I think it means is an interpretation, on its own row."
-  - "The shared log says P1, P2, P3. The names live outside the repo."
+  - "Who told you the lesson was unpaid?"
+  - "Could a tutor who had a perfectly ordinary Tuesday answer that question?"
+  - "Show me the row where the tutor said that. Which words did you add?"
 ---
 
 ## The hook
 
-For seven units somebody else chose what you built. The quest list, the slate, the spellbook, the guild hall: each one arrived with its models and routes already decided, and your job was to make them work. The guild hall is deployed and tested, and it has one honest flaw. Nobody asked for it. It was a lesson, not a product. The capstone is different. It will be a product for a specific person who does a specific task today and finds it annoying, and the only way to know what that person needs is to ask them, carefully, without telling them your idea first.
+The guild hall passes every test you wrote for it. At the tavern you tell a tutor about the inbox. You can already picture the next feature.
 
-By the end of this session the capstone exists as a folder, a repo, and a single file. The folder is `~/projects/<capstone-name>`, with a name you pick this afternoon by a method short enough to finish before dinner. The file is `docs/research.md`. It holds a seven-question interview script in which every question asks about something that already happened, one practice interview you run on a friend and log as P0, an empathy map built from that practice, and a schedule with three to five real people booked for twenty-minute calls before Session 8.4. You will also learn the one rule that makes the rest of the unit honest: the shared file says P1, P2, P3. The names stay on your phone.
+“Would you use it to remind people to pay for lessons?”
 
-> *The tavern is loud, and everyone in it will tell you your quest sounds wonderful. The adventurers who actually paid for the last one are sitting in the corner, and they will tell you what went wrong if you ask about Tuesday instead of about your plan.*
+“Oh, that sounds lovely.”
+
+You get as far as writing **Send reminder** on a spare quest card before the tutor says, “I sent two about Tuesday.”
+
+Two reminders! You underline the title.
+
+Put the pencil down for a minute. You get one more question. **What do you ask?**
+
+Keep your question. We’ll come back for it when we know how Tuesday ended.
 
 ## The idea
 
-### Pick the idea in one afternoon
+### Pick a decision you can still change
 
-You do not need a startup. You need one person and one task. Here is the method. Set a timer for ninety minutes and do the steps in order; the timer is there so you stop when it rings, not so you work faster.
+In [Clearing the Training Dungeon](/learn/7-4-clearing-the-training-dungeon/) you had a rule and you looked for a test that could catch somebody breaking it. Today you have to work out which rule to write. You could build an impeccable test that sends a reminder for every blank cell in a spreadsheet. Who decided a blank means a payment is late?
 
-First, list ten tasks. Each one is something you or somebody you can message today did in the last month using a spreadsheet, a group chat, a paper notebook, or a tool they complained about. Write the person and the task, nothing else: "independent tutors, keeping track of who has paid", "a friend who runs a climbing club, collecting dues", "my cousin, planning meals for a shared flat". Do not write solutions. If a line contains the word "app", cross it out and write the task again.
+Your capstone starts with a person doing a job. A **research question** is something you need to find out before you decide what to build. An **interview question** gets someone talking about an occasion when they did that job. You can hear the difference if you imagine sitting across the table.
 
-Second, cross out any line where you cannot name three real people who do that task and whom you could message this week. Not a demographic. Three names. The interviews in 8.4 are not optional, and a task with no reachable people is a task you cannot research.
+| At your desk | At the tavern |
+| --- | --- |
+| What tells a tutor a payment is outstanding? | “Walk me through the last lesson you checked on. Where did you start?” |
+| Should the first screen help with checking or with chasing? | “What were you doing just before you sent that text?” |
+| Would a reminder have made things worse? | “What happened after the second text?” |
 
-Third, cross out any line where the smallest useful version needs something you have not built. Accounts, a list, a form, a detail page, a relationship between two models, and one thing that is specific to the task: that is the shape of the guild hall, and that is the shape Unit 12 can finish in four sprints. Payments and AI arrive in Unit 10 and can join later. A capstone that is "like Uber" cannot.
+The last two questions on the right only make sense once the tutor brings up a text. That’s the pleasure of a good follow-up. A minute ago you didn’t know enough to ask it.
 
-Fourth, of what is left, pick the line where you have heard a specific complaint, from a specific person, on a specific day. "She said she texted the same client twice about the same invoice and felt awkward both times." That memory is worth more than a market.
+### Find a capstone in an afternoon
 
-Fifth, write the idea as one sentence with no solution in it: a person, a task they do today, the tool they use, and what goes wrong. Three examples of the sentence, so you can hear the shape:
+Give yourself up to ninety minutes if you need to choose a topic. If you already have one, try it against these four tests. You can also follow the tutor all the way through the unit and do the second case in this lesson on your own.
 
-- "Independent tutors keep track of which clients have paid in a spreadsheet, and they lose track of who still owes them after the second missed lesson."
-- "A community garden coordinator assigns plots and watering turns over a group chat, and the schedule is wrong by the second week."
-- "A small bakery takes pre-orders for weekend cakes over Instagram messages, and twice a month they bake the wrong number."
+1. **Can you describe a recent job?** List up to ten small tasks people did last month. Collecting club dues, assigning garden shifts and counting cake orders will do. For each, write the role, the task and the tool they used. Leave names out. Look for a moment when someone had to stop and decide what to do next.
+2. **How could you learn about it?** Think of ways to reach three people who did the job recently. Include people whose system worked. If you have no access, circle a task you understand well enough to rehearse and mark it untested. Difficulty finding participants tells you about your reach. It tells you very little about demand.
+3. **Could you finish one useful part?** Picture four sprints in Unit 12. You’ve built accounts, forms, linked records and lists. A tutor checking a lesson against a list fits. Moving money between people adds a whole second job. Leave that out.
+4. **What might go wrong?** Choose one incident that makes you curious. Write a sentence that could turn out to be wrong. Keep the proposed feature on the back of the card.
 
-That sentence is the capstone idea. The solution is not in it on purpose. You will write a solution in 8.2, after you have a backlog, and you will revise it in 8.4, after real people have talked to you. Pick a folder name now, short and lower-case with hyphens, the way every project since Unit 2 has been named: `tutor-ledger`, `plot-rota`, `cake-orders`. That is `<capstone-name>` for the rest of the path.
+For `tutor-ledger`, I wrote down a working hypothesis.
 
-### Why you ask about last Tuesday, not next year
+> Independent tutors keep track of which clients have paid in a spreadsheet, and they lose track of who still owes them after the second missed lesson.
 
-The Mom Test is a short book by Rob Fitzpatrick, and its premise is that people lie to you to be nice, most of all the people who love you. The title is the test: a question is a good question if your mother could not answer it with a kind lie. "Would you use an app that tracks who has paid?" fails. She would. "When did a client last pay you late, and what did you do about it?" passes. She either has a story or she does not, and either answer is evidence.
-
-The four rules are short enough to keep on a sticky note.
-
-1. Talk about their life, not your idea.
-2. Ask about specifics in the past, not hypotheticals about the future.
-3. Talk less, listen more.
-4. Push for commitment and advancement, not compliments.
-
-The same rules as a table of questions you will be tempted to ask, and the question to ask instead.
-
-| Bad question (fails the test) | Why it fails | Good question (passes) |
-|---|---|---|
-| "Would you use an app that does X?" | Hypothetical future, invites a polite yes | "How do you currently handle X?" |
-| "Do you think this is a good idea?" | Begs for a compliment | "What have you tried to solve this?" |
-| "Would you pay ten dollars a month for this?" | Imaginary money costs nothing | "What do you spend on this today, in money or hours?" |
-| "Do you have this problem?" | Leading; yes is free | "Tell me about the last time you dealt with X." |
-| "What features would you want?" | A wish list skips the problem behind the request | "Walk me through what you did the last time you did X." |
-
-Three kinds of bad data come out of conversations, and you will hear all three this week. Compliments: "That sounds awesome." Fluff: "I would definitely use that." Ideas: "You should add a feature that..." A compliment is worth nothing. Fluff is a hypothetical dressed as a promise. An idea is a clue about a problem, and your job is to ask what happened the last time that problem showed up, not to write the feature down.
-
-The difference, in one exchange. Bad: "I am building a meal planning app. Do you think that is useful?" "Oh yeah, totally." Good: "When did you last plan meals for the week? Walk me through what happened." "Honestly, I tried once three months ago and gave up by Wednesday because I forgot to buy half the ingredients." The second answer gives you a lead. Ask how they made their shopping list and where those ingredients got lost.
-
-### Research starts with a decision
-
-Write the product decision the interviews should inform before you write a question. "Learn about tutors" is too broad to guide twenty minutes. "Understand how independent tutors notice that a lesson is unpaid, and what they do next" names a context, a behavior, and an uncertainty. From that sentence the questions fall out: the most recent unpaid lesson, the tools they opened, the moment it went wrong, the workaround.
-
-Separate the research question from the interview question. You want to know whether reminders would be valuable. You do not ask "Would reminders help?", because the answer is yes and it means nothing. You ask how they notice an overdue payment now, what happens next, and what the delay costs them. The participant supplies the story. You interpret its implications afterward, in the file, with the interpretation on its own row.
-
-### The script has a shape
-
-A twenty-minute interview has five parts, and you write all five down even though you will not read them aloud word for word.
-
-1. **Warm-up.** Who you are, what the broad area is (never your idea), how long it takes, how the notes will be used, and a separate question asking if it is fine to take notes.
-2. **Context.** Two questions about their world: what they do, how often the situation comes up.
-3. **Problem exploration.** Three questions about the pain, each with follow-ups. "Tell me about the last time." "What was the hardest part?" "What happened next?"
-4. **Current solutions.** Two questions about what they do today: the tools, how they found them, what is missing, what they tried and stopped using.
-5. **Wrap-up.** Anything you did not ask about, and whether they know one or two other people who deal with the same thing. That second question is how your list of three becomes five.
-
-Seven numbered questions, each with at least one follow-up. Seven is the number everywhere in this unit. The follow-ups matter more than the questions. "Tell me more about that" and "What happened next?" are the two most useful sentences you will say all week. Silence is fine. Let them think. Write during the conversation, in shorthand, and write the full notes within a day while the voice is still in your head.
-
-### Consent and the anonymised log
-
-Before the first question, say what the research is for, how long it will take, and what happens to the notes. Ask separately before recording; a person can say yes to notes and no to a recording, and they can skip any question. Collect the minimum. You need the workflow, not their employer, their health, or a screenshot of their bank app.
-
-Keep original notes private. Before publishing a quote, get permission to share it publicly and remove details that could identify the speaker. Use a paraphrase marked as such when needed. The log you push to GitHub uses participant IDs: P0 for the practice interview, then P1, P2, P3 in the order the real interviews happen. The mapping from id to name lives in one place that is not the repo: a note on your phone, or a file in your home folder such as `~/participants-private.md`. Never a gitignored file inside the capstone; someone un-ignores it in a year. When the write-up is done and the spec is written in 8.4, delete the raw notes you no longer need.
-
-Recruit for behavior, not convenience. The friend you interview today is practice. Their desire to encourage you distorts the evidence, which is why the practice interview is labelled P0 and its empathy map says "practice" at the top. The real interviews are with people who did the task in the last month and can describe a specific afternoon when it went badly. Five conversations can reveal a pattern. They cannot give you a percentage, and the file should never pretend otherwise.
-
-### The empathy map and the gap
-
-An empathy map is four boxes you fill from the notes after the conversation.
-
-**Says** holds direct quotes, in their exact words, including the sigh. **Thinks** holds what they probably believe but did not say, inferred from context, and it is labelled as inference. **Does** holds observable actions: what they opened, what they typed, who they asked, how many apps it took. **Feels** holds emotional states you heard or saw: frustration, relief, guilt, anxiety.
-
-The valuable row is the gap between Says and Does. "I always chase late payers the same day" in Says, next to "has not sent a reminder in six weeks" in Does, tells you the intention is real and the execution barrier is real, which is where a product lives. Empty cells are allowed. An honest map with a blank Feels box is more useful than a full map padded with guesses.
-
-From the map you write three kinds of insight: pain points (where the frustration is, where they give up), unmet needs (what they are working around, the hacks), and opportunities (where you could remove a step, automate a chore, or make a status visible). Each insight points back at the quote or action it came from.
-
-The napkin version: pick a person and a task. Write a decision the interviews should inform. Ask seven questions about the past. Separate what they said from what you think it means. Store the ids in the repo and the names outside it. Map says, thinks, does, feels, and look for the gap.
+That’s a surprisingly specific claim about missed lessons. Underline it. Can you remember the tutor saying anything about missing even one? If you can’t, you’ve already found something to investigate. Give yourself permission to change the sentence in [Field Work](/learn/8-4-field-work/).
 
 ![](diagram:session-8-1/fig1-model)
 
-### Ask the model to be the skeptic
+![](trace:tavernPrompt)
 
-The prompt habit from [5.2](/learn/5-2-advanced-incantations/) has a real job here. Paste the four rules and your seven questions into the AI chat you set up in Unit 5 and ask it to grade each question as "asks about a concrete past event", "asks about a hypothetical future", or "contains my solution", and to rewrite the failing ones. Then decide yourself. The model is good at spotting "would you" and bad at knowing your tutor. Keep the rewrites that still sound like something you would say to a person at a kitchen table.
+### Give the other person room to disagree
+
+Rob Fitzpatrick’s *The Mom Test* gives us a useful challenge. Could someone who wants to encourage you answer your question with a compliment and be done? Your friend might genuinely love the idea of your app. You still wouldn’t know what they did on Tuesday.
+
+Ask about a particular occasion. Listen for a verb. If the person says “I checked,” find out what they checked. Give them a few seconds to remember before you offer any possibilities. Try the repairs below out loud. Cover the last column and make your own first.
+
+| Tempting question | What you gave away | Another way in |
+| --- | --- | --- |
+| “Would you use my ledger?” | The product and the answer you hope for | “How did you keep track of the last lesson?” |
+| “How much time did you waste?” | You decided it was wasted. | “What else was happening while you checked?” |
+| “When did you last forget to chase someone?” | You decided they forgot. | “What happened once you finished checking?” |
+| “Would you pay for automatic reminders?” | You selected the fix. | “What did you use last time? How did you get it?” |
+
+A question can start with “When did you last…” and still put words in someone’s mouth. Try answering the third one as a tutor who gets paid in advance.
 
 ## The demonstration
 
-One worked example, start to finish, for the idea sentence "Independent tutors keep track of which clients have paid in a spreadsheet, and they lose track of who still owes them after the second missed lesson." The folder is `tutor-ledger`. Yours will have a different name and the same steps.
+### Set the table
 
-Make the folder and the repo first, so the research has somewhere to live. Nothing is running from Unit 7; this unit starts no servers.
+Everything in the tavern scene is fictional. You can finish the lesson with a text editor, a terminal with Git and the practice material here. No server, account on a hosting service or access to a tutor required. For a paper rehearsal, keep the same headings in a notebook and mark the Git steps pending.
+
+Use a fresh folder under your projects directory. Substitute your own short project name for `tutor-ledger` if you’ve picked one. Run each line separately and stop if a command fails. If the project folder already exists, check where you are and choose a fresh name before writing files.
 
 ```bash
-mkdir -p ~/projects/tutor-ledger/docs
-cd ~/projects/tutor-ledger
+mkdir -p ~/projects
+cd ~/projects
+mkdir tutor-ledger
+cd tutor-ledger
 git init -b main
+mkdir docs
+git status --short --branch
 ```
 
-```text
-Initialized empty Git repository in ~/projects/tutor-ledger/.git/
-```
-
-A README with the idea sentence is the first commit. The sentence is the one thing about the capstone that should not change this week.
-
-```bash
-printf '# tutor-ledger\n\nIndependent tutors keep track of which clients have paid in a spreadsheet, and they lose track of who still owes them after the second missed lesson.\n' > README.md
-git add README.md
-git commit -m "Capstone idea"
-gh repo create tutor-ledger --public --source=. --push
-```
-
-```text
-✓ Created repository you/tutor-ledger on GitHub
-✓ Added remote https://example.org/learner/tutor-ledger.git
-✓ Pushed commits to https://example.org/learner/tutor-ledger.git
-```
-
-Now the research file. Copy this into `docs/research.md` and fill it in. The example that follows the template is the same file filled for the tutor ledger.
+Look for `## No commits yet on main`. Open `README.md` in your editor and save the project title and your hypothesis. Inside the `docs` folder create `research.md`. This is the version someone else could safely read. It holds invented practice material, your questions and a plan. Keep every real conversation, contact, appointment and consent record outside the repository, including private repositories.
 
 ```markdown
-# Research: <capstone-name>
+# Research for tutor-ledger
 
-## Idea sentence
-<person> does <task> today with <tool>, and <what goes wrong>.
+## Decision
+Should the first screen help a tutor check a payment or ask for it?
 
-## Decision this research informs
-<one sentence naming a context, a behavior, and an uncertainty>
+## Interview guide
+Opening, seven questions with follow-ups, closing
 
-## Interview script (20 minutes)
+## P0 (fictional practice)
+Numbered rows, each marked Report, Observation or Interpretation
 
-### Warm-up
-"Thanks for making time. I am looking into how <broad area, not the idea>
-works for people like you. It takes about twenty minutes, there are no
-right answers, and I will use anonymised notes for a project. Is it okay
-if I take notes?"
+## Empathy map (P0)
+Says / Thinks (inferred) / Does / Feels
 
-### Context
-1. <question>
-   - Follow-up: <question>
-2. <question>
-   - Follow-up: <question>
+## Insights and reflection
+Pain point, possible need, opportunity, question to change
 
-### Problem exploration
-3. "Tell me about the last time <the task went wrong>. Walk me through it."
-   - Follow-up: "What was the hardest part?"
-   - Follow-up: "What happened next?"
-4. <question>
-   - Follow-up: <question>
-5. <question>
-   - Follow-up: <question>
-
-### Current solutions
-6. <question>
-   - Follow-up: <question>
-7. <question>
-   - Follow-up: <question>
-
-### Wrap-up
-"Is there anything about <area> I should have asked about? And do you know
-one or two other people who deal with this that I could talk to?"
-
-## Schedule
-| id | who (role only) | date | format | booked |
-|---|---|---|---|---|
-| P1 | | | | no |
-| P2 | | | | no |
-| P3 | | | | no |
-
-## Interview log
-
-### P0 (practice; not evidence)
-- date:
-- role:
-- consent: notes yes / recording no
-
-| kind | text |
-|---|---|
-| observation | |
-| interpretation | |
-
-## Empathy map (P0, practice)
-| Says | Thinks (inferred) |
-|---|---|
-| | |
-
-| Does | Feels |
-|---|---|
-| | |
-
-## Insights
-- Pain point:
-- Unmet need:
-- Opportunity:
-
-## Reflection
-<three to five sentences: which question worked, which one you would change>
+## Fieldwork plan
+Who qualifies, how to invite them, when to check progress, what remains untested
 ```
 
-The filled example. Only the parts that change are shown; the headings are the template's.
+### Open with permission
 
-```markdown
-## Idea sentence
-Independent tutors keep track of which clients have paid in a spreadsheet,
-and they lose track of who still owes them after the second missed lesson.
+Suppose you get twenty minutes with a tutor. Take two minutes to explain the invitation and ask permission. Choose a time to delete the notes that you can actually honor, and tell the person when that is. Here’s a rehearsal for someone working alone.
 
-## Decision this research informs
-Understand how independent tutors notice that a lesson is unpaid, and what
-they do in the hour after they notice.
+> “I’m learning how tutors keep track of lessons and payments for a course project. We have twenty minutes. You can skip anything or stop at any time. Please leave out names and amounts, and keep your accounts closed. I won’t record us or publish your answers. I’d use what I learn to decide what to build. Are you comfortable talking about that?”
 
-### Context
-1. "Tell me about your tutoring at the moment: how many clients, how often,
-   how you get paid."
-   - Follow-up: "How long has it worked that way?"
-2. "How often does a lesson go unpaid for more than a week?"
-   - Follow-up: "When was the most recent one?"
+Wait. If they agree, ask separately.
 
-### Problem exploration
-3. "Tell me about the last time a client was late paying. Walk me through
-   it from the moment you noticed."
-   - Follow-up: "What was the hardest part?"
-   - Follow-up: "What happened next?"
-4. "What did you have to open or check to work out who still owed you?"
-   - Follow-up: "How long did that take?"
-5. "Has a payment ever slipped through completely? What happened?"
-   - Follow-up: "How did you find out?"
+> “May I take brief written notes for myself? Only I’ll read them. I’ll delete them when I finish my project plan on Friday.”
 
-### Current solutions
-6. "What do you use right now to keep track of lessons and payments?"
-   - Follow-up: "How did you end up with that setup?"
-   - Follow-up: "What is missing from it?"
-7. "Have you tried anything else and stopped? What happened?"
-   - Follow-up: "At what point did you stop?"
-```
+A no to the conversation ends it. A no to notes means put the pen away. Continue only if they still want to talk. Don’t reconstruct their answers afterward. If someone changes their mind, stop and honor their request about the notes. A yes here gives you no permission to quote them publicly, show a screenshot, upload their words to a model or share a recording. This exercise uses no recordings.
 
-Grade the seven against the table. None contains "would you". None mentions a ledger, an app, a reminder, or a dashboard. Question 3 asks for the last time a payment was late. Question 6 asks what the tutor uses right now. Question 2 asks for a frequency, which is a number the person can actually know, not a prediction. That is a script that passes.
+### Ask seven questions
 
-Then the practice interview. The friend in this example tutors maths on weekends, which makes her a fair practice subject and a biased one; she is P0, and the file says so. Twenty minutes, phone call, notes only. The log is two columns and every row is tagged.
+Here’s the complete middle of the guide. Take about four minutes for context, eight to follow the episode and four for the last two questions. Keep two minutes for closing. Each question has a follow-up you can use if the answer leaves room for it. Skip anything already covered.
 
-```markdown
-### P0 (practice; not evidence)
-- date: 2026-11-04
-- role: part-time maths tutor, four clients
-- consent: notes yes / recording no
+| # | Ask | Follow the answer |
+| --- | --- | --- |
+| 1 | “Tell me about the last lesson you taught.” | “How was payment arranged for that one?” |
+| 2 | “What did you keep track of that week?” | “Where did you put that information?” |
+| 3 | “Walk me through the last time you checked whether a lesson had been paid for.” | “What started that check?” |
+| 4 | “What did you look at first?” | “What did that tell you?” |
+| 5 | “What did you do next?” | “How did it turn out?” |
+| 6 | “What did you use to keep a record that time?” | “How did you settle on that method?” |
+| 7 | “When did you last handle it a different way, if ever?” | “What made you change course that day?” |
 
-| kind | text |
-|---|---|
-| observation | "I have a Google Sheet with a column called Paid? and I fill it in when I remember." |
-| observation | Opened the bank app first, then the sheet, then the WhatsApp chat with the parent, to answer "who owes me". |
-| observation | "I texted her twice about the same lesson and felt awkward both times." |
-| observation | "When a parent pays without me asking, I feel relieved." |
-| interpretation | The awkwardness, not the spreadsheet, is what delays the second reminder. |
-| observation | "I once just let it go. It was thirty pounds and I could not face asking a third time." |
-| interpretation | A visible, neutral status might replace the personal text; worth asking real tutors. |
-```
+If the tutor says the school takes care of everything, pause at question three. “What was the last thing you did before the school took over?” You may have found the edge of the job. Don’t make them invent the rest to finish your table.
 
-The empathy map comes from those rows and nowhere else.
+Close with “What did I miss?” Then repeat the sequence as you understood it and invite corrections. Thank them. If they volunteer to help recruit, give them an invitation they can pass along. The next person gets to decide whether to contact you.
 
-```markdown
-## Empathy map (P0, practice)
-| Says | Thinks (inferred) |
-|---|---|
-| "I fill it in when I remember." | "I should be more organised than this." |
-| "I texted her twice about the same lesson and felt awkward both times." | "Asking a third time makes me look petty." |
+### Come back to Tuesday
 
-| Does | Feels |
-|---|---|
-| Checks three apps to answer one question. | Awkward when chasing. |
-| Let a thirty-pound lesson go unpaid rather than ask again. | Relieved when a parent pays without being asked. |
+Read your opening question again. Mine was “What happened after the second text?” Listen to the answer before you turn the quest card over.
 
-## Insights
-- Pain point: answering "who owes me" takes three apps and a memory.
-- Unmet need: a way to chase that does not feel personal.
-- Opportunity: a status a tutor can see in one place, before any reminder is sent.
-```
+**Tuesday’s sheet (fictional practice)**
 
-Notice what the map does not contain: her name, her clients' names, the amount beyond a round figure she volunteered, and any feature. The opportunity row is a direction, not a story. Stories come in 8.2.
+| Lesson | Paid? |
+| --- | --- |
+| Tuesday | |
 
-The schedule is the last block you fill before you push. In the example, five people were messaged on the Wednesday evening with one sentence each ("I am doing a small research project on how tutors keep track of payments; could I have twenty minutes on a call this week?") and three said yes by Friday.
+You see a blank under *Paid?* Which label can you defend right now, **Unpaid** or **Needs checking**? Make your choice before you read on.
 
-```markdown
-## Schedule
-| id | who (role only) | date | format | booked |
-|---|---|---|---|---|
-| P1 | full-time tutor, 12 clients | 2026-11-07 | video | yes |
-| P2 | tutor via an agency and privately | 2026-11-08 | phone | yes |
-| P3 | music teacher, pays per term | 2026-11-10 | video | yes |
-| P4 | tutor from P1's referral | | | asked |
-| P5 | | | | no |
-```
+Here’s that decision in a small Kofu worksheet. Pick a button in your head. Hold on to your reason.
 
-Three of the five booked before 8.4. The names and numbers are in `~/participants-private.md`, which is not in the repo and never will be.
+![](checkpoint:choice)
 
-Here is a small model you can run here. It proves three things about the file you are about to write: that a question containing a hypothetical is flagged and a question about a recent event is not, that interpretations in the log are kept but not counted as evidence, and that known names in the participant field become IDs. The example rejects unknown participants and leaves the text untouched. Check free text separately for identifying details. It does not prove your questions are good, that your friend told you the truth, or that three people will turn up. Those you verify by doing them.
+### P0 (fictional practice)
+
+| Row | Kind | Note |
+| --- | --- | --- |
+| 1 | Report | “I leave Paid? blank until I check.” |
+| 2 | Report | The tutor says they opened the bank app, then the sheet, then the chat. |
+| 3 | Report | “I texted twice about the same lesson. It felt awkward both times.” |
+| 4 | Report | “The second time, they’d already paid.” |
+| 5 | Report | The tutor says they marked the lesson paid after matching the transfer. |
+| 6 | Interpretation | The sheet may have been out of date when the tutor sent the second text. |
+| 7 | Interpretation | A statement link might make it easier to ask about a payment. |
+
+**Needs checking** is the most you could say from that blank. Row 4 is the reason I’m glad we kept the pencil down. Now turn the card over and write **Check before asking**. Imagine how different the two versions of that first screen would be.
+
+We heard the tutor describe opening three apps. We didn’t watch it happen. **Report** records what someone told us, with quotation marks reserved for exact words. **Observation** records what we directly saw or heard happening, such as a person opening a second tab during a demonstration with dummy records. **Interpretation** records the meaning we supplied. Keep it on its own row, even when it feels obvious. We know the tutor says the payment came before the second text. Did they update the sheet before that text or after it? We still need to ask.
+
+![](trace:tavernRows)
+
+### Draw a map you can question
+
+An **empathy map** gathers what you learned about one person in one situation. Try to fill the four boxes from rows 1–5. Put a row number beside every entry. The temptation is to write “I’m hopeless with money” in the tutor’s voice. Find the row that gives you those words before you use them.
+
+| Box | P0, fictional practice |
+| --- | --- |
+| Says | “I leave Paid? blank until I check.” (1) “The second time, they’d already paid.” (4) |
+| Thinks | The tutor may treat a blank as a cue to look elsewhere. Inference from 1 and 2. |
+| Does | Reports checking three apps (2) and marking the lesson paid after matching a transfer (5). |
+| Feels | Says both texts felt awkward (3). How the tutor felt after finding the transfer is unknown. |
+
+You can leave a box empty. A pause is something you can hear. Embarrassment is one possible explanation for it. Silence might just mean the person is trying to remember which tab came first.
+
+Now attach three short lines to your map.
+
+- **Pain point.** Asking twice felt awkward, and the second message came after payment (3, 4).
+- **Possible need.** The tutor may need a way to tell whether a payment has been checked before acting (1, 4, 5).
+- **Opportunity.** Try showing which lessons still need checking. Compare that with simply adding a “Checked” column to the existing sheet (1, 5).
+
+What became of the statement link in row 7? I thought of it. The tutor never asked for it. I can keep it on the back of the card as an **assumption**. The same goes for my new screen. P0 is practice. It gives me a better question for the field and zero findings about real tutors.
+
+My three-sentence reflection goes under the map.
+
+> Asking what happened after the second text turned up a payment I’d assumed was missing. I still don’t know when the sheet changed. Next time I’ll ask “What did you do when you found the transfer?” and give the tutor time to take me through it.
+
+### Run a check on your own reasoning
+
+Predict the three counts. What changes if you turn row 7 into a report? What changes if somebody cites row 8?
+
+The little program below stores only the row numbers and labels for Tuesday. A reference to a practice row can explain where an idea came from. It can’t turn that idea into field evidence. Find the test that checks the total number of reports. Then find the one that checks the label on a particular row.
 
 ```mamba run=checkpoint-8-1
 check = (condition :: Boolean, message :: String) ->
-  panic make Error message unless condition
+  panic make Error "FAIL: #{message}" unless condition
   present 'PASS:', message
 
-hypothetical = [/\bwould you\b/i, /\bdo you think\b/i, /\bgood idea\b/i, /\bwhat features\b/i, /\bmy app\b/i, /\bdo you have this problem\b/i]
+struct Note
+  row :: Int
+  kind :: String
 
-concrete = [/\blast time\b/i, /\bwalk me through\b/i, /\bcurrently\b/i, /\bright now\b/i, /\bwhat did you\b/i, /\bhow do you\b/i, /\bwhat happened\b/i, /\bhow often\b/i]
-
-momTest = (question :: String) ->
-  matchesQuestion = (pattern) -> pattern.test question
-  if _.some hypothetical, matchesQuestion
-    'fails'
-  otherwise if _.some concrete, matchesQuestion
-    'passes'
-  otherwise
-    'unclear'
-
-script = ["Would you use an app that tracks which clients have paid?", "Walk me through the last time a client paid you late.", "How do you currently keep track of who owes you money?", "Do you think a reminder feature is a good idea?", "What did you do the last time you noticed a lesson was unpaid?"]
-
-graded = _.map script, momTest
-
-check _.filter(graded, (g) ->
-  g is "fails"
-).length is 2, "two of the five questions fail the Mom Test"
-
-check graded[1] is "passes" and graded[2] is "passes" and graded[4] is "passes", "questions about a recent concrete experience pass"
-
-log = [
-  {kind: "observation", text: "Opened the bank app, then the sheet, then the chat"}
-  {kind: "interpretation", text: "Awkwardness delays the second reminder"}
-  {kind: "observation", text: "\"I texted her twice and felt awkward both times\""}
-  {kind: "observation", text: "Let a thirty-pound lesson go rather than ask again"}
+practice :: Note[] = [
+  {row: 1, kind: 'report'}
+  {row: 2, kind: 'report'}
+  {row: 3, kind: 'report'}
+  {row: 4, kind: 'report'}
+  {row: 5, kind: 'report'}
+  {row: 6, kind: 'interpretation'}
+  {row: 7, kind: 'interpretation'}
 ]
 
-evidence = _.filter log, (n) ->
-  n.kind is "observation"
+reports = (note forEvery note in practice when note.kind is 'report')
+guesses = (note forEvery note in practice when note.kind is 'interpretation')
+check reports.length is 5, 'five reports about Tuesday'
+check guesses.length is 2, 'two interpretations stay visible'
 
-check evidence.length is 3, "interpretations are not counted as observations"
-check log.length - evidence.length is 1, "the interpretation stays in the log on its own row"
+sourceFor = (row :: Int) ->
+  note = practice.find (entry) -> entry.row is row
+  return 'missing row' unless note exists
+  "P0 #{note.kind}"
 
-anonymise = (entries, people) ->
-  ids = make Map _.map people, (name, i) ->
-    [name, "P#{i + 1}"]
-  _.map entries, (e) ->
-    panic make Error "Unknown participant" unless ids.has e.who
-    who: ids.get e.who
-    text: e.text
+check sourceFor(4) is 'P0 report', 'the second text has a source'
+check sourceFor(7) is 'P0 interpretation', 'the statement link is a guess'
+check sourceFor(8) is 'missing row', 'row 8 cannot be cited'
 
-shared = anonymise [{who: "Maya", text: "texted twice"}, {who: "Theo", text: "bank app first"}], ["Maya", "Theo"]
-
-check _.every(shared, (e) ->
-  /^P\d+$/.test e.who
-), "every entry in the shared log carries a participant id"
-
-check _.every(["Maya", "Theo"], (name) -> JSON.stringify(shared).indexOf(name) is -1), "neither sample name survives in this fixture"
-
-present "ok: checkpoint-8-1"
+observations = (entry forEvery entry in practice when entry.kind is 'observation')
+check observations.length is 0, 'no directly observed actions in this exercise'
+present 'ok: checkpoint-8-1'
 ```
+
+![](checkpoint:checkpoint-8-1)
+
+Expect five reports, two interpretations and zero directly observed actions. Row 8 has no match. In a scratch copy, swap the labels on rows 4 and 7. The first two counts still pass. The first check that knows what happened on Tuesday catches the swap. Restore the labels. Could the code catch a made-up sentence typed under the right heading? You have to read the source for that.
+
+### Can a type settle the argument?
+
+Run the four calls under **Which mistakes can a type catch?** in [Structs and types](/docs/basics/structs-and-types/). Compare the last line with row 7 of the practice log.
+
+![](checkpoint:label)
+
+The word `report` is an allowed label. Row 7 is still a guess. A well-formed label can misrepresent the conversation.
 
 ## Where it breaks
 
 ![](diagram:session-8-1/fig2-diagnosis)
 
-### Leading question
+### You get seven yeses
 
-The symptom is a log full of yes. Every participant agreed, nobody told a story, and the empathy map has a Says column of compliments and an empty Does column. The cause is that you handed them the answer: "Would you use an app that tracks who has paid?" contains your solution and a hypothetical, and a kind person says yes to both. The fix is to go back to the script and cross out every question that contains your idea or the word "would". Replace each one with the last time the problem happened: what they opened, what they typed, where it got annoying, what they did instead. Their verbs are the evidence. If they bring up a solution themselves, write it down as an observation, and still ask what they do today.
+Look at the first yes. Did you ask “Did that make you angry?” Cross out the emotion and ask “What was that like?” Did you ask “Was it hard to find the payment?” Ask what they looked at and what happened. You’re allowed to hear “It took two seconds.” Write that down too. It could save you a sprint.
 
-### Friends flatter the idea
+If you want a second reader, try the critique technique from [Advanced Incantations](/learn/5-2-advanced-incantations/) with **only the fictional script**. Ask the reader to underline every word that assumes a problem, then answer as a tutor paid in advance. A keyword search for “would you” would miss “How much time did you waste?” You decide which changes make the conversation easier.
 
-The symptom is three enthusiastic interviews and nothing in the Does column that resembles the task. The cause is recruitment: you interviewed people who like you instead of people who did the task last month, and encouraging a friend is a different activity from describing a bad afternoon. The fix is in the schedule table. P0 is practice and is labelled practice. P1 to P5 are people who can name a specific day the task went wrong, found through the wrap-up question, a community the task lives in, or a message to someone two hops away. If you cannot find anyone who has the problem, write that down as the finding of the week. Do not replace them with a more supportive audience.
+### Everyone loves the idea
 
-### Private detail retained
+Encouragement feels good. Thank the person, then ask about the last occasion they did the task. Can they remember one? A friend who doesn’t teach can rehearse your opening and point out a confusing question. Save fieldwork for people who actually did the job. A quiet week with no replies goes down as “no interviews yet.” It doesn’t tell you that tutors love the idea or that they hate it.
 
-The symptom is a pushed file that contains a first name, an employer, a client's name, a health detail, or a screenshot of a spreadsheet with amounts next to names. The cause is that you captured everything in the moment and never separated the shared log from the private note. The fix has three parts. Say what you are collecting before you start, and collect the minimum. Keep the id-to-name mapping outside the repo and refer to P1 in every file that goes to GitHub. When a detail has already been pushed, remove it, commit, and treat the history as public from that moment; a research habit that leaks is a product risk you built before you had a product.
+### Someone starts sharing a screen
+
+Interrupt gently. “Please keep that private. Can you talk me through the steps without opening it?” If your notes would identify somebody through a combination of details, replacing their name with P1 won’t fix that. Keep the notes out of Git, course uploads, issue trackers and chat tools. If you accidentally include private material, stop sharing, restrict access and seek help from whoever manages the repository to address copies and history. A later edit leaves earlier commits intact.
 
 ## Your turn
 
-The example above was the tutor ledger. Now do it for the idea you chose this afternoon. Every step has a command or a file and the line you should see.
+### Solve a second case without the tutor
 
-1. Pick the idea with the ninety-minute method, write the one sentence, and choose `<capstone-name>`. Replace the entire placeholder, including both angle brackets, before you run a shell command. Then create the folder and the repo.
+A fictional garden coordinator says, “I crossed my name off the watering rota on Saturday. I’d already watered on Friday. On Sunday we both turned up.” You ask what happened next. “We checked the chat. We’d been looking at different photos of the rota. We watered together. I was glad of the company.”
 
-   ```bash
-   mkdir -p ~/projects/<capstone-name>/docs
-   cd ~/projects/<capstone-name>
-   git init -b main
-   ```
+Before you read my attempt, write the next question. Build a fresh P0 log for this project. Find at least five things the coordinator reported. Put one interpretation on a separate row. Fill the four boxes and give one alternative explanation for the Sunday visit. What could you write under Feels without guessing?
 
-   You should see `Initialized empty Git repository in ~/projects/<capstone-name>/.git/`; your terminal prints the absolute path for your machine.
+My first attempt was “How much time did you lose?” Read the last sentence again. I’d written an entire story about a wasted journey. I’d try “Take me back to Sunday. How did you decide to go?” I can defend “glad of the company.” Whether the coordinator wanted to avoid a second visit is still open. Different photos might show the same schedule.
 
-2. Write `README.md` with the idea sentence, commit it, and publish the repo with `gh repo create <capstone-name> --public --source=. --push`. Check that the push message names your own repository.
+### Plan the week
 
-3. Copy the template into `docs/research.md`. Fill the idea sentence, the decision, and the seven questions with at least one follow-up each. Read the questions aloud. If one sounds like a form, rewrite it as something you would say across a table.
+**If you can reach people**, aim for three to five twenty-minute conversations before 8.4. Look for adults who did the task in the last month. Your invitation can be as short as “I’m learning how tutors keep track of lessons and payments for a course project. If you’ve done that recently, are you open to a twenty-minute conversation this week? No preparation needed, and it’s fine to pass.”
 
-4. Grade each question against the bad/good table. Cross out any that contain "would", "do you think", or your solution, and replace them with "the last time" questions. Then paste the four rules and the script into the AI chat from Unit 5 and ask for a grading; keep only the rewrites you would actually say. Count: seven questions, zero hypotheticals.
+Track replies, times and formats privately. A proposed time becomes a booking when both people agree. Use P1, P2 and so on in the order conversations actually happen. Keep the minimum notes you have permission to take in a private place outside your project. Separate reports, observations and interpretations while the conversation is fresh. Delete the notes as promised. Put only the general plan in the repo. Three people describing a similar experience can give you a lead. You can’t use that small group to estimate how common the problem is among all tutors.
 
-5. Run the practice interview with one friend who is near the task. Twenty minutes, notes only, consent asked before you start. Log it under `### P0 (practice; not evidence)` with every row tagged `observation` or `interpretation`. You should have at least five observation rows and at least one interpretation row.
+**If you’re working solo**, write “Practice only. No field interviews yet.” Add who you’d invite, a draft invitation, two possible time slots and one thing you need to learn. Rehearse the guide against a second fictional outcome, such as two gardeners deliberately sharing a shift. Which question still works? Which assumption would fall apart? Keep all bookings and field findings marked unverified. You can practice planning in 8.2 with that information.
 
-6. Build the P0 empathy map from the log and nothing else, with at least two entries in Says and Does, and write one pain point, one unmet need, and one opportunity, each pointing at a row. Write the reflection: which question worked, which you would change.
+### Make the file yours
 
-7. Fill the schedule. Message five people tonight with one sentence each, asking for twenty minutes before Session 8.4. Book every yes with a date and a format. Put the names in `~/participants-private.md` or your phone, and only the role in the table. Aim to have at least three rows with `booked: yes` by 8.2. Finish the interviews before 8.4.
+1. Choose your own task or the garden. Put a tentative problem in `README.md`. In `docs/research.md`, write a decision with two possible answers. What experience would make you change your mind?
+2. Write a permission request, seven numbered questions with one follow-up each and a closing. Read them aloud. Can someone whose week went smoothly answer all seven? Revise one question and keep the original in your reflection.
+3. Rehearse alone with the garden passage or have a partner read the fictional part. If you use a different topic, invent a short scene and mark it fictional. Keep your subject consistent across the README and the map. Label the rehearsal P0. Cite the rows for your pain point, possible need and opportunity. Write three sentences about what changed when you listened.
+4. Make a fieldwork plan. Use the path you chose above. Give yourself a time to check progress before Session 8.4.
+5. Read both files as if you were about to hand them to a stranger. Check that the only interview material is fictional. If you made the local repo, stage exactly those files and read the changes.
 
-8. Read the public copy once more for names, contact details and identifying quotes. Commit and push only the reviewed copy.
+```bash
+git add README.md docs/research.md
+git diff --cached --name-only
+git diff --cached
+```
 
-   ```bash
-   git add docs/research.md
-   git commit -m "Research: script, P0 practice interview, schedule"
-   git push
-   ```
+![](checkpoint:staged)
 
-   You should see `main -> main` in the push output, and `docs/research.md` on GitHub with ids and no names.
+Expect `README.md` and `docs/research.md`. If you see anything else, pause to investigate. Once you’re satisfied, save the work locally.
 
-If nobody has answered by the time you push, that is normal just after your first outreach. Send the messages anyway; the booking is the quest's evidence, and it has until 8.4.
+```bash
+git commit -m "Plan research and rehearse the interview with fictional P0"
+git status --short --branch
+```
+
+Look for `## main` with no changes listed. A local commit is enough for this session.
 
 ## The quest
 
 ![](diagram:session-8-1/fig3-evidence)
 
-One deliverable: `docs/research.md` in `~/projects/<capstone-name>`, pushed, version zero. It is complete when a stranger could run your interview from it and could not learn who you talked to.
+Hand somebody your guide, or read it cold tomorrow. Can the reader start a twenty-minute conversation, hear a no and know what to do next? Can they follow each of seven questions with something better than a sales pitch?
 
-Evidence:
+Now have them point to a row in the P0 map and trace it back to the fictional log. Ask them to pick out one claim the story leaves open. If they can tell you what you still need to learn, you’re ready to plan. Bring the README, the guide, the map, your reflection and the plan. Keep private notes and calendars to yourself.
 
-- `README.md` with the one idea sentence and no solution in it.
-- Seven numbered questions, each with a follow-up, none containing "would you", "do you think", or your idea.
-- A P0 log labelled practice, every row tagged observation or interpretation, at least five observations.
-- A P0 empathy map with the Says and Does columns filled from the log, and three insights that point at rows.
-- A schedule table with at least three rows booked, roles only, and a private name list that is not in the repo.
-- The commit `Research: script, P0 practice interview, schedule` visible in your capstone repository.
+### Revisit the two buttons
+
+Try **What does a blank cell mean?** in [Kofu components](https://kofu.codecomeup.com/docs/components/). Choose **Unpaid** first.
+
+![](checkpoint:guess)
+
+Choose **Start over**, then **Needs checking**. What changed in the worksheet? What changed about Tuesday?
+
+![](checkpoint:check)
+
+If you’re sketching on paper, circle the words that changed. Those belong to the exercise. The tutor’s sentence stays put.
 
 ## Side quests
 
-Read [Design patterns](/docs/hard-parts/design-patterns/) after the interviews. Name the uncertain product behavior before selecting a pattern. Architecture is easier to change when one assumption is isolated behind a small interface.
+Try [Structs and types](/docs/basics/structs-and-types/) to see how a perfectly valid string can still be the wrong label. Then try [Design patterns](/docs/hard-parts/design-patterns/) with the same blank cell. Change the rule for selecting lessons and see which question each list answers.
 
 ## Before next session
 
-Run the interviews as they land this week; each one goes into the log as P1, P2, P3 in the order it happens, observations and interpretations on separate rows, within a day of the call. Nothing is running on your machine, and nothing needs to be: this unit is files and conversations. Next session starts with the idea sentence and the P0 map open, and turns them into a backlog of user stories, each one honestly tagged as evidence or assumption, with a board to pin them on. Read the first chapter of The Mom Test if you have it; it is short, and the second interview will go better than the first either way.
+Open [The Quest Board](/learn/8-2-the-quest-board/) with your working sentence and P0 map side by side. Try writing one card now. “As a tutor, I want to see which lessons still need checking, so that I can avoid chasing someone who’s already paid.” Write `assumption` beside it and pencil in `fictional P0, rows 1 and 4` as the inspiration.
+
+You can put that card on a board with zero interviews booked. What could you hear this week that would make you take it down?

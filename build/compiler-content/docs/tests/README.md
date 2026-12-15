@@ -5,19 +5,12 @@ every skipped test with its sourced reason, and everything the 2.0 port dropped 
 
 ## Pages
 
-- [lang.md](lang.md): the 26 conformance suites in `tdd/lang`, written for 2.0; the specification of
-  the language, run under both parsers.
-- [legacy-language.md](legacy-language.md): the 22 language suites inherited from CoffeeScript Redux
-  through 0.x (`tdd/legacy`), the harness that resurrected them, and every expectation 2.0 changed.
-- [legacy-types-and-repl.md](legacy-types-and-repl.md): the 0.x type walker catalogue, the
-  acceptability unit test and the REPL suite (`tdd/legacy/{type-walker,type-checker,repl}`).
-- [classic.md](classic.md): the one-directory-per-topic jest suites (`tdd/<area>/test.spec.mamba`)
-  from 2020-2026, the 2.0 library surface (Decision, MambaView, `_`, the require hook, the keywords)
-  and `tdd/compiler/regressions`.
-- [corpora.md](corpora.md): the real-program corpora: the interview-prep course, You Don't Know JS
-  book by book, the Smooth MambaScript book run end to end, and the agent skill.
-- [gates.md](gates.md): the parser specs and parity harness, the diagnostics snapshots, the golden
-  JavaScript baselines, and the script gates (sister-site compat, coverage matrix, performance).
+- [Language conformance](/docs/reference/tests/lang/) checks the 2.0 language rules under both parsers.
+- [Legacy language](/docs/reference/tests/legacy-language/) follows the suites inherited from CoffeeScript Redux and explains which results changed in 2.0.
+- [Legacy types and REPL](/docs/reference/tests/legacy-types-and-repl/) covers type checking and the interactive prompt.
+- [Classic suites](/docs/reference/tests/classic/) covers the libraries, Node integration, keywords and compiler regressions.
+- [Program collections](/docs/reference/tests/corpora/) follows complete examples from the course, books and agent skill.
+- [Compiler checks](/docs/reference/tests/gates/) compares parser behavior, diagnostic messages, generated JavaScript, compatibility, coverage and speed.
 
 ## Totals (`npx jest --silent --json`, 2026-12-05, default parser)
 
@@ -31,12 +24,15 @@ every skipped test with its sourced reason, and everything the 2.0 port dropped 
 | Gates (parser, errors, golden) | 7 | 160 | 0 | gates.md |
 | **Total** | **115** | **2560** | **42** | |
 
-2518 passing, 42 pending, 0 failing. (The brief that commissioned these pages counted 46 pending; the
-run above, on the committed tree, reports 42, and every one is listed in its page.) Under
+This run recorded 2,518 passing, 42 pending and zero failing tests. These are historical
+counts. A newer compiler checkout can have different suites, results and skip reasons. Under
 `MAMBA_PARSER=peg` one more is pending, 43: the PEG-only `generics` skip in the type walker. Many more
 tests carry a parser guard (`if parser is 'fast'`) and show as passing; lang.md lists them.
 
-To reproduce: `npx jest --silent --json --outputFile=/tmp/jest.json`, then count
+To check your revision, use the compiler source repository with its development
+dependencies installed. The npm package alone does not contain these tests.
+Run `npx jest --silent --json --outputFile=jest-results.json` at the repository
+root, choosing an unused filename. In the resulting file, count
 `testResults[].assertionResults[]` by `status`.
 
 ## How to read these pages
@@ -53,7 +49,7 @@ quoted), a `todos.md` entry, or the CHANGELOG 2.0.0 Breaking/Changed sections. "
 the skip was already in the 0.x or Redux file; `git show 7109876d^:<old path>` shows the original of
 every legacy suite.
 
-**"Today".** Where a page says what a skipped test does *today*, the skipped body (or the program it
+**"Today".** This means the date of the review on that page. The skipped body (or the program it
 quotes) was re-run by hand with the committed compiler (`bin/mamba`, usually with `--strict` and with
 `--parser peg`) while the page was written. That is how several skips were found to pass already and
 several "Currently syntax error" comments were found to be stale. These verdicts are the actionable

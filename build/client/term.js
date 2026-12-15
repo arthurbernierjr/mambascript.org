@@ -1,5 +1,5 @@
 /* term.js — the lesson terminal: a small, faithful Bash-and-coreutils emulator that runs inside a
-   `.term` box on session pages. A `bash term=<name>` fence is the script; "Run in terminal" replays it
+   `.term` box on session pages. A `bash term=<name>` fence is the script; "Run in simulator" replays it
    line by line against a fresh in-memory filesystem, and the prompt under the screen takes anything the
    reader types. Nothing here touches the real machine: there is no network, no real disk and no real
    shell, only the behaviour of one (paths, flags, pipes, redirection, permissions, error messages) kept

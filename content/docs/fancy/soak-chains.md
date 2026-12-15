@@ -16,8 +16,7 @@ chain of four is a sentence with four "if there is" clauses in it, which is why 
 soak per expression and asks for a comment above anything longer.
 
 > **If you already know JavaScript:** `a?.b` is optional chaining, `a orElse b` (or `a ? b`) is the
-> nullish coalescing `a ?? b`, and `a ?= b` is `a ??= b`. The compiler emits the older `null != a ? a.b :
-> void 0` shape, which is why a soak also protects against a name that was never declared.
+> nullish coalescing `a ?? b`, and `a ?= b` fills a gap like `a ??= b`. For a bare undeclared name, the compiler can also emit a `typeof` guard. A typo can therefore look like a missing value. Check the spelling before adding a fallback.
 
 ## Syntax
 
@@ -49,8 +48,22 @@ address = order.customer?.address
 city = address?.city orElse 'unknown'
 present city
 ```
-It prints `unknown` twice. The agent skill writes the comment above whenever it leaves more than one
-soak in a single expression.
+It prints `unknown` twice. Set the address to a record with a `city` field and check that both versions print the same city.
+
+## Is the quest title optional?
+
+In [Casting on the World](/learn/3-5-casting-on-the-world/), a selector can return `nothing`. Imagine a page where the announcement banner appears only on festival days. Model the two days with a record and an empty result.
+
+```mamba
+bannerText = (element) -> element?.textContent orElse 'No announcements'
+present bannerText nothing
+present bannerText textContent: 'Guild meeting at dusk'
+present bannerText textContent: ''
+```
+
+Expect `No announcements`, then `Guild meeting at dusk`, then a blank line. The third banner exists and deliberately contains an empty string. Try replacing `orElse` with `or`. Which line changes?
+
+The quest form itself must exist for the page to work. If its selector returns `nothing`, check the ID and when the script runs. A silent fallback there would hide the mistake.
 
 ## Examples
 
@@ -116,13 +129,13 @@ but has no address. Put the soak where the gap can actually be.
 
 ```mamba
 walkIn = {customer: nothing}
-homeless = {customer: {address: nothing}}
+noAddress = {customer: {address: nothing}}
 present walkIn.customer?.address.city
 attempt
-  present homeless.customer?.address.city
+  present noAddress.customer?.address.city
 onFail e
   present e.message
-present homeless.customer?.address?.city
+present noAddress.customer?.address?.city
 ```
 It prints `undefined`, then `Cannot read properties of null (reading 'city')`, then `undefined`.
 
@@ -158,8 +171,7 @@ and not with `is nothing`.
 
 ## In the course
 
-- 3.3 The Proving Grounds ([/learn/3-3-the-proving-grounds/](/learn/3-3-the-proving-grounds/)): the
-  counting reduce, where `counts[key] ?= 0` is the first soak most learners write.
+- 3.3 The Proving Grounds ([/learn/3-3-the-proving-grounds/](/learn/3-3-the-proving-grounds/)): try `counts[key] ?= 0` before incrementing a new counter. Explain why it keeps an existing zero.
 - 3.7 Words instead of symbols ([/learn/3-7-words-instead-of-symbols/](/learn/3-7-words-instead-of-symbols/)):
   `nothing`, `missing`, `exists` and `orElse`.
 - 4.2 The Waiting Room ([/learn/4-2-the-waiting-room/](/learn/4-2-the-waiting-room/)): reading a

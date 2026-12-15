@@ -3,7 +3,7 @@ title: The Character Sheet Forge
 subtitle: Build and Deploy Your Landing Page
 hook: "Five sessions of skeleton, armor, formation and motion become one page with your name on it, and today it goes on the internet at a URL you can send to anyone. Then you prove the page a visitor gets is the page you built: on a phone, from the keyboard, with every path resolving under the prefix GitHub gives you."
 read: 55
-artifact: "A generated MambaScript static project and three fictional-content design studies, alongside ~/projects/landing-page: a personal landing page in semantic HTML and one stylesheet, BEM throughout, Flexbox for the bar and Grid for the cards, mobile-first, a skip link, visible focus, reduced motion respected; a public repository called landing-page with a README; live on GitHub Pages at https://portfolio.example.org/landing-page/ and checked on a phone"
+artifact: "A responsive landing page on GitHub Pages, a README with the live address and accessibility checks, three fictional design studies and a second implementation in the MambaScript static starter."
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -21,7 +21,9 @@ say:
 
 Everything in this unit was practice on pages nobody else will open. The adventure log, the potion shop, the holy grail, the enchantments workshop: real files, real commits, and an audience of one. Today the audience changes. You build one page that says who you are, what you can do, and how to reach you, and then you put it on the internet at an address that works from any phone in the world. It is a small page. It is also the first thing you have made that a stranger can find.
 
-By the end of the session there is a new folder, `~/projects/landing-page`, with `index.html`, `style.css`, a `README.md`, and an image. There is a public repository with the same name. There is a URL, `https://portfolio.example.org/landing-page/`, that you have opened in a private window, tabbed through with the keyboard, and checked at a phone width. And there is one sentence in the README that says what the page does not do yet, because a page you can describe honestly is worth more than one you have to apologise for.
+The visitor has a small mission. Starting at the top of your page, can they find a project and reach your contact link using only the keyboard? You’ll try it twice, once locally and once at the address GitHub gives you. Keep the live address and the results of that test in your README.
+
+Work in three passes. Publish the handwritten page first. Then rebuild it locally with the MambaScript starter. Finish with three small design studies and use what you learn to revise both versions. The reading time leaves out the time you’ll spend building and testing.
 
 > *The forge is lit. Every adventurer who walks into the guild hall carries a sheet: a name, a class, a short list of what they can do, and a way to send for them. Yours gets written today, and then it gets pinned to the board outside, where anyone can read it.*
 
@@ -35,9 +37,11 @@ The build is an assembly, not a new lesson. The skeleton is [2.1](/learn/2-1-the
 
 ### Content before layout
 
-Write the words first. Your name, as you want it read. One sentence that says what you build, in plain words, with a noun in it: "I build small web apps and write down how they work" says more than "passionate developer". Three skills, each with a title and one line. Two or three sentences about you. Two projects, which at this point in the path are the adventure log and the potion shop, and that is fine; a project card that links to a real page you made beats a card that says "coming soon". One contact action.
+Start with the sentence and the picture or mark you chose in [2.4](/learn/2-4-enchantments/). Choose a name and image you’re comfortable making public. A fictional developer and a mark you drew work well. If your image is a plain block of colour, use `alt=""`. Leave private details out of the source, screenshots and Git history.
 
-Choose that action before you style it. If you want email, the link is `mailto:you@example.com` and the button says what happens: "Email me". If you want conversations on another platform, link there and name it. A button that says "Send" next to no form is decoration, and a form on a static site has nowhere to send its message. Pages serves files. It does not run a program that receives anything. The contact form arrives in Unit 4, with a server behind it. Today the contact section is a link, and the page says so.
+Give a visitor a reason to look further. “I build small web apps and write down how they work” says more than “passionate developer”. Add three skills, each with a title and one line, two or three sentences about you, two projects and one contact action. Your adventure log and potion shop are already projects.
+
+Choose that action before you style it. If you want email, the link is `mailto:you@example.com` and the button says what happens: "Email me". If you want conversations on another platform, link there and name it. A button that says "Send" next to no form is decoration, and a form on a static site has nowhere to send its message. Pages serves files. It does not run a program that receives anything. In [The Paper Ledger](/learn/4-7-the-paper-ledger/) you’ll see how a server receives a form when you add a quest. Today the contact section is a link, and the page says so.
 
 Then design for the awkward version of the content. Make one project title twice as long and watch the card grow instead of cropping. Replace the two sentences about you with two paragraphs. Take the portrait out and see whether the about section still reads. A layout that only works with the exact words you wrote is a screenshot, not a system.
 
@@ -51,7 +55,7 @@ Pages publishes one branch and one folder. You pick them in the repository setti
 
 Pages looks for `index.html` at that root. The address ends in a slash, and the file that answers a slash is `index.html`, spelled exactly like that. `Index.html` is a different file on the web server, even though your laptop may treat the two names as the same.
 
-Pages serves a project under a prefix. Your page is not at the root of a domain. It is at `/landing-page/` on `USER.github.io`. A link written `href="/style.css"` means "the stylesheet at the root of the host", which is `https://portfolio.example.org/style.css`, which does not exist. A link written `href="style.css"` means "the stylesheet next to this HTML file", which is under the prefix, which is right. Use relative paths for assets stored in this project.
+A project site normally lives under a prefix such as `/landing-page/`. Try resolving two addresses against `https://portfolio.example.org/landing-page/`. The leading slash in `href="/style.css"` asks the host for `https://portfolio.example.org/style.css`. That could be missing or belong to another site. With `href="style.css"` the browser asks for `https://portfolio.example.org/landing-page/style.css`, right beside your HTML. Use relative paths for this project’s assets.
 
 ### Accessibility is a list you already started
 
@@ -81,19 +85,22 @@ Then measure instead of guessing. Chrome DevTools has a Lighthouse panel. Run it
 
 ## The demonstration
 
-One new folder, one new repository, four files, one URL. The folder is a sibling of `html-css-foundations`, never inside it; a repository inside a repository is the first trap of the day, and `git status` would show you a folder instead of files. Stop Live Server if it is still serving the enchantments page, with the Port line in the VS Code status bar, so it serves the new folder when you start it again.
+Follow along in a new folder beside `html-css-foundations`. Stop Live Server from the VS Code status bar if it’s still showing the workshop. The checklist under **Your turn** covers this same release. You’ll only create the repository once.
+
+The copy command assumes you’ve checked the image from 2.1 and are happy for anyone to download it. Open the file and check its metadata first. A simple mark drawn for this project is a good alternative. Substitute the filename and extension you actually use throughout.
 
 ```bash
 mkdir -p ~/projects/landing-page
 cd ~/projects/landing-page
-git init
-gh repo create landing-page --public --source=. --remote=origin
+git init -b main
 mkdir images
 cp ~/projects/html-css-foundations/portrait.png images/portrait.png
 code .
 ```
 
-`git init` answers with a message like this (your absolute home path replaces `~`): `Initialized empty Git repository in ~/projects/landing-page/.git/`. `gh repo create` answers `✓ Created repository YOU/landing-page on GitHub` and `✓ Added remote git@github.com:YOU/landing-page.git`, the same two lines it printed in 2.1. The `cp` line reuses the portrait from the adventure log so the page has an image on the first save; replace it with the picture you chose after 2.4 whenever you like, resized in Squoosh, and keep the name or change the `src` to match. `file images/portrait.png` prints the pixel size, which you will need for the `width` and `height` attributes.
+Check `git status` for branch `main` and `git config user.name` and `git config user.email` for your chosen public name and no-reply address. See [Guild Sync](/learn/1-4-guild-sync/) if you need to change them for this folder. Check the image dimensions with `file images/portrait.png` or your image viewer’s properties.
+
+Choose **one** route to create the remote. In a browser, create an empty public GitHub repository called `landing-page`. Leave the README, licence and ignore options blank. Run `git remote add origin git@github.com:YOU/landing-page.git` with your username in place of `YOU`. If you already use the authenticated GitHub CLI, you can instead run `gh repo create landing-page --public --source=. --remote=origin`. Check `git remote -v` before continuing.
 
 After building your own page, compare it with the [public example gallery](/examples/). The exercises below add three deliberate design studies and a MambaScript static build, so the comparison has specific evidence to collect.
 
@@ -170,12 +177,12 @@ After building your own page, compare it with the [public example gallery](/exam
                 <article class="project-card">
                     <h3 class="project-card__title">The adventure log</h3>
                     <p class="project-card__description">The first page of the path: semantic sections, a portrait with real alt text, and a contact form with labels wired to each control.</p>
-                    <a href="https://example.org/projects/adventure-log" class="project-card__link">Read the adventure log code</a>
+                    <a href="samples/adventure-log.txt" class="project-card__link">Read the adventure log code</a>
                 </article>
                 <article class="project-card">
                     <h3 class="project-card__title">The potion shop</h3>
                     <p class="project-card__description">Three product cards in a grid, renamed to BEM, with a hover that lifts and a price pinned to the bottom of each card.</p>
-                    <a href="https://example.org/projects/potion-shop" class="project-card__link">Read the potion shop code</a>
+                    <a href="samples/potion-shop.txt" class="project-card__link">Read the potion shop code</a>
                 </article>
             </div>
         </section>
@@ -194,7 +201,11 @@ After building your own page, compare it with the [public example gallery](/exam
 </html>
 ```
 
-Read it as a visitor. The first Tab lands on the skip link. The nav links point at `#skills`, `#about`, `#projects`, `#contact`, and each one has a section with that `id` below. The hero names you and says what you do in one sentence, and its one button goes to the projects. The skills are a `ul`, because they are a list, and the grid is drawn on the list. The portrait has `width` and `height` from `file images/portrait.png`; change them if your file is a different size. The two `example.org` project links are placeholders. Replace them with links to your own adventure log and potion shop before publishing. The contact section says what the link will do before the visitor clicks it.
+Follow the links on paper first. The skip link targets `main`. The four navigation links target `skills`, `about`, `projects` and `contact`. The hero link takes a visitor straight to the project cards.
+
+Your `html-css-foundations` repository from 2.1 can stay private. Make a `samples` folder inside `landing-page`. In your editor, copy a short section of the adventure log markup into `samples/adventure-log.txt` and a card from the shop into `samples/potion-shop.txt`. Use invented details throughout. The `.txt` extension lets visitors read the code without running the practice form. Open both links in Live Server and make sure the text is readable. Include the same two files under `public/samples/` in the starter when you build it later.
+
+Replace the sample name, biography, portrait description, dimensions and contact action. For a fictional profile you can keep the example email if the page clearly labels it as a demo.
 
 ### The armor, the formation, the enchantments
 
@@ -526,23 +537,31 @@ Start Live Server on the folder and read the page at a phone width first, with t
 
 Then Tab from the address bar. The first press reveals the skip link at the top left. Enter lands focus past the navigation. After the skip, Tab should take you to the hero link, the project links and the email link. Reload and Tab past the skip link without activating it to test the brand and four navigation links too. If the ring is ever missing, a rule somewhere set `outline: none`, and this file does not have one.
 
+![](checkpoint:forge)
+
 ### The release
 
-Commit, push, and tell Pages which branch and folder to serve.
+Review exactly what will be public. Stage only the files you intend to share.
 
 ```bash
 cd ~/projects/landing-page
-git add .
+git add index.html style.css images/portrait.png samples/adventure-log.txt samples/potion-shop.txt
 git status
+git diff --staged
+```
+
+Check the staged list for just those five files. Read the text in the diff and open the image separately. Look for personal details, local paths or anything you didn’t mean to share. If something needs correcting, edit the file, stage it again and repeat the review. Once you’re happy with the staged contents, publish them.
+
+```bash
 git commit -m "Landing page: first release"
 git push -u origin main
 ```
 
-`git status` lists three files to be saved: `index.html`, `style.css`, `images/portrait.png`, and nothing else, because there is no README yet. The push answers `* [new branch] main -> main`, and from then on a bare `git push` is enough.
+The first push sets the upstream for `main`. After that, `git push` is enough to send later commits.
 
-Now the setting. The stable way is the repository's settings page, which `gh browse --settings` opens in your browser. Choose **Pages** in the left column. Under **Build and deployment**, set **Source** to **Deploy from a branch**, choose the `main` branch and the `/ (root)` folder, and press **Save**. The page now shows the address, and within a minute or two it shows a line saying the site is live. The exact wording of that page changes; the [creating a site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site) guide is the current version of the screenshots.
+In your browser, open the repository and choose **Settings → Pages**. Under **Build and deployment** select **Deploy from a branch**, choose `main` and `/ (root)`, then **Save**. Wait for the deployment to finish and use the address GitHub displays. The [GitHub Pages guide](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site) explains the settings.
 
-The same setting can be made from the terminal, with the API call `gh` wraps. It is one line, and it is the version you can put in your notes and repeat without a screenshot.
+**Optional GitHub CLI route.** If you used the browser, skip these commands. With an authenticated `gh` installation you can enable Pages and check status from the project folder instead.
 
 ```bash
 gh api -X POST repos/{owner}/{repo}/pages -f 'source[branch]=main' -f 'source[path]=/'
@@ -569,7 +588,7 @@ resolve = (href :: String) ->
 check resolve("style.css") is base + "style.css", "a relative path stays under the project prefix"
 check resolve("images/portrait.png") is base + "images/portrait.png", "a relative folder path stays under the project prefix"
 check resolve("/style.css") is "https://portfolio.example.org/style.css", "a path that starts with a slash leaves the project"
-published = ["index.html", "style.css", "README.md", "images/portrait.png"]
+published = ["index.html", "style.css", "images/portrait.png", "samples/adventure-log.txt", "samples/potion-shop.txt"]
 check published.includes("index.html"), "index.html is at the root with that exact spelling"
 check "Index.html" not in published, "Index.html is a different file to the server"
 links = ["#skills", "#about", "#projects", "#contact"]
@@ -583,7 +602,9 @@ check broken.length is 1 and broken[0] is "#blog", "A broken target is detected"
 present "ok: checkpoint-2-5"
 ```
 
-Change `'style.css'` in the first check to `'/style.css'` and run it again. The check fails with the message it was guarding, which is the failure you would otherwise meet as a 404 in the Network panel. Put it back.
+![](checkpoint:checkpoint-2-5)
+
+Predict which check fails if the stylesheet path starts with a slash. **Run** uses the saved example, so copy the MambaScript tab into `checkpoint-2-5.mamba` in `~/projects/mamba-toolcheck`. Change only the first `resolve("style.css")` to `resolve("/style.css")`. From that folder run `npx mamba --strict checkpoint-2-5.mamba`. The first check should stop the program with “a relative path stays under the project prefix”. Restore the path and check for seven passes. Return to `~/projects/landing-page`.
 
 ## Where it breaks
 
@@ -591,7 +612,7 @@ Change `'style.css'` in the first check to `'/style.css'` and run it again. The 
 
 ### Blank deployed page
 
-The repository is on GitHub, the settings page says Pages is on, and the address is a white screen or a GitHub 404 page. Pages publishes one branch and one folder, and it looks for `index.html` at that root with that exact spelling. A file named `Index.html`, a page that lives in a `src/` folder while Pages is pointed at `/`, a Source that still says **None**, or a push that went to a branch other than `main` all give the same empty result. Open the Pages settings and read the branch, the folder, and the deployment line before you touch the HTML. Then open the address GitHub printed, not one you assembled by hand. `gh api repos/{owner}/{repo}/pages --jq .status` says `building` or `built`; if it is still `building`, wait a minute and nothing is wrong yet.
+Before editing your HTML, check **Settings → Pages** and the latest deployment under **Actions**. Is it still building? Does it use `main` and `/ (root)`? Check the repository’s top level for `index.html` with exactly that spelling. If the file is in `src/` or named `Index.html`, the expected address may give a 404. Open the address GitHub displays after the deployment succeeds. If you get a successful response and a white page, inspect the document response and your CSS.
 
 ### Missing assets
 
@@ -603,27 +624,27 @@ The page looks finished at a wide window and fails the moment a person tries to 
 
 ## Your turn
 
-`~/projects/landing-page`, Live Server on, the device toolbar open. The files in the demonstration are the reference; this page is yours, so change the words, the colours, and the order of sections, and keep the rules.
+Use this list to review the release in `~/projects/landing-page`. If you followed the demonstration, skip the setup and publication commands you already ran. Make the page yours and commit any revisions before checking the live site again.
 
-1. Make the folder and the repository as a sibling of `html-css-foundations`, with `mkdir -p ~/projects/landing-page`, `cd ~/projects/landing-page`, `git init`, and `gh repo create landing-page --public --source=. --remote=origin`. The last command prints `✓ Created repository YOU/landing-page on GitHub`. Run `git status` and confirm it says `No commits yet`, not a line about a parent repository.
-2. Put the image in place: `mkdir images` and either `cp ~/projects/html-css-foundations/portrait.png images/portrait.png` or your own picture after Squoosh. `file images/portrait.png` prints its size; those are the `width` and `height` for the `img`.
-3. Write `index.html` with your name, your one sentence, three skills, two or three sentences about you, two projects that link to real pages, and one contact action whose text says what it does. Every nav `href` matches a section `id`. Open it in Live Server and press Tab once: the skip link appears.
+1. Check `pwd`, `git status` and `git remote -v`. Your folder sits beside `html-css-foundations`, the branch is `main` and the remote belongs to `landing-page`. If you haven’t created the project yet, use the setup block at the start of the demonstration.
+2. Check the image under `images/`. Match the filename, case and dimensions in `index.html`, then check that the alt text fits the image.
+3. Write `index.html` with a name, an introduction, three skills, two or three sentences about you, two projects linked to the reviewed code samples and one clearly labelled contact action. Match each navigation link to a section id. Open the page in Live Server and press Tab once to reveal the skip link.
 4. Write `style.css`, mobile-first. At 320 pixels in the device toolbar nothing scrolls sideways. At 768 the nav and the about section become rows. Check your button text against its background in the WebAIM checker and write the ratio in a comment next to the rule; it must be 4.5 or more.
 5. Turn on reduced motion in the Rendering panel and reload. The hero does not rise and a nav click does not glide. Turn it off and confirm both come back.
-6. Commit and push: `git add .`, `git status`, `git commit -m "Landing page: first release"`, `git push -u origin main`. The push answers `* [new branch] main -> main`.
-7. Enable Pages, in the browser from `gh browse --settings` or with the `gh api` line from the demonstration. Then run `gh api repos/{owner}/{repo}/pages --jq '.html_url + " " + .status'` until it prints your Pages address followed by `built`.
+6. Follow the release steps above. Stage the five reviewed files by name, inspect `git status` and `git diff --staged` and open the image before committing and pushing.
+7. In the repository’s **Settings → Pages**, check the branch and folder. Wait for the deployment to finish and copy the live address.
 8. Open that address in a private window. The Network panel shows no 404. Open it on your phone. Tab through it from the keyboard. Those three checks are the release; a page you have only seen in Live Server is not released.
 
 ![](diagram:session-2-5/fig3-evidence)
 
-If step 7 prints the address and `building` for more than a few minutes, open the repository's **Actions** tab; a workflow named `pages build and deployment` runs on every push, and its log says what it was doing when it stopped.
+If the deployment stalls, open **Actions** and look at the latest Pages run. Check the first failed step before making another change.
 
 ### A static site built from MambaScript
 
-Keep your handwritten landing page as the evidence for semantic HTML and CSS. Now create a separate `character-sheet-mamba` folder with the static generator. A generator gives you a working assembly to inspect; it does not replace the decisions you just practiced. Keep both folders so you can explain the difference between source markup and markup produced by a template.
+Keep your published page in `landing-page`. Make its twin in a sibling folder named `character-sheet-mamba`. Use Node.js 22.11 or newer. Check the [project templates guide](/docs/basics/project-templates/) before you start.
 
 ```bash
-cd ~/projects && npx @codecomeup/create-mamba-app@2.0.2 --template static --yes character-sheet-mamba
+cd ~/projects && npx @codecomeup/create-mamba-app@2.0.3 --template static --yes character-sheet-mamba
 cd character-sheet-mamba
 npm run check
 npm run build
@@ -631,9 +652,24 @@ npm test -- --runInBand
 npm start
 ```
 
-Open the local URL printed by the server. Read `pages/Index.mamba` beside the HTML your browser receives. `pages/Layout.mamba` owns the shared document shell. `client/app.mamba` owns browser interactions; the compiler produces the browser JavaScript during the build. `public/styles.css` owns the visual tokens and layout. Source files and generated files have different jobs. Change the visible heading in the template, rebuild, and reload. Change a color in the stylesheet and reload again. Record which change required compilation and which file the browser fetched. Stop the server with Ctrl+C when you’re done.
+Open the printed address and click the counter twice. Look for “Count is 2”. Stop the server with Ctrl+C. Change the `h1` in `pages/Index.mamba` and inspect `public/index.html` before and after `npm run build`. Which file changed first? Run `npm start` again and reload. Edit a colour in `public/styles.css` and reload without a build. Record which edit needed compilation. Stop the server again.
 
-The generated project includes its own scripts and checks; inspect `package.json` before guessing a command. `npm run check` compiles its MambaScript under both parsers in strict mode. The tests cover its DOM behavior. A green compile proves the language is valid; a passing interaction test proves the handler has the expected effect; neither proves a paragraph is readable on a phone. Repeat the narrow-screen, keyboard, contrast, and reduced-motion checks from your handwritten page.
+Now reproduce your landing page. First try this small template as `hero.mamba` in the starter folder with `npx mamba --strict hero.mamba`. Match its three indented calls to the three tags inside the printed section.
+
+```mamba
+grab {MambaView} from 'mambascript'
+present MambaView.render ->
+  section '.hero', ->
+    h1 '.hero__title', 'Hi, I am Rowan'
+    p '.hero__subtitle', 'I build small web apps and write down how they work.'
+    a '.hero__cta', href: '#projects', 'See my work'
+```
+
+In `pages/Index.mamba` keep the imports, `render` and `share`. Replace the starter content beneath `layout @, ->` with just the `section` and its children, indented under the layout call. Use your own name and copy.
+
+Use the same pattern for the skills, about, projects and contact sections. For example, `section '#projects.projects', ->` makes a section with both an id and a class. In `pages/Layout.mamba` put the skip link and navigation before the main content, change `main inner` to `main '#main', tabindex: '-1', inner` and put the footer after it. Keep the stylesheet link to `styles.css`. Copy your handwritten CSS into `public/styles.css` and the portrait into `public/images/`. Match the font links in the two heads.
+
+The starter tests in `tdd/site.spec.mamba` expect the original heading, two links inside `main` and a counter. Replace those expectations as you change the design. For example, check the new heading, two `.project-card__link` elements and a skip link pointing to an existing `#main`. If you removed the counter, replace its click test with the skip-link check. Run `npm run check`, `npm run build` and `npm test -- --runInBand` again. Use `npm start` to compare both pages at 320 and 768 pixels. Test the keyboard and motion settings on both. Stop the server when you finish.
 
 Use fictional content while learning. Keep personal contact information, exact travel plans, private hostnames, and runtime credentials out of the published files and screenshots. The example domain is a placeholder, not a deployment configuration. GitHub Pages serves static files only: publish the built public assets using a deliberate Pages workflow if you choose that target; it will not start the generated Express server. Keep the handwritten page's simple branch deployment as your first completed artifact.
 
@@ -647,7 +683,7 @@ Sketch three small pages for a fictional creator, a clothing collection and a da
 
 **Itinerary.** Invent destinations and dates. Turn a fictional three-stop day into cards with time, place, and one action. On a phone, the reading order should remain chronological. On a wide screen, the grid can change without changing that order in the document. Hide decorative images and verify that the schedule still makes sense. Your artifact is a fictional layout study with a clear reading order, never somebody else's itinerary.
 
-Choose one visual lesson from each study and apply it to the character sheet: one palette decision, one image or spacing decision, and one information-order decision. Add a `DESIGN-STUDIES.md` file containing before/after screenshots made from your own fictional content and three short explanations. Record keyboard focus and reduced-motion behavior too. Those explanations turn imitation into a decision you can defend. Keep the original HTML/CSS version and the MambaScript template version as two working implementations of the same design.
+Apply one choice from each study to both implementations. Try a palette adjustment, a change to image spacing and a new reading order. Save before and after screenshots of your fictional content under `landing-page/images/`. In `landing-page/DESIGN-STUDIES.md` link to the screenshots and explain each choice in a sentence. Include what changed for keyboard users and what you saw with reduced motion on. Rebuild the MambaScript version and repeat the checks.
 
 ## The quest
 
@@ -658,7 +694,7 @@ Copy this into `README.md` and fill it in.
 ```markdown
 # Your Name · landing page
 
-Live: https://portfolio.example.org/landing-page/
+Live: <paste the address from Settings → Pages>
 
 ![The landing page at a phone width and at a desktop width](images/screenshot.png)
 
@@ -669,7 +705,7 @@ HTML, CSS, GitHub Pages. No framework, no script.
 ## Checked
 
 - Keyboard: Tab reaches the skip link, the brand, four nav links, the hero button, two project links and the email link, in that order, with a visible ring.
-- Contrast: button text on the button is 6.21 to 1; muted text on the background is 5.57 to 1.
+- Contrast: button text on the button ___ to 1, muted text on the page ___ to 1.
 - Phone: no sideways scroll at 320 pixels; the nav and the about section stack.
 - Reduced motion: the hero does not rise and anchors jump instead of gliding.
 - Lighthouse accessibility score and test date go here after you run the check on the live URL.
@@ -689,12 +725,28 @@ Then the solo review that replaces having someone look over your shoulder. Open 
 
 Evidence, all in the repository:
 
-- `index.html`, `style.css`, `images/portrait.png`, `README.md`, pushed to `main`.
+- `index.html`, `style.css`, your approved image, the two code samples, `README.md` and `DESIGN-STUDIES.md`, pushed to `main`.
 - `images/screenshot.png`: the live page, captured in the device toolbar at a phone width and at a desktop width, side by side or one above the other.
 - The live URL in the README, opened once in a private window with a clean Network panel.
 - The Checked list with real numbers, the Not yet paragraph, and the one sentence you learned.
 
-After it is live, compare your page with the three design studies in Your turn. Write down one choice you kept, one you changed, and what each choice does for a visitor.
+Return to `~/projects/landing-page` and record one choice you kept, one you changed and what each does for a visitor. Open every screenshot, checking the edges for private tabs, paths or notifications. Stage each study screenshot by its exact filename with `git add`. Keep the generated project in its own folder.
+
+```bash
+cd ~/projects/landing-page
+git add index.html style.css images/screenshot.png README.md DESIGN-STUDIES.md
+git status
+git diff --staged
+```
+
+Check the staged text and confirm each image is one you reviewed. If you changed the portrait or either code sample, review it, stage it by name and check the staged list again.
+
+```bash
+git commit -m "Apply design studies and record release checks"
+git push
+```
+
+Wait for the new deployment, then check the changed page in a private window. Open the README on GitHub and follow the live link. Can you see each screenshot and reach both projects without signing in?
 
 ## Side quests
 
@@ -702,11 +754,11 @@ Compare MambaView’s template example with the static project in the project te
 
 ## Before next session
 
-Before you close the laptop, the README is pushed and the live address is in it. Send the address to one person. That is not a formality; a page that one other human has opened on their phone has been tested in a way no checklist matches, and you will fix something within the hour.
+When your checks are complete, invite someone you trust to open your public page on their phone. Ask them to find a project and the contact action. If they hesitate, write down where.
 
 Nothing stays running on your machine. Stop Live Server from the status bar, close the folder, and the page keeps being served anyway, because GitHub's servers are doing the serving now, from the branch you pushed. That is what a deploy is: the work continues without you.
 
-Next session is [3.1, Mana Basics](/learn/3-1-mana-basics/), and the path changes language. MambaScript starts in a new repository, `~/projects/mamba-fundamentals`, made the way you made `html-css-foundations` and `landing-page`; the first step of that session creates it, so there is nothing to make tonight. Unit 3 uses the MambaScript compiler and the course run boxes. Verify `npx mamba --version` in the compiler practice folder from Unit 1 and keep the generated-site source beside the browser output. Chrome DevTools still inspects the DOM and compiled JavaScript; it does not parse MambaScript source.
+Next is [3.1, Mana Basics](/learn/3-1-mana-basics/). Run `cd ~/projects/mamba-toolcheck` and `npx mamba --version`. That’s where you’ll warm up before creating `~/projects/mamba-fundamentals` during the exercises. Keep the generated site beside your handwritten page.
 
 > **Say:** "The page answers three questions: who you are, what you can do, how to reach you. Pages serves one branch and one folder, and it looks for index.html at that root. A path that starts with a slash starts at the host, not at your project."
 

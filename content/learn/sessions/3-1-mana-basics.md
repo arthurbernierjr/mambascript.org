@@ -3,7 +3,7 @@ title: Mana Basics
 subtitle: Variables, Data Types, Operators, and Control Flow
 hook: "Your first mana bar: where values live, the seven primitive kinds, and how a program picks a road."
 read: 45
-artifact: "npc-dialogue.mamba: eight player variables, a reputation ladder, a class switch, three if expressions and nothing but interpolated strings"
+artifact: "npc-dialogue.mamba with eight player variables, a reputation ladder, a class response, three conditional expressions and dialogue tested at the reputation boundaries."
 docs:
   - /docs/basics/values-and-types/
   - /docs/basics/variables-and-assignment/
@@ -24,17 +24,25 @@ say:
 
 ## The hook
 
-Everything you have built so far stands still.
+Two adventurers arrive at the guild desk. Both carry 100 gold. One has 79 reputation points and the other has 80. Who gets the discount?
 
-That is not an insult. Your HTML gives a page its bones and your CSS gives it a face, and some of those faces were good. But nothing on those pages *reacts*. Click a button and the button does not know it was clicked. Type a name and the page does not know you are there. The page cannot count, cannot decide, cannot remember. It is a painting of a door.
+Your landing page in [2.5](/learn/2-5-the-character-sheet-forge/) changed layout when the window narrowed. The starter counter changed its label when you clicked. Today you’ll write the rule behind a change yourself. Give the receptionist a few facts about the player and she’ll choose what to say. By the end you’ll be able to explain exactly why one point makes a difference.
 
 MambaScript 2.0 is the language you will write from here onward. It compiles to JavaScript, the language browsers execute, so your readable source can become a working browser interface or a Node.js server. The compiler is a translation step, not a second application you have to design. You write a `.mamba` file, ask the compiler to check it, and run the result. The same choices about values, branches and functions keep working when your projects grow.
 
-Before the cheat code, though, the mana bar. Every spell you cast from here on draws on four things: a place to keep a value, a sense of what kind of value it is, a way to combine values, and a way to choose between roads. Variables, types, operators, control flow. Fill those four and the next four sessions on functions, collections, objects and the page itself have something to run on.
+To make that conversation work you’ll need four things. A variable holds the player’s reputation. Its type tells you whether you have a number or text. An operator compares the number with a threshold. Control flow picks a response from the result.
 
 > *You respawned in a world where the walls can think. Today you learn the first four words of the language they think in.*
 
-Start in `~/projects/mamba-toolcheck` from Session 1.1 and check `npx mamba --version`. The examples below use `mamba` as shorthand. For a project-local installation, run each command with `npx mamba` from that project. Use the MambaScript playground or the Run buttons on this page for the examples. A browser DevTools console accepts JavaScript, not raw MambaScript: compile first if you want to paste generated output there. Type `present "I am a wizard now"` in a MambaScript file and run it with `mamba --strict hello.mamba`. The distinction matters: your source language and the browser runtime cooperate, but their input syntax is different.
+Warm up in `~/projects/mamba-toolcheck` from Session 1.1. Add `present "I am a wizard now"` to `hello.mamba`, save it and run the commands below in your terminal. You should see a 2.x version and the new line beside your earlier greeting.
+
+```bash
+cd ~/projects/mamba-toolcheck
+npx mamba --version
+npx mamba --strict hello.mamba
+```
+
+**Run** executes the saved example on this page. To try a different value, copy the MambaScript tab into a new `.mamba` file here and run it with `npx mamba --strict` followed by its filename. You can also paste it into the [playground](/examples/playground/). The browser console expects JavaScript. Try the JavaScript tab when you want to see what the compiler produces.
 
 ## The idea
 
@@ -69,7 +77,7 @@ The useful habit is explicit ordering. A compiler can make declaration syntax sh
 
 ## The demonstration
 
-Press **Run** on the first four examples and compare each result with the code. The fifth example is a template for your first exercise.
+For each of the first four examples, predict one line of output before you press **Run**. The fifth is a template for your calculator. In the code, `:: String` means text, `:: Number` means a number and `:: Boolean` means `yes` or `no`. These annotations help the compiler check values. They don’t convert them. The runtime prints `yes` as `true`, `no` as `false` and `missing` as `undefined`.
 
 ### 1. Containers, kinds, and interpolation
 
@@ -82,7 +90,7 @@ isAlive :: Boolean = yes
 inventory = nothing
 questLog = missing
 present typeof playerName, typeof maxHP, typeof isAlive
-present typeof inventory, "<- the 1995 bug: null reports as \"object\""
+present typeof inventory, "<- nothing reports as object"
 present typeof questLog
 present typeof 10n, typeof Symbol "id"
 playerName = "Asuna"
@@ -91,18 +99,24 @@ party = ["Asuna"]
 party.push "Klein"
 present party
 damage = 25
+currentHP = Math.max 0, maxHP - damage
+isAlive = currentHP > 0
 present "Hello, " + playerName + "! You have " + maxHP + " HP."
 present "Hello, #{playerName}! You have #{maxHP} HP."
-present "#{playerName} took #{damage} damage! HP: #{maxHP - damage}"
-present "\n  Name:   #{playerName}\n  HP:     #{maxHP}\n  Status: #{if isAlive then "Alive" otherwise "Dead"}"
+present "#{playerName} took #{damage} damage! HP: #{currentHP}"
+present "\n  Name:   #{playerName}\n  HP:     #{currentHP}/#{maxHP}\n  Status: #{if isAlive then "Alive" otherwise "Dead"}"
 present "ok: mana"
 ```
 
-Three things to notice. The two greetings print the same text, and the interpolated one keeps the changing values beside the words they explain. A double-quoted string inserts an expression inside `#{...}`; a single-quoted string does not. `maxHP = 200` succeeds here because MambaScript assignment is not a constant declaration. The name expresses your design intention, not an enforcement mechanism. And pushing into `party` changes the array referenced by the name. You can inspect the generated JavaScript later; for now, predict each value after each assignment.
+![](checkpoint:mana)
+
+The two greetings agree. Double quotes let you insert a value or calculation with `#{...}`. Single quotes leave that text alone. The `+` version shows how easy it is to lose track of spaces. Use interpolation for your own dialogue.
+
+The sheet should show `175/200`. The first number changes when the player takes damage. The second is the maximum, which we raised to 200 before the hit. `Math.max 0, maxHP - damage` picks the larger of zero and the remaining health. Predict the status for `damage = 250`, then try it in a copy. What would happen if you printed `maxHP` in both places?
 
 ### 2. Two passes, watched live
 
-Predict what happens when you read a name and call a function before their assignments run.
+Predict what happens when you read a name and call a function before their assignments run. Read `cast = -> "fireball"` as “store a function that gives back the word fireball”. The parentheses in `cast()` ask it to run. The `attempt` and `onFail` lines let us catch an error and print its name. The two `panic` lines stop the program only if a check fails.
 
 ```mamba run=hoisting
 present "ghost before assignment:", ghost
@@ -116,8 +130,8 @@ present cast()
 if yes
   potion = "minor healing"
   gold = 50
-panic "potion escaped its scope" unless potion is "minor healing"
-panic "gold escaped its scope" unless gold is 50
+panic "potion should be visible after the branch" unless potion is "minor healing"
+panic "gold should be visible after the branch" unless gold is 50
 present "ok: hoisting"
 ```
 
@@ -125,7 +139,7 @@ present "ok: hoisting"
 
 ### 3. Operators, and what they hand back
 
-Arithmetic, the assignment shortcuts, comparison, and the logical operators. Predict each line before you run it.
+Follow `gold` from 50 through the three updates. `gold += 10` is short for `gold = gold + 10`. The other updates subtract and multiply. The `%` operator gives the remainder after division, so an integer is even when its remainder after division by two is zero. `**` raises a number to a power. Predict the final gold total.
 
 ```mamba run=operators
 hp = 100
@@ -154,7 +168,7 @@ Two lines deserve a pause. `0.1 + 0.2` is not exactly `0.3`, because ordinary nu
 
 ### 4. The road, and the three ways to build a gate
 
-`if / otherwise if / otherwise`, truthy and falsy at the gate, `consider` with automatic case separation, and an `if` expression: all three can help a function describe a character.
+Start with `hpReport`. The name inside parentheses is the value the function receives. The arrow starts the steps that choose its answer. Ignore the loops for now and trace just one input. Which branch receives exactly 50 HP? Then compare `if` for thresholds, `consider` for exact matches and a one-line `if` for a short choice.
 
 
 ```mamba run=quest
@@ -226,7 +240,9 @@ present describeClass "bard", 12
 present "ok: quest"
 ```
 
-Read the `hpReport` output in order. Seventy-five satisfies the first gate, so lower gates are never consulted. Putting the `> 0` test first would classify a healthy player as critical. The `forEvery hp in [75, 40, 5, 0]` line runs the same function on four inputs. The second loop prints truthiness examples with labels: the string `"0"` counts as true because it contains a character, even though converting it with `Number` would give zero. A form handler must choose its conversion before relying on numeric rules.
+At 50 the first test fails because it asks for more than 50. The next test succeeds, so the answer is “You are wounded. Find a potion!” The `forEvery` line runs this rule on 75, 40, 5 and 0. Try adding 50 and 20 to that list in your copy. What changes if you put `> 0` first?
+
+The second loop prints a label beside each truthiness test. The string `"0"` counts as true because it contains a character, even though converting it with `Number` would give zero. Decide what input means before testing it.
 
 The `rarityLabel` function demonstrates that `consider` selects a case without falling into later cases. A rating of three stars selects LEGENDARY; it does not append RARE and COMMON. If your domain really needs all lower rewards too, express that rule separately with a range or ordered tests. The class selector chooses one statistics record, then formats it. The unknown-class branch returns early, so a missing record cannot reach property access. Each tool has a reason: threshold ladder, exact category match, small conditional value.
 
@@ -234,7 +250,7 @@ The `rarityLabel` function demonstrates that `consider` selects a case without f
 
 ### 5. A character sheet, written the clean way
 
-Not a run block, because you are about to write this one yourself. This is the shape the first exercise asks for: declare everything, calculate, then print once with an interpolated string.
+Use this shape for the first exercise. Assign the values, calculate the result and print the sheet once. The `\n` characters start new lines in the output.
 
 ```mamba
 name = "Kirito"
@@ -249,18 +265,19 @@ isEvenLevel = level % 2 is 0
 present "\n=== CHARACTER SHEET ===\nName:         #{name}\nLevel:        #{level} (#{if isEvenLevel then "even" otherwise "odd"})\nWeapon:       #{weapon} (+#{weaponBonus})\nTotal Attack: #{totalAttack}\nDefense:      #{baseDefense}\nPower Level:  #{powerLevel}\n======================="
 ```
 
-Every value is assigned before the sheet is formatted. Nothing in the print operation changes the character, and you can verify that by reading the assignments and the final expression. The maths happens once, into named variables, so the string reads like a form instead of a formula. That habit, name the value then use the name, is worth more than any individual operator.
+Trace `40 + 15` to get 55 total attack. Add 25 defense and multiply by 12 to get 960 power. Which two parts of the sheet will change along with the level if you raise it to 13?
 
 ## Where it breaks
 
 **Strict equality does not guess for you.**
 
-Everything above compares values with `is`. MambaScript has no loose-equality `==` spelling to accidentally reach for: `is` compiles to strict equality. A number and a string that looks like it are different kinds, so `5 is "5"` is `no`. This is useful, but it does not prevent arithmetic operators or input APIs from performing conversions. Equality is one operation with one contract; the whole runtime does not become conversion-free because you used it.
+Use `is` and `isnt` to compare without conversion. A number and a string containing the same digits have different types, so `5 is "5"` prints `false`. Predict whether adding 10 to `"50"` will also keep the two types apart.
 
 
 ```mamba run=coercion
 present 5 is "5", "" is no, 0 is "0", nothing is missing
 rawGold = "50"
+present "before conversion:", rawGold + 10
 convertedGold = Number rawGold
 panic "conversion failed" if Number.isNaN convertedGold
 panic "wrong total" unless convertedGold + 10 is 60
@@ -270,7 +287,9 @@ present String(42), Boolean(""), Boolean "0"
 present "ok: coercion"
 ```
 
-The first comparisons all return `no`: different kinds remain different under `is`, including `nothing` and `missing`. If you intend to accept either absence, use `value?` and negate it when needed; that is a deliberate existence test. Do not replace it with a general truthiness check if a score of zero, an empty label, or `no` is a valid stored answer. Name the question precisely before choosing the operator that answers it.
+![](checkpoint:coercion)
+
+The first four results are all `false`. Even `nothing` and `missing` are different. To ask whether a value is present, use `value exists`. It accepts zero, an empty label and `no`. It rejects both `nothing` and `missing`.
 
 The arithmetic examples expose a separate boundary. `+` adds numbers and joins strings, so a form value such as `"50"` followed by `+ 10` becomes text `"5010"`. Convert with `Number` first when you intend arithmetic. Check `Number.isNaN` on the converted result and decide what an empty field means before converting, since `Number ""` produces zero. Conversion should happen at the input boundary, with a clear error if the value cannot represent the information your program needs.
 
@@ -285,20 +304,31 @@ That gives you the two-line rule for the week:
 
 Two short builds before the quest. Keep the Run output open beside you; every operator you need is in it.
 
-**First, the folder (5 minutes).** Keep the exercises for Sessions 3.1 through 3.5 in `~/projects/mamba-fundamentals`. Session 3.6 uses a separate repository for the game. Make it now, before the first file, so every exercise and quest from here to 3.5 has a home and a remote:
+**First, the folder (5 minutes).** Keep Sessions 3.1 through 3.5 in one new repository. You’ll start a separate one for the game in 3.6. Run this setup once in your terminal.
 
 ```bash
 mkdir -p ~/projects/mamba-fundamentals
 cd ~/projects/mamba-fundamentals
 git init -b main
-gh repo create mamba-fundamentals --public --source=. --remote=origin
+npm init -y
+printf 'node_modules/\n' >> .gitignore
+npm install mambascript@2
+npx mamba --version
+git status
+code .
 ```
 
-`git init -b main` prints `Initialized empty Git repository in …/mamba-fundamentals/.git/`, and `gh repo create` answers `✓ Created repository YOU/mamba-fundamentals on GitHub` and adds the `origin` remote, the way 1.4 did it. Run `npm init -y` and `npm install mambascript@2` in the new folder, then add `node_modules/` to `.gitignore`. Verify `npx mamba --version`, open the folder with `code .` and commit after each exercise runs clean.
+Check that you’re on `main`, that the compiler reports 2.x and that Git sees `.gitignore`, `package.json` and `package-lock.json`. If `node_modules/` appears in the list of untracked files, fix the ignore rule before staging.
 
-**1. The Adventurer's Calculator (15 minutes).** In `calculator.mamba`, declare a character: `name`, `level`, `baseAttack`, `baseDefense`, `weapon` (a string), `weaponBonus` (a number). Calculate `totalAttack = baseAttack + weaponBonus` and `powerLevel = (totalAttack + baseDefense) * level`. Use the modulo operator to decide whether the level is even or odd. Then print one character sheet with a single multi-line interpolated string, the way demo 5 does. Run it with `mamba --strict calculator.mamba`. Success looks like: a printed sheet with every stat, a correct power level, and the even/odd line. If the power level prints as a long string of digits glued together, you have a `+` joining strings somewhere; check that every number is a number.
+As in [Guild Sync](/learn/1-4-guild-sync/), check `git config user.name` and `git config user.email` for your chosen name and no-reply address. In GitHub’s browser interface, create an empty `mamba-fundamentals` repository. Keep it private while you practise if you wish. Leave README, licence and ignore options blank. Replace `YOU` with your username in `git remote add origin git@github.com:YOU/mamba-fundamentals.git`. If you prefer the authenticated GitHub CLI, use `gh repo create mamba-fundamentals --private --source=. --remote=origin` instead of the browser and remote command. Check `git remote -v`. Run the rest of today’s commands from `~/projects/mamba-fundamentals`.
 
-**2. The Quest Decision Engine (20 minutes).** In `quest.mamba`, declare `playerLevel` (number), `hasGuildCard` (boolean), `questRank` (one of `"S"`, `"A"`, `"B"`, `"C"`, `"D"`) and `playerGold` (number). Write an `if / otherwise if / otherwise` chain that sets `canAccept`: S rank needs level 50 and a guild card; A rank needs level 30 and a guild card; B needs level 15; C needs level 5; D is open to anyone. Then a `consider` on `questRank` that prints the quest description, an `if` expression that decides whether they can afford the 100-gold fee, and a final interpolated string that reports all three answers. Change the inputs and run it at least three times; you should be able to produce an accepted quest, a refused quest, and a quest they qualify for but cannot afford.
+**1. The Adventurer’s Calculator (15 minutes).** Create `calculator.mamba` with `name`, `level`, `baseAttack`, `baseDefense`, `weapon` and `weaponBonus`. Calculate `totalAttack = baseAttack + weaponBonus` and `powerLevel = (totalAttack + baseDefense) * level`. Use the remainder operator to label the level even or odd. Print the sheet with one interpolated string and run `npx mamba --strict calculator.mamba`. With the demo’s stats, level 12 gives 960 and “even”. Level 13 should give 1040 and “odd”. If 40 and 15 turn into 4015, check for a number in quotes.
+
+**2. The Quest Decision Engine (20 minutes).** In `quest.mamba` assign `playerLevel`, `hasGuildCard`, `questRank` and `playerGold`. Use an `if / otherwise if / otherwise` chain to set `canAccept` based on rank. S requires level 50 or higher and a guild card. A requires level 30 or higher and a card. B needs level 15, C needs level 5 and D is open to anyone. Keep the fee separate from this eligibility check.
+
+Assign a description with `description = consider questRank`, placing your `when` cases on indented lines below it. Use an `if` expression to decide whether the player can pay the 100-gold fee. Print the description, eligibility and affordability in one interpolated line. Run `npx mamba --strict quest.mamba` after each change.
+
+Try rank A at level 30 with a card and 100 gold. Both checks should pass. Remove the card and only eligibility should fail. Restore the card and drop the balance to 99. Can you tell from the output which rule is keeping the player at the desk?
 
 > **Tip:** Start with a working `if` and an `otherwise` fallback. Add one `otherwise if` branch at a time above the fallback and run the file after each change. A chain you build in that order never has a hole in it.
 
@@ -315,13 +345,15 @@ gh repo create mamba-fundamentals --public --source=. --remote=origin
 5. Every string the receptionist says is an interpolated string. No `+` between strings anywhere in the file.
 6. Leave at least three comments that explain a decision, not a line: *why* the ladder is ordered the way it is, not *what* an `if` does.
 
-Hints that save an hour: declare every variable at the top before you write a single line of dialogue; build one branch, run it, change a value, run it again; and if a branch never fires no matter what you type, check whether an earlier test in the chain is catching it first, the way the corresponding demonstration showed.
+Run `npx mamba --strict npc-dialogue.mamba` with a fixed class and 100 gold. Try reputation 39, 40, 79 and 80 in that order. Expect double price, regular price, regular price and a discount. Now leave reputation at 80 and set gold to zero. The joke should win. If she still offers the discount, check which condition runs first. Try an unknown class with some gold to reach the fallback. Keep the inputs and observed replies in comments beginning with `#`.
 
-Stretch goals, in order of difficulty: a bartering rule using modulo (gold divisible by 7 earns a lucky discount); a second NPC with entirely different logic; a `timeOfDay` variable that changes her mood (cheerful in the morning, suspicious at night). Commit `npc-dialogue.mamba` and push it: `git add -A`, `git commit -m "npc dialogue"`, `git push -u origin main`. Keep the exercises from Sessions 3.1 through 3.5 here. The game in 3.6 gets its own repository.
+Stage the project files with `git add .gitignore package.json package-lock.json calculator.mamba quest.mamba npc-dialogue.mamba`. Read `git status` and `git diff --staged`. Check for private details, including the author field that `npm init` may have filled in. Correct and stage any changes before you commit. When the six files are ready, run `git commit -m "Build the calculator, quest check and NPC dialogue"` and `git push -u origin main`.
+
+For a stretch, give a lucky discount to players whose positive gold balance is divisible by seven. Can you keep the zero-gold joke? Then try a second receptionist or a mood that changes with the time of day.
 
 ## Side quests
 
-The linked MambaScript reference pages go deeper than one session can. Read them in this order; each one is a short reference sheet with code that runs in the page.
+Pick a question below and follow its reference link. Keep your experiment beside the dialogue file.
 
 ### Explain a rule in a comment
 
@@ -351,7 +383,7 @@ Second, reread [Values and types](/docs/basics/values-and-types/) and [Variables
 
 Third, make five conversion experiments in a `.mamba` file or this site’s playground. Write the expected type and value before running each. Compare `Number "3"`, `Number ""`, `Number "three"`, `Boolean "0"` and a case of your own. When a prediction is wrong, explain the conversion rule, not merely the printed answer. Keep these predictions beside the NPC dialogue as evidence of what you learned.
 
-Session 3.2 is called Spell Crafting. You will take the branches and calculations you wrote today and wrap them in functions, so that you write them once and cast them anywhere, and you will meet the array methods that turn a list of orcs into a list of the ones over level ten in a single line. The values you named today are about to become arguments to reusable functions.
+In [3.2, Spell Crafting](/learn/3-2-spell-crafting/) you’ll give a second character the same reputation rule without copying the ladder. Keep your four boundary cases handy. Will the new version give the same replies?
 
 > **Say:** "Assign before use. Seven primitive kinds, and objects beyond them. Functions create scope; branches select work. is compares without coercion. Convert input on purpose, then check the result."
 

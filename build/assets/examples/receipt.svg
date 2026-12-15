@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-labelledby="title desc">
+  <title id="title">Cafe receipt</title>
+  <desc id="desc">Two cups of coffee and a bun come to ten dollars. A latte sits beside the receipt.</desc>
+  <defs>
+    <radialGradient id="table" cx=".24" cy=".33" r=".85"><stop stop-color="#b14d2e"/><stop offset="1" stop-color="#54202b"/></radialGradient>
+    <radialGradient id="coffee"><stop stop-color="#eba956"/><stop offset=".89" stop-color="#ac5824"/><stop offset="1" stop-color="#5f2414"/></radialGradient>
+    <pattern id="checks" width="60" height="60" patternUnits="userSpaceOnUse" patternTransform="rotate(26)"><path d="M0 0H30V60H0ZM30 0H60V30H0V0Z" fill="#fcb179" opacity=".12"/></pattern>
+    <pattern id="tear" width="30" height="15" patternUnits="userSpaceOnUse"><path d="M0 0H30L15 15Z" fill="#ffefd1"/></pattern>
+  </defs>
+  <rect width="800" height="500" fill="url(#table)"/><rect width="800" height="500" fill="url(#checks)"/>
+  <g transform="rotate(-22 160 247)">
+    <circle cx="156" cy="270" r="171" fill="#3a1419" opacity=".6"/>
+    <circle cx="161" cy="245" r="171" fill="#dfaa6b"/><circle cx="161" cy="239" r="169" fill="#ffefd1"/>
+    <circle cx="161" cy="239" r="153" fill="none" stroke="#e5b575" stroke-width="4"/>
+    <rect x="229" y="208" width="112" height="62" rx="30" stroke="#e2b67b" stroke-width="18" fill="none"/>
+    <circle cx="161" cy="247" r="125" fill="#b57148"/><circle cx="161" cy="236" r="123" fill="#fff9e9"/>
+    <circle cx="161" cy="236" r="110" fill="url(#coffee)"/>
+    <path fill="#fff6d7" d="M160 325C132 287 62 273 83 213Q86 275 160 282Q239 261 240 211C266 273 194 288 160 325ZM160 270C123 261 90 236 104 190Q110 232 160 239Q204 235 219 190Q232 242 160 270ZM160 228C91 184 139 144 160 179C189 145 225 190 160 228Z"/>
+  </g>
+  <g transform="translate(376 30) rotate(4 185 213)">
+    <rect x="10" y="18" width="366" height="424" fill="#340c16" opacity=".48"/>
+    <path d="M0 0H366V420H0Z" fill="#ffefd1"/><rect y="420" width="366" height="15" fill="url(#tear)"/>
+    <g fill="#421f1b" font-family="monospace">
+      <text x="183" y="76" font-family="Georgia,serif" font-weight="bold" font-size="60" font-style="italic" text-anchor="middle">The Cafe</text>
+      <text x="183" y="120" font-size="25" letter-spacing="6" text-anchor="middle">RECEIPT</text>
+      <path d="M30 150H336M30 282H336" stroke="#795334" stroke-width="3" stroke-dasharray="7 6"/>
+      <g font-size="30"><text x="30" y="203">2 Coffee</text><text x="30" y="251">1 Bun</text><text x="336" y="203" text-anchor="end">$6.00</text><text x="336" y="251" text-anchor="end">$4.00</text></g>
+      <g font-size="37" font-weight="bold"><text x="28" y="340">TOTAL</text><text x="336" y="340" text-anchor="end">$10.00</text></g>
+    </g>
+    <path stroke="#693727" stroke-width="22" stroke-dasharray="3 5 6 2 9 3 4 5 3 6 11 2 4 4" d="M66 383H300"/>
+  </g>
+</svg>

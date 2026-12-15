@@ -1,394 +1,619 @@
 ---
 title: Sprint 4 — Polish
-subtitle: Bug hunt, the small states, a README you can run from, and the rehearsal take
-hook: "The candidate is live. Sprint 4 hunts bugs as a stranger, gives every screen its loading, empty, and success sentences, adds the 404 page, writes a README someone can run from, and records the five-minute demo for the first time so you can watch it back before it counts."
+subtitle: Give the Tutor a Way Back
+hook: "Sera has never saved a lesson. Bran just marked his last one Paid. The ledger says All checked to both of them. What’s the smallest question the page could ask to tell them apart?"
 read: 55
-artifact: "A polished release, timed demo script, and tested presentation fallback"
+artifact: "A locally tested second candidate, a polish log, a README checked in a fresh clone and a timed demo with a rehearsed fallback"
 diagrams:
   - fig1-model
   - fig2-diagnosis
   - fig3-evidence
 docs:
-  - /docs/basics/modules/
-  - /docs/hard-parts/error-handling-design/
+  - /docs/basics/strings/
+  - /docs/basics/if-unless-otherwise/
 say:
-  - "Fix the dead end before the font. A beautiful screen that loses the record is worse than a plain one that keeps it."
-  - "The demo is a script with a known account and known records. Live randomness is a bug you scheduled."
-  - "A recording is evidence of a past run. Say so when you play it."
+  - "Cover the bottom half of the screen. What do you think happened?"
+  - "I know the save worked. I don’t know whether I can read it back."
+  - "Before you press Retry, tell me which request you want to send."
 ---
 
 ## The hook
 
-`rc-1` is live, tested, attacked, backed up, and rolled back once. Sprint 4 is the last day you change code, and the rule is the opposite of Sprint 2: nothing new, only better. You open the live URL as a person who has never seen it, on a laptop and on a phone, and you write down everything that made you pause. You fix the three that matter most, each with a before and after screenshot. Then every screen gets the sentences it is missing: what it says while loading, what it says when there is nothing, what it says when the save landed, and what it says when the URL is wrong.
+Sera walks into the guild, opens a brand-new account and gets a compliment.
 
-The second half is a different kind of work. The five-minute demo that 12-5 collects gets written as a script with timestamps, rehearsed aloud against a timer, and recorded once today on the deployed URL with the fixture account. You watch it back. You will hear yourself say "um, let me just" at the exact moment the spinner was longer than you remembered, and that is why today's take is a rehearsal and not the one that counts. By the end the README runs from a fresh clone, the deck matches the product, `rc-2` is tagged and live, and `docs/demo-script.md` has a line for every thirty seconds.
+> **Needs checking**
+>
+> All checked
 
-> *Polish is not the shine. It is removing the burr that catches the hand.*
+“That was easy.”
+
+Bran gets exactly the same message. He spent the morning matching Tuesday’s lesson with a payment he found in his records. He’d quite like to see that message again.
+
+Would you take it away from both of them?
+
+Open the local capstone from [Sprint 3](/learn/12-3-sprint-3-harden/). Bring your note about the screen you’d hesitate to show a tutor. Put it beside `docs/release-candidate.md`, the board, the deck or brief from [War Council](/learn/11-4-war-council/) and the question you wanted two tutors to answer in [Field Work](/learn/8-4-field-work/).
+
+We’ll do this in three sittings. First hunt for places you have to explain the screen. Then fix them and see if you can start from a clean copy using only your README. Keep one sitting for a rehearsal you can watch back. The clock gets a vote today.
 
 ## The idea
 
-Polish is ordered by what it costs the user, not by what it costs you. The order is: dead ends, then wrong answers, then missing feedback, then layout, then decoration. A dead end is a screen the user cannot leave or a button that does nothing. A wrong answer is a total, a count, or a label that lies. Missing feedback is a save with no confirmation or a list with no empty sentence. Layout is the wrap, the overflow, and the button under the thumb. Decoration is the font and the shadow. A sprint that starts at the bottom of that list and runs out of time has polished a dead end.
+### Cover the history
 
-The bug hunt is done as a stranger, which means a private window, the fixture account, a screen you did not design on, and a list of deliberate abuses: a title of four hundred characters, a body with `<b>` and an emoji in it, a double click on every button that sends something, the back button after a save, a protected URL pasted into a window with no session, and the Wi-Fi switched off between typing and saving. Each one is thirty seconds. Each one is a thing a real person will do in the first week, usually by accident.
+Take a piece of paper and cover **All lessons**. You can still see **Needs checking**. Which of these could give you an empty list?
 
-Every screen has four sentences, and they are not decorations. Loading: a short line or a skeleton, never a blank. Empty: what this screen will hold and the one action that puts something in it. Success: what just happened, in the past tense, with the thing's name in it. Error: what failed and what to press. The `status` string from 12-2 already decides which one shows; today is checking that every list and every form has all four written, in words a person would say.
+- Sera signed in for the first time.
+- Bran added Finch’s nickname and went to find the date.
+- Bran marked Tuesday Paid.
+- The ledger didn’t answer.
 
-Two things live outside the app's screens and still belong to it. The 404: a path nobody mounted. The API already answers `{ "error": "no such path" }` from the 404 middleware at the end of `api/app.mamba` from 10-1; the client needs a page for the same event, because a pasted URL with a typo lands in the browser, not in curl. And the README: the first screen a reviewer sees, and the one that decides whether they can run the thing. A README is tested by cloning the repository into a new folder and following it with no memory.
+The first three. In the fourth case we haven’t got a list.
 
-The demo is a script. It uses the fixture account, the three seeded records, and a path you have walked fifty times. It does not create a record with a random name, does not call the real provider for the first time on camera, and does not depend on the one list being empty. The timeline fits in four and a half minutes, so a slow load does not push the ending off the edge. The recording is evidence of a past run, and when you play it instead of clicking live, you say that.
+Find `unless book` inside `present` in `app/Ledger.mamba`. Put a finger on the `return`. Everything below that line gets to work with a book because the component turns back here when it hasn’t got one. If you start with two empty arrays to make the view easier to write, you can congratulate someone while their request is still on the way.
 
-Napkin version: hunt as a stranger, fix three dead ends with before and after, write the four sentences on every screen, add the 404 page and a favicon and titles, make the README run from a fresh clone, retake the deck's screenshots, write the script with timestamps, record it once, watch it, tag `rc-2`, deploy.
+![](trace:polishStates)
+
+Uncover the history. If there’s a lesson in it and the open list came back empty, we can give Bran his **All checked**. If there isn’t a lesson yet, ask a smaller question. Can I actually see a client to pick?
+
+### Follow the next click
+
+Read these two lines aloud as if they came from the app.
+
+> Couldn’t load lessons. Retry.
+>
+> Saved a lesson for Finch on 2026-11-12. Couldn’t load lessons. Retry.
+
+You’ve just typed a fee and pressed Save. Which version would tempt you to type it all in again?
+
+The form makes a POST. When that works it asks for the whole ledger and then the open list. Three requests. One place on the page to tell the tutor what happened. The **receipt** is the short sentence we can write once the server has confirmed the save. If the next read fails we can still give the tutor that sentence.
 
 ![](diagram:session-12-4/fig1-model)
 
-### The hunt, as a list
+A missing reply to the POST is harder. We keep the uncertain-save warning from [Sprint 1](/learn/12-1-sprint-1-foundation/). A second POST could give us two Thursdays.
 
-Copy this into `docs/polish-log.md` and fill it in as you go:
+### Spend twenty minutes being new here
 
-```markdown
-## Bug hunt — <date>, against rc-1 on https://app.example.org
+Start at the capstone root on your private practice machine. Use a clean Bash shell, Node 24, the installed root package, local `mongod` and Chromium from Sprint 3. Keep real accounts, keys, database settings and Node preload scripts out. This exercise uses a temporary database without a login.
 
-| # | Screen | What I did | What happened | Cost (dead end / wrong / feedback / layout / decoration) | Fix? |
-|---|---|---|---|---|---|
-| 1 | | | | | yes / later |
-
-## Fixed this sprint
-
-### Fix 1 — <one line>
-Before: docs/evidence/12-4-fix1-before.png
-After: docs/evidence/12-4-fix1-after.png
-Change: <file and the one-sentence description>
+```bash
+git status --short --branch
+git rev-parse HEAD
+command -v mongod
 ```
 
-A filled row:
+Check the version against the tested code ID in your first candidate report. If a later commit added evidence, inspect the difference. Preserve unrelated work. Begin with the reviewed code and a clear staging area. If you’re missing the database, go back to [Dungeon Trials](/learn/7-2-dungeon-trials/) before continuing.
 
-```markdown
-| 3 | Dashboard | Pasted /dashboard into a window with no session | Blank white page, console says cannot read properties of null | dead end | yes |
-| 7 | Entry form | 120-character unbroken title | Title overflows the card on the phone, save works | layout | later |
+```bash
+export MONGOMS_SYSTEM_BINARY="$(command -v mongod)"
+export MONGOMS_RUNTIME_DOWNLOAD=false
+export MAMBA_TYPECHECK=error
+npm run build && npm start
 ```
 
-Row 3 is a fix today. Row 7 is a fix if the three dead ends are done, otherwise it goes in Known issues. The log is the deliverable, not the fixes; a reviewer reading it learns what you found and what you chose, which is the judgment they are grading.
+Use the printed address in a private window. Leave the server running while you test. Open `docs/polish-log.md`. Write down the date, revision, browser and window sizes. Give each trial a row even when it passes. Here’s how I started mine.
 
-### The 404 page and the two kinds of not-found
+| Trial | Expected | Saw | Cost | Decision |
+| --- | --- | --- | --- | --- |
+| Paste `/tuesday` after the origin | A way home | Cannot GET /tuesday | Dead end | Fix 1 |
+| Sign in for the first time | A first step | All checked | Wrong impression | Fix 2 |
+| Save with a blocked read | Confirmation, then Retry | Only the read failure | Missing feedback | Fix 3 |
 
-The API answers a missing resource with JSON. A person who opens a broken link needs a sentence and a route back. Use a wildcard as the final Kofu route. Try the following small recovery exercise with a same-origin fixture returning a JSON array of entries with id and title. For a protected capstone, keep the authenticated request helper from Sprint 2 and distinguish a rejected login from a connection failure.
+Hunt in this order. Start with the broken address, then return to `/`. Register Bran at `bran@example.com` with a fresh practice password of at least 15 characters and at most 72 bytes. Enter it again to log in.
+
+1. Read the new account aloud. Add Finch. Read it again. Can you tell what to do next without scrolling?
+2. Try the same nickname twice. Try `<b>🐦`. Look for the actual brackets in the picker. Add a nickname made of forty capital Ws. Try forty-one. Narrow the viewport to 320 CSS pixels. Can you reach the buttons without scrolling sideways?
+3. Choose Finch. Use November 10, 2026 and a zero fee. Correct just the fee to **30**. Try a fast second click. Count POSTs in the Network panel and rows under **All lessons**. Record what you saw in this tab.
+4. Reload and log back in. Find Tuesday. Imagine you’ve checked the payment separately. Mark it Paid. Look in both lists.
+5. Pick Finch again. Enter November 12 and **0.01**. Before saving, block just `*/api/ledger` with the browser’s request blocking tool. Leave `/api/lessons` alone. Save. Did the POST get 201? Clear the block. Use Tab to find Retry and press Enter. Count Thursdays.
+
+Keep at least ten observations. Capture page-only pictures of the three issues you’ll fix **before** you edit. Check each for addresses, autofill, credentials and private details. Keep network panels out of the pictures. Sign out, close the window and press Enter in the terminal.
+
+Fix dead ends and misleading results before missing feedback, then layout and decoration. If a second click really did save two lessons, that moves ahead of a tab icon. Give the duplicate its own failing test. Don’t mark a risk closed just because you couldn’t repeat it.
+
+## The demonstration
+
+### Fix 1 · Give the wrong address a way home
+
+Try to predict which of `/tuesday` and `/api/tuesday` will reach this component. Check the order of the mounts in `server.mamba` and the end of `makeApi` in `api/app.mamba`.
+
+Create this page.
 
 ```mamba
-# file: src/Entries.mamba
+# file: app/NotFound.mamba
 grab {Komponent, Link} from '@codecomeup/kofu/core'
-grab {main, h1, button, p, ul, li} from '@codecomeup/kofu/view'
+grab {main, h1, p} from '@codecomeup/kofu/view'
 
 blueprint NotFound inheritsFrom Komponent
   present: ->
     main =>
-      h1 'There is no page here'
-      p 'The address may be mistyped or the entry was removed.'
-      Link @props.router, '/', 'Back to your entries'
+      h1 'Page not found'
+      p 'Check the address or start again at sign-in.'
+      Link @props.router, '/', 'Back to sign-in'
 
-blueprint Entries inheritsFrom Komponent
-  state: -> {status: 'loading', rows: []}
-  komponentDidMount: -> @load()
-  komponentWillUnmount: -> @controller?.abort()
-  load: =>
-    @controller?.abort()
-    @controller = make AbortController()
-    {signal} = @controller
-    @setState status: 'loading'
-    attempt
-      result = waitForIt fetch '/api/entries', {signal}
-      unless result.ok
-        panic make Error 'Unavailable'
-      rows = waitForIt result.json()
-      unless signal.aborted
-        @setState {rows, status: if rows.length then 'ready' otherwise 'empty'}
-    onFail error
-      unless signal.aborted
-        @setState status: 'offline'
-  present: ->
-    rows = @state.rows
-    status = @state.status
-    refresh = =>
-      unless @state.status is 'loading'
-        @load()
-    main =>
-      h1 'Your entries'
-      if status is 'ready'
-        ul ->
-          li {key: row.id, style: 'overflow-wrap:anywhere'}, row.title forEvery row in rows
-      otherwise
-        messages = {loading: 'Loading entries', empty: 'No entries yet', offline: 'Cannot reach your entries'}
-        p {role: 'status'}, messages[status]
-      button {onclick: refresh, 'aria-disabled': String(status is 'loading')}, if status is 'offline' then 'Retry' otherwise 'Refresh'
-
-share {Entries, NotFound}
+share {NotFound}
 ```
 
-The refresh button stays in the tab order while the request runs. A native disabled button can lose focus during that transition. Here the aria-disabled attribute announces the pause and the guard in refresh prevents another request. After a failed read, press Enter again without touching the mouse.
-
-Replace the primer’s mount call with this entry point. Kofu reads the current location on startup and again on Back and Forward. Test with a pasted URL before following the link back to the list. Unplug the network after the page loads, press Refresh, then reconnect and use the keyboard to retry.
+Replace the two-line route setup and its imports in `app/routes.mamba` with this file.
 
 ```mamba
-# file: src/main.mamba
-grab {hydrate} from '@codecomeup/kofu/core'
+# file: app/routes.mamba
 grab {route} from '@codecomeup/kofu/router'
-grab {Entries, NotFound} from './Entries'
-routes = [route('/', Entries), route('*', NotFound)]
-hydrate {routes, host: document.getElementById('root')}
+grab {Home} from './Home'
+grab {NotFound} from './NotFound'
+
+routes = [route('/', Home), route('*', NotFound)]
+share {routes}
 ```
 
-On Railway, the fallback you added to `api/app.mamba` in 10-4, which serves the built `index.html` for any path that does not start with `/api/`, is what lets a deep link reach the client at all; on the VPS, Nginx's `try_files $uri /index.html` from 6-4 does the same. Open `/nothing-here` on your deployed site in a fresh window and verify that your own 404 page appears.
+The wildcard matches the page address that slipped past Home. In this Kofu build a wildcard match carries HTTP status 404. Both the server and the browser import our routes. The server can send a real page for the pasted address. Once the browser takes over, the link uses the same router for the trip home.
 
-### Titles, favicon, and the four sentences
+A request inside `/api` has already met Express. An unknown route there still gets a 404 with JSON. A missing or inaccessible lesson can have a third meaning for 404. Keep the owner checks you wrote in [Sprint 2](/learn/12-2-sprint-2-build/).
 
-`client/index.html` has a `<title>` that still says the scaffold default on many capstones. Change it to the product's name. Add a favicon: a 32-pixel PNG in `client/public/`, linked with `<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">`. These are two minutes and they are the first two pixels a reviewer sees in the tab bar.
+Append these rules to `app/style.css`. The existing wrap rule covers list items. Which element holds the forty Ws beside the radio button?
 
-The four sentences are a pass over every component that fetches or sends. For each one, find the `status` and read the branch for each value aloud. If a branch renders nothing, write the sentence. If a branch renders the raw error object, write the sentence. The success sentence after a save names the thing: `Saved "Scout the ridge"`. The empty sentence names the action: `No entries yet. Write your first one above.` The loading sentence is short and does not apologize. The error sentence ends with what to press.
-
-### The README someone can run from
-
-```markdown
-# <Product name>
-
-One sentence: who it is for and what they get.
-
-Live: https://app.example.org — sign in with demo@example.com / demo-pass-1 to try it.
-
-## Run it locally
-
-Requires Node 24 or newer and a local MongoDB on 27017.
-
-    git clone git@github.com:YOU/<capstone-name>.git
-    cd <capstone-name>/api
-    cp .env.example .env     # fill in every value
-    npm install
-    SEED_DEMO_ALLOWED=true npm run seed    # isolated demo database only
-    node --require mambascript/register --env-file=.env server.mamba
-
-In a second terminal:
-
-    cd <capstone-name>/client
-    npm install
-    npm run dev
-
-## Test it
-
-    # Start at the repository root with both development servers stopped.
-    npm ci
-    npx playwright install chromium
-    cp api/.env.test.example api/.env.test   # verify disposable database settings
-    npm --prefix api test
-    npm run test:e2e
-
-## Deploy it
-
-See docs/release-candidate.md for the candidate, the backup drill, and the rollback.
-
-## Environment variables
-
-| Name | Used for |
-|---|---|
-| MONGODB_URI | the database |
-| JWT_SECRET | signing tokens |
-| ... | ... |
-
-## What is not finished
-
-Three bullets, honest, from docs/release-candidate.md's Known issues.
+```css
+main { overflow-wrap: anywhere; }
+main a { color: #f8d477; }
+main a:focus-visible { outline: .2rem solid #ffe6a4; outline-offset: .2rem; }
 ```
 
-The test of the README is the clone. `git clone` into `~/projects/readme-check`, follow the file with no memory, and note every step where you had to know something the file did not say. Delete the folder afterwards. The README is done when the clone runs the seed and the journey without a question.
+Our Kofu server supplies the HTML shell. Give the tab a title and a small gold T in the browser entry point, `client.mamba`. Here’s the whole file. Encoding the SVG keeps the hash in the colour from turning into a URL fragment.
 
-### The script and the take
+```mamba
+# file: client.mamba
+grab {hydrate} from '@codecomeup/kofu/core'
+grab {routes} from './app/routes'
+grab './app/style.css'
 
-The script has a timestamp for each major step and a total under four and a half minutes:
-
-```text
-0:00  Name, product name, one sentence of who it is for.
-0:15  The problem, in the persona's words from the empathy map in docs/research.md.
-0:30  Screen share begins on the live URL, signed in as the fixture account.
-0:45  The core flow: create the record, show it, reload, it is still there.
-1:30  Feature two: the Should-have that makes the core flow worth it.
-2:30  Feature three, or the failure path: switch the Wi-Fi off, save, show the draft survive, switch it on, retry.
-3:30  Under the hood: one sentence of stack, one decision you made and why.
-4:00  What is next: the one experiment from docs/next-quest.md, or the next Should-have.
-4:30  The URL, the fixture credentials, thank you. Stop.
+document.title = 'Tutor ledger'
+icon = document.createElement 'link'
+icon.rel = 'icon'
+mark = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#f8d477"/><path d="M6 7H26V12H19V26H13V12H6Z"/></svg>'
+icon.href = 'data:image/svg+xml,' + encodeURIComponent(mark)
+document.head.append icon
+hydrate {routes}
 ```
 
-The failure path at 2:30 is the strongest thing you can show, because every reviewer has seen a thousand happy paths and ten that recover. Rehearse it twice before recording, because the moment the Wi-Fi comes back is the moment the retry has to land.
+Run `npm run build && npm start` again. Use that pair whenever I ask you to rebuild and start. Open `/tuesday` directly on this run’s address. In Network check the document status, not just the words on screen. Tab to **Back to sign-in**, press Enter, then try Back and Forward. Check the tab title after the script runs. Open `/api/tuesday` separately. Find **Unknown route**. Stop the server.
 
-Recording tools you already have: on macOS, QuickTime Player's File menu has New Screen Recording; on Windows, the Game Bar opens with the Windows key and G and records the active window; on Linux, and on either of the others if you want a cursor highlight, [OBS Studio](https://obsproject.com/) is free and records to a file. Loom is fine if you already have an account; check its plan page for the length cap before you depend on it. The file goes nowhere near the repository; it is large and it is not code. Upload it unlisted to a video host you already use, or keep it as a file for now, and put the link in the README under "Demo" once 12-5 has the final take.
+Save the after picture and note your results. Review and commit just the route, page, style and browser changes. For each commit below check `git status --short`, stage the named files, inspect `git diff --cached` and commit only if the whole change belongs to this fix.
 
-## The demonstration
+### Fix 2 · Ask what the tutor can do
 
-One worked example, on the capstone from the last three sprints, in order. Nothing is running at the start.
+Create `app/words.mamba`. We’ll use the first function now. Cover the second until you’ve tried the first.
 
-The hunt first, on the live URL, in a private window, with the phone beside the laptop. Twenty minutes, ten rows in the log. Three are dead ends: the blank page on a protected route with no session; the Save button on the draft screen doing nothing when the adapter returns an empty summary, because the component branches on `summary.length` and the empty fixture never set `summary`; and the entry page after a delete, which stays on a record that no longer exists until you click away.
+```mamba
+# file: app/words.mamba
+firstStep = (clients) ->
+  if clients.length
+    'Choose a client below, then enter the date and fee.'
+  otherwise
+    'Enter a nickname below and press Add client.'
 
-Fix one: the protected screen checks for a token before it renders and shows the sign-in screen when there is none, which is the same `status` branch as everything else: `signedOut` is a state, not an exception.
+receipt = (saved, clients) ->
+  if saved.nickname
+    return "Added #{saved.nickname}."
+  person = _.find clients, (client) -> client._id is saved.client
+  name = person?.nickname or 'your client'
+  "Saved a lesson for #{name} on #{saved.date}."
 
-Fix two: the draft route already throws a 502 on an empty summary because `normalize` from 12-2 does; the component was reading `data.summary.length` before checking `status is 'error'`. Reorder the branches so the error sentence renders first.
-
-Fix three: after a 204 from the delete, the parent removes the record from the list and switches the view back to the list. Before and after screenshots of each, named as the log says, and three commits named for the fix.
-
-Then the sentences. Four components had a loading branch that returned `null`. Each one now returns a one-line paragraph. The list's empty branch said `No data`, which is a database word; it now says what to do. Then `index.html`'s title and a favicon, which is a two-minute diff. Then the 404 page, tested with a pasted URL on the phone.
-
-Then the README, tested with a clone:
-
-```bash
-cd ~/projects
-git clone git@github.com:YOU/<capstone-name>.git readme-check
-cd readme-check/api
-cp .env.example .env
+share {firstStep, receipt}
 ```
 
-The first question the file did not answer: what goes in `JWT_SECRET`? Any long random string, and the README now says so, with `openssl rand -hex 32` as the way to make one. The second: `npm run seed` failed because `.env` had no `MONGODB_URI`; the README now shows the local value, `mongodb://127.0.0.1:27017/<capstone-name>`, the same one 10-1 put in `api/.env`. The third run needed no extra instructions. Before removing the temporary clone, check that it contains no work you need to keep.
+In `app/Ledger.mamba`, import `firstStep` from `./words`. Find the line that prints **All checked**. Use `unless rows.length` to check for an empty open list. Inside that branch use `lessons.length` to choose between **All checked** and **New lessons will appear here.**
 
-Run the test, tag and deployment commands below before retaking any screenshots or recording the rehearsal. Then the deck. Every slide with a screenshot was taken in Unit 11 against the 10-4 build; they are retaken from the polished live URL at 1440 wide, dropped into the Google Slides deck linked from `docs/pitch-deck.md` or `docs/stakeholder-brief.md` in place of the old ones, `docs/pitch-deck.pdf` or `docs/stakeholder-brief.pdf` is exported again, and the slide that promised a feature the cut removed in 12-1 now describes the Should-have you shipped instead. The deck tells the truth about the product behind it.
+Under `p 'No lessons yet.'` add `p firstStep clients` with the same indentation. There’s no point offering a date field until a nickname exists. Find the other `if clients.length` that makes this true.
 
-Then the script, written, then read aloud against a timer twice. The first read was five minutes and twenty seconds; feature three was cut to the failure path alone, and the second read was four minutes and ten. Then the take: `npm run seed` against the isolated demo database first so the three records are the known three, private window, signed in, recording on, script beside the screen. Four minutes and twenty-five seconds. Watched back once. Note from the watch: the reload at 0:45 took three seconds and the narration went quiet; next time, say what the reload proves while it happens.
+Rebuild and start. Register and sign in again. The terminal’s Enter key ended the old practice database.
 
-Commit the fixes first. Stop if `git status --short` shows changes. Run both suites against the clean commit and publish a fresh tag only if both pass.
+![](checkpoint:polish-empty)
 
-```bash
-cd ~/projects/<capstone-name>
-git status --short
-npm --prefix api test && npm run test:e2e && git tag rc-2 && git push origin rc-2
+Add Finch. The list still has no lessons. Which line changed? Try the long nickname at 320 again. On my Chromium run the page needed 821 pixels for those forty Ws before the wrap rule. Afterwards it fit in 320. Record your own result as a narrow browser test. Leave physical device coverage open unless you actually tested one.
+
+Stop, save your evidence and commit the words module and Ledger change. Use the complete file below to check your edits if you get lost.
+
+### Fix 3 · Keep the receipt when the read fails
+
+Uncover `receipt`. The server sends a nickname back for a new client. For a lesson it sends a client ID and the date. How would you accidentally show the first name in the picker every time? Find the comparison that prevents it.
+
+Follow these four changes in `app/Ledger.mamba`.
+
+1. Import `receipt` beside `firstStep`. In `save`, build the message **after** the early returns. Use the confirmed record in `reply.data`. Pass the message to `load`.
+2. Give `load` a default empty string. When both lists agree, put the message in `note` where we used to erase it.
+3. If the read fails or the lists disagree, keep any receipt and tell the tutor what failed. The first read has no receipt.
+4. Use `onclick: => @load()` for Retry. Passing `@load` directly would hand it the click event where it now expects a sentence.
+
+Here’s my complete file for comparison. If you’ve made other changes, keep them. Trace the early returns with your finger before you decide what to copy. The payment check still has its own job.
+
+```mamba
+# file: app/Ledger.mamba
+grab {firstStep, receipt} from './words'
+grab {Komponent} from '@codecomeup/kofu/core'
+grab {section, h2, p, form, label, input, strong, button, ul, li} from '@codecomeup/kofu/view'
+grab {api} from './api'
+grab {transition} from './payment'
+
+blueprint Ledger inheritsFrom Komponent
+  state: -> {book: nothing, busy: no, note: '', phase: 'idle', target: nothing}
+  komponentDidMount: -> @load()
+  komponentWillUnmount: -> @gone = yes
+
+  load: (message = '') =>
+    @setState busy: yes, note: 'Reading the ledger…'
+    reply = waitForIt api '/api/ledger'
+    return if @gone
+    open = waitForIt api '/api/lessons' if reply.ok
+    return if @gone
+    if reply.ok and open.ok
+      book = reply.data
+      expected = _.filter book.lessons, (row) -> row.status is 'Needs checking'
+      if _.isEqual expected, open.data
+        return @setState {busy: no, book, note: message, rows: open.data}
+    note = if message then "#{message} Couldn’t load lessons." otherwise 'Couldn’t load lessons'
+    @setState {busy: no, book: nothing, note}
+
+  pay: (id, event) =>
+    busy = @state.busy
+    phase = @state.phase
+    target = @state.target
+    book = @state.book
+    rows = @state.rows
+    return if busy or (target and target isnt id)
+    next = transition phase, event
+    return if next is phase
+    marking = next is 'marking'
+    method = if marking then 'PUT' otherwise 'GET'
+    path = "/api/lessons/#{id}"
+    path += '/paid' if marking
+    note = if marking then 'Marking paid…' otherwise 'Checking again…'
+    @setState {phase: next, target: id, note}
+    reply = waitForIt api path, {method}
+    return if @gone
+    status = reply.data?.status
+    paid = status is 'Paid'
+    confirmed = paid or (not marking and status is 'Needs checking')
+    unless reply.ok and reply.data?._id is id and confirmed
+      note = 'Couldn’t confirm. Check again.'
+      return @setState {phase: transition(next, 'lost'), note}
+    lessons = _.map book.lessons, (row) ->
+      if row._id is id then {row..., status} otherwise row
+    rows = _.reject(rows, (row) -> row._id is id) if paid
+    note = if paid then 'Recorded as Paid.' otherwise 'Still needs checking.'
+    @setState {phase: transition(next, 'confirmed'), target: nothing, note, rows, book: {book..., lessons}}
+
+  save: (event) =>
+    event.preventDefault()
+    return if @state.busy or @state.phase isnt 'idle'
+    sheet = event.target
+    fields = make FormData sheet
+    body = Object.fromEntries fields
+    path = if fields.has('nickname') then '/api/clients' otherwise '/api/lessons'
+    @setState busy: yes, note: 'Saving…'
+    reply = waitForIt api path, {method: 'POST', body}
+    return if @gone
+    if reply.status is 0 or reply.status >= 500
+      return @setState note: 'Save uncertain. Reload and sign in to check before trying again.'
+    unless reply.ok
+      return @setState busy: no, note: reply.data.error
+    message = receipt reply.data, @state.book.clients
+    sheet.reset()
+    waitForIt @load message
+
+  present: ->
+    book = @state.book
+    phase = @state.phase
+    rows = @state.rows
+    target = @state.target
+    note = @state.note
+    busy = @state.busy or phase isnt 'idle'
+    section '.ledger', =>
+      p {role: 'status'}, note
+      unless book
+        button {onclick: => @load()}, 'Retry' unless busy
+        return
+      {clients, lessons} = book
+      names = _.indexBy clients, '_id'
+      describe = (row) ->
+        who = names[row.client]?.nickname or 'Unknown client'
+        fee = (row.feeCents / 100).toFixed 2
+        "#{who} · #{row.date} · $#{fee}"
+      h2 'Needs checking'
+      unless rows.length
+        p if lessons.length then 'All checked' otherwise 'New lessons will appear here.'
+      show = (row) =>
+        id = row._id
+        li {key: id}, =>
+          strong describe row
+          if target is id and phase is 'uncertain'
+            button {onclick: => @pay id, 'check'}, 'Check again'
+          otherwise
+            button {disabled: busy, onclick: => @pay id, 'mark'}, 'Mark paid'
+      ul '.open', ->
+        forEvery row in rows
+          show row
+      h2 'All lessons'
+      unless lessons.length
+        p 'No lessons yet.'
+        p firstStep clients
+      ul ->
+        forEvery row in lessons
+          li {key: row._id}, "#{describe row} · #{row.status}"
+      form {onsubmit: @save}, ->
+        label {for: 'nickname'}, 'Nickname'
+        input {id: 'nickname', name: 'nickname', disabled: busy}
+        button {disabled: busy}, 'Add client'
+      if clients.length
+        form {onsubmit: @save}, ->
+          p 'Choose a client'
+          forEvery person in clients
+            label {key: person._id}, ->
+              input {type: 'radio', name: 'client', value: person._id, disabled: busy}
+              strong person.nickname
+          label {for: 'date'}, 'Lesson date'
+          input {id: 'date', name: 'date', type: 'date', disabled: busy}
+          label {for: 'fee'}, 'Fee in dollars'
+          input {id: 'fee', name: 'fee', inputmode: 'decimal', disabled: busy}
+          button {disabled: busy}, 'Save lesson'
+
+share {Ledger}
 ```
 
-`git checkout rc-2 && railway up`, the way [10-4](/learn/10-4-warding-the-kingdom/) and 12-3 did; or over ssh on the VPS, `git fetch --tags && git checkout rc-2 && ./deploy.sh`. Journey in a private window, journey on the phone. `docs/release-candidate.md` gets a second section headed `rc-2` with the sha, and the Jest and Playwright runs against it, because three fixes touched components the browser test walks.
+Rebuild, start and repeat the first run with just Finch. Save Tuesday for **30** after trying zero. Look for one receipt and count the lessons.
 
-Here is a small model you can run here. It times the script the way the rehearsal did and triages a bug list the way the log does. It proves that the timeline leaves room inside five minutes and that dead ends sort ahead of decoration. It does not record anything or open your live URL; the timer and the private window are yours.
+![](checkpoint:polish-saved)
+
+How many did I save? Point to the same Tuesday in two places. Mark it Paid after the imaginary check. **All checked** comes back, and Tuesday stays in history.
+
+Try the blocked read on Thursday again. Wait for the POST to finish.
+
+![](checkpoint:polish-read)
+
+Take the after picture while that message is visible. Remove the block. Press Retry with the keyboard. I saw two GETs, one Thursday under **All lessons** and no second POST. Check that the receipt has cleared.
+
+Stop and commit the Ledger change after review. If your three issues differed, record each change and repeat its original test. Keep a short explanation of anything you deferred.
+
+### Try the script before you say it
+
+Allow five minutes. I’ve got eight half-minute moves and a fifteen-second close. I’m tempted to use the spare time for a tour of the code. Try giving the return to sign-in fifty **extra** seconds first.
+
+Run this small rehearsal here. Its first function models four cases from this form. The numbers in the second half are my estimates. Predict both lines about time.
 
 ```mamba run=checkpoint-12-4
-check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic message
-  present "PASS:", message
+nextMove = (status, loaded) ->
+  if status is 201
+    if loaded then 'Read the row.' otherwise 'Saved. Retry the read.'
+  otherwise if status is 400
+    'Correct the draft.'
+  otherwise
+    'Check before saving again.'
 
-script = [{
-  at: 0
-  section: "problem"
-  seconds: 45
+forEvery [status, loaded, expected] in [
+  [400, no, 'Correct the draft.']
+  [201, no, 'Saved. Retry the read.']
+  [201, yes, 'Read the row.']
+  [0, no, 'Check before saving again.']
+]
+  line = nextMove status, loaded
+  panic 'Wrong next move' unless line is expected
+  present "#{status} · #{line}"
 
-}, {
-  at: 45
-  section: "journey"
-  seconds: 150
+remaining = (steps) ->
+  used = steps.reduce ((total, seconds) -> total + seconds), 0
+  300 - used
 
-}, {
-  at: 195
-  section: "decision"
-  seconds: 45
-
-}, {
-  at: 240
-  section: "next"
-  seconds: 30
-
-}]
-
-total = script.reduce (sum, part) -> sum + part.seconds, 0
-check total is 270, "Four-and-a-half minute rehearsal"
-check total <= 300, "Leave room inside a five-minute slot"
-check script.every((part, i) -> i is 0 or part.at is script[i - 1].at + script[i - 1].seconds), "each section starts where the previous one ends"
-COST =
-  "dead end": 0
-  wrong: 1
-  feedback: 2
-  layout: 3
-  decoration: 4
-
-found = [{
-  id: 7
-  cost: "layout"
-
-}, {
-  id: 3
-  cost: "dead end"
-
-}, {
-  id: 9
-  cost: "decoration"
-
-}, {
-  id: 5
-  cost: "feedback"
-
-}, {
-  id: 4
-  cost: "dead end"
-
-}]
-
-ordered = _.sortBy found, (item) -> COST[item.cost]
-check ordered[0].cost is "dead end" and ordered[1].cost is "dead end", "dead ends are fixed before anything else"
-check ordered[ordered.length - 1].cost is "decoration", "decoration is last"
-sentences =
-  loading: "Loading your entries"
-  empty: "No entries yet. Write your first one above."
-  success: "Saved \"Scout the ridge\""
-  error: "Could not save. Press Save to retry."
-
-check Object.keys(sentences).length is 4 and Object.values(sentences).every((s) -> s.length > 0), "every screen has four sentences"
-
-label = (kind) -> if kind is "live" then "live" otherwise "recording of an earlier run"
-check label("recording") isnt "live", "a fallback is labelled as a fallback"
-present "ok: checkpoint-12-4"
+plan = [30, 30, 30, 30, 30, 30, 30, 30, 15]
+spare = remaining plan
+panic 'Check the running order' unless spare is 45
+present "Planned finish with #{spare} seconds left"
+plan[3] += 50
+panic 'We should be over time' unless remaining(plan) < 0
+present "Slow login runs #{-remaining(plan)} seconds over"
+present 'ok: checkpoint-12-4'
 ```
+
+![](checkpoint:checkpoint-12-4)
+
+Change `plan[3]` to add forty seconds instead. Which check should fail? How many seconds would you have left? Restore the original before moving on.
 
 ## Where it breaks
 
 ![](diagram:session-12-4/fig2-diagnosis)
 
-### Cosmetics hide core defects
+### Retry says something about an object
 
-The spacing is perfect, the font is right, and the save still fails on an empty title with a blank screen. Polish on a broken path makes the broken path look intentional, so you stop seeing it, and the reviewer sees it first. The cause is starting at the bottom of the cost list because decoration is pleasant and dead ends are not. The fix is the log's cost column and its order: no layout or decoration row is touched while a dead end or a wrong answer is open. A plain screen that keeps the record is forgivable. A beautiful one that loses it is not usable.
+If you see `[object PointerEvent]` or another event name, follow the argument from the button. What’s the first thing Kofu hands a click handler? Check the zero-argument call inside the short function we gave Retry. A default value applies when the argument is missing. A click event is a perfectly good argument.
 
-### Demo relies on live randomness
+### Both reads returned 200 and I still got Retry
 
-The demo creates a record with whatever name comes to mind, the adapter is in `provider` mode for the first time that day, and the recording has forty seconds of a spinner you did not rehearse. The cause is treating the demo as a use of the app instead of a script. The fix is the fixture account, the seed run before recording, a known record name, the provider shown only after the scripted path has landed, and the failure path rehearsed with the Wi-Fi toggle until the retry lands every time. Randomness is a bug you scheduled for the worst minute.
+Which read came first? Suppose another tab marked Finch Paid between the two. The first answer says the lesson still needs checking. The second leaves it out. Find `_.isEqual` and predict what the screen will do.
 
-### Backup presented as live
+Try Retry once the edits have stopped. If it keeps happening, compare the order, fields and status values in both replies privately. Keep the check in place. A screen that hides the difference can give the tutor two answers at once.
 
-The live call fails during the take, you switch to an earlier recording of it working, and you narrate it as if it were happening now. The cause is embarrassment, and the fix is one sentence spoken before the switch: "this is an earlier recording of the same step." A reviewer can respect a fallback and will not forgive a claim the video cannot support. The label is the professional part. The recovery is the thing being demonstrated.
+### I can’t log in for the second take
+
+Did you press Enter in the browser or in the terminal? If you ended the practice server, even the account is gone. Start again at registration on the new printed address. After a page reload in the same run, just log in. A 429 means the shared limit is asking you to wait. Read the wait time before trying again.
+
+Watch for one more quiet spot in `app/Home.mamba`. Registration and login clear the password and disable the buttons. The status paragraph goes blank. In `submit`, change `@setState busy: yes, note: ''` to `@setState busy: yes, note: 'Checking account…'`. Follow each return from there. What replaces that line on success? On a refused password? Rebuild and try both before committing this change.
 
 ## Your turn
 
-In `~/projects/<capstone-name>`, against the live `rc-1`, with a phone beside you.
+### Leave yourself one page of instructions
 
-1. Create `docs/polish-log.md` from the template. Hunt for twenty minutes in a private window and on the phone, with the abuse list from the idea section. At least ten rows, each with a cost.
-2. Fix the three highest-cost rows. For each: before screenshot, change, after screenshot, commit named for the fix. Verify each fix in a fresh private window and on the phone before you call it done.
-3. Walk every component that fetches or sends and write the four sentences. Search for `nothing` inside a `status` branch, including an implicit final expression; each silent loading or failure state needs a visible sentence.
-4. Add the 404 page, set `<title>` to the product name, add a favicon. After deployment, visit `/nothing-here` on your own domain from a phone and check the result.
-5. Rewrite the README from the template. Clone into `~/projects/readme-check`, follow it with no memory, fix the file for every question, repeat until a clone has no questions. Delete the folder.
-6. Run both test suites on the clean commit, then tag, push and deploy `rc-2` with the command sequence above. Retake every screenshot in the Google Slides deck from the polished live URL and export `docs/pitch-deck.pdf` again, or `docs/stakeholder-brief.pdf` on the Village road. Change any slide that describes a feature the cut removed.
-7. Write `docs/demo-script.md` with a timestamp for each major step, under four and a half minutes. Read it aloud against a timer twice. Seed, record once, watch it back, write three notes at the bottom of the script.
-8. Verify the live revision matches `rc-2`. Walk the journey in a private window and on the phone. Rerun Jest and Playwright and add an `rc-2` section to `docs/release-candidate.md`.
+Open `README.md` at the capstone root. Write it for a reviewer who has the project and no running server. Here’s my working copy. Add any prerequisites particular to your machine without publishing private locations. Keep any existing setup details that still apply.
 
-If the recording is over five minutes, cut feature three before you cut the failure path. The failure path is the part reviewers remember.
+```markdown
+# Tutor ledger
+
+A tutor can log a fictional lesson and mark it Paid after checking payment
+elsewhere. Local practice only. Ending the server discards the database.
+
+**Start from a fresh copy**
+
+Use Bash, Node 24, a trusted local mongod on PATH and a private machine.
+Start without database or signing settings or Node preload scripts.
+The practice database has no login. Use fictional data only.
+
+Check package-lock.json for file:local/. If present, supply the original
+trusted archives in local/ before installing. They are ignored by Git.
+The files are mambascript-2.0.3.tgz and codecomeup-kofu-2.0.3.tgz.
+
+    command -v mongod
+    npm ci
+    npx playwright --version
+
+Use the matching Chromium for Playwright 1.65.2. If needed, install it
+with npx playwright install chromium. Stop on a failed prerequisite.
+
+**Check the candidate**
+
+    bash rehearse.sh
+
+Expect Passed fast and Passed peg. See TESTING.md for the individual
+checks and docs/release-candidate.md for the results and known gaps.
+
+**Try one lesson**
+
+    export MONGOMS_SYSTEM_BINARY="$(command -v mongod)"
+    export MONGOMS_RUNTIME_DOWNLOAD=false
+    export MAMBA_TYPECHECK=error
+    npm run build && npm start
+
+Use the printed address in a private window. Register Bran at
+bran@example.com with a new practice password of at least 15 characters
+and at most 72 bytes. Enter it again to log in. Add Finch. Choose Finch
+and save November 10, 2026 for 30 dollars. Reload and log in again.
+Find Needs checking. Imagine you checked the payment. Mark paid.
+Look in All lessons for one Paid lesson. Close the window and press
+Enter in the terminal to stop. A new run starts empty.
+```
+
+Why repeat the exports? `bash rehearse.sh` creates its own shell. It can set variables for its children. Your next command runs in the parent shell.
+
+### Take your working folder out of the test
+
+Commit the reviewed README and any updates to `TESTING.md`. Keep draft evidence and notes private until you’ve checked them. Commit the safe initial log and pictures separately if they’re in the working tree. Start from a clean commit on your working branch. Use a fresh private copy each time. Run these lines one at a time and stop at the first failure.
+
+```bash
+git status --short --branch
+candidate=$(git rev-parse HEAD)
+echo "$candidate"
+trial=$(mktemp -d)
+echo "$trial"
+git clone --no-local --quiet . "$trial"
+```
+
+Read the README in the clone. If the lockfile calls for the two archives from [Barrier Magic](/learn/10-1-barrier-magic/), supply them from the original trusted copies now. Run this from the original root.
+
+```bash
+if grep -q 'file:local/' "$trial/package-lock.json"
+then
+  mkdir "$trial/local" &&
+    cp local/mambascript-2.0.3.tgz local/codecomeup-kofu-2.0.3.tgz "$trial/local/"
+fi
+```
+
+Leave those archives out of Git. Use the same terminal to enter the clone.
+
+```bash
+cd "$trial"
+git rev-parse HEAD
+```
+
+Compare the ID to `candidate`. Follow the README from installation through both parser runs and the human test. Use the locked packages from your cache or approved source. If a required package or browser is unavailable, record the gap and leave the release open. Record any point where you reached back into this lesson for an answer. Fix the instructions in the original folder and commit the correction. Start again in a new copy. A successful test of yesterday’s README won’t cover today’s edit.
+
+Repeat the three fixes in that same build. Check the narrow layout, keyboard recovery and the sign-in message. Keep the running process for any cross-account comparison. Register Sera at `sera@example.com` with a different fresh password. Verify she has no Finch, no lessons and no **All checked**. Close the window and end practice.
+
+### Name the version you actually tested
+
+Go back with `cd -` if your only directory change was into the clone. Compare both IDs again. Use your file manager to remove just the printed temporary copy after checking that it has no work you need.
+
+```bash
+git status --short --branch
+git rev-parse HEAD
+git tag --list rc-2
+```
+
+Only if the tree is clean, the commit still matches, every required local check passed and the tag is free, run these commands in the original repository.
+
+```bash
+git tag rc-2 "$candidate"
+git rev-parse 'rc-2^{commit}'
+```
+
+A **tag** gives the tested commit a name. If the name already exists, check its ID. Keep a matching one. Choose a new unused name for a different revision and use it consistently. Leave the old tag alone.
+
+Append the new section to `docs/release-candidate.md`. Include the date, tag, ID, setup, both runs of all six checks, the manual observations, any gaps and your two release decisions. If a check failed, record that and leave the candidate open. Recheck any change on a new commit. Keep the hosting decision from `docs/security-audit.md` visible. My second candidate is local. It still loses the accounts on restart.
+
+### Fix yesterday’s slide
+
+Rebuild from the verified version. Refresh the product pictures at the same viewport. Catch Tuesday under **Needs checking**, then again in history after marking it Paid. Put the date, revision and **local practice** in the notes. Keep every screen and caption honest about who checked the payment.
+
+- **Noble Houses.** Open `docs/pitch-deck.md` and your twelve slides. Replace the plan on slide 3 with the actual behaviour. Put the two pictures on slide 4. Check slides 7 and 8 for claims about customers and the work you finished.
+- **Village.** Open `docs/stakeholder-brief.md` and your four slides. Update slide 3 with the pictures and the restart limit. Read the two-tutor test on slide 4. Has anyone tried it without your help? Keep the field test pending unless you have the observations it calls for.
+
+On both roads keep the financial narrative and revised costs from War Council. Finch’s $30 is a fictional lesson fee. How much revenue can you add to the ledger business for it?
+
+Export `docs/pitch-deck.pdf` or `docs/stakeholder-brief.pdf` locally. Open it, count pages, read the captions and check the file properties, pictures and links for private information. Keep editable slides private.
+
+### Get through Tuesday in four minutes and fifteen seconds
+
+Start `docs/demo-script.md` with the date, local tag and full ID. Choose one fictional moment from `docs/research.md`. I’d use the blank beside Tuesday that nearly led to a second request.
+
+For each run, start fresh. Before recording, register, sign in and add Finch. Select Finch and enter the date. Leave the fee blank. Check the screen for suggestions or notifications and frame just the page. Have a timer, a local screen recorder and the two pictures ready. Practice switching to the pictures with the app covered.
+
+![](trace:demoPlan)
+
+| Start | Show | Say it in your own words |
+| --- | --- | --- |
+| 0:00 | Fictional Tuesday | I built this local ledger for a tutor. A blank almost got Finch a second request. What would you check first? |
+| 0:30 | Enter zero and save | There’s my mistake. The tutor still has Finch, Tuesday and the zero. |
+| 1:00 | Change only the fee to 30 | The save came back. One lesson appears in two lists. |
+| 1:30 | Reload, cover the capture and sign back in privately | I’m signing back in. The page forgot my login. I’ve left the practice server running. |
+| 2:00 | Resume on the ledger | There’s Tuesday again. Needs checking leaves room for someone who already paid. |
+| 2:30 | Imagine finding the transfer, then press Mark paid | The tutor checked. The ledger kept their decision. |
+| 3:00 | Point to Tuesday in history | The open list is empty. Here’s why we kept the second list. |
+| 3:30 | Show the limitation and next question | Stopping this practice server erases the data. Can two tutors find Tuesday and explain that first label without a hint? |
+| 4:00 | Show the README title and local version | Here’s where to run the same check. What would you change about the wording? |
+| 4:15 | Stop | Leave forty-five seconds for delays. |
+
+Do two timed reads aloud with the clicks. Include the time spent signing back in. Practice covering the whole sign-in step with a plain title card, including any autofill, or pause capture and announce the gap on return. Keep the timer running. If you can’t hide credentials reliably, use reviewed stills for that transition and say so.
+
+On one run deliberately stop at **1:30**. Say “I’m switching to two pictures from an earlier local run.” Show each one and explain what changed. Time the switch. Which part of the reload can your audience verify from those pictures alone?
+
+Record a rehearsal locally. Watch it once with the sound off. Can you spot the zero and read Tuesday before the screen changes? Play it with sound. Did you say the app checked a payment? Write three notes with a timestamp, an observation and a change. For instance, **1:08 · scrolled before the receipt appeared · wait and point to Finch**. Redo any take that captured something private. Keep recordings outside the repository.
 
 ## The quest
 
 ![](diagram:session-12-4/fig3-evidence)
 
-The deliverable is `docs/demo-script.md` with its timestamps, the three notes from watching the rehearsal take, and a line at the top naming the tag it was recorded against. Beside it, `docs/polish-log.md` with its ten rows and three fixed entries.
+Hand yourself the keyboard tomorrow. Can you find the exact version, the rehearsal and the place where you explained why Retry is safe?
 
-Evidence to keep:
+1. In `docs/polish-log.md`, keep the ten or more observations, their costs, your decisions and the three fixes. For each, link the change and the two safe captures under `docs/evidence/`. Use names like `12-4-fix1-before.png` and `12-4-fix1-after.png`. Include the clone attempts and what you changed between them.
+2. Link the README and the new section of `docs/release-candidate.md`. Include the manual cases the six automated checks don’t cover. Compare the actual hours to `docs/sprint-plan.md`. Record deferred work and update the board against its Definition of Done.
+3. In `docs/demo-script.md` keep the version, timeline, both read times, rehearsal length, three watch-back notes, fallback words and measured switch time. Give the recording a private label you’ll recognise. Link the updated deck or brief and its PDF. Leave recordings, passwords and private paths out.
+4. Review the changed files and stage just the safe reports, pictures, notes and PDF for your road. Inspect the staged list and diff, then commit the evidence separately. Compare the code tag with that new commit. Can you explain why the IDs differ?
 
-- `docs/polish-log.md` with the hunt table and three "Fixed this sprint" entries, each with `docs/evidence/12-4-fixN-before.png` and `-after.png`.
-- The 404 page component, the `<title>`, and the favicon in `client/public/`, in one commit.
-- The README, with a sentence in the polish log saying how many clone runs it took to have no questions.
-- Retaken screenshots in the Slides deck linked from `docs/pitch-deck.md` or `docs/stakeholder-brief.md`, and a fresh `docs/pitch-deck.pdf` or `docs/stakeholder-brief.pdf`.
-- `docs/demo-script.md` with the timeline and the three notes.
-- The rehearsal recording as a file or an unlisted link, referenced from the script, labelled as the rehearsal take.
-- The tag `rc-2` live on the URL, with its section in `docs/release-candidate.md`.
+For another capstone, give your reviewer the equivalent of a new account and a completed task. Make a write succeed and the next read fail in a disposable test. Show exactly how to recover without doing the work twice.
 
 ## Side quests
 
-The grit sheet is for the hour when you have watched yourself say "um" nine times and want to skip the second take, and the State sheet is the reason the four sentences were a lookup on `status` rather than four new booleans.
+Try [Strings](/docs/basics/strings/). Write the added-client sentence once with single quotes and once with double quotes. Which one would tell Bran he’d added a client called `#{saved.nickname}`?
+
+In [if, unless, otherwise](/docs/basics/if-unless-otherwise/), find the branch that supplies a value. Trace the line below `unless rows.length` with zero, one and two historical lessons. Which answer depends on the open list?
+
+### Give the same number two meanings
+
+Try [Which zero did the tutor see?](https://kofu.codecomeup.com/docs/components/#tutor-summary) in a spare fullstack starter. Choose **New tutor**. Read both counts.
+
+![](checkpoint:summary-new)
+
+Choose **One lesson**, then **Paid**. Read those counts again.
+
+![](checkpoint:summary-done)
+
+Cover the total with your hand. Could you still choose the right heading from the remaining count alone?
 
 ## Before next session
 
-Coronation Day is the final session, whenever you are ready for it: the final take of the demo on the live `rc-2`, the written Q&A, the self-scored rubric, the handoff packet in `docs/demo-day.md`, and a README and a post that say exactly what you built and no more. Before then, review the three notes at the bottom of your script and do one more timed read-through; do not re-record yet. Open your 8-1 `docs/research.md` and pick one consenting participant among P1 through P3 who said the thing your product does; their words open the final take.
+Bring the verified local version, the rehearsal notes and your answer to the question about the two pictures to [Coronation Day](/learn/12-5-coronation-day/). Leave the practice server stopped. Keep the app at the tested revision for the final take.
 
-Nothing runs on your machine between now and then. The live URL runs `rc-2`. Do not deploy anything else before the take; the recording and the tag must agree.
+Sera wants to see **All checked** again. This time she wants to earn it.

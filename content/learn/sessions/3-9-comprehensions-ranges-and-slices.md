@@ -16,484 +16,253 @@ say:
 
 ## The hook
 
-The arena needs three previews: the first three rounds, every second training round and the names of enemies strong enough to appear in the final stage. You can build each with counters and pushes, but the intent gets buried under bookkeeping. Ranges describe the positions, comprehensions describe which values to collect, and slices describe a section of an existing sequence. Today you will use all three while checking the boundaries that most demonstration lists conveniently avoid: zero items, one item, descending bounds and a final partial batch.
+The arena has three seats. The gate admits enemies at level five or higher. Bron just made level five and Dara is already at seven. So why does the preview board show only two names, with Dara still waiting outside? Did the gate turn someone away, or did the board ask the wrong question?
+
+Take five scraps of paper and write one name and level on each. Lay them out in this order.
+
+| Aria | Bron | Cass | Dara | Eli |
+|---|---|---|---|---|
+| 2 | 5 | 8 | 7 | 3 |
+
+Cover everything after the first three cards. Of the enemies you can see, who qualifies? Uncover the cards and try again. This time slide every qualifying card forward, keeping their order. Read the first three names in that row.
+
+The first board shows Bron and Cass. The second finds room for Dara too. You used exactly the same gate rule twice. The difference was **when you stopped looking**. Add Gale at level six to the end of the line. Now you have someone waiting for a second round.
+
+Today you'll make a preview board for the arena. A round seats up to three enemies. You'll practice numbering training rounds, then build a schedule that shows who's next and who has to wait. A player should be able to open and close the preview a dozen times without losing anyone from the queue.
 
 ## The idea
 
-Write down whether you are generating values or selecting from existing values. A range generates a numeric sequence. A slice selects part of an existing array or string. A comprehension evaluates an expression for selected inputs and collects its results. Inclusive dots include the last bound; exclusive dots stop before it. A new outer array does not deep-copy the objects inside it. That last fact connects this workshop directly to the proving grounds: a pretty one-line copy still shares nested references.
+Write down whether you are generating values or selecting from existing values. Then ask what a single item in the answer should look like. An enemy has a name and a level. A name by itself can't tell you whether someone qualifies. Keep the records until you've finished asking questions about them.
 
-Before opening the reference laboratory, make the prediction below in your own notes. Keep the prediction when it is wrong and add the correction beside it. A corrected prediction is evidence of a changed model; replacing it with the answer hides the part you need to practice.
+A **range** generates numbers. `[1..3]` makes the round numbers one through three. In a loop header those numbers can drive the loop directly. A **comprehension** collects the value of an expression on each turn that passes a test. It can collect a name, a whole record or even a smaller list. A **slice** copies a continuous stretch from an existing list or string. It takes the items where they already sit.
 
-Predict `[1..3]`, `[1...3]`, and a slice selecting positions one through three from a five-element array. For a variable upper bound, test n equal to zero as well as three. Writing `by 1` pins an ascending loop; without that direction, dynamic bounds can produce a descending range. Predict the result before you run, then explain why an exclusive upper bound is useful for indices but an inclusive range may be clearer for numbered game rounds.
+### Count the spaces between cards
+
+![](trace:bounds)
+
+Put a finger just before Aria. You've passed zero cards. Move it to the gap after Cass. You've passed three cards, but the last one you passed sits at position two. Calling the first card position zero makes the gap before each card and the position of that card share a number.
+
+Two dots include the end position. Three dots stop before it. Read `cards[1...3]` as starting with the card at position one and stopping in the gap before position three. That gives you Bron and Cass. Which card joins them if you remove one dot?
+
+Predict `[1..3]`, `[1...3]` and `cards[1..3]` on paper. Beside each answer write whether you expect numbers or names. Then predict what happens to `[1..n]` when you change `n` from three to zero. Leave room to correct your guess after you run the first example.
 
 ## The demonstration
 
-The following reading laboratory brings the relevant language rules and complete examples into one place. Work through one example at a time. For each, identify its inputs, the value it returns and any state it changes. The linked reference pages in Side quests remain available when you need a shorter lookup later.
+Put one example at a time in `practice.mamba` and run `npx mamba --strict practice.mamba` in your project folder. Each example starts fresh. The checkpoint farther down has its own Run button. Save `round-planner.mamba` for your independent version.
 
-### Reading laboratory: ranges
-
-A range is a run of numbers written as its two ends: `[1..5]` is 1, 2, 3, 4, 5 and `[1...5]` is 1, 2, 3, 4. Two dots include the last number; three dots stop just before it, which is the shape you want for positions in a list of length `n` (`[0...n]`). A range in a `forEvery` is a counted loop; a range on its own is a list. `by` sets the step, and a range whose first end is larger counts down.
-
-> **If you already know JavaScript:** `forEvery i in [0...n]` compiles to a plain counted `for` loop with no array; a range in value position becomes an array literal when small and a loop when large or variable; `by` is the increment; the direction is decided from the bounds (at run time when they are variables).
-
-### Syntax
-
-| Form | Values |
-|---|---|
-| `[a..b]` | `a` through `b`, including `b` |
-| `[a...b]` | `a` up to but not including `b` |
-| `[b..a]` (first end larger) | counts down |
-| `forEvery i in [a..b] by step` | step size; a negative step counts down |
-| `forEvery i in [a..b] by 1` | pins the count upwards: zero rounds when `b < a` |
-| `[a..b].length` | a range is a list, so lists' methods apply |
-| `list[a..b]`, `list[a...b]` | a slice: the same dots pick a stretch of a list ([Arrays and slicing](/docs/basics/arrays-and-slicing/)) |
-
-`by` belongs to a loop or a comprehension header; `[0..10] by 2` on its own is not a value. The ends may be any expressions, including variables.
-
-### Examples
+### Give the rounds numbers
 
 ```mamba
-present [1..5]
-present [1...5]
-present [5..1]
-present [1...1]
+cards = ['Aria', 'Bron', 'Cass', 'Dara', 'Eli']
+present [1..3]
+present [1...3]
+present cards[1..3]
+present cards[1...3]
+present cards[0...3]
 ```
-Prints `[ 1, 2, 3, 4, 5 ]`, `[ 1, 2, 3, 4 ]`, `[ 5, 4, 3, 2, 1 ]`, `[]`. Two dots include the end, three exclude it, a larger first end counts down, and an exclusive range with equal bounds is empty.
+
+The two ranges produce the numbers one through three and one through two. The slices produce Bron, Cass and Dara, then Bron and Cass, then Aria, Bron and Cass. If your third prediction started with Aria, point at the position row again. Round one and position one have different jobs.
+
+A range written by itself makes a list. Put it directly after `in` and the loop can count without storing all those numbers first. Now the expression before `forEvery` decides what goes in the result. In the next example it turns each number into the words you'll put on a sign.
 
 ```mamba
-printRound = (round :: Int) :: () -> present "round #{round}"
-printRound round forEvery round in [1..3]
+n = 6
+labels = ("Round #{number}" forEvery number in [1..n] by 1)
+training = (number forEvery number in [2..n] by 2)
+present labels[0...3]
+present training
 ```
-Prints `round 1`, `round 2`, `round 3`.
 
-```mamba
-menu = ["tea", "cake", "soup"]
-printItem = (index :: Int) :: () -> present index, menu[index]
-printItem index forEvery index in [0...menu.length]
-```
-Prints `0 tea`, `1 cake`, `2 soup`. Three dots and `.length` give exactly the valid positions; `forEvery item, i in menu` does the same with less to get wrong.
+The first line of output gives you Round 1, Round 2 and Round 3. Training takes place in rounds 2, 4 and 6. The loop starts at two and adds two after every visit. Change six to five and trace the next visit after four. It would be six, which is outside the range. Even an inclusive end only appears when the step lands on it.
 
-```mamba
-present (n forEvery n in [0..10] by 5)
-present (n forEvery n in [10..0] by -5)
-present (n forEvery n in [1..10] by 3)
-```
-Prints `[ 0, 5, 10 ]`, `[ 10, 5, 0 ]`, `[ 1, 4, 7, 10 ]`. Choose a nonzero step. A negative step walks down.
-
-```mamba
-levels = 5
-xpNeeded = (level :: Int) :: Int -> level * level * 100
-
-present "level  xp"
-printRequirement = (level :: Int) :: () -> present "#{String(level).padStart 5}  #{xpNeeded level}"
-printRequirement level forEvery level in [1..levels]
-
-countdown = (seconds :: Int) :: () ->
-  printSecond = (second :: Int) :: () -> present "#{second}..."
-  printSecond second forEvery second in [seconds..1] by -1
-  present "go!"
-  return
-
-countdown 3
-requirements = _.map [1..levels], xpNeeded
-present _.reduce requirements, ((sum, xp) -> sum + xp), 0
-```
-Prints a two-column table of levels 1 to 5 with the xp for each (`100`, `400`, `900`, `1600`, `2500`), then `3...`, `2...`, `1...`, `go!`, then `5500`. A variable upper end, a countdown, and a collected range summed.
-
-### Where it breaks
-
-**A range with variable ends picks its direction when the program runs.** `[1...n]` with `n = 0` is not empty: the ends say "count down from 1 to 0, excluding 0", so it visits 1 once. When the count must only go up, write `by 1`:
+Now change `n` to zero. Both results are empty. Why write an explicit step of one when counting already seems to work? Try leaving it out.
 
 ```mamba
 n = 0
-present (i forEvery i in [1...n])
-present (i forEvery i in [1...n] by 1)
-present (i forEvery i in [0...n])
+present [1..n]
+present (number forEvery number in [1..n] by 1)
+present (number forEvery number in [n..1] by -1)
 ```
-Prints `[ 1 ]`, `[]`, `[]`. The third line is safe because `0...0` is empty either way; it is `[1...n]` and `[2..n]` with a small `n` that catch people. `by 1` costs nothing.
 
-**A step with the wrong sign gives nothing, never an endless loop.** `[1..5] by -1` runs zero times:
+The first answer is `[1, 0]`. A range with no step sees that the first number is larger and counts down. The second answer is empty because you gave the loop permission to move only upward and it starts above the limit. The third is empty because the countdown starts below one and can only move down. Test three in the same code. You should see the last list run in reverse.
+
+### Decide who gets through the gate
+
+Start with the five cards. Picture two jobs at the gate. One person checks levels and the other writes names. For every enemy who passes the level check, the scribe writes one name. Follow the work from the middle of the line to the right, then back to the left.
 
 ```mamba
-present (n forEvery n in [1..5] by -1)
-present (n forEvery n in [5..1] by -1)
-```
-Prints `[]` then `[ 5, 4, 3, 2, 1 ]`. When counting down, make the first end the larger one and the step negative.
-
-**Three dots versus two is an off-by-one waiting to happen.** `[0..menu.length]` visits one position past the end, where the value is `missing`:
-
-```mamba
-menu = ["tea", "cake"]
-present (menu[i] forEvery i in [0..menu.length])
-present (menu[i] forEvery i in [0...menu.length])
-```
-Prints `[ 'tea', 'cake', undefined ]` then `[ 'tea', 'cake' ]`. Positions want three dots.
-
-**`by` is not an operator.** `evens = [0..10] by 2` is an error (MS1124: `by` cannot be used here). Put the range in a loop or a comprehension:
-
-```mamba
-evens = (n forEvery n in [0..10] by 2)
-present evens
-```
-Prints `[ 0, 2, 4, 6, 8, 10 ]`.
-
-**A large range in value position builds a real list.** `[1..1_000_000]` as a value allocates a million numbers; in a `forEvery` header it is just a counter. Loop over the range rather than storing it when you only need to count.
-
-**Ranges count whole steps from the first end.** `[0..1] by 0.3` is 0, 0.3, 0.6, 0.9 (and floating point can make the last step land a hair short or long). For decimal steps, count whole numbers and divide inside the body.
-
-### Reading laboratory: comprehensions
-
-A *comprehension* is a loop used as a value. Wrap `value forEvery item in list` in parentheses and the loop
-collects one `value` per item into a new list: `(p.name forEvery p in players)`. A `when` clause filters,
-a `by` clause steps, a second loop nests, and `from` walks anything iterable. The simple form reads as a
-sentence ("the name of every player"), and the style guide keeps it. Every clause you add makes the
-sentence longer, and past two clauses a block loop with a body is easier to read and to change.
-
-> **If you already know JavaScript:** `(f x forEvery x in xs when g x)` is `xs.filter(g).map(f)` built
-> with a plain `for` loop and an accumulator array; a comprehension over `[a..b]` is a counted loop that
-> pushes into an array. Nothing is lazy; the list is complete when the line finishes.
-
-### Syntax
-
-| Form | Meaning |
-|---|---|
-| `(value forEvery item in list)` | one `value` per item, in order |
-| `(value forEvery item, index in list)` | with the position |
-| `(value forEvery item in list when test)` | only the items that pass `test` |
-| `(value forEvery n in [lo..hi] by step)` | counted, with a step (`by` comes before `when`) |
-| `(value forEvery item from iterable)` | over a string, Map, Set or generator |
-| `((inner forEvery c in row) forEvery row in grid)` | nested: a list of lists |
-| `result = forEvery item in list` + indented body | the block form collects its last line too |
-
-A key-value loop over an object (`forEvery name, level of guild`) is a statement only; it cannot be put in
-parentheses as a value (MS1121). Collect keys with a block loop and `push`.
-
-### Readable alternative
-
-A block loop with a body. It is the form to switch to as soon as the comprehension needs a second clause
-or the value needs more than one expression.
-
-```mamba
-players = [{name: 'Ada', level: 12}, {name: 'Bo', level: 3}, {name: 'Cy', level: 30}]
-# fancy: comprehensions: collect a name for every player whose level is at least 10 (https://mambascript.org/docs/fancy/comprehensions)
-veterans = (p.name forEvery p in players when p.level >= 10)
-present veterans
-
-# the plain form says the same thing
-veterans = []
-forEvery p in players
-  veterans.push p.name if p.level >= 10
-present veterans
-```
-It prints `[ 'Ada', 'Cy' ]` twice. The agent skill writes the comment above for any comprehension with a
-filter, a step or a second loop; the bare `(f x forEvery x in xs)` needs none.
-
-### Examples
-
-```mamba
-squares = (n * n forEvery n in [1..5])
-present squares
-evens = (n forEvery n in [0..10] by 2)
-present evens
-countdown = (n forEvery n in [10..0] by -5)
-present countdown
-```
-It prints `[ 1, 4, 9, 16, 25 ]`, `[ 0, 2, 4, 6, 8, 10 ]` and `[ 10, 5, 0 ]`.
-
-```mamba
-withIndex = ("#{i}:#{v}" forEvery v, i in ['x', 'y'])
-present withIndex
-letters = (ch.toUpperCase() forEvery ch from 'hey')
-present letters
-pairs = ([k, v] forEvery [k, v] from make Map [['a', 1], ['b', 2]])
-present pairs
-```
-It prints `[ '0:x', '1:y' ]`, `[ 'H', 'E', 'Y' ]` and `[ [ 'a', 1 ], [ 'b', 2 ] ]`. The loop variable
-can be a pattern. Use `from` to consume a string or Map through its iterator. A string can also be indexed with `in`.
-
-```mamba
-grid = [[1, 2], [3, 4]]
-tens = (cell * 10 forEvery cell in row forEvery row in grid)
-present tens
-board = (((if (r + c) % 2 is 0 then '#' otherwise '.') forEvery c in [0...4]).join '' forEvery r in [0...3])
-present board.join '\n'
-```
-It prints `[ [ 10, 20 ], [ 30, 40 ] ]` and then a three-line checkerboard, `#.#.` / `.#.#` / `#.#.`. The
-inner comprehension is a complete value, so `.join('')` can be called on it before the outer loop
-collects it.
-
-```mamba
-orders = [
-  {customer: 'Ada', total: 120, paid: yes}
-  {customer: 'Bo', total: 40, paid: no}
-  {customer: 'Cy', total: 300, paid: yes}
+roster = [
+  {name: 'Aria', level: 2}
+  {name: 'Bron', level: 5}
+  {name: 'Cass', level: 8}
+  {name: 'Dara', level: 7}
+  {name: 'Eli', level: 3}
 ]
-unpaid = _.reject orders, (order) -> order.paid
-owed = _.reduce unpaid, ((sum, order) -> sum + order.total), 0
-present "unpaid: #{owed}"
-receipts = forEvery o in orders when o.paid
-  tax = o.total * 0.1
-  "#{o.customer}: #{o.total + tax}"
-present receipts
+minimum = 5
+names = (enemy.name forEvery enemy in roster when enemy.level >= minimum)
+present names
+present names[0...3]
 ```
-It prints `unpaid: 40` and `[ 'Ada: 132', 'Cy: 330' ]`. The block form is still a comprehension: the
-loop is the right side of `=`, so its last line is collected for every order that passes the filter.
 
-### Where it breaks
+The middle supplies one enemy at a time. The `when` clause checks that enemy's level. The expression on the left supplies the name only when the test passes. The first result is Bron, Cass and Dara. There is no blank where Aria would have been. The first name you collect goes straight into position zero.
 
-**An `if` before a trailing loop gives the loop its `otherwise` branch.** `(if c % 2 is 0 then '#' otherwise '.'
-forEvery c in [0...4])` is not a comprehension over an `if`; it is an `if` whose `otherwise` value is a
-comprehension of dots. Parenthesise the `if`.
+Try one edit in your practice file. Change the loop source from `roster` to `roster[0...3]`. You've recreated the faulty board from the opening. Before changing the code back, say where the data disappeared. Would checking for level four instead of five ever get Dara onto that board?
+
+### Save seats for the next round
+
+Add Gale. You have four qualifying enemies and three seats. You could copy the first three names, remove those enemies from the roster and repeat. What would a player see on the second visit to the preview? Instead, keep the names still and move the start position.
 
 ```mamba
-row = if c % 2 is 0 then '#' otherwise '.' forEvery c in [0...4]
-present row
-row = ((if c % 2 is 0 then '#' otherwise '.') forEvery c in [0...4])
-present row
-```
-It prints `[ '.', '.', '.', '.' ]` and then `[ '#', '.', '#', '.' ]`.
-
-**Two trailing loops nest; they do not flatten, and the last one is outermost.** `(cell forEvery cell in
-row forEvery row in grid)` gives a list of lists, the same as the parenthesised form; written the other
-way round, `forEvery cell in row` becomes the outer loop and `row` is not defined yet. To flatten, call
-`_.flatten` when every nesting level should be flattened, or write an explicit block when you need a different depth.
-
-```mamba
-grid = [[1, 2], [3, 4]]
-present (cell forEvery cell in row forEvery row in grid)
-present _.flatten (cell forEvery cell in row forEvery row in grid)
-```
-It prints `[ [ 1, 2 ], [ 3, 4 ] ]` and then `[ 1, 2, 3, 4 ]`.
-
-**A function that ends in a loop returns the collected list.** Everything is an expression, so a
-function whose last statement is a `forEvery` hands back one value per iteration, even when the body
-only prints. End it with `return` when the list is not wanted.
-
-```mamba
-show = (xs) ->
-  forEvery x in xs
-    present x
-present show [1, 2]
-quiet = (xs) ->
-  forEvery x in xs
-    present x
-  return
-present quiet [1, 2]
-```
-It prints `1`, `2`, `[ undefined, undefined ]`, then `1`, `2`, `undefined`.
-
-**`by` goes before `when`.** `(x forEvery x in xs when x > 1 by 2)` is a syntax error (the parser reports
-an unclosed parenthesis). Step first, filter second: `(x forEvery x in [1..5] by 2 when x > 1)` is
-`[ 3, 5 ]`.
-
-**A variable range follows its bounds at run time.** `(i forEvery i in [1...n])` with `n = 0` counts
-*down* and visits `1` once; write `by 1` when the count must only go up. The rule and its proof are on
-the [ranges](/docs/basics/ranges/) page.
-
-**`keepGoing` and `bail` work inside a collecting loop and skip the collection too.**
-
-```mamba
-kept = forEvery n in [1, 2, 3, 4]
-  keepGoing if n is 2
-  bail if n is 4
-  n * 10
-present kept
-```
-It prints `[ 10, 30 ]`.
-
-### Reading laboratory: slices
-
-A *slice* is a range written inside the square brackets of a list or a string: `hand[0..2]` is the first
-three cards, `hand[2..]` is everything from the third card on, `hand[-2..]` is the last two. Two dots
-include the end position, three dots leave it out, and a negative number counts from the end. A slice
-of an array makes a new array. A string slice returns text. Neither alters the source. Written once, with literal numbers, a slice reads
-well. Written with a computed start, a computed end and a negative somewhere, it is a small arithmetic
-puzzle, which is why the agent skill comments it.
-
-> **If you already know JavaScript:** `list[a..b]` is `list.slice(a, b + 1)` (with the `b = -1` case
-> handled so the slice runs to the end), `list[a...b]` is `list.slice(a, b)`, and `list[..]` is
-> `list.slice()`. There is no way to assign to a slice; `splice` does that job, as it does in JavaScript.
-
-### Syntax
-
-| Form | Meaning |
-|---|---|
-| `list[a..b]` | positions `a` through `b`, both included |
-| `list[a...b]` | positions `a` up to but not including `b` |
-| `list[a..]` | from `a` to the end |
-| `list[..b]` | from the start through `b` |
-| `list[-n..]` | the last `n` items for positive `n`. Zero selects the whole list |
-| `list[a...-1]` | from `a` to the item before the last |
-| `list[..]` | a copy of the whole list |
-| `text[a..b]` | the same on a string; the result is a string |
-| `list.splice start, count, items...` | remove `count` items at `start` and insert `items` *in place* |
-
-A slice whose start is past its end gives an empty list; a slice never runs backwards.
-
-### Readable alternative
-
-Name the positions, or call the method. `hand.slice 0, 3` says "three from the start" to anyone who
-has seen a method call; `hand[0...3]` asks the reader to remember which dot count excludes the end.
-
-```mamba
-hand = ['A', 'K', 'Q', 'J', '10']
-# fancy: slices: the three-dot range stops before position 3, so this is the first three cards (https://mambascript.org/docs/fancy/slices)
-top = hand[0...3]
-present top
-
-# the plain form says the same thing
-top = hand.slice 0, 3
-present top
-```
-It prints `[ 'A', 'K', 'Q' ]` twice. The agent skill writes the comment above when a slice has a
-computed bound or a negative one; `list[1..]` and `list[..2]` with literal numbers need none.
-
-### Examples
-
-```mamba
-hand = ['A', 'K', 'Q', 'J', '10']
-present hand[0..2]
-present hand[0...2]
-present hand[2..]
-present hand[..1]
-present hand[-2..]
-present hand[1...-1]
-```
-It prints `[ 'A', 'K', 'Q' ]`, `[ 'A', 'K' ]`, `[ 'Q', 'J', '10' ]`, `[ 'A', 'K' ]`, `[ 'J', '10' ]`
-and `[ 'K', 'Q', 'J' ]`.
-
-```mamba
-word = 'mambascript'
-present word[0...5] + ' ' + word[5..]
-present word[-6..]
-present 'guild'[1..]
-```
-It prints `mamba script`, `script` and `uild`. A string slice is a string, and the same positions apply.
-
-```mamba
-items = [1..10]
+names = ['Bron', 'Cass', 'Dara', 'Gale']
 size = 3
-pageOf = (page :: Int) :: Int[] -> items[(page - 1) * size...page * size]
-present pageOf 1
-present pageOf 2
-present pageOf 4
-present items[-3..]
+batches = forEvery start in [0...names.length] by size
+  stop = start + size
+  names[start...stop]
+present batches
+present names
 ```
-It prints `[ 1, 2, 3 ]`, `[ 4, 5, 6 ]`, `[ 10 ]` and `[ 8, 9, 10 ]`. Paging is the realistic slice:
-the three-dot form makes "size items starting at the offset" come out right without subtracting one from the end position.
 
-```mamba
-queue = ['Ada', 'Bo', 'Cy', 'Dee']
-[serving, waiting...] = queue
-present "serving #{serving}, #{waiting.length} waiting"
-present queue[1..] is waiting
-present queue[1..]
-```
-It prints `serving Ada, 3 waiting`, `false` and `[ 'Bo', 'Cy', 'Dee' ]`. A rest pattern and a slice
-produce the same list; they are two different copies, so `is` says `false`.
+The loop sits on the right of an assignment, just like the collecting loops you used for the reward board. The last line of the body makes one list of names. Each of those lists becomes a single item in `batches`. Count the outer items first, then count the names inside each one.
 
-### Where it breaks
+![](trace:batches)
 
-**A slice copies the outer list.** Replacing an entry in the slice leaves the original entry alone.
-If the entry is a record, both lists still point to the same record. Editing a field affects both.
+At the second stop you ask for more names than there are. A slice ends at the last available item. You get a short list with Gale in it. The original four names are still together in order. Notice that the first stop and the second start agree. That makes it easy to see whether anyone got two seats or fell through a gap.
 
-```mamba
-hand = ['A', 'K', 'Q']
-top = hand[0..1]
-top[0] = 'Z'
-top.push 'joker'
-present [hand, top]
-```
-It prints `[ [ 'A', 'K', 'Q' ], [ 'Z', 'K', 'joker' ] ]`.
+Delete Gale from the example. With exactly three names the only starting position is zero. Now change the three dots in the **loop header** to two. Predict how many batches you'll see before running it.
 
-**A slice cannot be assigned to.** `hand[1..2] = ['X']` is rejected (MS1105: the left side of `=` is not
-something that can be assigned to) by both parsers. To replace a stretch of a list in place, call
-`splice` with the start, the number of items to remove, and the items to insert.
-
-```mamba
-hand = ['A', 'K', 'Q', 'J']
-hand.splice 1, 2, 'X'
-present hand
-hand.splice 0, 0, 'start'
-present hand
-removed = hand.splice -2
-present [removed, hand]
-```
-It prints `[ 'A', 'X', 'J' ]`, `[ 'start', 'A', 'X', 'J' ]` and `[ [ 'X', 'J' ], [ 'start', 'A' ] ]`.
-`splice` changes the list it is called on and returns what it removed.
-
-**`[0..-1]` is the whole list, not "all but the last".** Two dots include the end position, and
-position `-1` is the last item. Leave the last item out with three dots.
-
-```mamba
-hand = ['A', 'K', 'Q', 'J']
-present hand[0..-1]
-present hand[0...-1]
-```
-It prints `[ 'A', 'K', 'Q', 'J' ]` and then `[ 'A', 'K', 'Q' ]`.
-
-**A backwards slice is empty, not reversed.** `hand[3..1]` is `[]`; so is any slice whose start is past
-the end of the list. Reverse with `.reverse()` on a copy, or walk the list with `by -1`.
-
-```mamba
-hand = ['A', 'K', 'Q', 'J']
-present hand[3..1]
-present hand[10..]
-present hand[..].reverse()
-present (card forEvery card in hand by -1)
-```
-It prints `[]`, `[]`, `[ 'J', 'Q', 'K', 'A' ]` and `[ 'J', 'Q', 'K', 'A' ]`.
-
-**A range outside brackets is a list, not a slice.** `[1..3]` on its own builds `[1, 2, 3]`; only a
-range placed directly after a value slices that value. The [ranges](/docs/basics/ranges/) page covers
-the list form, including the direction rule for variable bounds.
+This mistake gives you a second round with nobody in it. Restore the three dots and try an empty list as well.
 
 ### Checkpoint: round-planner
 
-This checkpoint makes a small part of the lesson executable. Read every assertion before pressing Run. The final ok line is reached only after those assertions pass; it is not a substitute for the independent quest below.
+The checkpoint uses a smaller roster so you can check two different previews by eye. The helper `_.pluck` reads one property from each record in a list. Predict the **first two arrivals** and the **qualifying names**. Both lists have two names. Do they contain the same two people?
 
 ```mamba run=round-planner
 roster = [{name: 'Aria', level: 2}, {name: 'Bron', level: 5}, {name: 'Cass', level: 8}]
 selected = (hero.name forEvery hero in roster when hero.level >= 5)
-panic 'filter failed' unless selected.join(',') is 'Bron,Cass'
 rounds = (n :: Int) :: Int[] ->
-  forEvery i in [0...n] by 1
-    i + 1
+  (number forEvery number in [1..n] by 1)
+preview = roster[0...2]
+arrivals = _.pluck preview, 'name'
+
+present 'First arrivals', arrivals.join ', '
+present 'Level 5 or higher', selected.join ', '
+present 'Round numbers', rounds(3).join ', '
+present 'Rounds at zero', rounds(0).length
+
+panic 'filter failed' unless selected.join(',') is 'Bron,Cass'
 panic 'zero rounds' unless rounds(0).length is 0
 panic 'three rounds' unless rounds(3).join(',') is '1,2,3'
-preview = roster[0...2]
+panic 'slice contents' unless arrivals.join(',') is 'Aria,Bron'
 panic 'slice length' unless preview.length is 2
 panic 'source changed' unless roster.length is 3
+panic 'array reused' unless preview isnt roster
 panic 'not shallow' unless preview[0] is roster[0]
 present 'ok: round-planner'
 ```
 
+![](checkpoint:round-planner)
+
+The first arrivals are Aria and Bron. The gate admits Bron and Cass. The round numbers run from one through three, and the zero request produces a count of zero. The final line means every check passed. The last two checks can both succeed because the preview is a separate list holding the very same first record.
+
+In your own copy, replace the gate's `>=` with `>`. Predict the missing name and which check stops the program. Change it back. If you tested only enemies above or below the minimum, could those tests have caught this mistake?
+
 ## Where it breaks
 
-Off-by-one errors hide when your example happens to have exactly three items. A shallow copy can hide shared references until you edit a nested field. A direction bug hides when the upper bound is positive. Include all three failure classes in the same test set. A slice assignment is not the supported splice operation: use splice deliberately if you intend to change the source array. Keep a snapshot of the original order and compare it after every preview calculation.
+**A length can be a good stopping point and a bad position.** The fourth enemy in a line of four is at position three. Looking up the enemy at position four gives you `missing`, which the terminal prints as `undefined`. A slice that stretches past the end simply stops. Compare these results before deciding which operation to investigate when a blank appears on the board.
+
+```mamba
+names = ['Gale']
+present names[1]
+present names[0...3]
+present names[1...3]
+present names[0..-1]
+```
+
+Expect `undefined`, a list holding Gale, an empty list and a list holding Gale again. The last example matters if you tried to take the first `n` names by computing an inclusive end of `n - 1`. When the request is zero, the end becomes negative one. That's the last item in a slice. Use `names[0...n]` for a nonnegative count and you can let zero mean zero.
+
+**Removing a name and renaming an enemy are different edits.** The following experiment uses a disposable roster. Predict which of the two changes will reach the original.
+
+```mamba
+trial = [{name: 'Bron', level: 5}, {name: 'Cass', level: 8}]
+preview = trial[..]
+preview.pop()
+preview[0].level = 99
+present trial.length, trial[0].level
+present preview.length, preview[0].level
+```
+
+The lengths are two and one. Both levels are now 99. The slice copied the list of references. Removing the last reference from one list leaves the other list alone, but both first positions still lead to Bron. To change a field privately, replace that entry with a copy **before** editing it. Copying it afterward would preserve the damage.
+
+If you really intend to remove or replace a stretch of the live roster, `splice` changes it in place. Assignment to a slice fails to compile. A preview needs neither operation on the source.
 
 ## Your turn
 
-Create a list of seven enemies with name and level. Collect the names of enemies above a threshold, then make a three-item preview from that result. Check a threshold matching none and a threshold matching all. Write a function that generates round labels for n rounds; zero rounds must produce no labels. Add a reverse countdown that clearly states its direction. Explain which operation allocates an array in each function.
+Start `round-planner.mamba` with seven enemies. Give each a name and a level. You can keep the opening five, add Finn at level four and put Gale at level six last. Keep the order mixed so that a sort or an early cutoff will be visible.
 
-Work in a new `.mamba` file. Keep the first implementation small enough to trace by hand, then run it with `mamba --strict` and the file name. After it works, change one boundary input and predict the new output before running again. For browser behavior, compile the source to the JavaScript file loaded by your HTML; do not paste raw MambaScript into DevTools and mistake a syntax error for a failed language rule.
+1. Write a function that collects the names of enemies at or above a minimum level. Make a preview of the first three matching names. With the suggested roster and a minimum of five, write down who has to wait. Test a minimum that admits everybody, one that admits nobody and one equal to Bron's level.
+2. Write a function that accepts a nonnegative whole number of rounds and returns labels such as `'Round 1'`. Try zero, one and three. For three rounds the last label should say Round 3. Then make a countdown with an explicit negative step. Decide what the player should see when there are no rounds to count down.
+3. Under each function write a short comment saying where a new list is made. Does the loop need an extra list of numbers before it can create the labels? Which preview can you edit without changing an enemy's level?
+
+Run `npx mamba --strict round-planner.mamba`. Turn your predictions into checks with `panic` and `unless`. Change one input at a time and predict the next result before running again. One useful test is to move Gale to the front. If the names never change order, check for an accidental sort or a preview that still uses yesterday's list.
 
 ## The quest
 
-Build a round planner for your arena without changing the live game state. Accept a roster and a maximum number of rounds. Produce eligible enemies, numbered round labels, and batches of at most three enemies. Keep the final short batch instead of dropping it. If no enemies qualify, return an empty schedule rather than an invented opponent. Verify that repeated calls return the same content and leave the roster’s order unchanged. Now mutate a nested property in one preview record and observe the shared reference. Repair only the boundary that requires isolation by copying that record; do not promise a deep clone that you never implemented. Your evidence is a boundary table for zero, one, three, four and seven eligible enemies, plus a copy-identity experiment. Add one UI preview to the arena that consumes the planner output; render from that output instead of rebuilding filtering logic in the event handler.
+### Build a schedule the arena can display
+
+Write a planner that takes the roster, the minimum level and the maximum number of rounds. Treat the maximum as a nonnegative whole number. Return a record containing all eligible enemies in their original order, a list of batches and a list of matching round labels. Keep the enemy records in the batches so the game can still read their levels.
+
+Give each batch up to three enemies and each scheduled batch one label. For seven eligible enemies and a maximum of two rounds, the planner should report seven eligible enemies, schedule the first six and produce two labels. The last enemy waits. At a maximum of zero, everyone eligible waits. If nobody qualifies, both the batches and the labels should be empty.
+
+If you're stuck, start by asking how many seats the maximum buys. Where could you take a slice that would leave the full eligible list available for the waiting count? Once you have the batches, which list tells you exactly how many labels to make?
+
+### Bring evidence to the gate
+
+With the maximum set to three, fill in the last two columns from your own runs. The minimums assume the suggested seven enemies. If you made your own roster, adjust the minimums to hit the same counts.
+
+| Minimum | Eligible | Sizes of the batches | Last round label, if any |
+|---|---|---|---|
+| 9 | 0 | ? | ? |
+| 8 | 1 | ? | ? |
+| 6 | 3 | ? | ? |
+| 5 | 4 | ? | ? |
+| 2 | 7 | ? | ? |
+
+Explain why going from three enemies to four changes the number of rounds. Then repeat the last row with a maximum of two and again with zero. Add an empty roster. Record its waiting count and compare it with the case where everybody is waiting.
+
+Call the planner twice with the same inputs. Compare the contents of both results and the roster's order before and after. For these plain records you can save `JSON.stringify roster` before the calls and compare it with a fresh string afterward. Comparing two newly created lists with `is` would ask whether they are the same list in memory.
+
+Repeat the level experiment on a disposable roster using a record from your first batch. Show that the batch and roster share the record. Start over with fresh data. Copy only the entry you want to edit with `batch[0] = {batch[0]...}`. Show that `batch[0] isnt roster[0]` when the first enemy qualifies, then prove that changing the copied level leaves the original level alone. If you later add a separate gear record inside that enemy, what would still be shared?
+
+### Put the preview on screen
+
+Bring the planner function into your arena's `app.mamba` and add a preview area to the page. Have your button handler ask for a plan once. Pass the result to a render function that pairs each label with the names from the batch at the same position. Use `_.pluck batch, 'name'` to get those names. Use `textContent` to display them. Keep the level test inside the planner so the button and your terminal tests use exactly the same rule.
+
+Rebuild the browser bundle as in [The Arena](/learn/3-6-the-arena/) and refresh the page. Preview twice, then change the minimum so nobody qualifies. Show a message such as “No rounds” where the old names used to be. Start the game and check that opening the preview left the original order and levels intact.
 
 ## Side quests
 
-Read [Ranges](/docs/basics/ranges/), [Comprehensions](/docs/fancy/comprehensions/), [Slices](/docs/fancy/slices/) when a specific rule needs a second pass. Choose the smallest example that answers your question, change one input and explain the result. The reference is a tool for resolving a question, not another checklist to scroll past.
+For a countdown that starts at zero, revisit [Ranges](/docs/basics/ranges/). To compare collecting names in one line with collecting a block's last value, open [Comprehensions](/docs/fancy/comprehensions/). For a preview of the last two arrivals, try [Slices](/docs/fancy/slices/). Check how a negative starting position works on a list with only one name. The [arrays and slicing guide](/docs/basics/arrays-and-slicing/) covers the methods you can use alongside the dot forms.
 
 ### Stop a search across nested rounds
 
-A plain `bail` leaves the nearest loop; a labeled loop lets `bail rounds` leave the named outer loop. Search a grid of rounds for the first available seat, once with a small function returning the coordinates and once with a label. Compare the found and absent cases. Keep a result statement after the labeled loop: as the final expression of a block, the colon can describe an object instead of a statement label. Explain why the function version may be easier to maintain. Read [stop a search across nested rounds](/docs/fancy/labeled-loops/) and save the result with this session’s artifact.
+Suppose players can move seats after the preview. Each row now holds seat states. Search `[['taken', 'open'], ['open', 'taken']]` for the first open seat. The coordinates should be `[0, 1]`. If you get `[1, 0]`, did the search continue after its first success?
+
+Write one function that returns the coordinates as soon as it sees an open seat and returns `nothing` after both loops finish. Then write a second version with a label on the outer loop. Save the coordinates and use `bail rounds` to leave both loops. A plain `bail` in the inner loop only finishes that row.
+
+Keep a line after the labeled loop to return the saved result. In a function's final expression the colon can introduce an object. See [Labeled loops](/docs/fancy/labeled-loops/) for the error and its repair. Try a full grid and an empty grid as well. Which version is easier to change if the game later needs a different test for an available seat? Save both versions beside your planner.
+
+### Where you’ll use this in Kofu
+
+Imagine an errand list with room for just two items. Bread is already in the basket. Milk, Coffee and Tea are still on the list. In [Models and collections](https://kofu.codecomeup.com/docs/models/), Kofu finds the open errands and the page takes `open[0...2]`. Rename Milk to Oat milk. Predict the two visible rows before you look.
+
+![](checkpoint:errands)
+
+Which single digit would you change to include Tea as well?
 
 ## Before next session
 
-Comprehensions are the subject here, so their examples remain visible instead of being replaced wholesale. For an ordinary veteran query, `eligible = _.filter players, (player) -> player.level >= 10` followed by `_.pluck eligible, 'name'` expresses the data operation directly. Both variants preserve input order and return an empty list when nothing matches. Use the named-function single-line `forEvery` form for one printing action; retain an indented body for several steps or nested teaching examples. `_.flatten` recursively flattens this numeric grid; it has no shallow-depth option in the shipped library.
+Close the terminal. Sketch the checkpoint's three arrival cards again. How many numbers does `[1..3]` create? How many enemies can `roster[1..3]` possibly hold? Name the first one and explain what happened at the far end. Check your answers by running both lines.
 
-Explain the difference between creating `[1..3]` and taking `roster[1..3]` from the checkpoint’s three-item roster. State the size of each result before opening the terminal. Keep the boundary table and the unchanged-roster assertion in the same file. When you later paginate API results, the same questions about exclusive bounds and partial batches will return.
+Try explaining the original ticket problem to someone who has never written a loop. If they can tell you why Dara disappeared and how Gale gets a round of his own, you've explained both the order of operations and the short final batch.
 
-Your save point is the source file, the predictions and the evidence from the quest. Record which case failed first, what rule explained it and what changed. If you cannot explain the repair without reading the final code, repeat that case with different values before continuing. Commit the accepted source and notes in your own learning repository; keep generated inspection output clearly labeled so you know which file to edit next time.
+Keep your source, boundary table, copy experiment and preview in your learning repository. Add one prediction that surprised you, the smallest example that exposed the mistake and the check that now catches it. Commit the tested source and notes. Keep editing the MambaScript files when you return to the arena and rebuild the browser bundle after changes.

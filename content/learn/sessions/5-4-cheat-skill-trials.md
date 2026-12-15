@@ -1,9 +1,9 @@
 ---
 title: Cheat Skill Trials
-subtitle: Measure how long an assisted rebuild really takes
-hook: "The trial. Pick one feature of the hall you built by hand, write its acceptance cases down, delete it on a branch, and have the agent rebuild it to the same contract while a clock runs. The number you get is the number you get; the log is the evidence, and main gets the merge."
+subtitle: Time a rebuild and decide whether to keep it
+hook: "Bran has one bottle. Two requests arrive. Before you let anyone rebuild the spending rule, decide what the replies and the next pack read must say. Then put the whole job on the clock."
 read: 60
-artifact: "One hall feature rebuilt on branch ai-feature-<name> and merged to main, with a timed before-and-after in docs/prompt-log.md: the contract, the baseline and where it came from, every prompt, the regression rerun, and a retrospective written without the assistant open"
+artifact: "A timed spend rebuild in two local repositories, the original and rebuilt results side by side, and a decision in docs/prompt-log.md about what belongs on main"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,235 +12,400 @@ docs:
   - /docs/hard-parts/testing-with-jest/
   - /docs/basics/modules/
 say:
-  - "Hold the scope still. Same cases, same starting commit, same definition of done, then compare."
-  - "The number includes review and repair. A twenty-minute patch with an hour of cleanup is an eighty-minute patch."
-  - "The trial is over when the old breaks stay fixed, not when the scripted click succeeds."
+  - "If two people have receipts for the last bottle, does a shelf count of zero prove the shop got it right?"
+  - "What will you count while the assistant is thinking? What about the time you spend checking its answer?"
+  - "Which caller could we break even if the Spend one button works?"
 ---
 
 ## The hook
 
-Every isekai has the trial: the tournament, the dungeon, the moment the hero proves the skill is real. This is yours. You know the six lines, you know how to show the model your own code and make it list the cases before it writes, and you have an agent installed that edits files on a branch you control. What you do not have is a number. You may have heard that an assistant makes a developer ten times faster. How would you check? Today you measure it on your own hall, with the scope held still, and you write down whatever comes out.
+Bran holds one bottle of lamp oil. He opens the hall in two tabs. Both show **Lamp oil 1**. He clicks **Spend one** in both before either page gets a reply.
 
-The feature is one you built by hand in 4-15. The demonstration uses the spend flow: `POST /api/pack/spend` with its conditional update, the 409 that leaves the quantity alone, and the control on the pack screen that waits for a 2xx before the number changes. You write the acceptance cases from `HALL.md` before anything else, you delete the feature on a branch named `ai-feature-spend`, and the agent rebuilds it to the same contract while you time five categories, including the review and the repair. When the old cases pass again, the branch is merged into `main`, because Unit 6 deploys `main` and this unit ends with the hall in a state that can be deployed. The retrospective is written with the assistant closed.
+A minute later the shelf count is zero. Would you sign off on the new version?
 
-> *Any fool can claim a power. The guild wants the spellbook with the timings in the margin.*
+Suppose both tabs got a receipt. Each read 1, took away 1 and saved 0. The final quantity looks perfect. The guild just sold the same bottle twice.
+
+Your trial has two questions. Can you put spending back without losing the protection you built in [the Guild Hall](/learn/4-15-the-guild-hall/)? And how much time does that take once you include finding out whether it works?
 
 ## The idea
 
-A comparison is only as honest as its two ends. The assisted end is easy to measure: a clock and five categories. The unassisted end is the problem, because you built spend three sessions ago and did not time it. There are two honest sources. If you committed as you went in 4-15, `git log --format='%ci %s'` gives timestamps for the commits that touched the pack, and the gap between them gives a rough estimate. It can include breaks and omit work before your first commit. If you did not, you estimate, and you label the estimate as one, with how you arrived at it. An unlabeled guess sitting next to a measured number is how a 1.8x becomes a 10x in the retelling.
+### Draw the two receipts
 
-Then hold everything else still. Same acceptance cases, written before the clock starts. For a controlled comparison, start both attempts from the same commit with the feature removed. Label older commit times as historical estimates, since the hall has changed since Session 4.15. Same definition of done: the cases pass, the diff is read, the explanation is yours, the old breaks were rerun. If the rebuilt version has fewer cases than the original, it is not the same feature and the number means nothing. If the agent reused a design you handed it, say so; a brief that contains the conditional update is a head start the 4-15 version did not have.
+Write down the statuses you want and the balance you expect on a fresh read. Then draw a line under the one database operation that decides who gets the oil. Keep that drawing beside you. A beautiful screen can hide a bad decision at the database.
 
-Measure elapsed time in five categories: preparation, implementation, review, testing, and repair. Waiting for the agent counts. Reading its diff counts. The follow-up that fixed the 400 it wrote where a 409 belonged counts. The number people quote is the implementation column alone, and that column is the one that makes the tool look like magic. The whole row is the number you keep.
-
-Last, the maintenance cost. Read the rebuilt code with the chat closed. Can you point at the entry, the validation, the one database call, and the error boundary? If understanding requires reconstructing a conversation, the feature is not done, and you either rewrite that part yourself or ask for comments that explain decisions rather than narrate assignments. You remain responsible for the behavior you accept. That sentence is the whole unit.
-
-What you should be able to draw on a napkin: a contract written first. A baseline with its source named. A branch where the feature is gone. Five timed columns in a row, summed. The same contract rerun on the rebuild. A merge into `main` only when every line of the contract holds. A retrospective that names one prompt improvement, one verification improvement, and one task where the assistant was slower.
+You also need a second drawing. Follow a transfer from Bran to Sera. Circle the function it shares with **Spend one**. If Sera’s pack is full, what must happen to Bran’s debit? This is why your trial includes a route you won’t edit.
 
 ![](diagram:session-5-4/fig1-model)
 
-### Define the experiment before the timer starts
+### Separate two kinds of baseline
 
-Choose a feature you have already implemented and can verify without help. Write the behavior contract before touching anything: the normal path, an invalid input, an empty result, a failure state, and a case about who is allowed. For spend, from `HALL.md`: a spend that fits decreases the holding and answers 200 with the new quantity; a spend larger than `qty` answers 409 and the quantity is unchanged afterward; the catalog document is unchanged by any spend; an `amount` that is missing, zero, negative, or not an integer answers 400; no token answers 401; the pack screen shows the new number only after a 2xx and keeps the old one on a 409. Finally, two concurrent spends of the last item must yield one success and one refusal. Seven lines. Those are the trial.
+**Behavior** is easy to recover. Run the working hall with fresh accounts. Save the answers. Run those same checks on the rebuild.
 
-Freeze the start. Save unrelated work separately and confirm a clean `main`, make the branch, remove the feature in one commit so the diff of the rebuild is the rebuild and nothing else. The experiment is about the workflow, not about proving a predetermined speedup. "10x" is the theme, not a required conclusion, and a slower result is a finding.
+**Time** is harder. A pair of commit dates in 4.15 might include lunch, a broken database and an hour spent learning transactions. Record that as historical context with its source if it helps. Leave the ratio blank unless you time both attempts from the same starting code.
 
-### Build an evidence table
+Choose a path before reading the solution.
 
-For each contract line, record the baseline behavior on `main`, the rebuilt behavior on the branch, and the evidence you used to judge it. A screenshot shows the number on the screen; it cannot show that the quantity in Mongo stayed at 2 after the 409. A curl shows a status; it cannot show the screen waited for the 2xx. Match the evidence to the claim. Where you cannot run something today, write the command you would run and the result you expect, and mark it not run. Include one adversarial question that fits the feature. What happens if two spends for the whole quantity arrive at the same moment? The conditional update is the answer, and the agent's first draft often does not have it.
+- **One sitting.** Measure one rebuild. Use the assistant from 5.3 if you have one and can share the selected material. You can also work offline with the supplied draft below. Label that run “supplied draft.” Either way, you’ll get a cost for that workflow.
+- **Two sittings.** For a comparison, do a hand rebuild and an assisted rebuild from the same two removal commits. Give both the same cases, notes, tools for checking and finish line. Record the order. The second attempt gets practice for free. Even a careful pair of runs describes your experience with this feature.
 
-### Plan the chain before prompting
+You can do the whole local exercise without an AI account or an internet connection once the hall and its dependencies are installed. If you can’t run the local database today, work through the drawings, the review and the checkpoint. Record the missing evidence as **not run** and leave both versions on `main` alone.
 
-Say the feature in one sentence. List the functions it touches: the `spend` helper, the `spendRoute` handler, and the route line in `hall-api`, the pack component's spend control in `hall-client`. `transfer` is not on the list. It calls `spend`, so it is a caller you re-run, not a function you rebuild. Map the prompts: plan first with the cases listed, then the route, then the control, then the edge cases, each one's output carried into the next, the way 5-2 did by hand and 5-3 did with files. Planning before prompting is faster than discovering what you need on the fly, and the plan is the first entry in the log, timed under preparation.
+### Decide when the clock stops
 
-### Turn the result into a practice
+Time the common setup once, from writing the cases through proving the feature is gone. Record it separately. For each attempt start a fresh clock at that pair of commits. Keep a running sum in each column. Include waiting time. Put breaks outside the clock and note them.
 
-The retrospective names one prompt improvement, one verification improvement, and one task type where assistance was slower or worse. A slower result can still teach a boundary: the feature was too small for the setup, the facts file was missing a convention, the contract changed halfway. Preserve those facts instead of rewriting the story into a victory. The strongest demonstration is someone else reproducing your result from the log. That is a repeatable process, not a lucky chat.
+| Prepare | Implement | Review | Test | Repair |
+|---|---|---|---|---|
+| Plan, select context, write briefs | Write or wait for both first drafts | Read both diffs and explain them | Run checks and capture evidence | Follow-ups, fixes, renewed review and full reruns |
+
+Stop when you can explain both changes with the chat closed and the evidence is recorded, or when you decide to stop trying. Record the latter as unfinished. Count each minute once. Report setup plus the row for the full cost of one trial. Compare the two row totals for the cost of rebuilding from the frozen start. Note any final integration time separately.
 
 ## The demonstration
 
-One trial, timed, with the spend flow. Both servers are stopped from last session; both repos are on `main` with the 5-3 merge. Keep a stopwatch, or write the clock time at each category boundary; `date` in the terminal is enough.
+### Write the rules while the hall still works
 
-**Preparation.** Start the log entry.
+Use Node 24 and the two local projects from 5.3. Open a terminal in each project and run the following in **both**.
 
-```markdown
-## 5-4 trial: spend
-
-Baseline: 4-15 commits touching the pack ran from 14:05 to 15:40 by git log, about 95 minutes, including the negative-pack bug I forced on purpose. Source: git log --format='%ci %s' on main.
-
-Contract (written before the clock):
-1. POST /api/pack/spend with amount that fits: 200, body has the new qty.
-2. amount larger than qty: 409, and GET /api/pack shows qty unchanged.
-3. GET /api/items shows the item unchanged after any spend.
-4. amount missing, 0, negative, or not an integer: 400.
-5. No token: 401.
-6. Screen: number changes only after a 2xx; stays on 409.
-7. Two spends for the full qty at once: at most one succeeds (conditional update).
-
-Scope: spend(ownerId, itemId, amount), spendRoute, and the route line in hall-api/server.mamba; the spend control in the pack component in hall-client. transfer is untouched and re-run, because it calls spend.
-Clock: prepare ___ implement ___ review ___ test ___ repair ___
+```bash
+git status --short --branch
+git rev-parse HEAD
+git branch --list ai-feature-spend trial-hand
 ```
 
-Then the branch and the removal, in the API first.
+Start only if each is on `main` with no changes and the trial names are unused. Save the two hashes in private notes outside both repositories. Save unrelated work separately first. In the API check `git check-ignore .env` prints `.env` and `git ls-files -- .env` prints nothing. Check that the hall uses only the local practice database from 4.15. Keep settings, credentials, headers, account ids and raw transcripts out of the record.
+
+Start the setup timer. Use your notes for the log until the branch decision. Copy this table and fill in observations as you go. The middle column is a prediction.
+
+| Case | Required observation | Original | Rebuild |
+|---|---|---|---|
+| 1. Fits | Spend 2 of 3. Status 200, returned holding and fresh pack both say 1. | | |
+| 2. Short | Spend 50 of 3. Status 409, error `not enough`, fresh pack still 3. | | |
+| 3. Catalog | The same items and fields come back after the spends. | | |
+| 4. Input | Missing or malformed item id, missing amount, 0, −1, 1.5 and the string `"1"` each give 400. Quantity stays 3. | | |
+| 5. Owner | No token gives 401. Another player with no oil naming the owner in the body gets 409. The owner keeps 3. | | |
+| 6. Last bottle | Two requests together. One 200, one 409, then 0 in the pack. | | |
+| 7. Screen | Pending shows 1. Success shows 0. Refusal shows 409 and keeps 0. Boots stay at 1. | | |
+
+Also record the transfers, the message checks from `HALL.md`, the unread count from 5.2 and the length checks from 5.3. If you change a requirement later, rerun the original and label the change.
+
+Create the branch in **both** repositories. Check the branch name in both before editing anything. If either command fails, stop there.
+
+```bash
+git switch -c ai-feature-spend
+git branch --show-current
+```
+
+![](trace:trialReceipt)
+
+### Add the missing checks
+
+In `hall-api`, copy the complete 4.15 verifier with both its letter and pack sections. Check that `trial.mamba` is a new name.
+
+```bash
+test ! -e trial.mamba && cp verify.mamba trial.mamba
+```
+
+Append this to **the copy**. It uses the existing `ask`, `account`, `balance`, `one`, `oil` and `items` from that file. If your verifier has extra cases, keep them and use fresh variable names where needed. Nia gets three bottles. Sol gets none. A bug that accepts the string `"1"` now has something real to spend.
+
+```mamba fragment
+outsider = waitForIt account 'Sol'
+tester = waitForIt account 'Nia'
+spendPath = '/pack/spend'
+waitForIt ask tester, '/pack/give', 201, {one..., amount: 3}
+waitForIt balance tester, 3
+
+invalid = [
+  {item: oil._id}
+  {amount: 1}
+  {item: 'bad', amount: 1}
+  {one..., amount: 0}
+  {one..., amount: -1}
+  {one..., amount: 1.5}
+  {one..., amount: '1'}
+]
+forEvery sample in invalid
+  present "Invalid amount or item", sample.amount
+  waitForIt ask tester, spendPath, 400, sample
+  waitForIt balance tester, 3
+
+waitForIt ask nothing, spendPath, 401, one
+waitForIt ask outsider, spendPath, 409, {one..., owner: tester._id}
+waitForIt balance tester, 3
+denied = waitForIt ask tester, spendPath, 409, {one..., amount: 50}
+check denied.error is 'not enough', '409 names the shortage'
+waitForIt balance tester, 3
+used = waitForIt ask tester, spendPath, 200, {one..., amount: 2}
+saved = waitForIt balance tester, 1
+check used._id is saved._id and used.qty is 1, 'reply matches the saved holding'
+catalogNow = waitForIt ask tester, '/items', 200
+check JSON.stringify(items) is JSON.stringify(catalogNow), 'catalog still unchanged'
+```
+
+Read the earlier race in the same file. Why start both requests before waiting? Why sort their statuses? The race can expose a bug, but a server might happen to process the requests in sequence. You’ll also inspect the update itself.
+
+### Run the original
+
+Use the existing hall data directory. In the database terminal start the 4.15 replica set again if it’s stopped.
+
+```bash
+mongod --bind_ip 127.0.0.1 --port 27018 --dbpath "$HOME/guildhall-data" --replSet hall --oplogSize 64
+```
+
+Wait for the primary as in 4.15. Leave the database running through the trial. In the API terminal start the server. Wait for `listening on 4100`.
 
 ```bash
 cd ~/projects/hall-api
-git switch -c ai-feature-spend
+unset MONGODB_URI JWT_SECRET PAGE_ORIGIN PORT
+npx mamba --strict server.mamba
 ```
 
-Delete the `spend` helper, the `spendRoute` handler, and the `app.post('/api/pack/spend', ...)` line in `server.mamba`, nothing else. `transfer` stays exactly as 4-15 left it. It still names `spend`, and Node does not mind until a transfer runs, which none will until the rebuild lands. Start the server and prove the absence:
+In a separate checks terminal run all three files. Stop at the first failure. Each run creates fictional accounts in your practice database.
 
 ```bash
-node --require mambascript/register --env-file=.env server.mamba
+cd ~/projects/hall-api
+unset MONGODB_URI JWT_SECRET PAGE_ORIGIN PORT
+npx mamba --strict trial.mamba &&
+npx mamba --strict unread.mamba &&
+npx mamba --strict remaining.mamba
 ```
 
-and in the second terminal, with Bran's token in `$BRAN` and a lamp-oil id in `LAMP_OIL_ID`:
+Find `reply matches the saved holding` and `catalog still unchanged`. Read back through the earlier lines. For transfers look for 2 and 0 becoming 1 and 1, then 1 and 99 staying put when the credit fails. Record the two race statuses and the read of 0. For the letter check the recipient’s 200, both 403s, missing letter 404, bad id 400 and no token 401. Keep the unread sequence and evidence that a trimmed length of 2000 succeeds and 2001 fails.
+
+![](checkpoint:receipts)
+
+In the client terminal run `cd ~/projects/hall-client` and `npm run dev`. Open [the local hall](http://localhost:5173/). Use a fresh fictional account for **each** screen run. Register, log in, then do this.
+
+1. Take one Lamp oil and one Trail boots. Check each appears once in **Pack**.
+2. Open the Network panel and slow the connection. Spend the oil. While the POST is pending check that the button is disabled and the oil still says 1. On 200 expect 0.
+3. Spend again at zero. Look for `409 · not enough` and 0. Turn throttling off and reload. The oil is still at 0 and the boots at 1. Both names and kinds remain visible.
+4. Check that the inbox shows zero unread and typing 🦊 in **Message** leaves 1998. Log out.
+
+Compare the same two rows at each point. The dashed border comes from the temporary `button:disabled` rule in [5.3’s form check](/learn/5-3-summoned-familiars/). Inspect the button’s `disabled` attribute to check it without the styling.
+
+![](checkpoint:before)
+
+![](checkpoint:waiting)
+
+![](checkpoint:after)
+
+![](checkpoint:refusal)
+
+A screenshot after the reply can’t show the pending state. Write what you saw during the wait. If the request finished too quickly, repeat with another bottle and more delay.
+
+Stop the API and client with **Ctrl+C**. If the original fails a required check, investigate before removing any code. In the API commit the frozen checks after reading them.
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost:4100/api/pack/spend -H "Authorization: Bearer $BRAN" -H 'Content-Type: application/json' -d '{"item":"LAMP_OIL_ID","amount":1}'
+git add -- trial.mamba
+git diff --cached
+git commit -m "Freeze the spend checks"
 ```
 
-Expect `404` from the hall’s fallback middleware. Inspect the diff and commit only the removal with `git add server.mamba` and `git commit -m "5-4: remove spend for the trial"`. Do the same in `hall-client`, same branch name, deleting the spend control from the pack component and committing. Write the preparation minutes. Expect eight to ten.
+### Prove the feature is gone
 
-**Implementation.** Ctrl-C the server. Start the agent in `hall-api`. The brief carries the contract, because the contract is the specification and the agent should be judged against it, not against what it guesses `spend` means.
+Check `git status --short --branch` in both folders again. Both must be clean on `ai-feature-spend`.
+
+- In `hall-api/server.mamba` remove only `spend`, `spendRoute` and the route line for `POST /api/pack/spend`. Leave `validateChange`, `credit`, `give` and `transfer` alone. Transfer now has a missing dependency. Don’t call it in this intermediate state.
+- In `hall-client/src/Hall.mamba` remove the `if action is 'spend'` block inside `run`, the `spendOne` method and the **Spend one** button. Keep the row and the **Take one** button.
+
+Restart both apps. In the checks terminal run this without a token.
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST http://localhost:4100/api/pack/spend
+```
+
+With the route present, `requireUser` would have answered 401. Now the fallback should answer **404**. Log back in, confirm the pack rows appear without **Spend one**, then log out and stop both apps. Review `git diff` and `git status --short` in both. In the API run the first pair of commands. In the client run the second pair.
+
+```bash
+# hall-api
+git add -- server.mamba
+git commit -m "Take spend out for the trial"
+```
+
+```bash
+# hall-client
+git add -- src/Hall.mamba
+git commit -m "Take spend out for the trial"
+```
+
+Record `git rev-parse HEAD` in each. These are the **two starting hashes**. Stop the setup clock.
+
+For the two-sitting path, run `git switch -c trial-hand` in both now. Time and finish a hand implementation using just your rules and the existing callers. Use the review and test steps below, then commit that version on `trial-hand` in each repository. Stop the apps, confirm clean trees and run `git switch ai-feature-spend` in both. Verify the two starting hashes again. Keep the first solution out of the second attempt. If you already read the drafts, disclose that head start.
+
+### Start the attempt
+
+Start the clock. Sketch where each change belongs. For an assisted run use the permissions from 5.3. Supply only the reviewed excerpts needed for each step, with the seven rules and relevant project conventions. Keep Git, shell commands, settings and test execution in your hands. Omit history and previous solutions. If working offline, write your own plan and review the draft below as the proposed change.
+
+Use these four turns as a starting point. Save the actual briefs and corrections with case numbers in your notes. The client gets its own context.
 
 ```text
-Task: Rebuild POST /api/pack/spend. First list the cases you will satisfy, then write the helper spend(ownerId, itemId, amount), the handler spendRoute(req, res), and the route line, then stop.
-Purpose: The pack screen debits a holding. Two spends for the whole quantity can arrive together; the quantity must never go below zero.
-Output: a diff to server.mamba only, then the curl commands for cases 1, 2, 4, and 5 below with their expected statuses.
-Constraints: Holding has owner, item, qty with min 0 and a unique index on owner plus item. Mount behind requireUser. Error bodies are { "error": "..." }. transfer already calls spend(ownerId, itemId, amount) and expects it to return the updated holding or throw an Error with a status of 400 or 409; keep that signature and that behavior, and let the existing error handler turn the throw into the JSON body. Do not add packages, do not change schemas, do not touch give, transfer, pack, or any message handler.
-Contract:
-1. amount that fits: 200 with the updated holding.
-2. amount larger than qty: 409 { "error": "not enough" }, quantity unchanged.
-4. amount missing, 0, negative, or non-integer: 400.
-5. no token: 401.
-7. concurrent spends: one database operation decides, not a read followed by a save.
+1. Plan only. Trace a spend and a transfer. For cases 1–6, name the
+   inputs, expected replies and fresh reads. Show how two simultaneous
+   requests can both appear to succeed. Stop before writing code.
+
+2. API only. Propose a MambaScript patch for server.mamba. Restore
+   spend(ownerId, itemId, amount), spendRoute and the protected POST.
+   Use validateChange and refuse. Keep the existing transfer caller,
+   schemas, tests and other handlers unchanged. Explain what decides
+   the last bottle in one database operation.
+
+3. Client only. Propose just the spend action, spendOne and its button
+   in src/Hall.mamba. POST pack/spend with item and amount 1 via @request.
+   On 200 the reply is a holding with an item id. The displayed pack
+   has nested item details. Preserve them. Meet case 7 and keep the
+   existing busy, abort and error behavior.
+
+4. Review only. Given these sanitized changes, identify a case where
+   the screen could look correct while data or another caller is wrong.
+   Give a check I can run. Do not edit files or run commands.
 ```
 
-Watch for the plan: it should name a single `findOneAndUpdate` with `qty: { $gte: amount }` in the filter and `$inc: { qty: -amount }` in the update, returning the new document, with `null` meaning 409. If the plan says "find the holding, check the quantity, subtract, save," stop it before it writes and point at line 7. That intervention is implementation time. The shape to expect:
+Before you accept a plan, try this one on paper. “Read the holding. If there’s enough, subtract and save.” Let both requests finish the first sentence before either does the second. Point to the missing guarantee.
 
-```mamba
-# fragment: the shape to expect from the rebuild, reviewed before accepting
-spend = (ownerId :: String, itemId :: String, amount :: Number) ->
-  if not itemId or (not Number.isInteger amount) or amount < 1
-    error = make Error "item and a positive integer amount are required"
-    error.status = 400
-    panic error
-  holding = waitForIt Holding.findOneAndUpdate({owner: ownerId, item: itemId, qty: $gte: amount}, {$inc: {qty: -amount}}, {new: yes}).populate "item"
-  unless holding
-    error = make Error "not enough"
-    error.status = 409
-    panic error
-  holding
+### Inspect the supplied draft
+
+In `server.mamba` put these functions just above `credit`.
+
+```mamba fragment
+spend = (ownerId, itemId, amount) ->
+  validateChange itemId, amount
+  enough = {owner: ownerId, item: itemId, qty: {$gte: amount}}
+  debit = {$inc: {qty: -amount}}
+  updated = waitForIt Holding.findOneAndUpdate enough, debit, {returnDocument: 'after'}
+  refuse 409, 'not enough' unless updated
+  updated
 
 spendRoute = (req, res) ->
-  res.json waitForIt spend req.userId, req.body and req.body.item, req.body and req.body.amount
-app.post "/api/pack/spend", requireUser, spendRoute
+  updated = waitForIt spend req.userId, req.body?.item, req.body?.amount
+  res.json updated
 ```
 
-The helper keeps the signature `transfer` calls, and it throws instead of answering, because `transfer` has no `res` to hand it. The route handler is thin on purpose. If the draft folds the two into one `spend(req, res)`, `transfer` breaks the moment it runs, and the constraint said not to touch it. Send the draft back.
+Put the route between the give and transfer routes.
 
-Then the client, in its own repo and its own agent session, with the response shape pasted into Purpose: "`POST /api/pack/spend` answers 200 with the updated holding, 409 with `{ error }` when it does not fit; the number on screen changes only after a 2xx." Scope: the pack component only. Write the implementation minutes when the second diff exists. Expect ten to fifteen, including the time you spent reading the plan.
+```mamba fragment
+app.post '/api/pack/spend', requireUser, spendRoute
+```
 
-**Review.** Outside the agent, in each repo, `git diff --stat` and then `git diff`. The API diff is two functions and one route line, and `transfer` does not appear in it. The client diff is one handler and the markup around it. Review any unrelated change with `git diff` and discard only unwanted hunks using `git restore -p -- PATH`. Read the function with the diagnosis named Lost understanding in mind: can you say why the filter has `$gte` and why `new: true` is there? Record the actual review time.
+What if the filter had only `item` and `qty`? An empty pack could spend another player’s oil. What if you omitted `returnDocument: 'after'`? The write could succeed while the screen receives yesterday’s count. Find the comparison in case 1 that catches it.
 
-**Testing.** Start the server and log in again for a fresh Bran token. Replace every `LAMP_OIL_ID` below with the real lamp-oil `_id` from `GET /api/items`. Read Bran's pack first. If he has lamp oil left, spend exactly that remaining quantity through `/api/pack/spend`, then confirm zero with `GET /api/pack`. If this fails, repair the helper before continuing. Credit two through the existing give route:
+The filter checks the owner, item and current quantity **as part of the write**. The decrement changes the next request’s chances of matching. A miss goes through `refuse`, which sets the public error the hall’s middleware knows how to send. Keeping the helper independent of `res` lets the transfer transaction use the same debit.
+
+In `src/Hall.mamba`, put this block inside `run` after the take action, before `onFail`. Match the indentation of the other actions.
+
+```mamba fragment
+      if action is 'spend'
+        updated = waitForIt @request 'pack/spend', {item: value, amount: 1}
+        return if signal.aborted
+        pack = @state.pack.map (row) ->
+          return row unless row._id is updated._id
+          {row..., qty: updated.qty}
+        @setState {pack, notice: 'Spent one'}
+```
+
+Alongside `takeOne` put this method.
+
+```mamba fragment
+  spendOne: (id) => => @run 'spend', id
+```
+
+Inside the **Pack** loop put this button immediately below the row’s `span`.
+
+```mamba fragment
+              button {disabled: locked, onclick: @spendOne(row.item._id)}, 'Spend one'
+```
+
+Follow the two ids. The **item** id goes to the server. The **holding** id identifies the row to update. Only its quantity changes. On 409, `@request` throws before the map runs and the existing `onFail` shows the refusal.
+
+### Review, test and decide
+
+In each project run the following before staging anything.
 
 ```bash
-curl -s -X POST http://localhost:4100/api/pack/give -H "Authorization: Bearer $BRAN" -H 'Content-Type: application/json' -d '{"item":"LAMP_OIL_ID","amount":2}'
+git status --short --branch
+git diff --stat
+git diff
+git diff --cached
 ```
 
-Confirm the holding now has `qty: 2`. This is the starting condition for the six lines below, including every repair rerun. No database reset is needed. Run the contract.
+Expect changes only in `server.mamba` and `src/Hall.mamba` across the two repositories. Check the whole diff against the removal commits. Reject unrelated edits. Explain the guarded write, the source of the owner id, the two different ids on the client and the error path without help.
 
-```bash
-curl -s -X POST http://localhost:4100/api/pack/spend -H "Authorization: Bearer $BRAN" -H 'Content-Type: application/json' -d '{"item":"LAMP_OIL_ID","amount":1}'
-curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost:4100/api/pack/spend -H "Authorization: Bearer $BRAN" -H 'Content-Type: application/json' -d '{"item":"LAMP_OIL_ID","amount":50}'
-curl -s -H "Authorization: Bearer $BRAN" http://localhost:4100/api/pack
-curl -s -H "Authorization: Bearer $BRAN" http://localhost:4100/api/items
-curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost:4100/api/pack/spend -H "Authorization: Bearer $BRAN" -H 'Content-Type: application/json' -d '{"item":"LAMP_OIL_ID","amount":0}'
-curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost:4100/api/pack/spend -H 'Content-Type: application/json' -d '{"item":"LAMP_OIL_ID","amount":1}'
-```
+Restart both apps. Repeat **Run the original**, including all three verification files and a fresh account on screen. Enter the actual results in the second evidence column. For a failure, save the smallest example that exposed it, what you changed and the new result. Reread both diffs and rerun the whole set after each repair.
 
-Line one is the holding JSON with `"qty":1`, down from the confirmed starting quantity of 2. Line two is `409`. Line three shows the lamp-oil holding still at `"qty":1`. Line four shows lamp oil with `name` and `kind` and no `qty`. Line five is `400`. Line six is `401`. For line 7 of the contract, fire two spends for the full quantity in one shell line with `&` between them and `wait`; one is 200 and one is 409, and the pack shows 0, never a negative. The lamp-oil holding is now at zero, so repeat the give request above to credit two and confirm `qty: 2` before testing the screen. Run `npm run dev` in the client, log in as Bran, spend one, watch the number wait for the response and become 1, then spend fifty and watch it stay at 1 on the 409.
+Stop the apps. Close the assistant. Write three sentences answering these questions. What could go wrong if two tabs spent the last bottle? Which line prevents it? Why does a refused transfer leave Bran’s pack alone even if his debit succeeded inside the transaction?
 
-Before the transfer test, use `/api/pack/give` with `amount: 1` to bring Bran back to 2. Record Sera's current quantity too. Then the regression set: transfer exactly one lamp oil from Bran to Sera through `POST /api/pack/transfer`, because `transfer` was not touched and calls the rebuilt `spend`, so a 200 with `yours` at 1 and `theirs` increased by one is the proof that the helper came back with the same signature; and the five message statuses from `HALL.md`, because the agent was told not to touch messages and the way to know it listened is to look. Testing minutes.
+Record the clock. If both attempts ran to completion on the same terms, divide hand minutes by assisted minutes. A result below 1 means assistance took longer. Show the implementation-only calculation beside it if that denominator is positive. Explain the gap. If either time is missing or you changed the terms, write **no comparable pair** and the reason.
 
-**Repair.** The usual miss is case 4: the draft accepts `amount: "1"` because a string that parses is not an integer and the check was `amount < 1`. One follow-up, one more diff, restore the two-item starting condition, then rerun lines one through six. Repair minutes. Then the table:
+### Try the arithmetic
 
-```markdown
-Clock: prepare 9, implement 13, review 14, test 11, repair 6. Total 53.
-Baseline 95 (git log). Ratio 1.8x. Implement column alone would claim 7.3x; that column is not the number.
-```
+These are invented minutes. Both rows go in the column order above. What happens to a 22-minute implementation advantage when the other four columns count? Predict the two totals and whether skipping the race should allow a comparison.
 
-**Explain it with the chat closed.** Close the agent. In the log, three sentences in your own words: what used to happen on a spend that did not fit, what happens now, and which line decides it. If you cannot write them, the feature is not yours yet. Read the diff again until it is.
-
-**Merge.** After all checks pass, review and stage the rebuilt feature in each repository. Inspect `git diff --staged` and commit the rebuild on the branch. Confirm a clean working tree before switching back to `main`.
-
-```bash
-git switch main && git merge ai-feature-spend && git log --oneline -3
-```
-
-`Fast-forward`, then three lines whose top two are the removal and the rebuild. `main` now has the rebuilt spend, the 5-3 change, the unread count, and `CLAUDE.md`. That is the state Unit 6 deploys.
-
-Here is a small model you can run here. It proves that a ratio changes depending on which columns you count, and that a comparison with a different contract or a different starting commit is not a comparison. It does not time anything and it does not know whether your spend is right. The seven lines and the merge know that.
+![](trace:trialClock)
 
 ```mamba run=checkpoint-5-4
-check = (condition :: Boolean, message :: String) ->
-  panic make Error message unless condition
-  present 'PASS:', message
+# Fictional minutes. Change a result below and predict the decision.
+hand = [8, 28, 6, 12, 0]
+helped = [8, 6, 12, 12, 16]
+total = (row) -> row.reduce ((sum, n) -> sum + n), 0
 
-baselineMinutes = 90
+required = ['fits', 'short', 'catalog', 'input', 'owner', 'race', 'screen', 'regressions', 'review']
+complete = (results) ->
+  required.every (name) -> results[name] is 'pass'
 
-assisted =
-  prepare: 8
-  implement: 12
-  review: 15
-  test: 10
-  repair: 5
+results =
+  fits: 'pass'
+  short: 'pass'
+  catalog: 'pass'
+  input: 'pass'
+  owner: 'pass'
+  race: 'not run'
+  screen: 'pass'
+  regressions: 'pass'
+  review: 'pass'
 
-total = (row) ->
-  addTime = (sum, key) -> sum + row[key]
-  keys = _.keys row
-  _.reduce keys, addTime, 0
+compare = (sameStart, first, second) ->
+  return 'hold' unless sameStart and complete(first) and complete(second)
+  total(hand) / total(helped)
 
-ratio = (baseline :: Number, minutes :: Number) :: Number ->
-  Math.round(baseline / minutes * 10) / 10
-
-check total(assisted) is 50, "Include the entire workflow"
-check ratio(baselineMinutes, total assisted) is 1.8, "Measured speedup is 1.8x, not a promised 10x"
-check ratio(baselineMinutes, assisted.implement) is 7.5, "counting only the implement column inflates the number"
-
-contract = ["fit 200", "over 409", "qty unchanged", "catalog unchanged", "bad amount 400", "no token 401", "screen waits for 2xx"]
-
-original =
-  start: "a1b2c3"
-  cases: contract
-  passed: contract.length
-
-rebuilt =
-  start: "a1b2c3"
-  cases: contract
-  passed: contract.length
-
-shrunk =
-  start: "a1b2c3"
-  cases: contract.slice(0, 4)
-  passed: 4
-
-fair = (a, b) ->
-  a.start is b.start and a.cases.join("|") is b.cases.join "|"
-
-check fair(original, rebuilt) is yes and rebuilt.passed is contract.length, "the scope held: the same cases pass after the rebuild"
-check fair(original, shrunk) is no, "fewer cases is a different feature, not a faster one"
-
-mergeable = (run, regressions) ->
-  run.passed is run.cases.length and _.every regressions, Boolean
-
-check mergeable(rebuilt, [yes, yes, yes, yes, yes]) is yes, "every contract line and every regression line holds before the merge"
-check mergeable(rebuilt, [yes, yes, no, yes, yes]) is no, "one regression keeps the branch off main"
-
-present "ok: checkpoint-5-4"
+baseline = {results..., race: 'pass'}
+present 'Implementation minutes', hand[1], helped[1]
+present 'Whole minutes', total(hand), total(helped)
+present 'Without the race', compare yes, baseline, results
+present 'Different starts', compare no, baseline, baseline
+present 'Both complete', compare yes, baseline, baseline
+panic 'A skipped check counted' if complete results
+panic 'Different starts counted' unless compare(no, baseline, baseline) is 'hold'
+panic 'Check the totals' unless compare(yes, baseline, baseline) is 1
+present 'ok: checkpoint-5-4'
 ```
+![](checkpoint:checkpoint-5-4)
+
+The implementation step saved 22 minutes in this example. The full rows tie. Change a result to `'fail'` in a copy and explain why a tally of passing checks could miss an omitted case. The checkpoint models a decision. Only your own hall can supply the observations.
+
+### Keep the right version
+
+A complete rebuild can still be harder to maintain. If you prefer the original, keep it. If a check failed, was skipped or you can’t explain a change, keep the original too.
+
+To **keep the original**, save the notes and any partial work on the trial branches. Review the specific files and commit the work you want to keep on those branches. Confirm `git status --short` is empty in each repository before `git switch main`. Record **not merged** and why. Don’t carry unfinished edits onto `main`.
+
+To **keep the rebuild**, stage only the reviewed file in each repository. In the API run `git add -- server.mamba`. In the client run `git add -- src/Hall.mamba`. Then run these steps in both, pausing after each inspection. For a hand attempt, commit on `trial-hand` and stop at the status check before returning to the second attempt.
+
+```bash
+git diff --cached --check
+git diff --cached
+git commit -m "Rebuild and check spend"
+git status --short --branch
+```
+
+Before merging **either** repository, confirm both are clean on `ai-feature-spend`. In each, check `git rev-parse main` still matches the original hash for that repository. Review `git diff main...HEAD` to see the net change, including the new API checker. If anything changed underneath you, stop and test the combined work separately. The two repositories have independent histories. Git can’t merge them as one operation.
+
+Only after both reviews pass, run this in each repository.
+
+```bash
+git switch main && git merge --ff-only ai-feature-spend
+git log --oneline -3
+git status --short --branch
+```
+
+If either operation fails, stop and inspect both branch tips before proceeding. Don’t force a merge. Restart both apps from the chosen `main` branches. Repeat the screen check and run the check files again. If you kept the originals, use `verify.mamba` in place of the trial file that stayed on its branch.
 
 ## Where it breaks
 
@@ -248,56 +413,54 @@ present "ok: checkpoint-5-4"
 
 ### Unfair speed comparison
 
-The assisted attempt finishes in twenty minutes and the unassisted number is a guess about a larger task, so the ratio proves nothing. The cause is scope that moved: fewer cases, a brief that contained the design, a baseline with no source, or an implement column quoted as the total. Hold the scope still. Same acceptance lines, same starting commit, same definition of done including the read-through you can explain. Name the baseline's source. Then compare whole rows. Speed without the same finish line is a story about typing.
+You timed the entire Guild Hall project against a patch for one button. List what each attempt included. If the starting pair or finish line differs, keep the observations and drop the ratio. If your brief included a working solution, call the task integration and review.
 
 ### Lost understanding
 
-The feature works and you cannot say why the filter has `$gte`. The cause is accepting a diff you skimmed because the curls passed. Close the assistant and explain the change: what used to happen, what happens now, which line owns it, what you would delete if the rule reversed. If you cannot, you do not have the change yet; you have a demo. Read the diff until the explanation is yours, or rewrite that function by hand on the same branch. The point of the trial is that you remain the person who can maintain the hall.
+The screen is right but you can’t say why the update uses `$gte`. Try a holding of one and an amount of one. Would a strict greater-than check sell that bottle? Now try a holding of zero. Explain which request should fail and how the helper tells both callers.
 
 ### Demo-only success
 
-The happy path clicks through on your machine and the cases that failed in 4-15 were never run again. A demo is one input. The cause is treating the scripted click as the finish line. Rerun the original failure, the spend of fifty, the missing amount, the request with no token, the transfer that calls the rebuilt helper, and the five message statuses the agent was told not to touch. Write down which of those you actually ran. The branch goes into `main` when the old breaks stay fixed, not when the scripted click succeeds.
+The button works, yet the transfer to a full pack leaves Bran short. Find the call to `spend` inside the transaction. Check that a refused credit throws through the transaction and that the debit still uses the same database connection. Read **both** balances again. A 409 alone can hide a lost bottle.
 
 ## Your turn
 
-Your trial, on your hall, with the tool from 5-3. Pick one of three features from 4-15, each with a route and a screen: the spend flow from the demonstration, the inbox read with its recipient door plus the inbox list, or the transfer between two accounts plus whatever control you built for it. Pick the one you understand best, because you are the verifier.
+Repeat the trial from your own predictions. Choose one additional risk before you freeze the checks. For example, Nia has three bottles and requests two twice at once. Predict the pair of statuses and the remainder. Would a guard that only checks for a positive balance catch this?
 
-1. Write the `## 5-4 trial: <feature>` entry: the baseline with its source (`git log --format='%ci %s'` on `main`, or an estimate labeled as one), the contract as numbered lines taken from `HALL.md`, the scope as function names in each repo, and an empty clock line.
-2. In `hall-api`: `git switch -c ai-feature-<feature>`, delete the handler and its route line, start the server, curl the route, read `404`. Commit the removal. Same in `hall-client` for the control. Write the preparation minutes.
-3. Give the brief with the contract inside it, plan first. Stop the agent if the plan contradicts a contract line. Accept the diff. Repeat in the client with the response shape in Purpose. Write the implementation minutes.
-4. `git diff --stat` in each repo names only the files in scope. Read both diffs in full. Review unrelated changes separately and discard only the specific hunks you intend to undo. Write the review minutes.
-5. Run every contract line with curl and on the screen, then the five regression statuses. Paste the outputs under the contract, one per line. Write the testing minutes.
-6. Fix what failed with one follow-up per failure, rerun, write the repair minutes. Fill the clock line and compute the ratio for the whole row and, separately, for the implement column, so you can see the gap.
-7. Close the agent and write the three-sentence explanation. Commit the reviewed rebuild in each repository. Replace `<feature>` with the actual suffix in `git switch main && git merge ai-feature-<feature>`. A fast-forward is possible if `main` has not advanced. `git log --oneline -1` on `main` shows the rebuild commit.
-8. Start both servers one last time, `node --require mambascript/register --env-file=.env server.mamba` on 4100 and `npm run dev` on 5173, log in, and walk the feature once on `main`. Stop both.
-
-If a contract line fails after two repairs, keep the branch, do not merge it, write `not merged` and the failing line at the top of the entry, and `git switch main`. The hall on `main` still has the hand-built feature. That is also a result.
+1. Add the new row to your table. Give the test its own account and confirm its opening balance.
+2. Use the 4.15 race as a pattern. Start both requests before waiting for either. Check the two statuses together and reread the pack.
+3. Run it against the original and the rebuild with the other cases. Include the extra check in every timed attempt. If you’ve already finished, treat it as a separate follow-up and leave your first timings intact.
 
 ## The quest
 
 ![](diagram:session-5-4/fig3-evidence)
 
-The deliverable is the rebuilt feature on `main` and the `## 5-4 trial` entry in `docs/prompt-log.md` that lets someone else reproduce the trial.
+Write `## 5-4 trial — spend` in the API’s `docs/prompt-log.md`. Use the selected branch for your record. If you kept the original, keep this record with your trial work and return to clean `main` afterward.
 
-- Contract and baseline. The numbered lines, written before the clock, and the baseline with its source.
-- Prompts. Every brief and every follow-up, at least four, with the tool and model at the top of the entry. Mark which contract lines each prompt was aimed at.
-- Evidence table. One row per contract line: behavior on `main` before, behavior on the branch after, and the evidence, pasted. The regression set below it. The concurrent-spend line, or your feature's equivalent, with the two statuses.
-- Clock. Five columns, the total, the whole-row ratio, the implement-only ratio, and one sentence about the difference.
-- Rejects. Files or hunks refused and why. If none, which sentence of the brief you credit.
-- Explanation. The three sentences written with the assistant closed.
-- Retrospective, written alone. One prompt improvement. One verification improvement. One task where the assistant was slower or worse, with the reason. Three things it was good at today, with the evidence line that shows it. Whether you could have run this trial in Unit 1, in two sentences. How you will use these tools in the capstone, in two sentences.
-- Merge. `git log --oneline -3` from `main` in each repo.
+- **Start.** Record the two original hashes, two removal hashes, scope, execution order and timing method. Identify your tool and model if known, or name the offline path.
+- **Method.** Include the rules, sanitized briefs, corrections, decisions and any changes you declined. Distinguish supplied examples from actual exchanges.
+- **Evidence.** Include the filled table, regression results, one observation during the wait and the status of each unrun check. Keep enough detail to reproduce them without using your accounts.
+- **Cost.** Include setup, each timed row, totals, and the comparison or the reason you withheld it.
+- **Decision.** Include the explanation you wrote alone, the branch decision and the selected `main` hashes from both projects.
 
-Finish `docs/prompt-library.md` with a `## Lessons learned` section: the prompts from the trial that worked, with the contract line they satisfied, and the ones that did not, with what was missing. Ten templates across the four sessions is the number to aim for; the four you have plus the chain recipe plus the trial's briefs get you there.
+With the assistant still closed, name one change to your brief and one change to your verification. Which task would you do by hand next time? Which would you delegate, and what evidence would you insist on seeing first? Point to an actual observation for each choice.
 
-Evidence: `main` in both repos containing the merge, or the branch and the `not merged` line; the log entry with all eight parts; the library with its lessons section; `CLAUDE.md` still at the root of `hall-api`; both servers start on 4100 and 5173 and the feature works on `main`.
+Finish `docs/prompt-library.md` with a `## Lessons learned` section. Turn your most useful brief into a reusable template with a blank for the caller most likely to break. Include an example that needed revision and the case it missed if you saw one. Review and commit just the two sanitized documents on the chosen branch.
+
+### Make a passing test earn your trust
+
+Try **Would your test catch a missing owner?** in [Kofu database integration](https://kofu.codecomeup.com/docs/database/). Run the working version first. Then make the deliberate mistake in the disposable exercise. Which check stops the run before the two requests even start?
+
+![](checkpoint:review)
 
 ## Side quests
 
-Read [Testing with Jest](/docs/hard-parts/testing-with-jest/) before the formal testing unit. Choose two manual checks from your log that should become automated assertions. Keep the atomic update explanation in the code review.
+Read [Testing with Jest](/docs/hard-parts/testing-with-jest/). Choose one check that could use a plain function and another that needs two real database requests. What would a fake database let the second check assume?
+
+Read [Modules](/docs/basics/modules/). Sketch an interface for a shared spend helper. Which argument would tie it to HTTP and make it harder for a transfer to reuse?
 
 ## Before next session
 
-This unit ends with the hall in a known state, and the next one deploys it. Check the state before you close the terminal: `main` in `hall-api` has `CLAUDE.md`, `docs/prompt-library.md`, `docs/prompt-log.md`, the unread count from 5-2, the 2000-character check from 5-3, and today's rebuild; `main` in `hall-client` has the badge, the remaining count, and today's control; `.env` is still ignored and still has `MONGODB_URI`, `JWT_SECRET`, `PAGE_ORIGIN`, and `PORT`; `node --require mambascript/register --env-file=.env server.mamba` listens on 4100 and `npm run dev` on 5173. If any of those is not true, fix it now, with or without the agent, because Unit 6 starts by renting a Linux machine and copying `main` onto it, and the first question on that machine is which commit you are deploying.
+Stop the client, the API and then the practice database with **Ctrl+C** in their terminals. Check for clean `main` branches in both repositories. Make sure your local settings remain ignored and the code you selected still includes the unread count and the message counter. Leave any unfinished attempt on its branch.
 
-Read the [common workflows](https://code.claude.com/docs/en/common-workflows) page once, so the moves you made today have names you can look up, and keep the log. Every later unit adds entries to it, including the ones where the assistant writes an Nginx config you have to be able to read without it. Nothing is running. Both servers are stopped, both repos are on `main`, and the next session starts with a browser tab on a cloud provider and your SSH key from 1-4.
+In [6.1](/learn/6-1-claiming-territory/) you’ll start preparing a server. Keep your two selected commit hashes close. If someone asks what you tested, you should be able to point to the exact pair.

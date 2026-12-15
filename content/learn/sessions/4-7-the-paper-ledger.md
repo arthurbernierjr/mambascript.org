@@ -1,9 +1,9 @@
 ---
 title: The Paper Ledger
 subtitle: Server-rendered HTML with MambaView, Express, Mongoose, and INDUCES
-hook: "Before Kofu, the server sends the page. Seven routes, one resource, plain HTML and CSS. The name of the seven is INDUCES."
+hook: "Beryl wants to claim a quest. Hand her a link she can use without learning curl."
 read: 60
-artifact: "A server-rendered quest board: index, new, delete, update, create, edit, show, backed by a Mongoose model"
+artifact: "A server-rendered quest board with seven routes, HTML forms, a stylesheet and a record of what each click does"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,433 +12,503 @@ docs:
   - /docs/basics/mambaview/
   - /docs/fancy/mambaview-hardcode/
 say:
-  - "INDUCES is seven routes for one noun: Index, New, Delete, Update, Create, Edit, Show."
-  - "HTML forms only speak GET and POST. Here method-override reads PUT and DELETE from the action URL."
-  - "Declare /new and /:id/edit before /:id, or the word new is captured as an id."
+  - "Read the letters of INDUCES as Index, New, Delete, Update, Create, Edit and Show."
+  - "Point to the browser’s POST and the server’s PUT for the same save. Where did the method change?"
+  - "The word new fits the :id pattern. Which route gets first pick?"
 ---
 
 ## The hook
 
-The quests exist in the collection, and so far the only way to see them is a JSON body in curl. A browser can do better than that, and it can do it without Kofu. The server builds the page, sends HTML, and the stylesheet is an ordinary file the browser fetches next. One resource, quests, gets seven routes. The name of the seven is INDUCES: Index, New, Delete, Update, Create, Edit, Show. HTML forms know only `GET` and `POST`, so `PUT` and `DELETE` come back through method-override. A successful create redirects to a `GET`, because a refresh must not insert a second document.
+Beryl leans over the guild counter. “I can carry the banner. Where do I put my name?”
 
-By the end of the session you can click through a quest's whole life: the list, the blank form, the created page, the edit form, the update, the delete, and the list again. The address bar stays in sync with what you see, because every successful write ends on a `GET`.
+Yesterday you could have handed her a curl command, shown her where to type her name inside a JSON string and told her to keep an eye out for a 201. Try explaining that while she’s holding a flagpole.
 
-> *The ledger is paper the server prints on demand. The ink is the collection. The pages are routes.*
+Give her a link to the board. She can open **New quest**, fill in the title and her name, and hit **Create**. When the work is done, she can mark it **done**. She should be able to bookmark the result, refresh it and see exactly one quest with her name on it.
+
+That last detail will cost you an extra request. Watch for it in the server log. It’s the reason Beryl can refresh without trying to claim the same job twice.
 
 ## The idea
 
-INDUCES is seven routes for one noun. It is not seven resources, and it is not a suggestion to invent `/quests/create` as a path that means the verb. The paths stay the ones from the resource map. The letters are a checklist so you notice which route you forgot.
+In [The Vault Keeper](/learn/4-6-the-vault-keeper/) you gave Express a Mongoose model named `Quest`. A handler asked the model for records and sent back JSON. The same records can fill a web page. A **view** is the part of the program that arranges the data for someone to read. [MambaView](/docs/basics/mambaview/) lets you write a view as a function with a call for each HTML tag.
 
-Index is `GET /quests`. It loads the documents and sends a list. Each item is a link to that quest's show page. The page also links to the new form. An empty collection is still this page, with a sentence that there are no quests yet, and status 200. Emptiness is not a 404.
+In **server rendering**, that function runs on the server. The browser gets a document with headings, links, form fields and buttons already in it. Follow a link and the browser asks the server for the next document. The server can print a fresh page from the same ledger each time. This board works with browser JavaScript switched off.
 
-New is `GET /quests/new`. It sends the empty form. It does not insert anything. The form's `method` is `POST` and its `action` is `/quests`. Opening the form is a read.
-
-Create is `POST /quests`. It reads the urlencoded body, validates, inserts, and redirects. It does not send the list as the body of the `POST`. The redirect's target is a `GET`, either the new show page or the index. This session uses the show page, so the browser lands on the quest you just made.
-
-Show is `GET /quests/:id`. It loads one document and sends one page. If `findById` returns `nothing`, the response is a 404 page, still HTML. The show page links to the edit form and includes the delete form.
-
-Edit is `GET /quests/:id/edit`. It loads the document and sends the form again, with the current title and status filled in. It does not update anything. Saving the form is the update route.
-
-Update is `PUT /quests/:id`. The browser cannot set a form's method to `PUT`, so the form posts, and method-override rewrites `req.method` before the router runs. The handler updates the document and redirects to the show page.
-
-Delete is `DELETE /quests/:id`. Same constraint. A small form posts, the override rewrites the method, the handler deletes, and the redirect goes to the index, because the show page no longer has a document to render.
-
-That is the whole surface. Seven functions. One model, the Mongoose model you already have. The controller reads `req`, calls the model, and either sends HTML or redirects. The HTML functions do not call Mongoose. If a function that builds a string also calls `Quest.find`, the split you drew two sessions ago has collapsed.
-
-Route order is part of the checklist. Express matches in the order you registered, for a given method. Register the specific `GET`s before the parameter `GET`. The seven live in a new file, `quests-pages.mamba`, as named functions, and the router in that file is called `pages`, not `quests`, so that `server.mamba` can hold both routers without one name shadowing the other. The JSON router from the keeper session is still `quests`, in `quests-router.mamba`.
-
-```mamba
-pages = express.Router()
-pages.get "/", index
-pages.get "/new", fresh
-pages.get "/:id/edit", edit
-pages.get "/:id", show
-pages.post "/", create
-pages.put "/:id", update
-pages.delete "/:id", destroy
-share pages
-```
-
-`GET /quests/new` is the collision you can reproduce. If `pages.get('/:id', show)` is registered first, a request for `/quests/new` matches it, and `req.params.id` is the string `new`. `findById('new')` throws a `CastError`, because `new` is not 24 hex characters. The form never renders. You then "fix" the cast by special-casing the word `new` inside the show handler, and now one function is two routes. Register `/new` first and the word never becomes an id.
-
-`GET /quests/:id/edit` is a two-segment path. A one-segment `/:id` pattern does not swallow `/abc/edit`. You still register `/:id/edit` before `/:id`, so the file lists the specific patterns above the parameter pattern and so a later edit to the show pattern cannot hide the form. The bug the cast will actually catch this week is the word `new`.
-
-HTML forms only speak `GET` and `POST`. You can look at the form element for as long as you like. There is no `method="PUT"` that browsers honor as a real `PUT`. If you write it, the browser sends `GET`. Delete and update would never hit your routes. The method-override package exists for this hole. Install it, in `~/projects/guild-door`: `npm install method-override`. It is not built into Express. `express.urlencoded` is built in, and it is the parser that turns a form body into `req.body`.
-
-The method-override page defines two different getters. `methodOverride('_method')` treats `_method` as a query-string key, because the string does not start with `X-`. The form's action carries the override:
-
-```html
-<form method="POST" action="/quests/ID_HERE?_method=PUT">
-```
-
-Mount that middleware after `express.urlencoded` and before the router.
-
-```mamba
-app.use express.urlencoded {
-  extended: no
-}
-app.use methodOverride "_method"
-```
-
-`extended: no` parses flat name and value fields with the `querystring` library, which is what a title field and a status field are. The override has to run before routing, or `pages.put` will not see a `PUT`. It sits after the parser so that, by the time any later function runs, the body has already become `req.body`. The query helper itself reads `?_method=`, not the body. A hidden input named `_method` does nothing for this string helper. If you want the hidden input, the method-override page shows a custom getter that reads `req.body._method` and deletes it so it is not saved as a quest field. That getter must be mounted after `express.urlencoded`. If it runs before the parser, `req.body` is empty, the method stays `POST`, and the update route never runs. The browser sent `POST`. Your `pages.put` waited for a `PUT`. Both are true, and the page appears to refresh without saving. That is the diagnosis.
-
-Redirect after a successful `POST`. The pattern's name is Post/Redirect/Get. `res.redirect('/quests/' + id)` responds with 302 and a `Location` header. Express uses 302 when you do not pass a status. The browser then issues a `GET` for that location. Refresh repeats the `GET`. It does not repeat the insert. If create renders HTML directly, the address bar is still the `POST`. Refresh submits the form again, and you get a second document. The duplicate may even 409 if `hero` is unique, which hides the bug until the hero field is blank and you suddenly have two bells to ring.
-
-Failed validation does not redirect. If the title is empty, respond 400 and send the form again, with a message in the HTML. A redirect would throw away the message unless you stored it somewhere else. The success path redirects. The failure path re-renders. A refresh of the failure page will try the `POST` again, which is the leftover cost of answering a `POST` with HTML, and it is still the right trade for a one-page form without a session store.
-
-The stylesheet is a static file. `express.static(path.join(__dirname, 'public'))` serves files from that folder. `public/styles.css` is requested as `/styles.css`. The HTML links it.
-
-```html
-<link rel="stylesheet" href="/styles.css">
-```
-
-Express does not invent the design. If the link is missing, the browser shows unstyled HTML and the route is still fine. If the link is present and the CSS 404s, the static middleware is mounted wrong, or the file is not in `public`, or you opened a saved HTML file from disk and there is no server to answer `/styles.css`. Load the page through the port you listen on.
-
-MambaView is the view builder for this application. It turns a MambaScript function into an HTML string and ships with the compiler. INDUCES describes the routes; MambaView describes their response bodies. What you do need is escaping. A title of `<b>` or a quote must not break the markup, and it must not become live HTML that the next viewer runs. Escape before you interpolate into HTML. Do not escape when you store. Store the characters the person typed. Escape when you print.
-
-What you should be able to draw on a napkin: seven routes, one noun, `/new` and `/:id/edit` before `/:id`, parser then `methodOverride('_method')` then the router, redirect on a successful write, a stylesheet that is a real file.
+Two readers can now visit the guild. The program that expects JSON will use `/api/quests`. Beryl will use `/quests`. Both reach the same collection through the same model. Make a change in one place and you can check it from the other on the next request.
 
 ![](diagram:session-4-7/fig1-model)
 
+![](trace:ledgerRoutes)
+
 ### The seven, as a person actually clicks them
 
-Start at `GET /quests`. The handler runs `waitForIt Quest.find({})` and builds a list. Each title is an anchor whose `href` is `/quests/` plus the id. A second anchor, `href="/quests/new"`, is the new page. No form on the index posts a create. The index is a read.
+**INDUCES** helps you remember seven jobs for one resource. Read the first column straight down. Then trace Beryl’s trip in a different order. She starts on the list, opens a blank form, submits it and reads the new page. Which four rows did she touch?
 
-The new page is a form and a heading, nothing else.
+| Job | Method and path seen by the router | A successful reply |
+|---|---|---|
+| **I**ndex | `GET /quests` | HTML list, even when empty |
+| **N**ew | `GET /quests/new` | HTML form with open selected |
+| **D**elete | `DELETE /quests/:id` | Redirect to the list |
+| **U**pdate | `PUT /quests/:id` | Redirect to the saved quest |
+| **C**reate | `POST /quests` | Redirect to the new quest |
+| **E**dit | `GET /quests/:id/edit` | HTML form filled with current values |
+| **S**how | `GET /quests/:id` | HTML page for one quest |
+
+She visited Index, New, Create and Show. **New** gives her a place to type. **Create** writes what she typed. That distinction matters when she opens the form, changes her mind and closes the tab. How many quests did she just add? Zero. The same split lets her inspect the current values in Edit without making an Update.
+
+Read the left side of `GET /quests/:id` aloud too. A request includes a method as well as a path. Three operations share that item address. A link to it reads the quest. An update changes it. A delete removes it. The `:id` stands for one segment of the path. For a real quest, our link puts the document’s identifier there.
+
+Now try fitting the word `new` into that space. It fits perfectly. Express checks matching routes in registration order, so we’ll register `/new` before `/:id`. Count the segments of `/:id/edit` too. That extra `/edit` keeps it distinct from the show path even when the order changes.
+
+### Follow one save across the counter
+
+Suppose Beryl has opened Edit and changed the status to **done**. Look at this shortened version of the HTML the server sends. The real form will have a document ID in place of `7` and all three fields.
 
 ```html
-<form method="POST" action="/quests">
-  <label>Title <input name="title" /></label>
-  <label>Hero <input name="hero" /></label>
+<form method="POST" action="/quests/7?_method=PUT">
+  <label>Title <input name="title" value="Carry the banner"></label>
+  <label>Hero <input name="hero" value="Beryl"></label>
   <label>Status
     <select name="status">
       <option value="open">open</option>
-      <option value="done">done</option>
+      <option value="done" selected>done</option>
       <option value="failed">failed</option>
     </select>
   </label>
-  <button type="submit">Create</button>
-</form>
-```
-
-Submit. The browser sends `POST /quests` with `Content-Type: application/x-www-form-urlencoded` and a body like `title=Ring+the+bell&hero=Ada&status=open`. `express.urlencoded` fills `req.body`. Create trims the title, rejects an empty one with the form and a 400, and otherwise calls `Quest.create`. On success, `res.redirect('/quests/' + quest._id)`. The next thing the browser paints is the show page, and the Network panel shows a final `GET`.
-
-The show page prints the title, the status, and the hero. It links to `/quests/` plus the id plus `/edit`. It also contains the delete form, which has to be a `POST` with the override in the query.
-
-```html
-<form method="POST" action="/quests/ID_HERE?_method=DELETE">
-  <button type="submit">Delete</button>
-</form>
-```
-
-The edit page uses the same fields as the new page, with `value` attributes filled from the document, and the action points at the item.
-
-```html
-<form method="POST" action="/quests/ID_HERE?_method=PUT">
-  <label>Title <input name="title" value="CURRENT" /></label>
   <button type="submit">Update</button>
 </form>
 ```
 
-Update loads nothing from the query string except the method. The fields come from the body. Build the update from `title`, `status`, and `hero` the way the keeper session's `PATCH` handler did; here the form's method is `PUT`, and the handler is the same shape: allowed keys only, `{ new: yes, runValidators: yes }`, and `findByIdAndUpdate` rather than `findOneAndReplace`. Then `res.redirect('/quests/' + id)`. A failed enum re-renders the edit form with 400. A missing document is a 404 page.
+Point to the three pieces of the outgoing request.
 
-Delete calls `findByIdAndDelete`. If the document was already gone, 404. If it was removed, `res.redirect('/quests')`. The index query runs on that following `GET`, and the quest is absent. You never rendered a "deleted" template as the body of the `DELETE`. The index is the page that shows absence.
+1. The `method` says `POST`. A regular HTML form can send an HTTP request with GET or POST. Writing `method="PUT"` would fall back to GET.
+2. The `action` supplies the address. Everything after the question mark is the query string. We’ll have [method-override](https://expressjs.com/en/resources/middleware/method-override.html) read the `_method` key there. On a POST with this query it changes `req.method` to `PUT` before the router decides which handler to run.
+3. Each named control in this form supplies a field. With the form’s default encoding, the body looks like `title=Carry+the+banner&hero=Beryl&status=done`. The `+` represents a space. Express’s `urlencoded` parser turns that body into `req.body`. Removing an input’s `name` can leave a perfectly visible box that contributes nothing to the submission.
 
-Walk that once with a single quest named something awkward, `Bell & "banner"`. If the show page prints the ampersand and the quote as characters, your escape works. If the markup tears or the rest of the page disappears, you interpolated raw text into HTML.
+After a successful write, `res.redirect` sends a 302 response with a `Location` header. The browser follows that address with a GET and shows the resulting page. This sequence is called **Post/Redirect/Get**. The browser’s last request is now the read. Refresh repeats it.
+
+If Beryl leaves the title blank, she needs her form back, with her name and status intact and a message about the title. Our handler sends that HTML directly with a 400. When the save works, look for two requests. When validation fails, look for one. A stylesheet request may appear alongside either one.
+
+## The demonstration
+
+Use two Bash terminals in `~/projects/guild-door`. Stop the previous server in A with Ctrl-C. Keep the CommonJS project, Express 5, `quest-model.mamba`, `quests-router.mamba` and the `guild_keeper` practice database from 4.6. The model requires a title, allows `open`, `done` or `failed` as the status, and gives an optional hero a unique name. Check that the database service is running. Leave your local `.env` ignored by Git.
+
+In A, install the one new dependency. MambaView already comes with MambaScript.
+
+```bash
+npm install method-override
+mkdir -p public
+```
+
+You’re adding three files and changing one. Build the views in `quest-views.mamba`, style them in `public/styles.css`, connect them to the model in `quests-pages.mamba` and mount the new router in `server.mamba`. Keep the old JSON router intact. You’ll use it as an independent witness.
+
+![](trace:ledgerJourney)
 
 ### How MambaView builds the response
 
-Keep the HTML in functions that take data and return a string. Put these helpers together in `quest-views.mamba`. The layout wraps every page so the stylesheet shows up once. MambaView re-evaluates the template in a scope with HTML tag functions; it cannot capture the variables surrounding its definition. Pass every value as data and read it with `@`. Set `autoescape: yes` on every render that inserts visitor text.
+Start `quest-views.mamba` with this block. Follow the indentation from `html` to `head` to `title`, then back out to `body`. Imagine where you’d close the head tag if you were writing the HTML yourself.
 
 ```mamba
 grab {MambaView} from 'mambascript'
 
-escapeHtml = (value) ->
-  String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+frame = (content) ->
+  doctype 5
+  html lang: 'en', ->
+    head ->
+      meta charset: 'utf-8'
+      meta name: 'viewport', content: 'width=device-width, initial-scale=1'
+      title @pageTitle
+      link rel: 'stylesheet', href: '/styles.css'
+    body ->
+      header ->
+        a href: '/quests', 'Cloud Guild'
+        a href: '/quests/new', 'New quest'
+      main content
 
-layout = (pageTitle :: String, renderedBody :: String) ->
-  template = ->
-    doctype 5
-    html lang: 'en', ->
-      head ->
-        meta charset: 'utf-8'
-        title @pageTitle
-        link rel: 'stylesheet', href: '/styles.css'
-      body -> text @renderedBody
-  MambaView.render template, {pageTitle, renderedBody}, {autoescape: yes}
+renderPage = (template, data) ->
+  options = {autoescape: yes, hardcode: {frame}}
+  MambaView.render template, data, options
 ```
 
-`escapeHtml` is not optional polish. It is the difference between a title and markup. Escape each piece of data at the point it enters a tag. Do not escape the HTML you yourself wrote, the tags and the link, or you will see the tags as text. Here MambaView escapes normal tag content and attributes. Its `text` helper deliberately inserts raw markup: only the already-rendered result of our own view functions may enter `renderedBody`. Never pass a request field directly to `layout` as its body. `escapeHtml` remains for the error-message fragment below; normal tag values use automatic escaping, once.
+The first function gives every page the same frame. The link labeled **Cloud Guild** takes you back to the board. The second link opens the blank form. `main content` asks the main element to run the function that draws the part unique to this page.
 
-```mamba
-questShow = (quest) ->
-  template = ->
-    p -> a href: '/quests', 'All quests'
-    h1 @quest.title
-    p "Status: #{@quest.status}"
-    p "Hero: #{@quest.hero or 'unassigned'}"
-    p -> a href: "/quests/#{@quest._id}/edit", 'Edit'
-    form method: 'POST', action: "/quests/#{@quest._id}?_method=DELETE", ->
-      button type: 'submit', 'Delete'
-  renderedBody = MambaView.render template, {quest}, {autoescape: yes}
-  layout quest.title, renderedBody
-```
+Why pass `frame` again under `hardcode`? MambaView rebuilds the template in a scope where names like `header` and `a` mean HTML tags. A function defined beside the template in your file doesn’t automatically come along. [MambaView hardcode](/docs/fancy/mambaview-hardcode/) supplies the fixed helper by name. Each render gets its changing values in a record called `data`. Inside the template and the helper, `@pageTitle` reads the `pageTitle` field from that record.
 
-The new page and the edit page are the same form with different values, so one function builds it. `formFields` takes the values to fill in, the action, the method, and the button label. For `POST` the action is used as is. For `PUT` the override goes into the query string, because that is where `methodOverride('_method')` looks.
+`autoescape: yes` makes ordinary tag content and attribute values safe to read as text in this markup. A title containing `<b>Bell</b>` should show the tag names to the reader. Keep the original title in the database. Escape it once where it becomes HTML. The `text` helper writes raw markup, so we can avoid it altogether by passing a function to `main`.
 
-```mamba
-formFields = (values, action :: String, method :: String, label :: String) ->
-  target = if method is 'POST' then action otherwise "#{action}?_method=#{method}"
-  template = ->
-    form method: 'POST', action: @target, ->
-      label ->
-        text 'Title '
-        input name: 'title', value: @values.title or ''
-      label ->
-        text 'Hero '
-        input name: 'hero', value: @values.hero or ''
-      label ->
-        text 'Status '
-        select name: 'status', ->
-          forEvery status in ['open', 'done', 'failed']
-            option value: status, selected: status is @values.status, status
-      button type: 'submit', @label
-  MambaView.render template, {values, target, label}, {autoescape: yes}
-```
-
-The new page is `layout('New quest', formFields({ title: '', status: 'open', hero: '' }, '/quests', 'POST', 'Create'))`. The edit page is `layout('Edit quest', formFields(quest, '/quests/' + quest._id, 'PUT', 'Update'))`, and the values come from the document, so the title and the hero are already in the boxes and the stored status is the selected option.
-
-The id is escaped too. An ObjectId hex string has no special characters, and you still escape it, so the day the id is something else you do not have a second policy. `res.type('html').send(questShow(quest))` sends the string as HTML. `res.send` of a string already defaults toward HTML. Setting the type makes the intention obvious when you are also still thinking about `res.json` from the API sessions.
-
-The index maps documents into list items. If the array is empty, the body says the board is empty and still links to `/quests/new`. Do not skip the layout on the empty path. The stylesheet belongs on the empty page too.
-
-The index is another small template in the same module. Export the helpers as a record so the pages router can destructure them with `grab {layout, formFields, questShow, questIndex, escapeHtml} from './quest-views'`.
+Append the next three functions to the same file. Find the two things one visitor can do from a quest’s show page. Which one needs a form?
 
 ```mamba
 questIndex = (quests) ->
   template = ->
-    h1 'Quest board'
-    p -> a href: '/quests/new', 'New quest'
-    if @quests.length is 0
-      p 'The board is empty.'
-    otherwise
-      ul ->
-        forEvery quest in @quests
-          li -> a href: "/quests/#{quest._id}", quest.title
-  layout 'Quest board', MambaView.render template, {quests}, {autoescape: yes}
-share {layout, formFields, questShow, questIndex, escapeHtml}
+    frame ->
+      h1 'Quest board'
+      if @quests.length is 0
+        p 'The board is empty.'
+      otherwise
+        ul ->
+          forEvery quest in @quests
+            li ->
+              a href: "/quests/#{quest._id}", quest.title
+              span quest.status
+          return
+  renderPage template, {pageTitle: 'Quest board', quests}
+
+questShow = (quest) ->
+  template = ->
+    frame ->
+      h1 @quest.title
+      p "Hero: #{@quest.hero or 'unassigned'}"
+      p "Status: #{@quest.status}"
+      p -> a href: "/quests/#{@quest._id}/edit", 'Edit'
+      form method: 'POST', action: "/quests/#{@quest._id}?_method=DELETE", ->
+        button '.danger', type: 'submit', 'Delete'
+  renderPage template, {pageTitle: quest.title, quest}
+
+gone = ->
+  template = ->
+    frame ->
+      h1 'Quest not found'
+      a href: '/quests', 'Return to the board'
+  renderPage template, {pageTitle: 'Quest not found'}
 ```
 
-Before wiring the database, call these functions with a fictional quest whose title is `<script>unsafe()</script> & "bell"`. The returned HTML must contain escaped characters, not a script element. Parse it in the browser and confirm the input retains the original text. This checks the rendering boundary independently of a successful query. A title that displays `&lt;` literally has been escaped twice; leave stored values unchanged and escape at the final rendering boundary only.
+Edit is a link. Opening the form changes nothing. Delete needs a POST with `?_method=DELETE` so a link visit can never delete a quest here. In the list, each `li` holds the title link and a short status. If the array has no entries, the visitor can still start the first quest from the header. A request for a particular item that has vanished gets the separate `gone` page.
+
+Now finish `quest-views.mamba` with the form and the export. Read the first three lines inside `questForm` twice. Once imagine the caller left out `id`. Then imagine it supplied a real one.
+
+```mamba
+questForm = (values, id = nothing, message = '') ->
+  pageTitle = if id then 'Edit quest' otherwise 'New quest'
+  submitLabel = if id then 'Update' otherwise 'Create'
+  target = if id then "/quests/#{id}?_method=PUT" otherwise '/quests'
+  template = ->
+    frame ->
+      h1 @pageTitle
+      if @message
+        p role: 'alert', @message
+      form method: 'POST', action: @target, ->
+        label ->
+          span 'Title'
+          input name: 'title', value: @values.title
+        label ->
+          span 'Hero (optional)'
+          input name: 'hero', value: @values.hero or ''
+        label ->
+          span 'Status'
+          select name: 'status', ->
+            forEvery state in ['open', 'done', 'failed']
+              option value: state, selected: state is @values.status, state
+            return
+        button type: 'submit', @submitLabel
+  renderPage template, {pageTitle, values, message, target, submitLabel}
+
+share {questIndex, questShow, questForm, gone}
+```
+
+The first call produces a **Create** button pointing to the collection. The second produces **Update** pointing to the item, with the override in the URL. Both versions submit a POST. Each `label` wraps its control, so clicking **Title** focuses the box. On the status menu, the matching option gets `selected="selected"`. MambaView leaves off the attribute for the other options.
+
+Save this small check as `view-test.mamba`. You can run it with the server stopped. It uses a made-up ID, so it never needs a database.
+
+```mamba
+grab {questForm, questShow, questIndex} from './quest-views.mamba'
+card = {_id: '7', title: '<b>Bell</b> & "banner"', status: 'done'}
+present questShow card
+present questForm card, card._id
+present questIndex []
+```
+
+Run `npx mamba --strict view-test.mamba`. Find the heading, the title input and the selected option in the output. You should see this sequence inside the heading and inside the input value.
+
+```html
+&lt;b&gt;Bell&lt;/b&gt; &amp; &quot;banner&quot;
+```
+
+The browser turns these character references back into the letters and punctuation Beryl typed. The encoded quote lets the HTML parser read all the way to the end of the value. Find the closing quote after the final `&quot;`. An unescaped quote there could end the attribute early. The third line of output should include **The board is empty.** and a link to the new form.
 
 ### Middleware order, including the static file
 
-The stack, from the top of the file:
-
-```mamba
-grab 'dotenv/config'
-grab express from "express"
-grab methodOverride from "method-override"
-grab path from "path"
-app = express()
-app.use express.json()
-app.use express.urlencoded {
-  extended: no
-}
-app.use methodOverride "_method"
-app.use (req, res, next) ->
-  present req.method + " " + req.originalUrl
-  next()
-
-app.use express.static path.join __dirname, "public"
-grab quests from "./quests-router"
-grab pages from "./quests-pages"
-app.use "/api/quests", quests
-app.use "/quests", pages
-```
-
-Both parsers first; `express.json()` stays from the keeper session, and each parser skips the bodies it does not claim. Override next. Then the logger, and the position is deliberate. It prints `req.method`, and after the override that is the effective method, the one the router is about to see. A saved edit logs `PUT /quests/` plus the id, then the redirect's `GET`, two lines. A `POST` in the log for a save means the override did not fire, and the log is the first place that tells you so. The browser's own method is still there as `req.originalMethod` if you ever want to print both. Static next, so `/styles.css` is a file and not a route you hand-write. Then the two routers, then the 404, then the four-argument error handler.
-
-The mounts are the step people skip. The JSON router from the keeper session was mounted at `/quests`. It moves to `/api/quests` now, in this one line, and nothing inside `quests-router.mamba` changes. Next session grows it there. `/quests` belongs to the paper router from today on. If both routers stay at `/quests`, whichever is mounted first answers, and the other one looks broken for no reason the log will explain. `path.join` keeps the public folder next to the server file even if you start Node from another working directory. The link in the HTML stays `/styles.css`, because that is a URL, not a disk path.
-
-`public/styles.css` can be short and still prove the pipeline.
+Give the board a paper background, a short line length and a darker color for the destructive button. Save this file as `public/styles.css`.
 
 ```css
 body {
-  font-family: Georgia, serif;
-  margin: 2rem;
+  max-width: 36rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  font: 1.125rem/1.5 Georgia, serif;
+  color: #292518;
+  background: #fff8e7;
+  overflow-wrap: anywhere;
 }
-
-a {
-  color: inherit;
+header, li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .75rem 0;
+  border-bottom: 1px solid #b8a989;
 }
-
-form {
-  margin-top: 1rem;
+a { color: #125743; }
+ul { padding: 0; }
+form, label { display: grid; gap: .5rem; }
+input, select, button {
+  min-width: 0;
+  padding: .5rem;
+  font: inherit;
 }
+button {
+  margin-top: .75rem;
+  background: #125743;
+  color: white;
+  border: 0;
+  cursor: pointer;
+}
+.danger { background: #8b281a; }
+[role="alert"] { color: #8b281a; font-weight: bold; }
 ```
 
-If you change the font and the browser does not change, view the source of the HTML and check that the link is there, then open `/styles.css` directly on the same origin. A 404 on that URL is the static middleware or the filename. A 200 on the CSS and an unstyled page means the HTML never linked it, or the browser cached an older failed load. Hard-reload once. Then believe the file.
+The browser sees `href="/styles.css"` on every page. The leading slash makes that address start at the site root even on a deeply nested edit page. We’ll point Express at the `public` directory on disk. That makes the file available at `/styles.css`. Keep `.env` and your server files outside that directory.
+
+Before mounting the new router, give it something to do. Start `quests-pages.mamba` with the four reads.
+
+```mamba
+grab express from 'express'
+grab Quest from './quest-model.mamba'
+grab {questIndex, questShow, questForm, gone} from './quest-views.mamba'
+
+pages = express.Router()
+
+index = (req, res) ->
+  quests = waitForIt Quest.find {}
+  res.send questIndex quests
+
+fresh = (req, res) ->
+  res.send questForm {title: '', hero: '', status: 'open'}
+
+show = (req, res) ->
+  quest = waitForIt Quest.findById req.params.id
+  return res.status(404).send gone() unless quest
+  res.send questShow quest
+
+edit = (req, res) ->
+  quest = waitForIt Quest.findById req.params.id
+  return res.status(404).send gone() unless quest
+  res.send questForm quest, quest._id
+```
+
+These handlers are the **controllers**. Each one chooses which data to load, which page to render and how to answer. `res.send` treats the resulting string as HTML. Notice the difference between `Quest.find {}`, which can give us an empty array, and `Quest.findById`, which can give us `nothing`. An empty list still earns a 200. Looking for a missing quest with a valid ID earns a 404. A malformed ID still reaches the error handler you wrote in 4.6.
 
 ### Create, update, and delete, the handlers that redirect
 
+Append these helpers and the three writes to `quests-pages.mamba`. Follow the path of a title made entirely of spaces. Where does it first become empty? Which part of the program decides that’s an error? Which part gives Beryl another chance?
+
 ```mamba
+formValues = (body) ->
+  field = (value) -> if typeof value is 'string' then value.trim() otherwise ''
+  title: field body?.title
+  hero: field body?.hero
+  status: field body?.status
+
+formError = (err, res, values, id = nothing) ->
+  if err.code is 11000
+    return res.status(409).send questForm values, id, 'That hero already has a quest.'
+  if err.name is 'ValidationError'
+    message = if values.title then 'Choose open, done or failed.' otherwise 'Enter a title.'
+    return res.status(400).send questForm values, id, message
+  panic err
+
 create = (req, res) ->
-  unless req.body
-    return res.status(400).send "Form data required"
-  title = if typeof req.body.title is "string" then req.body.title.trim() otherwise ""
-  status = if typeof req.body.status is "string" then req.body.status otherwise "open"
-  hero = if typeof req.body.hero is "string" then req.body.hero.trim() otherwise ""
-  unless title
-    res.status(400).send layout "New quest", formFields({
-      title: ""
-      status: status
-      hero: hero
-    }, "/quests", "POST", "Create") + "<p>Title is required.</p>"
-    return
-  input =
-    title: title
-    status: status
-  if hero
-    input.hero = hero
-  quest = missing
+  values = formValues req.body
+  input = {title: values.title, status: values.status}
+  input.hero = values.hero if values.hero
   attempt
     quest = waitForIt Quest.create input
   onFail err
-    if err.name isnt "ValidationError"
-      panic err
-    res.status(400).send layout "New quest", (formFields({
-      title: title
-      status: status
-      hero: hero
-    }, "/quests", "POST", "Create") + "<p>" + escapeHtml err.message) + "</p>"
-    return
-  res.redirect "/quests/" + quest._id
+    return formError err, res, values
+  res.redirect "/quests/#{quest._id}"
+
+update = (req, res) ->
+  id = req.params.id
+  values = formValues req.body
+  unless typeof req.body?.hero is 'string'
+    return res.status(400).send questForm values, id, 'Send one hero field. Leave it blank to unassign.'
+  fields = {title: values.title, status: values.status}
+  change = {$set: fields}
+  if values.hero
+    fields.hero = values.hero
+  otherwise
+    change.$unset = {hero: 1}
+  options = {returnDocument: 'after', runValidators: yes}
+  attempt
+    quest = waitForIt Quest.findByIdAndUpdate id, change, options
+  onFail err
+    return formError err, res, values, id
+  return res.status(404).send gone() unless quest
+  res.redirect "/quests/#{quest._id}"
+
+destroy = (req, res) ->
+  quest = waitForIt Quest.findByIdAndDelete req.params.id
+  return res.status(404).send gone() unless quest
+  res.redirect '/quests'
 ```
 
-Omitting `hero` when the box is blank keeps a sparse unique index from treating two empty heroes as duplicates. If your schema requires `hero`, this is the branch that should re-render with a message instead of omitting the field. Match `VAULT.md`. Do not silently drop a required field and hope the keeper's error page is HTML. A `ValidationError` that falls through to the JSON error handler shows JSON in the browser, which is why create catches it and re-renders the form with 400. Update does the same around `findByIdAndUpdate`. Everything else is rethrown with `panic err`, so a cast error or a duplicate key still reaches the four-argument handler, and that handler stays JSON: the courier next session needs it that way, and a 409 as a JSON body in a browser tab is an ugly page, not a wrong one.
+`field` trims the spaces. The schema’s required rule rejects the empty title. `formError` uses the values from this submission to draw the form again. On an edit it also gets the ID, so correcting a mistake still submits an update. A duplicate hero gets a 409 and the visitor can pick another name. Unexpected failures go back to Express through `panic err`.
 
-Update redirects the same way after `findByIdAndUpdate`. Delete redirects to `/quests`. Neither handler sends the page that comes next. The next request does.
+On create, an empty hero box leaves the field out of the document. That lets the sparse unique index skip unassigned quests. On this board, the edit form sends all three controls every time. Beryl can **erase** her name to give the job back. `$unset` removes the field in MongoDB. A request missing the hero control entirely gets a 400 because we can’t tell whether the visitor meant to clear the assignment. The partial JSON edit from 4.6 has its own rule for omitted fields.
 
-You can see the 302 without a browser. `curl -i` does not follow redirects unless you pass `-L`.
-
-```bash
-curl -i -d 'title=Ring+the+bell&status=open' http://localhost:3000/quests
-```
-
-This request omits the optional hero to avoid colliding with Ada from Session 4.6. The status line is 302. `Location` points at `/quests/` and an id. A second curl of that location returns the HTML. Run the first curl again with the same body, without a redirect, only if you mean to create two quests. In the browser, click the button, then refresh. The document count does not increase. If it does, create sent HTML instead of redirecting, or you refreshed a 400 page that really was a `POST`.
+`change.$set` points to the same record as `fields`. Adding a hero to that record adds it to the update. `runValidators: yes` applies the schema rules to the fields being changed, and `returnDocument: 'after'` asks for the saved version. If two people had the form open and one deleted the quest first, the other person’s valid update finds nothing. That’s why you still need the 404 check after a successful query.
 
 ### What the controller must not do
 
-The controller hands the quest to the show function. The view renders its fields into HTML. The controller does not know the font. The stylesheet does. The model does not know what `_method` is. By the time `Quest.create` runs, the method has already been normalized and the body is an object of fields. If the model starts reading `req.query._method`, the keeper has learned HTTP, and the paper ledger can no longer be swapped for the JSON API you are about to write.
+Suppose a visitor adds another field to the form and calls it `rank`. Read `formValues` and try to find a route for that value into `Quest.create`. There isn’t one. We choose three keys ourselves. The same rule keeps extra request keys away from MambaView’s rendering options. Build a record with known names each time you cross that boundary.
 
-`_method` must not be stored. The query form of the override never puts it in `req.body`, which is why the action URL is the right default for `methodOverride('_method')`. The hidden-field getter has to delete `req.body._method` before you pass the body onward. If a quest document appears in the shell with a field named `_method`, a form field leaked into the insert. You passed `req.body` through. Stop doing that. Copy `title`, `status`, and `hero`.
+Finish `quests-pages.mamba` with the seven registrations. The order of the first four is worth reading aloud.
 
-## The demonstration
+```mamba
+pages.get '/', index
+pages.get '/new', fresh
+pages.get '/:id/edit', edit
+pages.get '/:id', show
+pages.post '/', create
+pages.put '/:id', update
+pages.delete '/:id', destroy
+share pages
+```
 
-Stand up the seven routes against the model from the keeper session. Stop the old server with Ctrl-C, check that `server.mamba` mounts `quests` at `/api/quests` and `pages` at `/quests`, and start it again with `npx mamba server.mamba`. One new quest, clicked in order. Keep the `guild_keeper` URI from 4.6. Using the 4.5 driver runner connected to `guild_keeper`, print `waitForIt db.quests.countDocuments()` and record the count as N before you begin. Ada's earlier quest should still be there. Use Beryl for this new form submission; if Beryl already has a quest from a repeat attempt, choose another unused hero name.
+Now open `server.mamba`. Add these three imports after the existing `grab quests` line. Leave `grab 'dotenv/config'` first.
 
-1. `GET /quests` shows the existing quests and a link labeled New. An empty board is only correct if your collection is actually empty.
-2. `GET /quests/new` shows the form. The terminal logged `GET`, and `waitForIt db.quests.countDocuments()` did not change.
-3. Submit a title of `Bell & "banner"` and a hero of `Beryl` (or your unused name). The browser lands on the show page. The heading shows the ampersand and the quote as text. The terminal shows `POST /quests` and then `GET /quests/` plus the id.
-4. Refresh. The count is N + 1, not N + 2: one new document, not a second submission.
-5. Edit, change the status to `done`, submit. The show page shows `done`. The terminal shows `PUT /quests/` plus the id, then the `GET` for the show page. The browser sent `POST`; the logger sits after the override, so it prints the method the router saw. Refresh. Still N + 1 documents; the new quest is still `done`.
-6. Open `/styles.css` in the same origin and confirm the file is the one in `public`.
-7. Delete. The browser lands on the index. The quest is gone from the list and from the shell.
+```mamba
+grab path from 'node:path'
+grab methodOverride from 'method-override'
+grab pages from './quests-pages.mamba'
+```
 
-Then break order on purpose. Move `pages.get('/:id', show)` above `pages.get('/new', fresh)`, restart, and open `/quests/new`. You get the cast failure, a 400 if your error handler maps `CastError`, or a 500 if it does not. The log shows `GET /quests/new`. The show route ran. Put `/new` back above `/:id`.
+Replace the block starting at `app.use logRequest` and ending at the old `app.use '/quests', quests`, inclusive, with the following. Leave the `logRequest` function itself in place above it. Keep the home and diagnostic routes, fallback 404, four-argument error handler, connection and listener below it.
 
-Then break the override. Remove `?_method=PUT` from the edit form's action, restart, and save. The terminal shows `POST /quests/` plus the id, and no `PUT` route handled it. That `POST` is the effective method, because the logger runs after the override; the override had no `_method` to read, so it left the method alone. The 404 middleware answers, or a `POST /:id` you accidentally registered creates a mess. Put the query back. If you are using the hidden-input getter instead, move it above `express.urlencoded` and watch the same symptom: the log stays `POST`. Parser first, then override. That order is the lesson, not a style.
+```mamba
+app.use '/api/quests', express.json()
+app.use '/quests', express.urlencoded {extended: no}
+app.use '/quests', methodOverride '_method'
+app.use logRequest
+app.use express.static path.join __dirname, 'public'
+app.use '/api/quests', quests
+app.use '/quests', pages
+```
+
+Read these lines first for `/api/quests` and then for `/quests`. A prefix limits where each parser runs. Only requests for the paper board pass through the form parser and override. The logger sits after the override, so it prints the effective method seen by the router. The static handler can answer the browser’s separate request for CSS. Finally, each router gets its own prefix. Inside `pages`, the path `'/'` now means the board itself.
+
+### Walk a quest through the guild
+
+In A, run `unset MONGODB_URI` if you previously exported a different connection in your shell, then `npm start`. Wait for the listening message. In B, set the address below, substituting your own port if needed. Inspect the existing cards.
+
+```bash
+base=http://localhost:3000
+curl -i "$base/api/quests"
+curl -i "$base/quests"
+```
+
+Find Ada’s quest or the name you used in 4.6. Look at both `Content-Type` headers. The same title appears once as a JSON field and once inside an HTML link. The JSON card’s `id` is the text version of the document’s `_id` used in the link.
+
+For a repeatable count, save `count.mamba` beside `server.mamba`. Use the same `.env` in B, clearing any old exported `MONGODB_URI` there too. This check reads the database selected by that URI.
+
+```mamba
+grab 'dotenv/config'
+grab {MongoClient} from 'mongodb'
+
+client = make MongoClient process.env.MONGODB_URI
+attempt
+  waitForIt client.connect()
+  database = client.db()
+  quests = database.collection 'quests'
+  present database.databaseName, waitForIt quests.countDocuments()
+regardless
+  waitForIt client.close()
+```
+
+Run `npx mamba --strict count.mamba` in B. Confirm it prints `guild_keeper` and record the number as **N**. Use an unused hero name in place of Beryl throughout if she already has a quest.
+
+1. Open `http://localhost:3000/quests` in a browser. Open the Network panel in developer tools, enable **Preserve log** and select **New quest**. Count again. Expect N.
+2. Type Beryl in the hero box and leave the title blank. Choose **Create**. Check for a 400, an explanation and Beryl’s name still in the box. Check that the count stayed at N.
+3. Type `Bell & "banner"` as the title. Submit again. Find the POST with status 302 and the GET with status 200. Look for the GET’s address in the first response’s `Location` header.
+4. Refresh the show page twice. Count again. Expect N + 1. Bookmark this page for the last check.
+5. Choose **Edit**. Check the punctuation in the input, set the status to **done** and choose **Update**. Compare the browser’s POST with A’s PUT for the same URL. Both should be followed by the show GET. In B, fetch `"$base/api/quests"` again. Did Beryl’s card change? Was her ID preserved?
+6. Visit `/styles.css` on the same site in a separate tab. Check that you see the rules you saved. Return to the quest tab and choose **Delete**. Look for the redirect to the list. The count should be back to N. Open the bookmark again and check the 404 page.
+
+### Check your screen against Beryl’s
+
+![](checkpoint:blank)
+
+![](checkpoint:show)
+
+![](checkpoint:edit)
+
+![](checkpoint:gone)
+
+Try catching a redirect before the browser follows it. In B, send one more create, this time for a temporary quest with no hero. Curl stops at the first reply unless you ask it to follow redirects.
+
+```bash
+curl -i -d 'title=Check+the+ink&status=open' "$base/quests"
+```
+
+Copy the path from `Location` and open it on your local site. Refresh once. Count N + 1, then delete **Check the ink** with its button and confirm N. Repeating the curl command would issue a second POST. A redirect protects the refresh of the resulting page. Two separate submissions can still make two quests.
+
+### Rehearse the routing decision
+
+Try the checkpoint. It models these seven routes and the two exact override queries our forms send. Predict which check fails first if you put the show pattern ahead of the new pattern. The model uses short sample IDs because it never calls MongoDB.
 
 ```mamba run=checkpoint-4-7
 check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic make Error message
-  present "PASS:", message
-routes = [{
-  method: "GET"
-  path: "/quests"
-}, {
-  method: "GET"
-  path: "/quests/new"
-}, {
-  method: "GET"
-  path: "/quests/:id/edit"
-}, {
-  method: "GET"
-  path: "/quests/:id"
-}, {
-  method: "POST"
-  path: "/quests"
-}, {
-  method: "PUT"
-  path: "/quests/:id"
-}, {
-  method: "DELETE"
-  path: "/quests/:id"
-}]
+  panic make Error message unless condition
+  present 'PASS:', message
 
-match = (method :: String, path :: String) ->
-  forEvery route in routes
-    if route.method isnt method
-      keepGoing
-    pattern = ("^" + route.path.replace ":id", "[^/]+") + "$"
-    if (make RegExp pattern).test path
-      return route.path
+routes = [
+  'GET /quests'
+  'GET /quests/new'
+  'GET /quests/:id/edit'
+  'GET /quests/:id'
+  'POST /quests'
+  'PUT /quests/:id'
+  'DELETE /quests/:id'
+]
+
+match = (patterns :: String[], request :: String) ->
+  forEvery route in patterns
+    source = route.replace ':id', '[^/]+'
+    matcher = make RegExp "^#{source}$"
+    return route if matcher.test request
   nothing
-check routes.length is 7, "INDUCES is seven routes"
-check match("GET", "/quests") is "/quests", "index is GET /quests"
-check match("GET", "/quests/new") is "/quests/new", "new is a page, not an id"
-check match("GET", "/quests/abc/edit") is "/quests/:id/edit", "edit matches the edit pattern"
-check match("GET", "/quests/abc") is "/quests/:id", "show matches the id pattern"
-check match("POST", "/quests") is "/quests", "create is POST /quests"
-check match("PUT", "/quests/abc") is "/quests/:id", "update is PUT /quests/:id"
-check match("DELETE", "/quests/abc") is "/quests/:id", "delete is DELETE /quests/:id"
 
-wrongOrder = (path :: String) ->
-  bad = ["/quests/:id", "/quests/new"]
-  i = 0
-  while i < bad.length
-    pattern = ("^" + bad[i].replace ":id", "[^/]+") + "$"
-    if (make RegExp pattern).test path
-      return bad[i]
-    i += 1
-  nothing
-check wrongOrder("/quests/new") is "/quests/:id", "registered too late, new is captured as an id"
+check routes.length is 7, 'one entry for each letter'
+check match(routes, 'GET /quests') is routes[0], 'index'
+check match(routes, 'GET /quests/new') is routes[1], 'new'
+check match(routes, 'GET /quests/7/edit') is routes[2], 'edit'
+check match(routes, 'GET /quests/7') is routes[3], 'show'
+check match(routes, 'POST /quests') is routes[4], 'create'
+check match(routes, 'PUT /quests/7') is routes[5], 'update'
+check match(routes, 'DELETE /quests/7') is routes[6], 'delete'
 
-formMethod = (browserMethod :: String, queryMethod :: String?) ->
-  if browserMethod is "POST" and queryMethod
-    return queryMethod
-  browserMethod
-check formMethod("POST", "PUT") is "PUT", "method-override restores PUT from _method"
-check formMethod("POST", nothing) is "POST", "without _method the update route never runs"
-check formMethod("GET", "DELETE") is "GET", "a non-POST does not get rewritten by the default override"
+swapped = [routes[3], routes[1], routes[2]]
+check match(swapped, 'GET /quests/new') is routes[3], 'show can capture new'
+check match(swapped, 'GET /quests/7/edit') is routes[2], 'edit has another segment'
 
-createResult = (redirects :: Boolean) ->
-  if redirects
-    return {
-      status: 302
-      location: "/quests/1"
-      insertsOnRefresh: no
-    }
-  status: 200
-  location: nothing
-  insertsOnRefresh: yes
-check createResult(yes).status is 302 and createResult(yes).insertsOnRefresh is no, "a redirect makes refresh safe"
-check createResult(no).insertsOnRefresh is yes, "HTML after POST inserts again on refresh"
+visit = (method :: String, target :: String) ->
+  [path, query] = target.split '?'
+  if method is 'POST'
+    if query is '_method=PUT' then method = 'PUT'
+    if query is '_method=DELETE' then method = 'DELETE'
+  match routes, "#{method} #{path}"
 
-stackOrder = (names :: String[]) ->
-  (names.indexOf("urlencoded") < names.indexOf "methodOverride") and names.indexOf("methodOverride") < names.indexOf "router"
-check stackOrder(["urlencoded", "methodOverride", "router"]) is yes, "urlencoded is mounted before method-override, and both are before the router"
-check stackOrder(["methodOverride", "urlencoded", "router"]) is no, "method-override before the parser is the wrong order"
+check visit('POST', '/quests/7?_method=PUT') is routes[5], 'save reaches update'
+check visit('POST', '/quests/7?_method=DELETE') is routes[6], 'remove reaches delete'
+check visit('POST', '/quests/7') is nothing, 'no route for an ordinary item POST'
+check visit('GET', '/quests/7?_method=DELETE') is routes[3], 'a link stays a read'
 
-stylesheet = (html :: String) ->
-  html.indexOf("href=\"/styles.css\"") isnt -1
-check stylesheet("<link rel=\"stylesheet\" href=\"/styles.css\">") is yes, "the page links the static stylesheet"
-present "ok: checkpoint-4-7"
+location = '/quests/7'
+check visit('GET', location) is routes[3], 'following the create redirect reaches show'
+present 'ok: checkpoint-4-7'
 ```
 
-The checkpoint is the seven paths, the order bug, the override, the redirect, and the link. Click the real board before you call the session done. A checkpoint cannot see your CSS file.
+![](checkpoint:checkpoint-4-7)
+
+This exercise checks the matching rule. Keep your browser results too. Only those requests went through the real middleware, the model and the views.
 
 ## Where it breaks
 
@@ -446,57 +516,60 @@ The checkpoint is the seven paths, the order bug, the override, the redirect, an
 
 ### new is an id
 
-`/quests/new` was registered after `/quests/:id`, so `new` is passed to `findById` and the cast fails. The log is `GET /quests/new`. The handler that runs is show, not the form. The error is a `CastError` on `_id`, which you already know how to answer with 400, and that 400 is the wrong page. The person wanted a form.
+Move `pages.get '/:id', show` just above `pages.get '/new', fresh`. Stop A with Ctrl-C, start it again and visit `/quests/new`. Expect `400` and the JSON message `bad id` from the keeper’s error handler. The log still says `GET /quests/new`. Express gave `show` the word `new` and Mongoose couldn’t cast it to an ObjectId.
 
-Move `GET /new` above `GET /:id`. Restart, because a running process will keep the old order. Request `/quests/new` again. The log is the same URL and the handler is the form. Do not add `if (req.params.id is 'new')` inside show. That hides the order bug inside a function that is supposed to load one document.
-
-If edit 404s, check the path you registered. It is `/:id/edit` on a router mounted at `/quests`, or `/quests/:id/edit` on the app, not both prefixes stacked. A doubled prefix is a different bug, and the log's `originalUrl` shows it.
+Open an existing edit link while the order is wrong. Why does that one still work? The show pattern consumes one segment after `/quests`. The edit path needs two. Restore the original order, restart and show that the blank form is back.
 
 ### Form cannot PUT
 
-The browser sent `POST` and the update route never ran. Check the action URL first. Parser order also matters if a custom getter reads a hidden field.
+Open Edit on a practice quest. In the browser’s inspector, remove just `?_method=PUT` from the displayed form’s action. Submit the unchanged fields. The browser sends a POST and the logger now agrees. No route handles a POST to that item address. Expect the fallback 404. Return to the edit URL and reload to restore the form from the server.
 
-Look at the log's method. The logger is mounted after the override, so the method it prints is the one the router saw, not the one the browser sent. If it says `POST` and the path is the quest id, the override did not change `req.method`. Open the form in the page source. For `methodOverride('_method')`, the action must include `?_method=PUT` or `?_method=DELETE`. A hidden input without the query is invisible to that helper. Either add the query, or switch to the custom getter on the method-override page, the one that reads `req.body._method`.
-
-If the source already has the hidden input and you wrote the custom getter, check mount order. `express.urlencoded` has to run first, or `req.body` is empty and the getter returns nothing. The method stays `POST`. `pages.put` does not run. A `POST` handler for `/:id` might run instead, if you added one, and you will insert or 404 for reasons that look supernatural. Fix the order. Parser, then override, then routes. The default allowed original method is `POST`, so a real `GET` is left alone. Your form's method attribute stays `POST`.
+A hidden input named `_method` would put the value in the body. Our string setting reads the query and ignores that input. A custom getter that reads the body would need the parser ahead of it. For the query version, what matters is that the override runs before the router and that the form fields have been parsed before the handler uses them.
 
 ### Double submit
 
-Create did not redirect, so a refresh inserts a second document. The address bar shows `/quests` and the page looks like the list, but the document that produced the page was the response to `POST`. Refresh repeats the last request. Two bells. Or a 409, if the unique index saves you, which is luck rather than a design.
+If refreshing a successful create asks whether to resubmit a form, cancel and check the last response. A 200 with the show HTML directly on the POST leaves the browser on a submission. Confirm the handler redirects, then watch the GET that follows. A validation failure can also leave the browser on a POST. In that case correct the field and submit the form normally.
 
-Send 302 to a `GET`. Confirm with `curl -i` that create's status is 302 and `Location` is the show path. Then click it in the browser and refresh while watching `present waitForIt db.quests.find({}).toArray()`. The count stays still. Apply the same redirect to update and delete. An update that re-renders the edit page on success has the same refresh bug: a second save. It may be harmless if the write is idempotent, and it is still the wrong shape. Land on a `GET`.
-
-If the redirect points at `/quests/new`, you are sending people back to an empty form after success. That is a choice, and it is a worse one, because they cannot see the document they made. Point at the show page or the index. Both are `GET`s you already wrote.
+If the page looks plain, check the HTML for the stylesheet link and open `/styles.css` directly. A 404 there points to the public directory, the filename or the static mount. If you can read the CSS, inspect the element’s applied styles and check whether your browser loaded a cached copy.
 
 ## Your turn
 
-1. `npm install method-override`. Keep `express.urlencoded` from Express itself. Mount `express.json()`, the urlencoded parser, then `methodOverride('_method')`, then the logger, then `express.static` for `public`.
-2. Add `public/styles.css`, the layout function that links `/styles.css`, and `formFields`. Escape titles before they enter HTML.
-3. In `server.mamba`, move the JSON router's mount from `/quests` to `/api/quests`. Then create `quests-pages.mamba`, register all seven routes in the safe order, and mount it at `/quests`. Index, new, edit, show, create, update, delete. One resource, two doors.
-4. New renders the empty form. Create validates, inserts, and redirects to show. Show links to edit and contains the delete form. Edit's form posts with `?_method=PUT`. Update redirects to show. Delete redirects to index.
-5. Use a title that contains an ampersand and a quote. The page shows them as text.
-6. Refresh after create. Confirm a single document.
-7. Swap the order of `/new` and `/:id`, watch the cast fail, and put the order back.
-8. Remove `_method` once, watch the log stay `POST`, and put it back.
+Give Beryl a way to back out. Add a **Cancel** link beneath the form in `questForm`. On New, return to the list. On Edit, return to the quest being edited. Decide the destination beside `target` and pass it to `renderPage` with the rest of the data. Inside the template, read it with `@`.
 
-When a write seems to do nothing, read the method in the log before you read the model. The model is often never called.
+Test both links. On Edit, change a title without submitting, then cancel. Check the next heading, the method in A and the saved title in the JSON response. If you used a button inside the form instead of a link, check whether the browser submitted those changes.
+
+Now take the optional hero rule for a walk. Create two temporary quests with blank hero boxes. Give one of them an unused hero. Try assigning that same hero to the other. Check the 409 and the filled edit form. Clear the name on the first quest, save, and retry the second assignment. Explain which database field had to disappear for the transfer to succeed. Remove your temporary quests when you finish.
 
 ## The quest
 
 ![](diagram:session-4-7/fig3-evidence)
 
-Write `LEDGER.md`. One line per INDUCES letter: the method, the path, and the one job, including whether the route sends HTML or redirects. Then three proofs from the running board:
+Write `LEDGER.md` for the next person working the counter. Give each letter of INDUCES a row with its method, path, job and successful reply. Below the table, describe what runs for an edit submission in the order it happens. Include the form parser, override, logger and router. Mark where the JSON router and static file handler sit in `server.mamba` and which requests they answer.
 
-- The order proof: what `/quests/new` did when `/:id` was registered above it, and what it did after you fixed the order.
-- The redirect proof: the 302 and `Location` from `curl -i` on create, and the document count after a browser refresh.
-- The CSS proof: the HTML link, the URL you opened for the file, and the status of that URL.
+Include these observations from the running board.
 
-Add the mount order as a short list: json, urlencoded, method-override, logger, static, the JSON router at `/api/quests`, the pages router at `/quests`, 404, error handler. Commit the routes, the layout, `public/styles.css`, and `LEDGER.md`. Do not commit a template-engine dependency you do not use. MambaView functions, their explicit data, and a static stylesheet are the view. Keep `autoescape: yes` and record why the layout raw-text slot receives only trusted rendered markup.
+- Record what happened to `/quests/new` before and after you corrected the route order.
+- Pair the browser’s POST with the logger’s PUT. Circle the part of the action URL that explains the difference.
+- Copy the 302 and `Location` from the temporary create. Record your counts before creation, after refresh and after cleanup.
+- Show a title as it appears in the HTML source and in the edit box. Explain how you kept it readable in both places.
+- Copy the stylesheet link and the status you received when you opened its URL.
+
+Review your changes and commit the server, views, page router, stylesheet, dependency files, small checks and `LEDGER.md`. Keep connection details and `.env` out of the commit.
+
+### Which parts need browser JavaScript?
+
+Open the local quest board and disable JavaScript for that site in your browser’s developer tools. Reload the board. Use a fresh title, leave the hero blank, save the card and delete it. You can follow links and send these forms with scripts off. A normal page load gives you the next screen.
+
+Try **Can you read the page with scripts off?** in Kofu’s [Server rendering guide](https://kofu.codecomeup.com/docs/rendering/). Read the first heading, then try **Say hello**. Turn scripts back on, reload and repeat. Which interaction needed a click handler? Which pages already contained their headings in the very first response?
 
 ## Side quests
 
-The controller is a mediator between the Mongoose model and the HTML you send, and method-override together with the body parser is a chain of responsibility whose order is the design.
+Open [MambaView](/docs/basics/mambaview/) and build a list with two links. Change the indentation so that both links land inside one list item. Check the HTML and put each link back in its own item.
+
+Then open [MambaView hardcode](/docs/fancy/mambaview-hardcode/). Change the fixed guild name in the frame while passing two different page titles as data. Which value could you change without rebuilding a compiled template?
+
+Sketch the **mediator** role of the controller. Which function knows about the HTTP request and the model? Which one knows how to draw a form? Trace the **chain of responsibility** for a stylesheet request and mark the first function that sends a response.
 
 ## Before next session
 
-Next session throws the paper away and keeps the quests. The client sends JSON and receives JSON. Nothing redirects. `express.json()` has to be mounted before the routes, success on create is 201 with one body, a bad title is 400, and a missing document is 404. Read `res.json` again and the error-handling note about what the default handler sends, because an HTML stack trace in an API response is the bug you are about to remove. The seven names can stay in your head. The verbs stay. The representation changes. Stop the server with Ctrl-C when you are done.
+Keep both routers. In [The Courier](/learn/4-8-the-courier/) you’ll work on the JSON replies under `/api/quests`. Compare a successful form submission with the keeper’s JSON create. What can a program do with a 201 and a card in the response body that Beryl’s browser needed another request to do? Stop A with Ctrl-C and keep the practice database for next time.

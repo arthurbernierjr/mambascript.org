@@ -1,9 +1,9 @@
 ---
 title: The Teleportation Network
-subtitle: DNS, Domains, and TLS Certificates
-hook: "Nobody will type your IP address. Today you register a name, point it at the droplet with one A record, and let certbot fetch a certificate so the browser shows a lock instead of a warning."
+subtitle: DNS, domains and TLS certificates
+hook: "Sera opens the hall. Bran adds www and gets a certificate warning. Both names lead to the same machine. What changed?"
 read: 65
-artifact: "A registered domain with A and CNAME records at the registrar, Nginx answering for that name over HTTPS with a Let's Encrypt certificate, a passing renewal dry run, and docs/domain.md"
+artifact: "A tested explanation of the www warning in hall-api/docs/domain.md and, on the live path, two HTTPS names with a checked renewal schedule"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,375 +12,390 @@ docs:
   - /docs/hard-parts/modules-in-depth/
   - /docs/basics/modules/
 say:
-  - "An A record maps a name to an address; nothing in DNS knows about paths."
-  - "A certificate proves a name, so the name you type must be one of the names on it."
-  - "A dry run tests renewal today. Monitor expiry so you can act if a later renewal fails."
+  - "What name did Bran type? Keep it on the page while you follow the alias."
+  - "If TLS fails before the request goes out, what can the Nginx access log tell you?"
+  - "The timer has a next run. Where would you look to see whether the last run worked?"
 ---
 
 ## The hook
 
-`http://203.0.113.10/api/ping` works and nobody will ever type it. Numbers are what machines use to find each other; names are what people hand to each other. Today you buy one, write a single record that says "this name means that number," and watch resolvers around the world start agreeing with you. Then you fix the other thing a browser holds against an address: the plain `http://`. Let's Encrypt gives you a certificate for free, certbot installs it and rewrites the Nginx block for you, and a systemd timer renews it before it expires.
+Sera copies the address from her browser. Bran types it from memory.
 
-By the end of the session `dig +short YOUR-DOMAIN` on your laptop prints your droplet's address, `https://YOUR-DOMAIN` opens your page with a lock, `http://YOUR-DOMAIN` answers with a 301 to the https version, `curl https://YOUR_DROPLET_IP` fails with a name mismatch that you can explain, and `certbot renew --dry-run` ends with the words `Congratulations, all simulated renewals succeeded`. The hall is still not on it. The door now has a name and a lock, and that is a day's work.
+```text
+Sera    https://hall.example/api/ping        {"pong":true,"path":"/api/ping"}
+Bran    https://www.hall.example/api/ping    certificate name mismatch
+```
 
-> *The map now has a word where it used to have coordinates. Anyone who speaks the word arrives at your gate, and the gate checks its seal before it opens.*
+You check the address behind each name. Same number. You check the Nginx access log from [The Gatekeeper](/learn/6-2-the-gatekeeper/). You find a ping at the time of Sera’s visit. No second ping when Bran tried.
+
+Would you edit a DNS record, ask for a new certificate or restart the app? Write your first guess. Beside it, write one observation that would make you change your mind.
+
+You can solve the case and complete the quest here **without buying anything**. The names under `.example` and the sample addresses are fictional. Use the checkpoint and the printed evidence. Read the live steps for context and leave the network and server commands alone.
+
+**Live** work uses your own dedicated practice domain and the Ubuntu server you set up in [6.1](/learn/6-1-claiming-territory/) and 6.2. Read the cost check below before you choose. Allow extra time for DNS. You can finish the case while you wait.
 
 ## The idea
 
-DNS is a distributed answering service for one question: what address goes with this name? Your browser does not ask the registrar. It asks the resolver your laptop is configured with, usually your ISP's or a public one such as `1.1.1.1`, and that resolver walks the hierarchy on your behalf. The root servers say who runs `.com`, or `.dev`, or `.xyz`. The top-level servers say which nameservers are authoritative for `YOUR-DOMAIN`. Those nameservers, which belong to whoever hosts your zone, answer with the record. The resolver caches that answer for the record's TTL and hands it to the browser, which opens a TCP connection to the number. Every step is milliseconds, and every step can cache.
+### What changes when you add three letters?
 
-The records you need today are two. An `A` record maps a name to an IPv4 address: `YOUR-DOMAIN` to `203.0.113.10`. A `CNAME` record makes one name an alias for another: `www.YOUR-DOMAIN` to `YOUR-DOMAIN`, so both spellings land on the same droplet and the address is written in exactly one place. `AAAA` is the IPv6 twin of `A`; your droplet has an IPv6 address if you enabled it, and if you publish an `AAAA` it must work, because a client with IPv6 will try it first. `MX`, `TXT`, and `NS` exist and are not today's work.
+Copy Bran’s URL. Circle `www.hall.example`. Underline `/api/ping`. You’ll use the circled part twice before you send the underlined part once.
+
+First the client needs an address. It uses the **Domain Name System** (DNS). A **resolver** looks for an answer in its cache. Starting cold, it can follow referrals from the root to the top-level domain and on to the **authoritative nameservers** for your domain. These are the servers that publish your set of DNS records, called a zone.
+
+For the case, imagine the zone contains these two records.
+
+| Name | Type | Answer |
+| --- | --- | --- |
+| `hall.example` | `A` | `203.0.113.10` |
+| `www.hall.example` | `CNAME` | `hall.example.` |
+
+The `A` gives an IPv4 address. The `CNAME` gives another name to look up. Following it gets Bran the same address as Sera. Look back at the circle. **The browser still has `www.hall.example` in its address bar.** An HTTP redirect could change the URL. Following an alias during a DNS lookup leaves it alone.
 
 ![](diagram:session-6-3/fig1-model)
 
-### Buying a name and deciding who answers for it
+Now the client needs a secure connection. **Transport Layer Security** (TLS) protects the data in transit and lets the client check the server’s identity. During the opening exchange, called the handshake, the client usually sends the hostname using [Server Name Indication](https://nginx.org/en/docs/http/configuring_https_servers.html). SNI helps Nginx choose a certificate before it sees any HTTP path. With no matching name, the default HTTPS server for that address and port may present its own certificate.
 
-A registrar sells you the right to a name for a year at a time. Pick one with a plain checkout: Namecheap, Porkbun, and Cloudflare Registrar are the common choices, and all three publish the renewal price beside the first-year price. Read the renewal price; promotional endings are cheap in year one and not in year two. Turn on the free WHOIS privacy option so your home address is not in the public record; Namecheap calls it Domain Privacy. Say no to the email, hosting, and SSL add-ons in the cart. You already have a server, and the certificate is free.
+The server proves it holds the corresponding private key. The client checks the chain back to a trusted authority, the validity period and the requested name. Find the names in the certificate’s [Subject Alternative Name extension](https://www.rfc-editor.org/rfc/rfc9525.html), often shortened to SAN. For this exercise we’ll use two exact DNS names.
 
-The registrar also hosts your zone by default, and that is the path this session takes: the A and CNAME records go in the registrar's DNS panel. The alternative is to change the domain's nameservers to DigitalOcean's three, `ns1`, `ns2`, and `ns3.digitalocean.com`, and manage the records under Networking in the droplet console. Either works; the only rule is that there is one authoritative place, and you edit records there and nowhere else. A record edited in a panel that is not authoritative changes nothing, and that is the first diagnosis below.
+Only after TLS succeeds does our client send `GET /api/ping` through the encrypted connection. That’s when Nginx can look up `location /api/` and pass the request to Express. If Bran stops at a name warning, where would you expect to find the last useful evidence?
 
-### TTL and the caches between you and the truth
+### Why two people can get different answers
 
-Each record carries a TTL, a number of seconds a resolver may keep the answer. The registrar's default is often an hour, sometimes labeled Automatic. A previous “name not found” response can also be cached, delaying a new record. A changed record takes as long as the old TTL to fall out of every cache, which is why you lower a TTL before a planned change, not after. Your own laptop keeps a cache too, which `resolvectl flush-caches` clears on Ubuntu, `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder` on macOS, and `ipconfig /flushdns` on Windows.
+A resolver stores an old address at second 100. Its time to live, or **TTL**, is 300 seconds. At second 120 you change the address and lower the new record’s TTL to 60. Can the resolver still hand out the old address at second 399?
 
-The tool for looking at DNS without the browser is `dig`. macOS has it. Ubuntu and WSL need `sudo apt install -y bind9-dnsutils`. Windows PowerShell has `Resolve-DnsName` instead. `dig +short YOUR-DOMAIN A` asks your resolver; `dig @1.1.1.1 +short YOUR-DOMAIN A` asks Cloudflare's, which bypasses your local cache. When the answers disagree, check the authoritative records before assuming a cache delay.
+Yes. It hasn’t seen your new instructions. If it keeps the old answer for its full TTL, it can use that answer until second 400. A resolver can also [cache a negative answer](https://www.rfc-editor.org/rfc/rfc2308.html), such as an earlier lookup for a name that didn’t exist. A blank answer on one laptop gives you a reason to check what the nameservers publish.
 
-### What a certificate proves
+![](trace:teleportTime)
 
-TLS does two things, and people remember only the first. It encrypts the connection, so the token in your `Authorization` header cannot be read on the coffee shop's Wi-Fi. It also identifies the server: the certificate names the hosts it is valid for, a certificate authority the browser trusts has signed it, and the signature is only meaningful if the name you typed is one of the names on the certificate. A valid certificate for `YOUR-DOMAIN` presented when you asked for `203.0.113.10` is a mismatch, and the browser is right to warn you. Encrypting a conversation with the wrong party is not security.
+### Who gets to ask for a certificate?
 
-Let's Encrypt is the certificate authority that made this free and automated. The ACME protocol asks you to prove control of the name. The HTTP-01 challenge is the one certbot uses with Nginx: Let's Encrypt asks for a specific file at `http://YOUR-DOMAIN/.well-known/acme-challenge/<token>`, certbot places it, and if the answer comes back from your server the name is yours. That is why DNS must already point at the droplet and port 80 must be open before you run certbot. A redirect from 80 to 443 is fine; the validator follows it. A firewall that blocks 80 is not.
+A registrar handles registration of a domain. The DNS provider publishes its records. The same company can do both jobs. A certificate authority has a different question. Can the person requesting the certificate demonstrate control of **each** requested name?
 
-Read the issue and expiry dates on your certificate. On this Ubuntu installation, check the renewal schedule with `systemctl list-timers certbot.timer`. A scheduled job still needs to reach the correct host and complete validation. Test renewal and monitor expiry independently.
-
-### What certbot does to your Nginx file
-
-`certbot --nginx` reads `sites-enabled`, finds the `server` block whose `server_name` matches the names you asked for, obtains the certificate, and rewrites that block: it adds `listen 443 ssl` and the four `ssl_` lines pointing into `/etc/letsencrypt/live/YOUR-DOMAIN/`, and it creates a second block on port 80 whose only job is to `return 301` to the https version. Your `location` blocks are untouched, which is why the proxy from 6-2 keeps working the moment the lock appears. The hall's final block in 6-4 is this file plus a different `proxy_pass` port.
+On the live path, **Certbot** requests and installs the certificate. It uses the Nginx plugin to answer a [Let’s Encrypt HTTP-01 challenge](https://letsencrypt.org/docs/challenge-types/). For each name that needs validation, Certbot arranges for a temporary response under `/.well-known/acme-challenge/`. Let’s Encrypt begins its check on public HTTP port 80. It can follow a limited number of HTTP or HTTPS redirects on ports 80 and 443. A working HTTPS home page alone tells you little about that challenge path.
 
 ## The demonstration
 
-One domain, start to finish. The laptop is where you buy, where you `dig`, and where you check the lock. The server is where `server_name` changes and certbot runs. The session writes the name as `YOUR-DOMAIN`; substitute yours everywhere, including in the `www` form. Where you are at the start of today:
+### Solve the case before you touch a server
+
+Here’s what the resolver returned for Bran, followed by an excerpt from the certificate his client received. For this case the chain and dates check out.
 
 ```text
-laptop      ~/projects/hall-api and ~/projects/hall-client · nothing running · dig installed today if missing
-server A    ssh deploy@YOUR_DROPLET_IP · Nginx on 80 · /api/ proxied to test-app on 3000 under pm2
-server B    not needed today · one server session is enough
-browser     the registrar's search box, then its DNS panel · http://YOUR_DROPLET_IP still shows the heading
+www.hall.example.  300  IN  CNAME  hall.example.
+hall.example.      300  IN  A      203.0.113.10
+
+X509v3 Subject Alternative Name:
+    DNS:hall.example
 ```
 
-At the registrar: search for the name, add it, decline the add-ons, enable the free privacy option, pay. In the domain's DNS panel, which Namecheap calls Advanced DNS, delete any parking records the registrar created, then add two:
+Put your finger on the name Bran circled. Can you find it below the blank line?
 
-```text
-Type   Host   Value             TTL
-A      @      203.0.113.10      Automatic
-CNAME  www    YOUR-DOMAIN       Automatic
+Now run this model. Both names use the same cached address. Predict the two address readings, then predict which of the two visits with `[apex]` will get through. The **apex** is the name at the root of the zone, here `hall.example`.
+
+```mamba run=checkpoint-6-3
+apex = 'hall.example'
+alias = "www.#{apex}"
+current = '203.0.113.10'
+cache = {value: '198.51.100.7', stored: 100, ttl: 300}
+
+addressAt = (second :: Number) ->
+  return cache.value if second < cache.stored + cache.ttl
+  current
+
+visit = (host :: String, second :: Number, names) ->
+  address = addressAt second
+  return 'old address' unless address is current
+  return 'name mismatch' unless host in names
+  'ping'
+
+check = (actual :: String, expected :: String) ->
+  panic make Error "Expected #{expected}, got #{actual}" unless actual is expected
+  present actual
+
+both = [apex, alias]
+check addressAt(399), '198.51.100.7'
+check addressAt(400), '203.0.113.10'
+check visit(alias, 399, both), 'old address'
+check visit(apex, 400, [apex]), 'ping'
+check visit(alias, 400, [apex]), 'name mismatch'
+check visit(alias, 400, both), 'ping'
+present 'ok: checkpoint-6-3'
 ```
 
-`@` means the bare name. The CNAME value is the bare name, not the IP; if the panel insists on a trailing dot, `YOUR-DOMAIN.` is the same thing written fully. Save. On the laptop, within a few minutes:
+![](checkpoint:checkpoint-6-3)
+
+The model stops at the first difference it finds. It assumes a fresh answer at expiry, a working route and an otherwise valid certificate. The word `ping` is a prediction. The code never contacts a server.
+
+**Try a change.** Replace `both` with `[apex]` in the last check only. What does the error say? Would waiting another 300 seconds help? Restore the line and run again.
+
+One fix for the case is to get a certificate listing both names and make sure Nginx presents it for both. A certificate already on disk could have the right names while the server sends the wrong one. Check the certificate that arrives before requesting another.
+
+![](trace:teleportNames)
+
+### Check the repair in a local test
+
+Here are the results from a separate test on one computer. A local DNS server answered for the fictional names. A local Nginx server presented a self-signed certificate we trusted explicitly for these requests. We supplied the local connection address to curl while keeping the names in the URLs. This lets us test the name checks without registering a domain or changing the computer’s trust settings.
+
+First read three short answers from `dig`, a command that asks DNS questions. In order, the questions were “What’s the apex A record?”, “What’s the www CNAME?” and “What IPv4 address do I get for www?” Which answer takes two lines?
+
+![](checkpoint:zone)
+
+Next we sent an HTTP request to each name for `/api/ping?gate=east`. The 301 response asks the client to try another URL. Trace the path and query through both `Location` headers. Does either redirect drop the `www`?
+
+![](checkpoint:redirect)
+
+Finally, find Bran’s name on the test certificate. What changed since the opening case?
+
+![](checkpoint:names)
+
+With that certificate, both HTTPS names returned the heading “The hall is under construction.” at `/` and `{"pong":true,"path":"/api/ping"}` at `/api/ping`. Asking for `other.hall.example` on the same server failed verification. Point to the two names that passed. Could any of these local checks establish that a public authority would issue or renew a certificate?
+
+**Rehearsal.** Keep those answers. As you read the live steps, make two columns in your notes. Put every statement about the **domain registration** in one column and every statement about the **certificate** in the other. Who renews each one? Who charges for it? When would you know you were about to lose it?
+
+### Live · Check the costs and your starting point
+
+Use a separate domain you own and control, with no existing site, mail or other users depending on it. If you’re considering a purchase, compare the full price today with the [renewal terms and fees](https://www.icann.org/resources/pages/domain-name-renewal-expiration-faqs-2018-12-07-en). Check the term, taxes, privacy options and automatic renewal setting. Record the renewal date and price privately. Skip hosting, mail and paid certificate extras for this exercise.
+
+Let’s Encrypt issues certificates at no charge. Registration renewals and [server charges](https://docs.digitalocean.com/products/droplets/details/pricing/) are separate. Powering off a Droplet leaves it billable. Plan when you’ll review those costs. Choose names you can make public. Certificates can appear in [public transparency logs](https://letsencrypt.org/docs/ct-logs/).
+
+Use Bash on your laptop. Ubuntu under WSL works too. You’ll need `dig`, `curl` and OpenSSL 3. On Ubuntu, `sudo apt update` followed by `sudo apt install bind9-dnsutils curl openssl` supplies those tools. Keep a second terminal for your `deploy` SSH session. Leave the local hall and database stopped. Work one command at a time. Enter each `read` line separately and answer its prompt before continuing. Stop on unexpected output or errors.
+
+On the **laptop**, set these variables by answering the prompts with your own values. Enter a plain domain such as the one you registered, without `www.`, a scheme, a trailing dot or a path. Use the public IPv4 address you verified in 6.2.
 
 ```bash
-# laptop
-dig +short YOUR-DOMAIN A
-dig +short www.YOUR-DOMAIN A
-dig @1.1.1.1 +short YOUR-DOMAIN A
+read -r -p 'Practice domain: ' domain
+read -r -p 'Practice server IPv4: ' ip
+curl -fsS "http://$ip/"
+curl -fsS "http://$ip/api/ping"
+dig "$domain" NS +noall +comments +answer
 ```
 
-```text
-203.0.113.10
-YOUR-DOMAIN.
-203.0.113.10
-203.0.113.10
-```
+Look for the heading “The hall is under construction.” and `{"pong":true,"path":"/api/ping"}`. If either is missing, reopen the 6.2 runbook first. Compare the NS names to the delegation in your registrar account. Find the DNS panel for those nameservers. If the delegation hasn’t appeared yet, wait and check again.
 
-The first line is your droplet. The second query prints two lines because `www` is an alias: the name it points at, then the address that name resolves to. The third, asked of a public resolver, agrees. If the first is empty and the third is correct, your laptop's resolver cached the registrar's empty answer from before you saved; flush it or wait out the TTL. `curl -I http://YOUR-DOMAIN` already returns `200 OK` from Nginx, because the only `server` block on the machine answers for any name. A browser at `http://YOUR-DOMAIN` shows your under-construction page. Named, not yet locked.
+### Live · Publish two records
 
-On the server, name the block:
+This walkthrough uses plain DNS with a direct IPv4 connection to Nginx. If the provider offers a proxy, use DNS-only records for this new practice site. Leave the nameserver delegation alone. Record the original values privately. Replace only confirmed parking entries for these two names on your unused domain. Stop if you find records you don’t understand.
+
+| Type | Host in the zone | Value to enter | TTL |
+| --- | --- | --- | --- |
+| `A` | `@` | Your server’s public IPv4 address | Provider default |
+| `CNAME` | `www` | Your full bare domain | Provider default |
+
+Many panels use `@` for the apex. Some use an empty host field. A trailing dot on a full target name marks it as complete in a zone file. Check the saved result in your panel. The target should appear once, with no repeated domain suffix.
+
+On the **laptop**, enter one of the authoritative nameservers you saw above. Repeat the prompt and the first two queries with each of the other nameservers.
 
 ```bash
-# server, Terminal A
-sudo nano /etc/nginx/sites-available/hall
+read -r -p 'Authoritative nameserver: ' ns
+dig @"$ns" "$domain" A +norecurse +noall +comments +answer
+dig @"$ns" "www.$domain" CNAME +norecurse +noall +comments +answer
+for name in "$domain" "www.$domain"
+do
+  dig "$name" A +noall +comments +answer
+  dig "$name" AAAA +noall +comments +answer
+done
 ```
 
-Change the one line:
+For the direct queries look for `status: NOERROR`, `aa` among the flags and the records you entered. The loop asks your configured resolver. Both IPv4 lookups should end at the single intended address. Check again using another network if possible. The `www` answer can include the alias line too.
 
-```nginx
-server_name YOUR-DOMAIN www.YOUR-DOMAIN;
-```
+An `AAAA` gives an IPv6 address. In this IPv4-only exercise expect successful lookups with no `AAAA` record. The alias itself can still appear. Stop if an unexpected IPv6 address shows up. [Let’s Encrypt tries IPv6 first](https://letsencrypt.org/docs/ipv6-support/) when both are published. A wrong reply there can break validation even when IPv4 works.
+
+### Live · Give the site both names
+
+On the **server**, use the same bare domain. The laptop’s variables don’t travel with you over SSH. Check your PM2 process and the enabled site, then save a copy outside Nginx’s active configuration. Keep the printed backup path in your private notes.
 
 ```bash
-# server, Terminal A
+read -r -p 'Practice domain: ' domain
+pm2 list
+ls -l /etc/nginx/sites-enabled/
+sudo nginx -t
+```
+
+Continue only with `test-app` online, `hall` as the sole enabled site from 6.2 and a successful configuration test.
+
+```bash
+backup=$(sudo mktemp /root/hall-before-tls.XXXXXXXX)
+sudo cp /etc/nginx/sites-available/hall "$backup" && printf '%s\n' "$backup"
+printf 'server_name %s www.%s;\n' "$domain" "$domain"
+```
+
+After you see the backup path, run `sudoedit /etc/nginx/sites-available/hall`. Replace `server_name _;` with the **printed line**, including the final semicolon. Save. Keep the two `location` blocks and the existing listeners. Test and reload on the **server**.
+
+```bash
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-Install certbot and its Nginx plugin, and run it for both names, still on the server:
+Back on the **laptop**, check the body as well as the status for each name. Use the terminal because some browsers upgrade to HTTPS automatically.
 
 ```bash
-# server, Terminal A
+for name in "$domain" "www.$domain"
+do
+  printf '\n%s\n' "$name"
+  curl -sS -w '\n%{http_code}\n' "http://$name/"
+  curl -sS -w '\n%{http_code}\n' "http://$name/api/ping"
+done
+```
+
+For each name, expect the 6.2 heading and the ping JSON, each with 200. This checks both routes from your network. The default site can answer even for a misspelled host, so read the saved `server_name` line too.
+
+### Live · Ask for one certificate
+
+On the **server**, these commands assume a fresh Ubuntu 24.04 installation with the distribution’s packages. If you already manage certificates another way, keep that installation separate. Review [Ubuntu’s Certbot guide](https://manpages.ubuntu.com/manpages/noble/man7/certbot.7.html) for the options used here.
+
+```bash
 sudo apt update
-sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d YOUR-DOMAIN -d www.YOUR-DOMAIN
+sudo apt install certbot python3-certbot-nginx
+sudo certbot certonly --nginx --dry-run -d "$domain" -d "www.$domain"
 ```
 
-```text
-Saving debug log to /var/log/letsencrypt/letsencrypt.log
-Enter email address (used for urgent renewal and security notices)
- (Enter 'c' to cancel): you@example.com
-Please read the Terms of Service at ...
-(Y)es/(N)o: Y
-Would you be willing ... to share your email address with the EFF ...
-(Y)es/(N)o: N
-Account registered.
-Requesting a certificate for YOUR-DOMAIN and www.YOUR-DOMAIN
+Read the prompts and review the terms before agreeing. The dry run contacts the staging service using your real names. It can temporarily change and reload Nginx during validation. Check that the simulation succeeds for both names. If it fails, diagnose that first. Repeated live requests can hit [issuance limits](https://letsencrypt.org/docs/rate-limits/).
 
-Successfully received certificate.
-Certificate is saved at: /etc/letsencrypt/live/YOUR-DOMAIN/fullchain.pem
-Key is saved at:         /etc/letsencrypt/live/YOUR-DOMAIN/privkey.pem
-This certificate expires on 2027-02-12.
-These files will be updated when the certificate renews.
-Certbot has set up a scheduled task to automatically renew this certificate in the background.
-
-Deploying certificate
-Successfully deployed certificate for YOUR-DOMAIN to /etc/nginx/sites-enabled/hall
-Successfully deployed certificate for www.YOUR-DOMAIN to /etc/nginx/sites-enabled/hall
-Congratulations! You have successfully enabled HTTPS on https://YOUR-DOMAIN and https://www.YOUR-DOMAIN
-```
-
-Read the file it changed:
+Now request the live certificate and ask Certbot to install the redirect. On the **server**, stop at any error.
 
 ```bash
-# server, Terminal A
-cat /etc/nginx/sites-available/hall
+sudo certbot --nginx --redirect -d "$domain" -d "www.$domain"
+sudo nginx -t
+sudo certbot certificates
+sudo cat /etc/nginx/sites-available/hall
 ```
 
-```nginx
-server {
-    server_name YOUR-DOMAIN www.YOUR-DOMAIN;
+Find the certificate name, both domains and the expiry in the listing. Use the actual certificate name in your notes. Certbot can add a suffix. In the site file look for a TLS listener, `ssl_certificate` and `ssl_certificate_key`, the HTTP redirect and your two locations. Leave the private key file closed. The layout varies by version.
 
-    root /var/www/hall-client;
-    index index.html;
+Which two lines still send the page and the ping in different directions? Find `try_files` and `proxy_pass` before you leave this terminal.
 
-    location /api/ {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_cache_bypass $http_upgrade;
-    }
+### Live · Keep both names in the test
 
-    location / {
-        try_files $uri $uri/ =404;
-    }
-
-    listen [::]:443 ssl ipv6only=on; # managed by Certbot
-    listen 443 ssl; # managed by Certbot
-    ssl_certificate /etc/letsencrypt/live/YOUR-DOMAIN/fullchain.pem; # managed by Certbot
-    ssl_certificate_key /etc/letsencrypt/live/YOUR-DOMAIN/privkey.pem; # managed by Certbot
-    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
-    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
-}
-
-server {
-    if ($host = www.YOUR-DOMAIN) {
-        return 301 https://$host$request_uri;
-    } # managed by Certbot
-
-    if ($host = YOUR-DOMAIN) {
-        return 301 https://$host$request_uri;
-    } # managed by Certbot
-
-    listen 80;
-    listen [::]:80;
-    server_name YOUR-DOMAIN www.YOUR-DOMAIN;
-    return 404; # managed by Certbot
-}
-```
-
-Your `location` blocks are exactly where you left them. The first block now listens on 443 with the certificate; the second block is the 80-to-443 redirect, with a 404 for any host name it was not asked to serve. Now the checks, from the laptop:
+On the **laptop**, start with HTTP. Leave off `-L` so you can inspect the redirect itself. Follow it with separate HTTPS requests.
 
 ```bash
-# laptop
-curl -I http://YOUR-DOMAIN
-curl -sI https://YOUR-DOMAIN | head -n 1
-curl -s https://YOUR-DOMAIN/api/ping
+for name in "$domain" "www.$domain"
+do
+  printf '\n%s\n' "$name"
+  curl -sSI "http://$name/api/ping?gate=east"
+  curl -sS -w '\n%{http_code}\n' "https://$name/"
+  curl -sS -w '\n%{http_code}\n' "https://$name/api/ping"
+done
 ```
 
-```text
-HTTP/1.1 301 Moved Permanently
-Location: https://YOUR-DOMAIN/
+For each name, find the redirect status and the `Location` header. Expect 301 with this setup. Only the scheme should change. Read the hostname, the path and `?gate=east` aloud. Then check the 200s, the heading and the ping body again. A redirect alone could send you to a broken destination.
 
-HTTP/2 200
-{"pong":true,"path":"/api/ping","from":"198.51.100.23"}
-```
-
-The 301 is the second block. The 200 response comes from the first block over TLS. Your client and server may negotiate HTTP/1.1 or HTTP/2. The JSON is the test app from 6-2, reached through the proxy, over HTTPS, without Express knowing anything about certificates. Read the certificate itself, still on the laptop:
+Check what the server actually presents, still on the **laptop**.
 
 ```bash
-# laptop
-openssl s_client -connect YOUR-DOMAIN:443 -servername YOUR-DOMAIN < /dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates
+for name in "$domain" "www.$domain"
+do
+  printf '\n%s\n' "$name"
+  openssl s_client -connect "$name:443" -servername "$name" </dev/null |
+    openssl x509 -noout -issuer -dates -ext subjectAltName
+done
 ```
 
-```text
-subject=CN=YOUR-DOMAIN
-issuer=C=US, O=Let's Encrypt, CN=R13
-notBefore=Nov 14 15:40:12 2026 GMT
-notAfter=Feb 12 15:40:11 2027 GMT
-```
+Find both `DNS:` entries each time. Read the issuer and compare the current time with `notBefore` and `notAfter`. Copy the actual end date into your private notes. The OpenSSL pipeline lets you inspect the first certificate. The preceding [curl requests verify the certificate and hostname](https://curl.se/docs/sslcerts.html). Leave verification enabled.
 
-Ninety days between the two dates. The issuer name changes as Let's Encrypt rotates intermediates; `O=Let's Encrypt` is the part to read. Now the mismatch, on purpose, from the laptop:
+Now make **one** change on the laptop. Keep the server address and ask for it by number.
 
 ```bash
-# laptop
-curl https://203.0.113.10
+curl -sS "https://$ip/"
 ```
 
-```text
-curl: (60) SSL: no alternative certificate subject name matches target host name '203.0.113.10'
-```
+On this single-site setup, expect a name error, often `curl: (60)`. You asked for an IP address and the certificate lists two DNS names. Some servers refuse the handshake earlier. Read the actual error. A timeout alone can’t establish a mismatch. Never use `-k` to turn the refusal into a pass.
 
-Same server, same certificate, wrong name. The certificate covers `YOUR-DOMAIN` and `www.YOUR-DOMAIN` and nothing else, and curl refuses, as a browser would with a full-page warning. Do not add `-k` to make it go away. The warning is the identity check working.
+### Live · Put renewal to the test
 
-Last, renewal, on the server:
+On the **server**, check the real installation against the staging service. Then inspect the schedule and the service history.
 
 ```bash
-# server, Terminal A
 sudo certbot renew --dry-run
-systemctl list-timers certbot.timer --no-pager
+systemctl list-timers --all certbot.timer --no-pager
+sudo journalctl -u certbot.service -n 30 --no-pager
 ```
 
-```text
-Simulating renewal of an existing certificate for YOUR-DOMAIN and www.YOUR-DOMAIN
-Congratulations, all simulated renewals succeeded:
-  /etc/letsencrypt/live/YOUR-DOMAIN/fullchain.pem (success)
+Find a simulated success **for your certificate**. A run that tried zero renewals doesn’t count. Look for a future `NEXT` time for the Ubuntu package’s timer. On a fresh install the service journal may be empty. A successful manual test, a scheduled attempt and an actual renewal are three different observations.
 
-NEXT                        LEFT     LAST  PASSED  UNIT          ACTIVATES
-Sat 2026-11-14 22:17:00 UTC 6h left  -     -       certbot.timer certbot.service
-```
-
-The dry run exercises the challenge against Let’s Encrypt’s staging environment. It confirms the current setup. Monitor expiry in case a later renewal fails. The timer line says the machine will try without you. Both lines go in the quest.
-
-A small model you can run here. It does not resolve anything or talk to a certificate authority. It models the resolver cache that keeps an old answer until its TTL runs out, the name check a client performs against a certificate, and the way Nginx picks a server block by `server_name`. It proves you can state those three rules; `dig`, `openssl`, and the dry run prove your domain.
-
-```mamba run=checkpoint-6-3
-check = (condition :: Boolean, message :: String) ->
-  panic make Error message unless condition
-  present 'PASS:', message
-
-authoritative = "203.0.113.10"
-
-cached =
-  value: "198.51.100.7"
-  storedAt: 100
-  ttl: 300
-
-resolve = (now :: Number) ->
-  if now < cached.storedAt + cached.ttl
-    return cached.value
-  authoritative
-
-check resolve(200) is cached.value, "A cache may retain the old answer"
-check resolve(400) is authoritative, "This simplified cache expires when its TTL runs out"
-
-certificate =
-  names: ["YOUR-DOMAIN", "www.YOUR-DOMAIN"]
-  notAfter: 1000
-
-trusts = (cert, host, now) ->
-  cert.names.indexOf(host) isnt -1 and now < cert.notAfter
-
-check trusts(certificate, "www.YOUR-DOMAIN", 500) is yes, "a name on the certificate is accepted"
-check trusts(certificate, "203.0.113.10", 500) is no, "the bare address is not a name on the certificate"
-check trusts(certificate, "YOUR-DOMAIN", 1200) is no, "an expired certificate fails even for the right name"
-
-blocks = [
-  {names: ["YOUR-DOMAIN", "www.YOUR-DOMAIN"], cert: "YOUR-DOMAIN"}
-  {names: ["_"], cert: nothing}
-]
-
-pick = (host :: String) ->
-  exact = _.filter(blocks, (block) ->
-    block.names.indexOf(host) isnt -1
-  )[0]
-  exact or blocks[blocks.length - 1]
-
-check pick("YOUR-DOMAIN").cert is "YOUR-DOMAIN", "a matching server_name serves its own certificate"
-check pick("api.YOUR-DOMAIN").cert is nothing, "a name no block claims falls to the default block"
-
-present "ok: checkpoint-6-3"
-```
+Set an independent reminder well ahead of the expiry you read and arrange recurring checks of the served certificate. Recheck both names after renewal and update the reminder when the dates change. [Let’s Encrypt retired its expiry email service](https://letsencrypt.org/docs/expiration-emails/). A domain renewal reminder from the registrar covers a different deadline.
 
 ## Where it breaks
 
 ![](diagram:session-6-3/fig2-diagnosis)
 
-### Domain points elsewhere
+### The old page keeps coming back
 
-The browser loads the registrar's parking page, or an old server, or nothing, and `dig` on your laptop disagrees with `dig @1.1.1.1`. Three different causes look identical from the address bar. A cache somewhere still holds the answer from before your edit, and will until the TTL expires. The record was edited in a panel that is not authoritative, because the nameservers point somewhere else. Or a parking `A` record the registrar created is still there beside yours, and resolvers are returning both.
+Suppose one authoritative server gives `203.0.113.10` and another gives `198.51.100.7`. Would clearing your laptop’s cache bring them into agreement?
 
-Ask the authoritative servers directly: `dig +short YOUR-DOMAIN NS` names them, and `dig @ns1.example-registrar.com +short YOUR-DOMAIN A`, with one of those names, shows what is actually published. If that answer is right, you are waiting on caches; flush yours and give the rest the TTL. If that answer is wrong, the fix is in the zone, and no amount of flushing on your laptop changes the rest of the world. If the nameservers are not where you have been editing, you found the panel problem.
+Check the delegation and the saved records at the active DNS provider. If the authoritative servers disagree, check the provider’s publication status. If they agree, compare the cached replies and remaining TTLs from two networks. A negative answer, a timeout and `SERVFAIL` are different results. Read the status before deciding to wait.
 
-### Certificate mismatch
+**Live only.** You can test a known destination from the **laptop** while keeping the hostname. Use your own server address and domain.
 
-The browser says the certificate is not valid for this name, or curl prints `no alternative certificate subject name matches`. Two causes. The name you asked for is not on the certificate: you typed the bare address, or `api.YOUR-DOMAIN`, or you ran certbot for the bare name and forgot `-d www.YOUR-DOMAIN`. Or the name is on a certificate, but the `server` block that answered was a different one, because `server_name` did not match and Nginx fell to its default block, which presents whatever certificate it has.
+```bash
+curl --resolve "$domain:443:$ip" -sS "https://$domain/api/ping"
+```
 
-Read what was presented with the `openssl` line from the demonstration, with `-servername` set to the name you typed. Compare the `subject` and the alternative names to the name in the address bar. Then read `server_name` in every file under `sites-enabled`. A certificate that covers the name and a block that matches the name are both required. Having the files on disk is not the same as serving them for this request.
+On a direct connection, `--resolve` supplies an address for that host and port for this command. The URL and TLS name check stay intact. If that succeeds while the ordinary lookup leads elsewhere, investigate DNS. A forced address can’t tell you where other visitors go.
 
-### Renewal fails
+### The right certificate is on the server and Bran still gets a warning
 
-The lock turns into a warning one morning in February because renewals have been failing for weeks and nothing was watching. The common cause is the challenge path: port 80 closed in UFW after someone decided HTTPS made it unnecessary, or `server_name` changed so the 80 block no longer matches the name Let's Encrypt is probing, or a `location /.well-known/` was added that answers something else. A redirect from 80 to 443 is not a cause; the validator follows it.
+Compare the output of `sudo certbot certificates` with the SANs returned by OpenSSL for **Bran’s** name. If only the served certificate is wrong, check the enabled site, TLS listener, `server_name` and certificate file selected for that name. After a fix, test Nginx before reloading and repeat the external check.
 
-`sudo certbot renew --dry-run` reproduces the failure and names the challenge that failed. Open port 80, fix the block, run the dry run again until it says `Congratulations`. Then `systemctl list-timers certbot.timer` to confirm the timer is still scheduled. Set a separate expiry reminder so a failed scheduled renewal does not surprise you.
+If the existing certificate itself lacks `www`, verify HTTP for both names. Use `--cert-name` with the certificate name from the listing when [updating the set of names](https://eff-certbot.readthedocs.io/en/stable/using.html#changing-a-certificate-s-domains). Include every name you intend to keep. Avoid requesting duplicates while you diagnose the problem.
+
+If an edit damages the practice site, compare it with the saved copy on the server using `sudo diff -u "$backup" /etc/nginx/sites-available/hall`. That copy is HTTP-only. Before issuance you can restore it with `sudo cp "$backup" /etc/nginx/sites-available/hall`, test and reload. After issuance, preserve the working TLS configuration and repair the affected lines. Stay with the placeholder until all checks pass.
+
+### Renewal fails even though the page opens
+
+Read the failing name and challenge in the dry run. Check its public IPv4 and IPv6 replies. Look at both the provider firewall and the server firewall for HTTP reachability. Check which site receives requests for that name and whether a redirect loop or a special `location` takes over the challenge path. A made-up token returning 404 tells you little about what happened during validation.
+
+After correcting the cause, rerun the simulation. If the simulation succeeds but the timer has no future run, inspect `systemctl status certbot.timer`. On the fresh Ubuntu package installation, if that unit is present but disabled and no other scheduler manages renewal, `sudo systemctl enable --now certbot.timer` schedules it. Confirm `NEXT` again. Keep checking the certificate from outside the machine.
 
 ## Your turn
 
-Do it with your own name. Each step has one line you should see.
-
-1. At the registrar, buy the name with the free privacy option on and no add-ons. In its DNS panel, remove parking records and add `A @ YOUR_DROPLET_IP` and `CNAME www YOUR-DOMAIN`.
-2. On the laptop, `dig +short YOUR-DOMAIN A` prints your droplet's address. `dig @1.1.1.1 +short YOUR-DOMAIN A` prints the same. If the first is empty, flush the local cache and try again in five minutes.
-3. `curl -I http://YOUR-DOMAIN` prints `HTTP/1.1 200 OK`. The browser shows your under-construction page at the name.
-4. On the server, set `server_name YOUR-DOMAIN www.YOUR-DOMAIN;` in `/etc/nginx/sites-available/hall`, `sudo nginx -t`, reload.
-5. `sudo apt install -y certbot python3-certbot-nginx`, then `sudo certbot --nginx -d YOUR-DOMAIN -d www.YOUR-DOMAIN`. The last line begins `Congratulations! You have successfully enabled HTTPS`.
-6. From the laptop, `curl -I http://YOUR-DOMAIN` prints `301` with `Location: https://YOUR-DOMAIN/`. `curl -sI https://YOUR-DOMAIN | head -n 1` should show status 200 over HTTPS. The HTTP version may vary. `curl -s https://YOUR-DOMAIN/api/ping` prints the JSON from the test app.
-7. Read the certificate’s issuer and validity dates in the `openssl` output. Confirm that today falls within the validity period. Add `-ext subjectAltName` to the `openssl x509` command to check that both hostnames appear in the certificate’s subject alternative names.
-8. `curl https://YOUR_DROPLET_IP` prints `curl: (60) SSL: no alternative certificate subject name matches`. Write one sentence in your notes about why that is correct.
-9. On the server, `sudo certbot renew --dry-run` ends with `all simulated renewals succeeded`, and `systemctl list-timers certbot.timer --no-pager` shows a NEXT time.
-10. Open `https://YOUR-DOMAIN` on your phone with Wi-Fi off, so a different network and a different resolver confirm the name and the lock.
-
-If step 5 fails with a challenge error, go back to step 2 and step 3: certbot can only prove a name that already reaches your port 80.
+1. **Replay Bran’s visit.** Cover the answer to the opening case. In order, write the name he typed, the address returned, the name his client checked and the point at which the request stopped. Which observation ruled out a restart of Express as the fix?
+2. **Change the failure.** Both SANs are present. Sera sees the heading over HTTPS but `/api/ping` gives 502. Find the two checks in your 6.2 runbook that separate a stopped process from a wrong upstream address. Explain why ordering another certificate would leave that 502 untouched.
+3. **Read a renewal report.** A fictional timer has a run scheduled for tomorrow. Yesterday’s journal says validation failed for `www`. The certificate is still valid today. Give the first two checks you’d make now. What observation would prove a later renewal reached the browser?
+4. **Live only.** Open both HTTPS names from another network if available. Use a phone on cellular only if you’re comfortable with any data charges. Check the heading and the ping. Record which names and networks you actually tried.
 
 ## The quest
 
 ![](diagram:session-6-3/fig3-evidence)
 
-Document the actual records, renewal details and command output in your private notes. Commit a `docs/domain.md` template that demonstrates the same checks with example.org and fictional values. Omit account and billing details from the public copy.
+In your local `hall-api` repository, create `docs/domain.md` beside the runbook. Use the fictional values from this page, even if you also finished the live setup. Someone who missed the session should be able to solve Bran’s case from your notes.
 
-- The registrar, the renewal date, the renewal price you read at checkout, and where the DNS panel is.
-- The record table, exactly as you entered it, and the output of `dig +short YOUR-DOMAIN NS`.
-- The three `dig` commands from the demonstration, pasted, with the date.
-- The certbot summary lines: the `live` path, the expiry date, and the two `Successfully deployed` lines.
-- The `openssl` output with subject, issuer, and dates.
-- The `curl: (60)` line from the bare address, and your one-sentence explanation.
-- The dry-run `Congratulations` line and the `certbot.timer` NEXT line.
-- A four-step diagnostic sequence in your own words that starts with `dig` and ends with a `location` block, for the next time the name does not load.
+| Section | What to include |
+| --- | --- |
+| The two names | Draw the A and CNAME answers. Give the two predictions at seconds 399 and 400 and the results you got. |
+| The missing request | Copy the single-name SAN line. Explain why there’s no path for Express to inspect. Give the change that made the last checkpoint pass. |
+| The return trip | Write both redirect destinations including the query. Compare the heading and ping. State which evidence came from the local test and which code you ran yourself. |
+| The two renewals | Separate domain registration from certificate expiry. Explain what the scheduled time, journal, simulation and served dates each tell you. |
+| If it breaks | Start with DNS, check the HTTP redirect and then the HTTPS certificate. Finish at the Nginx location and upstream. Give the next check for each failure you traced. |
 
-Evidence: the committed `docs/domain.md`, a screenshot named `6-3-lock.png` of the browser's certificate panel at `https://YOUR-DOMAIN`, and a screenshot named `6-3-dry-run.png` of the dry-run output.
+For rehearsal, label issuance and renewal as untested.
+
+**Live only.** Keep the actual records, provider details, costs, renewal dates, backup path, command output and monitoring plan outside the repositories. In those private notes, save a cropped certificate view as `6-3-lock.png` and the successful simulation as `6-3-dry-run.png`. Omit unrelated account and terminal details.
+
+Review the example file on the **laptop** from `hall-api`. Check that Git still ignores `.env`.
+
+```bash
+git status --short
+git check-ignore .env
+git add -- docs/domain.md
+git diff --cached --stat
+git diff --cached
+```
+
+Check that only the intended fictional notes are staged. After review, run `git commit -m "6-3: trace two names through DNS and TLS"`. Check `git log --oneline -1` and `git status --short`. Keep your original notes private.
+
+### Same server, different origin
+
+Try **One machine, two origins** in [Kofu server functions](https://kofu.codecomeup.com/docs/actions/). Both tabs can load the greeting over local HTTP. Only one sends the expected origin when you click **Say hello**. Which request tells you the app refused it? How does that differ from Bran’s certificate warning?
+
+![](checkpoint:origin)
 
 ## Side quests
 
-Use [Modules in depth](/docs/hard-parts/modules-in-depth/) to trace which code runs in the server and which runs in the browser. Write down where DNS resolution, certificate checking and module loading happen; they are different boundaries even when one URL triggers all three.
+Try **Which name does the browser use?** in [Modules](/docs/basics/modules/). What changes if Bran drops the leading slash from the path? Follow [Modules in depth](/docs/hard-parts/modules-in-depth/) to identify the program that loads the server modules. Where would you look for the browser’s bundle instead?
 
 ## Before next session
 
-Leave everything running. The droplet now answers `https://YOUR-DOMAIN` with a certificate that renews itself, Nginx proxies `/api/` to the test app on 3000, and pm2 holds that app across reboots. Close your SSH sessions. Nothing runs on the laptop. State at close:
+On the practice path you’ve saved the case in `hall-api/docs/domain.md`. No public certificate was issued. On the live path, leave Nginx serving the heading and PM2 running `test-app` if you’re continuing with the paid server. Close the SSH session with `exit`. Review charges before taking a break.
 
-```text
-laptop      ~/projects/hall-api and ~/projects/hall-client · docs/domain.md pushed · nothing running
-server A    ssh deploy@YOUR_DROPLET_IP · Nginx on 80 and 443 for YOUR-DOMAIN · /api/ proxied to test-app on 3000 under pm2 · closed with exit
-server B    closed with exit
-browser     https://YOUR-DOMAIN · the heading with a lock
-```
+In [Opening the World Gate](/learn/6-4-opening-the-world-gate/), you’ll replace the placeholder with the hall. Find `base` in `hall-client/src/App.mamba`. It helps build the login URL and travels to `Hall` as `apiBase`. When Bran opens the hall on a phone, which machine does `localhost` mean?
 
-Next session is the one the unit has been building toward: the guild hall goes live at that name. You create a MongoDB Atlas account and a free cluster inside the session, because Unit 4 used a MongoDB on your laptop and the droplet has no database at all. You write the hall's `.env` on the server, start `hall-api` under pm2 with Node reading that file, build `hall-client` with webpack, copy the build into `/var/www/hall-client`, and point `location /api/` at port 4100. Review the four settings from Session 4.15. Next session adds `NODE_ENV`. The session starts on the laptop, in `~/projects/hall-client`, with one line of code to change.
+Choose one HTTPS spelling for the link you’ll give the guild. Both can pass today’s certificate checks. The browser still treats them as different origins, and the hall keeps its session in [storage scoped to an origin and a tab](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage).

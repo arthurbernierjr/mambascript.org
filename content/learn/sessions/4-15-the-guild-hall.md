@@ -1,9 +1,9 @@
 ---
 title: The Guild Hall
 subtitle: Messages, inventory, and a small social world
-hook: "The unit's project. Accounts you already know how to seal, an inbox between them, and a pack of potions, weapons, and armor. Not every link is many-to-many. You have to say which is which."
+hook: "Bran sends Sera two letters and picks up two bottles of lamp oil. Which action should give you two rows? Build both features, then try to spend the last bottle twice."
 read: 70
-artifact: "A guild hall: JWT accounts, an inbox of messages, and an inventory of catalog items with quantities"
+artifact: "A local Kofu and Express guild hall with private messages, a shared catalog and transfers between accounts"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,623 +12,978 @@ docs:
   - /docs/basics/project-templates/
   - /ecosystem/kofujs/
 say:
-  - "A message has one sender and one recipient. That is one-to-many from each user, not many-to-many."
-  - "An item in the catalog is shared. A holding joins a user to an item with a quantity. That join is the many-to-many."
-  - "The URL identifies the message. Only its recipient can read it through this route. Other signed-in users receive 403."
+  - "Bran sends Sera a second letter. Which index would accidentally block it?"
+  - "Which document changes when Sera takes a bottle from her own pack?"
+  - "Bran has one bottle left and Sera has no room. What should each pack show after a transfer?"
 ---
 
 ## The hook
 
-The hall is the unit's project. Accounts you already know how to seal. An inbox between those accounts. A catalog of potions, weapons, and armor, and a pack that says how many of each an account carries. The work is not a new kind of program. It is the shapes you have, chosen on purpose, for links that do not all deserve the same schema.
+Bran writes to Sera.
 
-A message has one sender and one recipient. That is one-to-many from each user, not many-to-many. Bran writes to Sera. The document points at Bran and at Sera. It does not point at a set of readers, and it does not need a membership row to exist. An item in the catalog is shared. Lamp oil is one definition, and every account may carry some. A holding joins a user to an item with a quantity. That join is the many-to-many. The quantity lives on the holding. It does not live on the catalog. If it did, Bran drinking a potion would change the definition Sera sees.
+> The gate is shut.
 
-The URL identifies the message. Only its recipient can read it through this route. Other signed-in users receive 403. A pack update that would step past zero does not write a negative number. By the end, Bran can send Sera a letter, Sera can read it, Ivo cannot, and the lamp oil Bran carries is a number on his holding while the catalog still says what lamp oil is. None of this is a deploy. The process listens on your machine. When you stop it, the hall is down.
+A minute later he sends another letter.
 
-> *A letter has one name on the front. A pack is the crowd, and the crowd is counted on the strap, not on the recipe.*
+> Meet me at the east bridge. Bring a lantern.
+
+Sera needs both. Over at the counter, Bran picks up a bottle of lamp oil, remembers how far it is to the bridge and goes back for another. He checks his pack. He wants to see **Lamp oil 2** on one line.
+
+You’re building the hall that keeps track of both errands. Start with four slips of paper. Write one action on each. Draw a box around the actions you’d combine into a single database record. Which two ids would you use to find that record again?
+
+There’s a third account, Ivo. He has a perfectly good login. He also has the address of the first letter. Before you write a route, decide what he should get when he opens it. What should Bran get at that same address?
 
 ## The idea
 
-Three rooms, and the first one is already built in your hands. Accounts are register and login. The password is hashed. The login compares and signs a token whose `sub` is the user id. The middleware reads `Authorization: Bearer` and verifies, or it answers 401. [node-jsonwebtoken](https://github.com/auth0/node-jsonwebtoken) is the same library. Set `audience: 'guild'` on sign and on verify so a token from the spellbook does not open the hall just because the secret was reused. You have seen that bug. The hall is where it would actually hurt, because the hall holds other people's letters. Give the user a display `name` as well as an email. The name is what an inbox shows for the sender. The email stays unique. The hash stays off every response. `populate('sender', 'name')` is how a message query asks for the name and not the hash. If you populate `sender` with no field list, the user document rides along, hash included, into the JSON. The second argument is a selection. Use it.
+### What can happen twice?
 
-The user schema is the slate's with one more field, and the register body carries it:
+In [Blood Oaths](/learn/4-14-blood-oaths/) you put a unique index on a pair. Try that on `sender` and `recipient`. Both letters have exactly the same pair. MongoDB would refuse the directions to the bridge.
 
-```mamba
-userSchema = make mongoose.Schema {
-  name: {
-    type: String
-    required: yes
-    trim: yes
-  }
-  email: {
-    type: String
-    required: yes
-    unique: yes
-    lowercase: yes
-    trim: yes
-  }
-  passwordHash: {
-    type: String
-    required: yes
-  }
-}
-User = mongoose.model "User", userSchema
-```
+Each letter needs its own id. One account can send many messages and one account can receive many messages. Those are two **one-to-many** relationships. Each message stores one sender and one recipient. You can index each field to find the right letters and still allow the pair to repeat.
 
-`POST /api/register` takes `{ "name": "Bran", "email": "bran@example.com", "password": "..." }`, hashes the password, and answers 201 with the id, the name and the email. The id is the one you will paste into a transfer later, so keep it. `POST /api/login` is unchanged: email and password in, token out, and the same id, name and email beside it.
+Now try last session’s index on `owner` and `item`. One owner can carry many items. Many owners can carry supplies from the same catalog entry. A **holding** joins an owner to a catalog entry. That’s the **many-to-many** relationship. The detail on this pair is `qty`, just as the detail on an oath was `role`.
 
-Here are the hall's authentication functions in full, so the account response and audience match the later test suite. The `bcryptjs` dependency implements the same asynchronous hash/compare calls used by the slate; use `grab bcrypt from 'bcryptjs'` in this project. These functions are declared before their route registrations below. The response exposes a public account shape, never the hash. The register response intentionally has no token: log in to receive one. The name is required here because the inbox renders it.
-
-```mamba
-# Authentication functions live in server.mamba after the User model.
-
-register = (req, res) ->
-  input = req.body or {}
-  name = if typeof input.name is 'string' then input.name.trim() otherwise ''
-  email = if typeof input.email is 'string' then input.email.trim().toLowerCase() otherwise ''
-  password = if typeof input.password is 'string' then input.password otherwise ''
-  if not name or not email or password.length < 8
-    return res.status(400).json {error: 'name, email, and a password of at least 8 characters are required'}
-  passwordHash = waitForIt bcrypt.hash password, 12
-  attempt
-    user = waitForIt User.create {name, email, passwordHash}
-  onFail err
-    return res.status(409).json {error: 'email already registered'} if err.code is 11000
-    panic err
-  res.status(201).json {_id: String(user._id), name: user.name, email: user.email}
-
-login = (req, res) ->
-  input = req.body or {}
-  email = if typeof input.email is 'string' then input.email.trim().toLowerCase() otherwise ''
-  password = if typeof input.password is 'string' then input.password otherwise ''
-  user = waitForIt User.findOne {email}
-  matched = if user then waitForIt bcrypt.compare password, user.passwordHash otherwise no
-  return res.status(401).json {error: 'invalid credentials'} unless matched
-  token = jwt.sign {sub: String user._id}, process.env.JWT_SECRET, {expiresIn: '2h', audience: 'guild'}
-  res.json {token, _id: String(user._id), name: user.name, email: user.email}
-
-requireUser = (req, res, next) ->
-  parts = (req.get('authorization') or '').split ' '
-  if parts.length isnt 2 or parts[0] isnt 'Bearer' or not parts[1]
-    return res.status(401).json {error: 'missing token'}
-  attempt
-    payload = jwt.verify parts[1], process.env.JWT_SECRET, {audience: 'guild'}
-    unless payload and typeof payload.sub is 'string' and /^[a-f0-9]{24}$/i.test(payload.sub)
-      return res.status(401).json {error: 'invalid token'}
-    req.userId = payload.sub
-  onFail err
-    return res.status(401).json {error: 'invalid token'}
-  next()
-```
-
-The inbox is the room people will model wrong, because the last session's join is fresh and every link starts to look like a pair that needs a membership. Draw one message. It has a body, a sender id, and a recipient id. Bran has many messages he sent. That is one-to-many: the many side is the message, the ref is `sender`. Sera has many messages she received. That is another one-to-many, the ref is `recipient`. A given message is not a crowd of recipients. Many-to-many would be a message linked to a set of users, or a join collection of participants with a role on the pair. You do not have that feature. You have a letter. Store it as a letter.
-
-```mamba
-grab mongoose from "mongoose"
-messageSchema = make mongoose.Schema {
-  sender: {
-    type: mongoose.Schema.Types.ObjectId
-    ref: "User"
-    required: yes
-    index: yes
-  }
-  recipient: {
-    type: mongoose.Schema.Types.ObjectId
-    ref: "User"
-    required: yes
-    index: yes
-  }
-  body: {
-    type: String
-    required: yes
-    trim: yes
-    maxlength: 2000
-  }
-}, {
-  timestamps: yes
-}
-Message = mongoose.model "Message", messageSchema
-share {Message}
-```
-
-The indexes are on `recipient` and on `sender` because those are the fields the inbox and the outbox query every time. They are not a compound unique index. Bran may write Sera more than once. Uniqueness would be the wrong rule, carried over from memberships because the last file still had `schema.index` in your fingers. Two different indexes, one field each, are what this collection needs. [Schema types](https://mongoosejs.com/docs/schematypes.html) are the same ObjectId and `ref` you used for `owner`. The new decision is how many refs, and what a query is allowed to return.
-
-`POST /api/messages` takes a recipient id and a body. The sender is `req.userId`. The client does not get to name the sender. Check that the recipient exists and is not the sender, unless you have a reason to allow a note to yourself. A missing recipient is 404. An empty body is 400. The created document is the letter.
-
-`GET /api/inbox` is `Message.find({ recipient: req.userId })`, newest first, with the sender populated down to `name`. There is no `userId` query parameter. If you accept one, Bran can ask for Sera's inbox by putting her id in the URL, and the token did nothing but prove Bran is somebody. The recipient is the account identified by the verified token.
-
-`GET /api/outbox` is `Message.find({ sender: req.userId })`, with the recipient's name populated. This is how the sender sees the letter they wrote. It is a different route from reading by id.
-
-`GET /api/messages/:id` loads the document. If the id matches nothing, 404. If the document exists and `String(message.recipient)` is not `String(req.userId)`, 403. That includes the sender. Bran does not get this route for a letter he sent. His copy is the outbox list. Ivo, who is neither, gets 403 when the id exists. The comparison has to be on strings, or it has to use `equals`, because an ObjectId and the string in `req.userId` are not `is`. A strict comparison that is always false 403s Sera out of her own letter. Cast both sides to strings and then compare. The contract is 403 for the wrong reader, not a quiet 404. A 404 would hide whether the id exists. This hall says forbidden, out loud, so a wrong reader can see the door and still cannot see the body. Build the check before you write the JSON. A handler that `res.json(message)` as soon as `findById` returns is the mail leak. The id was enough. The token was decoration.
-
-The pack is the other room, and it is the join. The catalog is a collection of items. Each item has a name and a kind. The kind is an enum: `potion`, `weapon`, or `armor`. Nothing else. No quantity. The catalog answers "what is this thing." It is shared. One Lamp oil. One Short sword. One Leather coat. Seeding three documents is enough to prove the enum. A fourth kind, `scroll`, is a validation error. [Subdocuments](https://mongoosejs.com/docs/subdocs.html) would be the wrong place to put the catalog, nested inside one user, because then Sera's lamp oil and Bran's lamp oil would be two definitions. The definition is one document in `items`.
-
-```mamba
-itemSchema = make mongoose.Schema {
-  name: {
-    type: String
-    required: yes
-    trim: yes
-  }
-  kind: {
-    type: String
-    required: yes
-    enum: ["potion", "weapon", "armor"]
-  }
-}
-Item = mongoose.model "Item", itemSchema
-```
-
-A holding is the membership shape with a number where the role was.
-
-```mamba
-holdingSchema = make mongoose.Schema {
-  owner: {
-    type: mongoose.Schema.Types.ObjectId
-    ref: "User"
-    required: yes
-  }
-  item: {
-    type: mongoose.Schema.Types.ObjectId
-    ref: "Item"
-    required: yes
-  }
-  qty: {
-    type: Number
-    required: yes
-    min: 0
-  }
-}
-holdingSchema.index {
-  owner: 1
-  item: 1
-}, {
-  unique: yes
-}
-Holding = mongoose.model "Holding", holdingSchema
-```
-
-One user, one item, one row. The quantity is that row's `qty`. Bran carrying three lamp oils is a holding with `qty: 3`, not three holdings and not a `qty` on the item. A second give of lamp oil to Bran increments the same holding. The compound unique index makes the second insert fail, which is how you notice you should have incremented. Two holdings of the same item for the same user cannot exist. Listing Bran's pack is `Holding.find({ owner: branId }).populate('item')`. Populate fills the query result. The holding on disk still stores an item id. The JSON can say `item.name` and `item.kind` because you populated. The catalog row's fields do not include a count, so the screen cannot accidentally show a global stock unless you add one.
-
-Giving and spending are updates to `qty`, and spending is where the pack goes negative if you do the arithmetic in MambaScript. The wrong transfer reads the holding, subtracts, and saves. Two requests can both read `1`. Both write `0`. You gave away two potions and kept the number at zero. Or a request reads `0`, subtracts `1`, and saves `-1`. The UI shows a debt. `min: 0` on the schema does not save you on that path if the update never runs validators. `findOneAndUpdate` skips them unless you pass `runValidators: yes`, and a validator is still the wrong tool for a race, because the check and the write have to be the same operation. The filter is the check.
-
-```mamba
-spend = (ownerId :: String, itemId :: String, amount :: Number) ->
-  unless typeof itemId is "string" and /^[a-f0-9]{24}$/i.test(itemId)
-    error = make Error "item id required"
-    error.status = 400
-    panic error
-  if (not Number.isInteger amount) or amount < 1
-    error = make Error "amount must be a positive integer"
-    error.status = 400
-    panic error
-  updated = waitForIt Holding.findOneAndUpdate {
-    owner: ownerId
-    item: itemId
-    qty: {
-      $gte: amount
-    }
-  }, {
-    $inc: {
-      qty: -amount
-    }
-  }, {
-    new: yes
-  }
-  unless updated
-    error = make Error "not enough"
-    error.status = 409
-    panic error
-  updated
-```
-
-`qty: { $gte: amount }` means the document is updated only when it already holds enough. One of two concurrent spends of the last potion matches. The other matches nothing and gets `nothing`. You answer 409. You never write `-1`. A transfer to another account is this debit, and then a credit on the recipient's holding, and the credit runs only if the debit returned a document. If the debit fails, the recipient's pack does not grow. If the debit succeeds and the credit throws, the quantity has left Bran and not reached Sera. That window is real. Name it. The bug this session requires you to kill is the negative number, and the conditional debit kills it. A transaction around the two holdings is the later tool for the lost-item window. Do not skip the conditional update because a transaction "would also work." The negative pack is the update that was not conditional.
-
-The credit side is an increment with an upsert, so Sera gains a holding if she had none.
-
-```mamba
-credit = (ownerId :: String, itemId :: String, amount :: Number) ->
-  waitForIt Holding.findOneAndUpdate {
-    owner: ownerId
-    item: itemId
-  }, {
-    $inc: {
-      qty: amount
-    }
-    $setOnInsert: {
-      owner: ownerId
-      item: itemId
-    }
-  }, {
-    new: yes
-    upsert: yes
-  }
-```
-
-`$inc` on a missing quantity starts from zero inside MongoDB. `$setOnInsert` writes the pair only when the row is created. The unique index still forbids two rows. A race of two upserts for a brand-new pair can make one of them lose with code `11000`. Retry the increment without `upsert` when you see that code. The retry finds the row the winner inserted.
-
-The screen is the same client habits, on a wider tree. Revisit [the Quest Slate](/learn/4-12-the-quest-slate/) for the Kofu account boundary. The parent holds the token. The inbox component loads its messages on mount when the token is present, with the bearer header, and it does not say the letter exists until the response is 2xx. A compose handler posts the body and the recipient id, and it keeps the draft if the status is not a 2xx. The inventory component loads holdings and reads `holding.item.name`, `holding.item.kind`, and `holding.qty`. The key on a holding row is the holding id. The key on a message row is the message id. A catalog list is a separate read, and it shows name and kind and no count. [The routing guide](https://expressjs.com/en/guide/routing.html) is how those paths are registered. None of them is a deploy script. `app.listen` on a local port is the hall being open.
-
-A sketch of the whole hall, before the files: users with a hash and a name. Messages with one sender and one recipient, listed by the token, read by id only when the token is the recipient. Items with a kind enum and no quantity. Holdings with owner, item, and qty, unique on the pair, changed by a conditional decrement. Populate on the way out. The database stores ids.
+| Record | What it remembers | What a second trip adds |
+|---|---|---|
+| Message | Bran → Sera, “The gate is shut.” | A new letter with its own text and id |
+| Item | Lamp oil, kind `potion` | Nothing. Everyone uses this definition. |
+| Holding | Bran + Lamp oil, quantity 1 | One more on the same holding |
 
 ![](diagram:session-4-15/fig1-model)
 
-### The letter, and the door on it
+If Sera takes a bottle too, draw her holding. Which number should change when Bran spends one?
 
-```mamba
-sendMessage = (req, res) ->
-  body = if req.body and typeof req.body.body is "string" then req.body.body.trim() otherwise ""
-  recipientId = req.body and req.body.recipient
-  if body is "" or not recipientId
-    return res.status(400).json {
-      error: "recipient and body are required"
-    }
-  if String(recipientId) is String req.userId
-    return res.status(400).json {
-      error: "choose another account"
-    }
-  recipient = waitForIt User.findById(recipientId).select "name"
-  unless recipient
-    return res.status(404).json {
-      error: "no such account"
-    }
-  message = waitForIt Message.create {
-    sender: req.userId
-    recipient: recipient._id
-    body: body
-  }
-  res.status(201).json message
+### Give each reader a prediction
 
-inbox = (req, res) ->
-  rows = waitForIt Message.find({
-    recipient: req.userId
-  }).sort({
-    createdAt: -1
-  }).populate "sender", "name"
-  res.json rows
+The [spellbook](/learn/4-13-the-second-contract/) looked up a spell by id **and** owner and gave another owner a 404. Here you’ll distinguish a missing letter from an existing one that a reader may not open. That choice reveals whether the id exists. It still has to keep the contents private.
 
-outbox = (req, res) ->
-  rows = waitForIt Message.find({
-    sender: req.userId
-  }).sort({
-    createdAt: -1
-  }).populate "recipient", "name"
-  res.json rows
+Write your answers for Ivo and Bran before checking this table. Assume each person is signed in, and use the same message id throughout.
 
-readMessage = (req, res) ->
-  message = waitForIt Message.findById(req.params.id).populate "sender", "name"
-  unless message
-    return res.status(404).json {
-      error: "not found"
-    }
-  if String(message.recipient) isnt String req.userId
-    return res.status(403).json {
-      error: "forbidden"
-    }
-  res.json message
-```
+| Request | Expected result |
+|---|---|
+| Bran asks for `GET /api/outbox` | 200, with his letter and Sera’s name |
+| Sera asks for `GET /api/inbox` | 200, with the letter and Bran’s name |
+| Sera opens `GET /api/messages/:id` | 200, with the letter |
+| Ivo opens it | 403, an error with no letter |
+| Bran opens it | 403 too. His copy is in the outbox. |
 
-Walk three accounts. Bran sends "The gate is shut." to Sera. The document's sender is Bran and its recipient is Sera. Bran's outbox request uses his token, the find filters `sender`, and the letter is in the array. Sera's inbox request uses her token, the find filters `recipient`, and the letter is in the array. Sera's `GET /api/messages/:id` compares her id to `recipient` and returns the document. Ivo's `GET` on that same id finds the document and then fails the comparison. 403. The body is not in Ivo's payload. Bran's `GET` on that id is also 403, because Bran is the sender, and this route is the recipient's door. Bran already saw the body in the outbox. If you widen the check to "sender or recipient," say so in the note and know you have changed the contract. This session's contract is the recipient.
+A missing or invalid bearer token gets 401. With a valid token, a malformed id gets 400 and a well-formed id that matches nothing gets 404. Every error here has an `error` string. In particular, a 403 with the letter tucked into another field would still be a leak.
 
-The leak is a version of `readMessage` that returns the document whenever `findById` succeeds. Ivo, who can guess or harvest an id from a log, reads Sera's mail with his own valid token. The middleware did its job. It proved Ivo is Ivo. The route never asked whether Ivo was the recipient. Hiding the letter in Sera's Kofu tree does nothing for Ivo's `fetch`. The check is on the server, on this handler, every time.
+![](trace:hallDoors)
 
-`populate` on the inbox is the [populate](https://mongoosejs.com/docs/populate.html) you just used for oaths. It replaces `sender` in the result by a separate query. The message collection still stores an id. Select `name` so the separate query does not hand you `passwordHash`. A message is not a join collection, and populating its sender does not make it one. Populate works on any ref. The shape question was answered when you chose two fields on one document instead of a membership of readers.
+### Count the writes
 
-### The catalog, the holding, and the number
+A spend changes one holding. A transfer changes two. Imagine Bran has one bottle left. Two requests arrive together and each asks to spend one. If both handlers read 1 and both save 0, how many success replies could the server send? A final balance of 0 alone won’t catch that mistake.
 
-Seed the catalog once, through `POST /api/items/seed`, a route behind `requireUser` that inserts the three items when the collection is empty and otherwise returns what is already there. Three items are enough: Lamp oil as `potion`, Short sword as `weapon`, Leather coat as `armor`. The route uses the model, so a typo in the kind fails validation instead of landing in the collection. After seeding, `GET /api/items` returns the three, and the JSON has no `qty`. If you add `qty` to the item "so the shop can show stock," drinking a potion updates that field and every account's picture of lamp oil changes. That is the diagnosis named Quantity as a catalog field. Stock, if you ever have a shop that can run out for everyone, is a different number from the number in a pack. This hall does not have a shared stock. It has personal holdings. Delete `qty` from the item schema if it appears.
+Now imagine that Bran sends the bottle to Sera. Each holding here has room for 99 of that item. Sera already has 99. If your handler subtracts first and discovers her full pack second, where did the bottle go?
 
-The pack routes. `GET /api/pack` lists the token user's holdings. `POST /api/pack/give` with `{ "item": "...", "amount": 2 }` credits the token user. `POST /api/pack/spend` with the same body debits through `spend`. `POST /api/pack/transfer` adds a `to` and does both.
-
-```mamba
-pack = (req, res) ->
-  rows = waitForIt Holding.find({
-    owner: req.userId
-  }).populate "item"
-  res.json rows
-
-give = (req, res) ->
-  amount = req.body and req.body.amount
-  itemId = req.body and req.body.item
-  if (not Number.isInteger amount) or amount < 1
-    return res.status(400).json {
-      error: "amount must be a positive integer"
-    }
-  item = waitForIt Item.findById itemId
-  unless item
-    return res.status(404).json {
-      error: "unknown item"
-    }
-  attempt
-    holding = waitForIt credit req.userId, item._id, amount
-    res.status(201).json holding
-  onFail err
-    if err.code isnt 11000
-      panic err
-    holding = waitForIt Holding.findOneAndUpdate {
-      owner: req.userId
-      item: item._id
-    }, {
-      $inc: {
-        qty: amount
-      }
-    }, {
-      new: yes
-    }
-    unless holding
-      return res.status(409).json {
-        error: "retry the give"
-      }
-    res.status(201).json holding
-```
-
-The `11000` branch does not call `credit` again. `credit` upserts, and a second upsert can collide again. The branch increments the row the winner already inserted, with no upsert. The index is there to keep one row. The increment is the behavior the person asked for. A give they have to retry themselves means the branch failed to find the row, which is rare and worth a 409 rather than a third guess.
-
-`POST /api/pack/transfer` debits the token user with `spend`, and only then credits the account named in `to`. If `spend` throws 409, the JSON error handler you wrote for the slate answers 409 and the credit never runs.
-
-```mamba
-spendRoute = (req, res) ->
-  holding = waitForIt spend req.userId, req.body and req.body.item, req.body and req.body.amount
-  res.json holding
-
-transfer = (req, res) ->
-  amount = req.body and req.body.amount
-  itemId = req.body and req.body.item
-  recipient = waitForIt User.findById(req.body and req.body.to).select "name"
-  unless recipient
-    return res.status(404).json {
-      error: "no such account"
-    }
-  if String(recipient._id) is String req.userId
-    return res.status(400).json {
-      error: "choose another account"
-    }
-  debited = waitForIt spend req.userId, itemId, amount
-  credited = waitForIt credit recipient._id, itemId, amount
-  res.json {
-    yours: debited
-    theirs: credited
-  }
-
-listItems = (req, res) ->
-  res.json waitForIt Item.find().sort {
-    name: 1
-  }
-
-seedItems = (req, res) ->
-  count = waitForIt Item.countDocuments()
-  if count > 0
-    return res.json waitForIt Item.find().sort {
-      name: 1
-    }
-  items = waitForIt Item.create [{
-    name: "Lamp oil"
-    kind: "potion"
-  }, {
-    name: "Short sword"
-    kind: "weapon"
-  }, {
-    name: "Leather coat"
-    kind: "armor"
-  }]
-  res.status(201).json items
-app.post "/api/register", register
-app.post "/api/login", login
-app.post "/api/messages", requireUser, sendMessage
-app.get "/api/inbox", requireUser, inbox
-app.get "/api/outbox", requireUser, outbox
-app.get "/api/messages/:id", requireUser, readMessage
-app.post "/api/items/seed", requireUser, seedItems
-app.get "/api/items", requireUser, listItems
-app.get "/api/pack", requireUser, pack
-app.post "/api/pack/give", requireUser, give
-app.post "/api/pack/spend", requireUser, spendRoute
-app.post "/api/pack/transfer", requireUser, transfer
-```
-
-Those twelve lines are the hall's whole surface. `register`, `login`, and `requireUser` are the slate's, written again with `name` on register and `audience: 'guild'` on sign and verify. The catalog document is not loaded for update. It is loaded, if at all, to confirm the item exists. Its fields after the transfer are the same fields as before. Bran's `qty` went from 2 to 1. Sera's `qty` went from 0 to 1, or her holding was created at 1. Lamp oil's kind is still `potion`.
-
-On the client, the pack renders `holding.qty` next to `holding.item.name`. There is no subtraction in the component. If the component computes `catalog.qty - carried` you have invented a debt on the screen and a quantity on the catalog in the same expression. Display the holding's number. Disable or ignore a spend button when you want, and still expect the server to be the thing that refuses. A disabled button is not the conditional update.
+You’ll build a **conditional update** for the first problem and a **transaction** for the second. Save those two situations as tests. They’ll tell you more than a successful trip to the counter.
 
 ## The demonstration
 
-Stop the oaths server first, with Ctrl-C in its terminal. New projects, `~/projects/hall-api` (Express) and `~/projects/hall-client` (webpack), scaffolded the way the spellbook was: `npm init -y` and `npm install mambascript express dotenv mongoose bcryptjs jsonwebtoken cors` in the API, the [webpack setup from the primer](/learn/4-10-the-illusionist-s-primer/), naming the folder `hall-client` for the client. Do not rename the spellbook and start deleting spells. The hall has users, messages, items, and holdings. The spellbook's schema will not become those by a careful edit. Port `4100` keeps it off the spellbook and the slate. Use `guildhall` for this project. The earlier `guild_keeper` database has a unique index on usernames that would conflict with the hall’s account rules. The API's `.env` is `MONGODB_URI=mongodb://127.0.0.1:27017/guildhall`, `JWT_SECRET`, `PAGE_ORIGIN=http://localhost:5173`, and `PORT=4100`, started with `npx mamba server.mamba` (`unset MONGODB_URI` first if an older export is still in the shell). `audience: 'guild'` on sign and on verify; the audience is a claim inside the token, not the database name.
+Try the models and the reader check from your drawing first. The sections below give you working files to compare with yours. Plan on two sittings if you like. Finish the API checks in the first and build the screen in the second.
 
-Assemble `server.mamba` in this order: imports and the application, User/Message/Item/Holding schemas, the authentication functions, spend/credit helpers, message and pack handlers, the twelve route registrations, then the final middleware and startup below. In the single-file assembly omit the second Mongoose import and the illustrative `share {Message}` line; if you split model files instead, import their exports explicitly. Install `bcryptjs` for this assembly. The setup is:
+### Start a separate hall database
+
+Use Node 24, Bash, OpenSSL, a local MongoDB server (`mongod`) and the MongoDB shell (`mongosh`). Use the same MambaScript and Kofu 2.0.3 packages as in [the primer](/learn/4-10-the-illusionist-s-primer/). If a pinned package is unavailable, do the drawing and the runnable checkpoint while you wait. Stop the oaths API and any older webpack server.
+
+MongoDB needs a replica set for this local transaction. A **replica set** usually has several servers. We’ll run a single member to practice transactions. It gives us no backup. This exercise uses only fictional accounts on a trusted local machine. Anyone with access to this unprotected local database could read the data.
+
+Use `mongod --version` and `mongosh --version` to check that both commands are available. If you need the server, revisit [The Vault](/learn/4-5-the-vault/). If you skipped the optional shell there, [install mongosh](https://www.mongodb.com/docs/mongodb-shell/install/) for this exercise.
+
+**Terminal 1** stays open for the database. Give it a new, empty data directory outside both repositories. Stop if the name or port is already in use by another project. Leave your usual MongoDB service and its data directory alone.
+
+```bash
+mkdir -m 700 "$HOME/guildhall-data"
+mongod --bind_ip 127.0.0.1 --port 27018 --dbpath "$HOME/guildhall-data" --replSet hall --oplogSize 64
+```
+
+Wait for the server to report that it’s listening. In **terminal 2**, run `mongosh --host 127.0.0.1 --port 27018`. Check the port in the connection message. At the MongoDB prompt, [initialize this new set](https://www.mongodb.com/docs/manual/reference/method/rs.initiate/) **once**.
+
+```text
+rs.initiate({_id: "hall", members: [{_id: 0, host: "localhost:27018"}]})
+```
+
+After the reply includes `ok: 1`, run `db.hello().isWritablePrimary`. If it says `false`, give the election a few seconds and check again. The **primary** is the member that can accept writes. Once it says `true`, type `exit` to return to Bash.
+
+On a later day, run just the `mongod` command with that same directory and wait for the primary. The set remembers its name and its data. In the connection string below, `hall` names the set, `guildhall` names the database and `directConnection=true` points this practice client at the one local member.
+
+### Set up the API
+
+In terminal 2, start a new repository beside `spellbook-api`. Stop if the folder already exists. Use [Project templates](/docs/basics/project-templates/#one-server-or-two) to trace which process will receive a request. You’ll build the routes here by hand.
+
+```bash
+cd ~/projects
+mkdir hall-api && cd hall-api
+```
+
+Run the following inside the new folder. The key stays in your local file. In every new terminal you use for the API or its checks, clear any old exported settings with the same `unset` line.
+
+```bash
+git init -b main
+printf 'node_modules/\n.env\n' > .gitignore
+npm init -y
+npm install --save-exact mambascript@2.0.3
+npm install express@5 dotenv@18 mongoose@9 bcryptjs@3 jsonwebtoken@9 cors@2
+unset MONGODB_URI JWT_SECRET PAGE_ORIGIN PORT
+printf 'MONGODB_URI=\nJWT_SECRET=\nPAGE_ORIGIN=\nPORT=\n' > .env.example
+if git check-ignore -q .env && test ! -e .env
+then
+  (umask 077
+   key=$(openssl rand -hex 32) &&
+   printf 'MONGODB_URI=mongodb://127.0.0.1:27018/guildhall?replicaSet=hall&directConnection=true\nJWT_SECRET=%s\nPAGE_ORIGIN=http://localhost:5173\nPORT=4100\n' "$key" > .env)
+fi
+```
+
+### Give a name to the account
+
+Start with `accounts.mamba` from [4.13](/learn/4-13-the-second-contract/#keep-the-account-rules-intact). Keep its password checks and the one-hour expiry. Add a trimmed display name, return the account id and set the audience to `guild` in **two** places. How would a missing change in the verifier show up on the first inbox request?
+
+Here’s the complete `accounts.mamba` for comparison. On registration the user gets an id to share with a sender. Only login returns a token. Even when login explicitly selects the hash to compare passwords, you choose which fields leave the API.
+
+```mamba
+grab {randomBytes} from 'node:crypto'
+grab express from 'express'
+grab jwt from 'jsonwebtoken'
+grab mongoose from 'mongoose'
+grab bcrypt from 'bcryptjs'
+
+User = mongoose.model 'User', make mongoose.Schema {
+  name: {type: String, required: yes, trim: yes}
+  email: {type: String, required: yes, unique: yes}
+  passwordHash: {type: String, required: yes, select: no}
+}
+accounts = express.Router()
+secret = process.env.JWT_SECRET
+cost = 12
+dummy = missing
+
+prepare = ->
+  unless /^[a-f0-9]{64,}$/.test secret or ''
+    panic 'Check JWT_SECRET'
+  waitForIt User.init()
+  dummy = waitForIt bcrypt.hash randomBytes(24).toString('hex'), cost
+
+credentials = (body) ->
+  return nothing unless typeof body?.email is 'string' and typeof body.password is 'string'
+  email = body.email.trim().toLowerCase()
+  password = body.password
+  return nothing unless /^[^@\s]+@[^@\s]+$/.test email
+  return nothing unless Array.from(password).length >= 15
+  return nothing if bcrypt.truncates password
+  {email, password}
+
+accounts.post '/register', (req, res) ->
+  data = credentials req.body
+  unless data
+    return res.status(400).json error: 'Check email and password length'
+  name = req.body.name
+  unless typeof name is 'string' and name.trim()
+    return res.status(400).json error: 'Enter a display name'
+  name = name.trim()
+  email = data.email
+  passwordHash = waitForIt bcrypt.hash data.password, cost
+  user = waitForIt User.create {name, email, passwordHash}
+  res.status(201).json {_id: user._id, name, email}
+
+accounts.post '/login', (req, res) ->
+  refuse = -> res.status(401).json error: 'Check email and password'
+  data = credentials req.body
+  return refuse() unless data
+  user = waitForIt User.findOne({email: data.email}).select '+passwordHash'
+  hash = if user then user.passwordHash otherwise dummy
+  valid = waitForIt bcrypt.compare data.password, hash
+  return refuse() unless user and valid
+  options = {algorithm: 'HS256', audience: 'guild', expiresIn: '1h'}
+  token = jwt.sign {sub: String(user._id)}, secret, options
+  res.json {token, _id: user._id, name: user.name, email: user.email}
+
+requireUser = (req, res, next) ->
+  refuse = ->
+    res.set 'WWW-Authenticate', 'Bearer'
+    res.status(401).json error: 'Log in again'
+  parts = /^Bearer +([^\s]+)$/i.exec req.get('Authorization') or ''
+  return refuse() unless parts
+  claims = missing
+  attempt
+    claims = jwt.verify parts[1], secret, {algorithms: ['HS256'], audience: 'guild'}
+  onFail err
+    return refuse() if err areYouA jwt.JsonWebTokenError
+    panic err
+  return refuse() unless Number.isInteger claims.exp
+  return refuse() unless typeof claims.sub is 'string' and /^[a-f0-9]{24}$/.test claims.sub
+  req.userId = claims.sub
+  next()
+
+share {User, accounts, prepare, requireUser}
+```
+
+### Give the catalog a rule you can test
+
+Save `item.mamba`. A name identifies one catalog entry in this little shop. Can you spot the field we’ve deliberately left out?
+
+```mamba
+grab mongoose from 'mongoose'
+
+itemSchema = make mongoose.Schema {
+  name: {type: String, required: yes, trim: yes, unique: yes}
+  kind: {type: String, required: yes, enum: ['potion', 'gear', 'clothing']}
+}
+Item = mongoose.model 'Item', itemSchema
+share Item
+```
+
+In a second file, `kind.mamba`, test a fourth kind without writing anything. `npx mamba --strict kind.mamba` should report a `ValidationError` about `scroll` on the `kind` path. A connection failure or a missing package wouldn’t prove the rule.
+
+```mamba
+grab Item from './item.mamba'
+
+attempt
+  waitForIt Item.validate {name: 'Scroll', kind: 'scroll'}
+  panic 'The enum accepted scroll'
+onFail err
+  panic err unless err.errors?.kind?.kind is 'enum'
+  present err.name, err.errors.kind.message
+```
+
+### Write the two relationships
+
+Start `server.mamba` here. **Append each server block in order**, through the startup code. The configuration import goes first because the accounts module reads the key when it loads.
 
 ```mamba
 grab 'dotenv/config'
 grab express from 'express'
 grab cors from 'cors'
 grab mongoose from 'mongoose'
-grab bcrypt from 'bcryptjs'
-grab jwt from 'jsonwebtoken'
+grab {User, accounts, prepare, requireUser} from './accounts.mamba'
+grab Item from './item.mamba'
+
+mongoose.set 'transactionAsyncLocalStorage', yes
 app = express()
-app.use cors {origin: process.env.PAGE_ORIGIN or 'http://localhost:5173'}
+app.use cors {origin: process.env.PAGE_ORIGIN}
+app.use (req, res, next) ->
+  res.set 'Cache-Control', 'no-store'
+  next()
 app.use express.json()
+app.use '/api', accounts
+
+id = mongoose.Schema.Types.ObjectId
+messageSchema = make mongoose.Schema {
+  sender: {type: id, ref: 'User', required: yes, index: yes}
+  recipient: {type: id, ref: 'User', required: yes, index: yes}
+  body: {type: String, required: yes, trim: yes, maxlength: 2000}
+}, {timestamps: yes}
+Message = mongoose.model 'Message', messageSchema
+
+holdingSchema = make mongoose.Schema {
+  owner: {type: id, ref: 'User', required: yes}
+  item: {type: id, ref: 'Item', required: yes}
+  qty: {type: Number, required: yes, min: 0, max: 99}
+}
+holdingSchema.index {owner: 1, item: 1}, {unique: yes}
+Holding = mongoose.model 'Holding', holdingSchema
 ```
 
-After the routes, add the final error middleware and startup. Waiting for the model indexes makes the first uniqueness check deterministic on a fresh practice database. Generate a fresh random JWT key locally as in 4.9 and keep it in ignored `.env`; use a blank value with instructions in `.env.example`.
+Try to say the rule for each index out loud. The message indexes let us look up either side. The compound holding index forbids the same pair twice. It still lets Sera carry the very same catalog item as Bran.
+
+### Follow a letter to the reader
+
+Append these helpers and handlers to `server.mamba`. First, see if you can write `readMessage` with just the table above. Where does the server learn who’s asking?
 
 ```mamba
-# Place after all twelve route registrations.
-app.use (req, res) -> res.status(404).json {error: 'not found'}
+refuse = (status, message) ->
+  err = make Error message
+  err.status = status
+  err.publicMessage = message
+  panic err
+
+validId = (value) ->
+  typeof value is 'string' and /^[a-f0-9]{24}$/i.test value
+
+otherUser = (value, userId) ->
+  unless validId(value) and value.toLowerCase() isnt userId
+    refuse 400, 'Choose another account by id'
+  unless waitForIt User.exists {_id: value}
+    refuse 404, 'No such account'
+  value
+
+sendMessage = (req, res) ->
+  body = req.body?.body
+  unless typeof body is 'string' and body.trim() and body.trim().length <= 2000
+    refuse 400, 'Enter a message up to 2000 characters'
+  recipient = waitForIt otherUser req.body.recipient, req.userId
+  letter = waitForIt Message.create {sender: req.userId, recipient, body}
+  res.status(201).json letter
+
+newest = {createdAt: -1, _id: -1}
+
+inbox = (req, res) ->
+  query = Message.find({recipient: req.userId}).sort newest
+  rows = waitForIt query.populate 'sender', 'name'
+  res.json rows
+
+outbox = (req, res) ->
+  query = Message.find({sender: req.userId}).sort newest
+  rows = waitForIt query.populate 'recipient', 'name'
+  res.json rows
+
+readMessage = (req, res) ->
+  message = waitForIt Message.findById(req.params.id).populate 'sender', 'name'
+  unless message
+    return res.status(404).json error: 'No such message'
+  if String(message.recipient) isnt req.userId
+    return res.status(403).json error: 'Forbidden'
+  res.json message
+
+app.post '/api/messages', requireUser, sendMessage
+app.get '/api/inbox', requireUser, inbox
+app.get '/api/outbox', requireUser, outbox
+app.get '/api/messages/:id', requireUser, readMessage
+```
+
+Trace the two people in `sendMessage`. The caller chooses the **recipient**. The server takes the **sender** from the verified token, even if the caller supplies a different sender in the JSON. An id with uppercase hex digits still identifies the same account, so `otherUser` normalizes it before checking for mail to yourself.
+
+In the inbox, [populate](https://mongoosejs.com/docs/populate.html) asks for the sender’s name. Mongoose includes the id by default. The recipient on the individual message stays an ObjectId. `String(message.recipient)` lets us compare it to the string that `requireUser` put on the request. The test has to come before sending the letter. An inbox filter can’t protect a separate request for a single message.
+
+### Stock the shelves
+
+Append this to `server.mamba`. `POST /api/items/seed` is a practice shortcut. Any signed-in learner can use it. Each upsert looks up a name and inserts its fields only when it’s new. The first seed in an empty hall gets 201. Running it again gets 200 with the same three items.
+
+```mamba
+catalog = [
+  {name: 'Glow lantern', kind: 'gear'}
+  {name: 'Lamp oil', kind: 'potion'}
+  {name: 'Trail boots', kind: 'clothing'}
+]
+listItems = (req, res) ->
+  rows = waitForIt Item.find().sort {name: 1}
+  res.json rows
+
+seedItems = (req, res) ->
+  created = no
+  forEvery item in catalog
+    result = waitForIt Item.updateOne {name: item.name}, {$setOnInsert: item}, {upsert: yes, runValidators: yes}
+    created = yes if result.upsertedCount
+  res.status 201 if created
+  listItems req, res
+
+pack = (req, res) ->
+  rows = waitForIt Holding.find({owner: req.userId}).populate 'item', 'name kind'
+  res.json rows
+
+app.post '/api/items/seed', requireUser, seedItems
+app.get '/api/items', requireUser, listItems
+app.get '/api/pack', requireUser, pack
+```
+
+A pack row comes back with `row.item.name`, `row.item.kind` and `row.qty`. Draw a line between the two fields that came from the catalog. Look for that same division when you build the screen.
+
+### Spend the last bottle once
+
+Append this to `server.mamba`. Read the filter as a question. “Does this owner have a holding for this item **with at least this much left**?”
+
+```mamba
+validateChange = (item, amount) ->
+  refuse 400, 'Check item id' unless validId item
+  unless Number.isSafeInteger(amount) and amount > 0
+    refuse 400, 'Enter a positive whole number'
+
+spend = (ownerId, itemId, amount) ->
+  validateChange itemId, amount
+  filter = {owner: ownerId, item: itemId, qty: {$gte: amount}}
+  update = {$inc: {qty: -amount}}
+  row = waitForIt Holding.findOneAndUpdate filter, update, {returnDocument: 'after'}
+  refuse 409, 'not enough' unless row
+  row
+
+spendRoute = (req, res) ->
+  row = waitForIt spend req.userId, req.body?.item, req.body?.amount
+  res.json row
+```
+
+[MongoDB checks the filter when it updates a document](https://www.mongodb.com/docs/manual/core/write-operations-atomicity/). The first spend finds 1 and decrements it to 0. For the next spend, `qty >= 1` is false. The query returns no document, `refuse` throws and Express 5 forwards the rejection to the error handler we’ll add below.
+
+Two details matter. The amount must be a positive whole number because subtracting a negative amount would give the caller more. And `returnDocument: 'after'` asks for the quantity the browser should show after success.
+
+![](trace:hallTransfer)
+
+### Put the bottle in Sera’s pack
+
+Append the remaining inventory code. The first operation in `credit` creates an empty holding if necessary. The compound index keeps each pair unique. The next operation increments only when the result will fit. For a credit of one, what’s the largest starting quantity that can match?
+
+```mamba
+credit = (owner, item, amount) ->
+  pair = {owner, item}
+  waitForIt Holding.updateOne pair, {$setOnInsert: {qty: 0}}, {upsert: yes}
+  filter = {owner, item, qty: {$lte: 99 - amount}}
+  update = {$inc: {qty: amount}}
+  row = waitForIt Holding.findOneAndUpdate filter, update, {returnDocument: 'after'}
+  refuse 409, 'Pack limit is 99' unless row
+  row
+
+give = (req, res) ->
+  item = req.body?.item
+  amount = req.body?.amount
+  validateChange item, amount
+  refuse 409, 'Pack limit is 99' if amount > 99
+  refuse 404, 'No such item' unless waitForIt Item.exists {_id: item}
+  row = waitForIt credit req.userId, item, amount
+  res.status(201).json row
+
+transfer = (req, res) ->
+  item = req.body?.item
+  amount = req.body?.amount
+  to = waitForIt otherUser req.body?.to, req.userId
+  info = waitForIt mongoose.connection.db.admin().command {hello: 1}
+  refuse 503, 'Transfer needs a replica set' unless info.setName
+  result = waitForIt mongoose.connection.transaction ->
+    yours = waitForIt spend req.userId, item, amount
+    theirs = waitForIt credit to, item, amount
+    {yours, theirs}
+  res.json result
+
+app.post '/api/pack/give', requireUser, give
+app.post '/api/pack/spend', requireUser, spendRoute
+app.post '/api/pack/transfer', requireUser, transfer
+```
+
+Look at the two waits inside `transaction`. If the debit fails, the credit never runs. If the credit fails, the transaction rolls back the debit. The `transactionAsyncLocalStorage` setting above lets [Mongoose pass the transaction session](https://mongoosejs.com/docs/transactions.html#using-asynclocalstorage) to the queries inside both helpers. Without it, these helpers would need the session passed explicitly. Keep the operations in order and the HTTP response **outside** the transaction. The driver can retry the work.
+
+`give` is another practice shortcut. It lets a signed-in user add supplies to their own pack without paying. We keep zero-count holdings, so an empty holding can safely sit there between the two operations. In a real shop you’d also need a rule about who can issue supplies.
+
+### Start listening
+
+Finish `server.mamba`. The API waits for the indexes before accepting requests. The errors below return messages we chose for a reader. Database errors can include private fields, so leave raw errors out of replies.
+
+```mamba
+app.use (req, res) -> res.status(404).json error: 'Not found'
 app.use (err, req, res, next) ->
   return next err if res.headersSent
-  status = err.status or 500
-  status = 400 if err.name in ['CastError', 'ValidationError']
-  status = 409 if err.code is 11000
-  res.status(status).json {error: if status is 500 then 'server error' otherwise err.message}
+  if err.publicMessage
+    return res.status(err.status).json error: err.publicMessage
+  if err.code is 11000
+    return res.status(409).json error: 'Duplicate entry'
+  if err.name in ['CastError', 'ValidationError'] or err.status is 400
+    return res.status(400).json error: 'Check the id or request body'
+  if err.status is 413
+    return res.status(413).json error: 'Request too large'
+  res.status(500).json error: 'Server error'
 
-main = ->
-  panic make Error 'JWT_SECRET is required' unless process.env.JWT_SECRET
-  panic make Error 'MONGODB_URI is required' unless process.env.MONGODB_URI
+start = ->
+  panic 'JWT_SECRET is required' unless process.env.JWT_SECRET
+  panic 'MONGODB_URI is required' unless process.env.MONGODB_URI
+  panic 'PAGE_ORIGIN is required' unless process.env.PAGE_ORIGIN
   waitForIt mongoose.connect process.env.MONGODB_URI
-  waitForAll [User.init(), Message.init(), Item.init(), Holding.init()]
+  waitForIt prepare()
+  waitForAll [Message.init(), Item.init(), Holding.init()]
   port = Number process.env.PORT or 4100
-  app.listen port, -> present "listening on #{port}"
-attempt
-  waitForIt main()
-onFail err
-  complain err.message
-  process.exitCode = 1
-  mongoose.disconnect()
+  app.listen port, '127.0.0.1', (err) ->
+    panic err if err exists
+    present "listening on #{port}"
+
+start().catch (err) ->
+  complain if err.message is 'JWT_SECRET is required' then err.message otherwise 'Check MongoDB and local settings'
+  process.exit 1
 ```
 
-Register Bran, Sera and Ivo with `POST /api/register`, each with a name, an email and a password. Log each account in with `POST /api/login`. Keep each token in a separate terminal session. Then call `POST /api/items/seed` with any one token to seed the catalog.
+In terminal 2, run `npx mamba --strict server.mamba`. Wait for `listening on 4100`. In **terminal 3**, enter `~/projects/hall-api`, clear old settings and check the first refusal.
 
-Bran posts a message to Sera. `GET /api/outbox` with Bran's token includes it, and the populated recipient name is Sera. `GET /api/inbox` with Sera's token includes it, and the populated sender name is Bran. `GET /api/inbox` with Bran's token does not include it. He is not the recipient. `GET /api/messages/:id` with Sera's token returns 200 and the body. The same URL with Ivo's token returns 403. The same URL with Bran's token returns 403. An unused, well-formed ObjectId returns 404. A malformed id returns 400. Write those four statuses down. They are the inbox evidence.
+```bash
+cd ~/projects/hall-api
+unset MONGODB_URI JWT_SECRET PAGE_ORIGIN PORT
+curl -i http://localhost:4100/api/inbox
+```
 
-Give Bran two lamp oils and one short sword with `POST /api/pack/give` and his token, `{ "item": "LAMP_OIL_ID", "amount": 2 }` and then the sword. `GET /api/pack` with his token shows two holdings, quantities 2 and 1, items populated with kinds `potion` and `weapon`. Give him lamp oil again. The pack still has one lamp-oil holding, and the quantity is 3. That is the count evidence. `GET /api/items` shows lamp oil once, with kind and name, and no quantity. Spend one lamp oil as Bran through `POST /api/pack/spend`. The holding quantity is 2. The item document is unchanged. Spend 50. The status is 409. The quantity is still 2. Transfer one to Sera through `POST /api/pack/transfer` with `{ "item": "LAMP_OIL_ID", "amount": 1, "to": "SERA_ID" }` (Sera's id is the one her register call answered with). Bran's holding is 1, and Sera's pack has a lamp-oil holding at 1 that did not exist before. Force the negative bug once, on a branch you throw away: update with `$inc` and no `$gte` filter, from a quantity of 0, and watch `-1` land. Put the filter back. The pack must not be able to store a debt.
+Expect 401 and a JSON error. If you get a connection error, check the API terminal first. A server that hasn’t finished connecting to MongoDB can’t answer that request.
 
-The client is a hall, not a component museum. Login. A compose box whose draft survives a failed post. An inbox list and an outbox list. A catalog list with no counts. A pack list with counts, and a spend control that waits for a 2xx before it changes the number on screen. If the spend returns 409, the number stays. Keys are ids. The token is in the header and in `sessionStorage`, and it is absent from every URL, including the message URL. The message URL has an id. It does not have a token.
+### Try three accounts on the same URL
 
-CORS is the same constraint as the slate. The page origin and the API origin differ. Mount `cors({ origin })` with `PAGE_ORIGIN`, which is `http://localhost:5173`, the origin webpack prints when no other dev server is running. If webpack reports port 5173 is already in use, stop the older practice client and run it again; this configuration does not choose a replacement port. If the browser reports a CORS error, inspect the `OPTIONS` preflight. The CORS middleware normally answers it before `readMessage` runs. A 403 means the request arrived and the recipient check ran. You want to see that 403 in the network panel with Ivo's token, so you know you are looking at the door and not at the browser's refusal to knock.
+Save `verify.mamba` in the API folder. The script makes fresh fictional accounts for each run. It keeps their random passwords and tokens in memory, so you’ll register separate accounts for the browser. Bran’s request falsely names Ivo as its sender. Predict which name Sera will see.
 
-The checkpoint models the recipient door, the two shapes, the kind enum, the holding quantity, and the conditional spend. The running hall is the evidence. This page does not listen on a port.
+```mamba
+grab {randomBytes} from 'node:crypto'
+
+base = 'http://localhost:4100/api'
+check = (ok, label) ->
+  panic make Error label unless ok
+  present 'PASS', label
+
+call = (user, path, data) ->
+  method = if data then 'POST' otherwise 'GET'
+  headers = {}
+  headers.Authorization = "Bearer #{user.token}" if user
+  headers['Content-Type'] = 'application/json' if data
+  body = JSON.stringify data
+  waitForIt fetch base + path, {method, headers, body}
+
+ask = (user, path, status, data) ->
+  response = waitForIt call user, path, data
+  check response.status is status, "#{path} expected #{status}, got #{response.status}"
+  result = waitForIt response.json()
+  if status >= 400
+    check typeof result.error is 'string' and result.body is missing, 'error without letter body'
+  result
+
+account = (name) ->
+  email = "#{name}-#{randomBytes(6).toString 'hex'}@example.test"
+  password = randomBytes(20).toString 'hex'
+  created = waitForIt ask nothing, '/register', 201, {name, email, password}
+  login = waitForIt ask nothing, '/login', 200, {email, password}
+  check created._id is login._id and created.token is missing, 'same account'
+  login
+
+bran = waitForIt account 'Bran'
+sera = waitForIt account 'Sera'
+ivo = waitForIt account 'Ivo'
+body = 'The gate is shut.'
+draft = {sender: ivo._id, recipient: sera._id, body}
+letter = waitForIt ask bran, '/messages', 201, draft
+path = "/messages/#{letter._id}"
+sent = waitForIt ask bran, '/outbox', 200
+received = waitForIt ask sera, '/inbox', 200
+empty = waitForIt ask bran, "/inbox?userId=#{sera._id}", 200
+check sent[0].recipient.name is 'Sera' and empty.length is 0, 'Bran sees only his copy'
+sender = received[0].sender
+check sender._id is bran._id and sender.name is 'Bran', 'sender came from token'
+check sender.email is missing and sender.passwordHash is missing, 'only public fields'
+present 'Inbox', received[0]
+waitForIt ask nothing, path, 401
+mine = waitForIt ask sera, path, 200
+check mine.body is body, 'Sera got the letter'
+waitForIt ask ivo, path, 403
+waitForIt ask bran, path, 403
+waitForIt ask sera, "/messages/#{randomBytes(12).toString 'hex'}", 404
+waitForIt ask sera, '/messages/bad', 400
+```
+
+Run `npx mamba --strict verify.mamba`. Read the line beginning with `Inbox`. Copy just the fictional message id. In `mongosh --host 127.0.0.1 --port 27018 guildhall`, substitute that id below.
+
+```text
+db.messages.findOne({_id: ObjectId("MESSAGE_ID")}, {sender: 1})
+```
+
+Compare the stored `sender` with the object the inbox returned. Which one has a name? Leave the shell with `exit`.
+
+### Make the second write fail
+
+Append this to `verify.mamba`. Before running it, write the two balances you expect after each transfer. Then predict the two statuses from the last-bottle race. Does their order matter?
+
+```mamba
+before = waitForIt ask bran, '/items', 200
+expected = if before.length < 3 then 201 otherwise 200
+items = waitForIt ask bran, '/items/seed', expected, {}
+waitForIt ask bran, '/items/seed', 200, {}
+oil = items.find (row) -> row.name is 'Lamp oil'
+boots = items.find (row) -> row.name is 'Trail boots'
+check items.length is 3 and oil.qty is missing, 'shared catalog'
+present 'Catalog', items
+one = {item: oil._id, amount: 1}
+gift = {one..., to: sera._id}
+balance = (user, expected) ->
+  rows = waitForIt ask user, '/pack', 200
+  matches = rows.filter (row) -> row.item._id is oil._id
+  check matches.length is 1 and matches[0].qty is expected, "#{user.name} has #{expected}"
+  matches[0]
+
+waitForIt ask bran, '/pack/give', 201, {one..., amount: 2}
+waitForIt ask bran, '/pack/give', 201, {item: boots._id, amount: 1}
+waitForIt ask bran, '/pack/give', 201, one
+present 'After two gives', waitForIt balance bran, 3
+waitForIt ask bran, '/pack/spend', 200, one
+waitForIt ask bran, '/pack/spend', 409, {one..., amount: 50}
+waitForIt balance bran, 2
+waitForIt ask bran, '/pack/transfer', 200, gift
+waitForIt balance bran, 1
+waitForIt balance sera, 1
+
+waitForIt ask sera, '/pack/give', 201, {one..., amount: 98}
+waitForIt ask bran, '/pack/transfer', 409, gift
+waitForIt balance bran, 1
+waitForIt balance sera, 99
+race = -> call bran, '/pack/spend', one
+answers = waitForAll [race(), race()]
+codes = answers.map (response) -> response.status
+check codes.sort().join(',') is '200,409', 'only one request spent the last oil'
+waitForIt balance bran, 0
+waitForIt ask bran, '/pack/transfer', 409, {one..., to: ivo._id}
+emptyPack = waitForIt ask ivo, '/pack', 200
+check emptyPack.length is 0, 'no credit after refusal'
+after = waitForIt ask bran, '/items', 200
+check JSON.stringify(items) is JSON.stringify(after), 'same catalog'
+```
+
+Run `npx mamba --strict verify.mamba` again. The same three **names** get new account ids. Check your predictions against the fresh reads.
+
+| Point in this run | Bran’s oil | Sera’s oil |
+|---|---|---|
+| Two gives and a spend of one | 2 | No holding yet |
+| Spend 50 refused | 2 | No holding yet |
+| Transfer one succeeds | 1 | 1 |
+| Sera adds 98 and Bran tries to send one more | 1 | 99 |
+| Two requests each try to spend Bran’s last one | 0 | 99 |
+
+On the fourth line, a 409 by itself proves too little. Read Bran’s holding **after** Sera’s full pack refuses the credit. On the fifth, expect one 200 and one 409. `waitForAll` starts the requests together, but you can’t assume which one reaches the server first. Run the test several times. The filter is the reason the count is safe. A few successful runs alone can’t prove that every possible timing is safe.
+
+### Put the hall on screen
+
+Leave MongoDB and the API running. In terminal 3, create `hall-client` beside `hall-api` using [Build the browser project](/learn/4-10-the-illusionist-s-primer/#build-the-browser-project). Substitute `hall-client` for `primer` in the folder commands. Follow through `src/main.mamba` and stop before the quest rows. Set the HTML title to `Guild Hall`. Add these rules to the existing style block.
+
+```css
+span { flex: 1 1 14rem; overflow-wrap: anywhere }
+p, li { overflow-wrap: anywhere }
+h2 { margin: 1rem 0 .25rem; color: #214f64 }
+ul { margin: 0 }
+```
+
+The [Kofu](/ecosystem/kofujs/) parent owns the token and shows the registration id so someone can address a letter. Adapt the spellbook’s `src/App.mamba` or use this file. The separate storage key keeps the two exercises from overwriting each other. Scripts on this origin can read session storage, so use only trusted code and practice accounts.
+
+```mamba
+grab {Komponent} from '@codecomeup/kofu/core'
+grab {main, h1, form, input, button, p, komponent} from '@codecomeup/kofu/view'
+grab Hall from './Hall.mamba'
+
+base = 'http://localhost:4100'
+key = 'hallToken'
+
+blueprint App inheritsFrom Komponent
+  state: ->
+    token: sessionStorage.getItem(key) or ''
+    name: ''
+    email: ''
+    password: ''
+    notice: ''
+    busy: no
+
+  logout: =>
+    sessionStorage.removeItem key
+    @setState {token: '', name: '', email: '', password: '', notice: ''}
+
+  enter: (event) =>
+    event.preventDefault()
+    return if @state.busy
+    action = event.submitter?.value or 'login'
+    name = @state.name
+    email = @state.email
+    password = @state.password
+    @setState {busy: yes, notice: ''}
+    attempt
+      response = waitForIt fetch "#{base}/api/#{action}", {
+        method: 'POST'
+        headers: {'Content-Type': 'application/json'}
+        body: JSON.stringify {name, email, password}
+      }
+      data = waitForIt response.json()
+      unless response.ok
+        return @setState notice: data.error
+      if action is 'register'
+        return @setState notice: "Registered. Copy your id to share with a sender and log in. #{data._id}"
+      sessionStorage.setItem key, data.token
+      @setState {token: data.token, password: ''}
+    onFail err
+      @setState notice: 'Check the API connection'
+    regardless
+      @setState busy: no
+
+  present: ->
+    token = @state.token
+    name = @state.name
+    email = @state.email
+    password = @state.password
+    notice = @state.notice
+    busy = @state.busy
+    if token
+      return komponent Hall, {token, apiBase: base, logout: @logout}
+    display = (event) => @setState name: event.target.value
+    address = (event) => @setState email: event.target.value
+    secret = (event) => @setState password: event.target.value
+    main =>
+      h1 'Guild Hall'
+      p 'For a new account, use at least 15 characters and at most 72 UTF-8 bytes.'
+      form {onsubmit: @enter}, ->
+        input {'aria-label': 'Name', placeholder: 'Name for registration', value: name, oninput: display, disabled: busy}
+        input {type: 'email', 'aria-label': 'Email', placeholder: 'Email', value: email, oninput: address, disabled: busy}
+        input {type: 'password', 'aria-label': 'Password', placeholder: 'Password', value: password, oninput: secret, disabled: busy}
+        button {value: 'login', disabled: busy}, 'Log in'
+        button {value: 'register', disabled: busy}, 'Register'
+      p {role: 'status'}, notice
+
+share App
+```
+
+In `src/Hall.mamba`, try drawing the four lists from memory first. Which ones need a second account’s name? Which one has quantities? Now follow one click on **Spend one** from the button to the request and back to the row.
+
+```mamba
+grab {Komponent} from '@codecomeup/kofu/core'
+grab {main, h1, h2, form, input, button, p, ul, li, span} from '@codecomeup/kofu/view'
+
+blueprint Hall inheritsFrom Komponent
+  state: ->
+    inbox: []
+    outbox: []
+    items: []
+    pack: []
+    recipient: ''
+    draft: ''
+    notice: ''
+    busy: yes
+    loaded: no
+
+  komponentDidMount: ->
+    @controller = make AbortController()
+    @run 'load'
+
+  komponentWillUnmount: -> @controller.abort()
+
+  request: (path, data) =>
+    {token, apiBase, logout} = @props
+    {signal} = @controller
+    method = if data then 'POST' otherwise 'GET'
+    headers = {Authorization: "Bearer #{token}"}
+    headers['Content-Type'] = 'application/json' if data
+    body = JSON.stringify data
+    response = waitForIt fetch "#{apiBase}/api/#{path}", {method, headers, body, signal}
+    if response.status is 401 and not signal.aborted
+      logout()
+      panic 'Session ended'
+    result = waitForIt response.json()
+    unless response.ok
+      err = make Error result.error
+      err.notice = "#{response.status} · #{result.error}"
+      panic err
+    result
+
+  run: (action, value) =>
+    {signal} = @controller
+    @setState {busy: yes, notice: ''}
+    attempt
+      if action is 'load'
+        [inbox, outbox, items, pack] = waitForAll [
+          @request 'inbox'
+          @request 'outbox'
+          @request 'items'
+          @request 'pack'
+        ]
+        return if signal.aborted
+        return @setState {inbox, outbox, items, pack, loaded: yes}
+      if action is 'send'
+        waitForIt @request 'messages', {recipient: @state.recipient.trim(), body: @state.draft}
+        return if signal.aborted
+        @setState {draft: '', notice: 'Sent'}
+        outbox = waitForIt @request 'outbox'
+        return @setState {outbox} unless signal.aborted
+      if action is 'read'
+        letter = waitForIt @request "messages/#{value}"
+        return @setState {notice: letter.body} unless signal.aborted
+      if action is 'take'
+        waitForIt @request 'pack/give', {item: value, amount: 1}
+        pack = waitForIt @request 'pack'
+        return @setState {pack, notice: 'Added one'} unless signal.aborted
+      if action is 'spend'
+        row = waitForIt @request 'pack/spend', {item: value, amount: 1}
+        return if signal.aborted
+        pack = @state.pack.map (old) ->
+          if old._id is row._id then { old..., qty: row.qty } otherwise old
+        @setState {pack, notice: 'Spent one'}
+    onFail err
+      unless signal.aborted
+        @setState notice: err.notice or 'Check the list before retrying.'
+    regardless
+      @setState {busy: no} unless signal.aborted
+
+  compose: (event) =>
+    event.preventDefault()
+    @run 'send' unless @state.busy
+
+  takeOne: (id) => => @run 'take', id
+  spendOne: (id) => => @run 'spend', id
+  readOne: (id) => => @run 'read', id
+
+  present: ->
+    locked = @state.busy or not @state.loaded
+    address = (event) => @setState recipient: event.target.value
+    write = (event) => @setState draft: event.target.value
+    refresh = => @run 'load'
+    main =>
+      h1 'Guild Hall'
+      button {onclick: @props.logout}, 'Log out'
+      button {onclick: refresh, disabled: @state.busy}, 'Refresh'
+      h2 'Compose'
+      form {onsubmit: @compose}, =>
+        input {'aria-label': 'Recipient id', placeholder: 'Recipient id', value: @state.recipient, oninput: address, disabled: locked}
+        input {'aria-label': 'Message', placeholder: 'Message', value: @state.draft, oninput: write, disabled: locked}
+        button {disabled: locked}, 'Send'
+      p {role: 'status'}, @state.notice
+      if @state.loaded
+        h2 'Inbox'
+        ul =>
+          forEvery letter in @state.inbox
+            li {key: letter._id}, =>
+              span "#{letter.sender.name} · #{letter.body}"
+              button {disabled: locked, onclick: @readOne(letter._id)}, 'Open'
+        h2 'Outbox'
+        ul =>
+          forEvery sent in @state.outbox
+            li {key: sent._id}, "#{sent.recipient.name} · #{sent.body}"
+        h2 'Catalog'
+        ul =>
+          forEvery item in @state.items
+            li {key: item._id}, =>
+              span "#{item.name} · #{item.kind}"
+              button {disabled: locked, onclick: @takeOne(item._id)}, 'Take one'
+        h2 'Pack'
+        ul =>
+          forEvery row in @state.pack
+            li {key: row._id}, =>
+              span "#{row.item.name} #{row.qty} · #{row.item.kind}"
+              button {disabled: locked, onclick: @spendOne(row.item._id)}, 'Spend one'
+
+share Hall
+```
+
+Watch the two ids the button and the list use. The button sends the **item** id. The response names the **holding** that changed. The expression `{old..., qty: row.qty}` keeps the populated item already on screen and replaces only the quantity. Replacing the entire row with the spend reply would lose the item’s name.
+
+An ordinary failure leaves the draft in the form. A 401 ends the session and clears the private screen, just as in the spellbook. If the send succeeds but the outbox refresh fails, check the outbox before trying to send again.
+
+Run `npm run dev` and open `http://localhost:5173`. The script above has stocked the catalog. If it’s empty, run the complete API check first and choose **Refresh**.
+
+### Predict the page check
+
+What if Bran spends all three bottles while Sera still has one? This small model uses names as keys and runs entirely on the page. Try changing the key in both functions to just `item.name`. Which check fails first? Restore the owner before continuing.
 
 ```mamba run=checkpoint-4-15
-check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic make Error message
-  present "PASS:", message
+check = (ok, label) ->
+  panic make Error label unless ok
+  present 'PASS', label
 
-readMessage = (message, userId) ->
-  if String(message.recipient) isnt String userId
-    return {
-      status: 403
-      body: nothing
-    }
-  status: 200
-  body: message.body
-letter =
-  id: "m1"
-  sender: "bran"
-  recipient: "sera"
-  body: "The gate is shut."
-check readMessage(letter, "sera").status is 200, "the recipient can read the message"
-check readMessage(letter, "ivo").status is 403 and readMessage(letter, "ivo").body is nothing, "a third account is forbidden"
-check readMessage(letter, "bran").status is 403, "the sender uses the outbox, not this read"
+letter = {sender: 'Bran', recipient: 'Sera', body: 'The gate is shut.'}
+openLetter = (user) ->
+  return {status: 403} unless letter.recipient is user
+  {status: 200, body: letter.body}
 
-relation = (kind :: String) ->
-  if kind is "message"
-    return "one-to-many"
-  if kind is "holding"
-    return "many-to-many"
-  panic "unknown relation"
-check relation("message") is "one-to-many", "one sender and one recipient is one-to-many"
-check relation("holding") is "many-to-many", "a holding joins an owner to a catalog item"
-kinds = ["potion", "weapon", "armor"]
+check openLetter('Sera').body is letter.body, 'Sera opens the letter'
+check openLetter('Bran').status is 403, 'Bran uses the outbox'
+check openLetter('Ivo').body is missing, 'Ivo gets no text'
 
-acceptKind = (kind :: String) ->
-  kinds.indexOf(kind) isnt -1
-allowedKinds = ["potion", "weapon", "armor"]
-allAccepted = _.every allowedKinds, acceptKind
-check allAccepted, "kind is potion, weapon, or armor"
-check acceptKind("scroll") is no, "a kind outside the enum is rejected"
+oil = {name: 'Lamp oil', kind: 'potion'}
+kinds = ['potion', 'gear', 'clothing']
+check kinds.includes(oil.kind) and not kinds.includes('scroll'), 'catalog kinds'
 
-give = (holdings, owner :: String, item :: String, amount :: Number) ->
-  key = owner + ":" + item
-  unless holdings[key]
-    holdings[key] = {
-      owner: owner
-      item: item
-      qty: 0
-    }
-  holdings[key].qty += amount
-  holdings[key]
 pack = {}
-give pack, "bran", "lamp-oil", 2
-again = give pack, "bran", "lamp-oil", 1
-check _.keys(pack).length is 1 and again.qty is 3, "two gives of one item share one holding"
+give = (owner, item, amount) ->
+  key = "#{owner}:#{item.name}"
+  pack[key] = (pack[key] or 0) + amount
 
-spend = (holding, amount :: Number) ->
-  if holding.qty < amount
-    return {
-      ok: no
-      qty: holding.qty
-    }
-  ok: yes
-  qty: holding.qty - amount
-check spend({
-  qty: 2
-}, 1).qty is 1, "a spend that fits decreases the holding"
-refused = spend {
-  qty: 0
-}, 1
-check refused.ok is no and refused.qty is 0, "a spend past zero is refused and the quantity stays"
+spend = (owner, item, amount) ->
+  key = "#{owner}:#{item.name}"
+  unless Number.isSafeInteger(amount) and amount > 0
+    return 400
+  return 409 if (pack[key] or 0) < amount
+  pack[key] -= amount
+  200
 
-catalogUntouched = (item) ->
-  item.kind is "potion" and item.qty is missing
-check catalogUntouched({
-  name: "Lamp oil"
-  kind: "potion"
-}) is yes, "quantity is not a catalog field"
-present "ok: checkpoint-4-15"
+give 'Bran', oil, 2
+give 'Bran', oil, 1
+give 'Sera', oil, 1
+check Object.keys(pack).length is 2 and pack['Bran:Lamp oil'] is 3, 'one count per pair'
+check spend('Bran', oil, 50) is 409 and pack['Bran:Lamp oil'] is 3, 'refusal keeps three'
+check spend('Bran', oil, 3) is 200 and pack['Bran:Lamp oil'] is 0, 'Bran spends all three'
+check pack['Sera:Lamp oil'] is 1 and oil.qty is missing, 'Sera keeps one and the catalog stays shared'
+present 'ok: checkpoint-4-15'
 ```
+![](checkpoint:checkpoint-4-15)
 
 ## Where it breaks
 
 ![](diagram:session-4-15/fig2-diagnosis)
 
-### Mail leak
+### A correct inbox hides a mail leak
 
-`GET /api/messages/:id` returns the document whenever the id exists. The recipient was never compared to the token. Ivo is logged in, so the middleware is green, and the handler treats "a real id" as "you may read it." Sera's body shows up in Ivo's network panel. Your inbox screen still looks correct, because Sera's screen loads `GET /api/inbox`, which filters by her id. You tested the list. You did not test the door. The leak lives on the by-id route, which the list does not use.
+If the inbox looks right and Ivo gets the letter by id, trace the route for **Open**. Does a successful lookup send JSON before checking the recipient? If Sera gets 403 too, check whether you compared an ObjectId directly with a string. If the browser can’t read any status, look at the `OPTIONS` request and compare the page origin to `PAGE_ORIGIN`. A failed CORS check and a readable 403 need different fixes.
 
-Load the message, 404 when it is missing, and 403 when `String(message.recipient)` is not the token user. Do that before `res.json`. Then repeat the four calls: recipient, sender, stranger, unknown id. You want 200, 403, 403, 404. If the recipient gets 403, the comparison is rejecting a valid reader because the ObjectId and the string never match. Convert both ids to strings. If Ivo gets 200, the comparison is not in the handler you are hitting. Search for other `findById` calls on `Message`. A debug route you added and forgot is this bug with a second path. Delete it.
+### Sera’s count moves when Bran spends
 
-The inbox has a cousin of the same hole. `GET /api/inbox?userId=` that uses the query value instead of `req.userId` is a list-shaped leak. Ignore every user id in the query string and the body for this route. The token is the recipient. An outbox that trusts a sender id from the client has the same shape. The verified token identifies the sender.
+Compare `GET /api/items` and `GET /api/pack`. Find the id on the updated document. Is it a catalog item or a holding? A count belongs beside the populated `item`. If the server’s reply is right but the page is blank, look for `row.item.qty` in the view. If two rows appear for the same pair, inspect `db.holdings.getIndexes()` in the hall database. Look for one unique index containing both fields.
 
-### Quantity as a catalog field
+### Can a count really go below zero?
 
-Buying a potion changed the catalog, so every user lost one. Or the shop screen shows a count, you spend, and Sera's catalog view drops even though her pack was empty. `qty` is on the item. The update in the spend handler targets `Item`. The holding collection is empty, or it is missing, and the pack UI reads `item.qty` because that was the field that existed.
+Prove it without changing a user’s pack. In the local API folder, save `probe.mamba`. Run it only with this exercise’s replica set and local settings. The script uses a separate practice collection, shows the result of an unchecked decrement and always asks MongoDB to abort the experiment.
 
-Remove `qty` from the item schema. Put it on the holding. Change give and spend to update holdings, filtered by `owner` and `item`. Read the catalog route's JSON and confirm the field is gone. Read the pack route's JSON and confirm the number is on the holding, beside a populated item that has `name` and `kind`. Seed data that included a quantity needs to be re-seeded without it. An old document in MongoDB can still have the field even after you remove it from the schema, because MongoDB does not drop a field when the schema stops mentioning it. Remove only the obsolete field from the affected practice documents, preserving their ids so existing holdings still refer to them. The enum still rejects `scroll`. That rejection is the kinds evidence, and it only means something if the documents were saved by the model and not hand-edited in the shell to sneak a fourth kind past validation.
+```mamba
+grab 'dotenv/config'
+grab mongoose from 'mongoose'
 
-A holding with a quantity, and a catalog without one, also keeps populate honest. You populate `item` to get the name and the kind. You read `qty` from the holding, which was never populated, because it was never a ref. If the screen reads `holding.item.qty`, it is looking for a number the catalog does not have, and it will render blank or zero and hide a real pack. The number is `holding.qty`.
+attempt
+  waitForIt mongoose.connect process.env.MONGODB_URI
+  db = mongoose.connection.db
+  rows = db.collection 'practice_counts'
+  session = waitForIt mongoose.startSession()
+  attempt
+    session.startTransaction()
+    test = waitForIt rows.insertOne {qty: 0}, {session}
+    filter = {_id: test.insertedId}
+    waitForIt rows.updateOne filter, {$inc: {qty: -1}}, {session}
+    row = waitForIt rows.findOne filter, {session}
+    present 'Unguarded', row.qty
+  regardless
+    waitForIt session.abortTransaction()
+    waitForIt session.endSession()
+regardless
+  waitForIt mongoose.disconnect()
+```
 
-### Negative pack
+Run `npx mamba --strict probe.mamba`. Expect `Unguarded -1`. This raw update skips the model. Even on a Mongoose update, a schema minimum can’t replace the condition in the write. Copy the filter from `spend` onto paper and cross out the part missing in the probe.
 
-A transfer subtracted past zero because the update was not conditional. The holding went to `-1` and the UI showed a debt. The handler loaded the holding, did `qty - amount` in MambaScript, and saved. A second click raced the first. Or a single click on an empty pack wrote the negative because nothing in the update's filter required `qty` to be large enough. The schema's `min: 0` stayed quiet because the update path did not run validators, or because `$inc` never consulted it.
-
-Put `qty: { $gte: amount }` in the same `findOneAndUpdate` as the `$inc` downward. If the call returns null, respond 409 and do not credit the other account. Refuse a non-integer and refuse an amount below 1, so a client cannot send `-3` and turn a decrement into an increment. After the fix, spend from zero and read the holding back. The quantity is still zero, or the holding is absent if you delete rows at zero. It is not negative. Reload the client. The number on the screen comes from that read, not from a local `qty - 1` you applied before the response. The saved-too-early habit would show the debt even when the server refused. Wait for the 2xx, then render the `qty` from the body.
-
-The simplest choice is to keep zero-quantity holdings. If you remove them, include `qty: 0` in the delete filter alongside the holding id. A concurrent credit can otherwise refill the holding between the spend and the cleanup. Never delete on a 409.
+If a transfer reports 503, the API reached a standalone database and stopped before debiting. Check the process in terminal 1, the `hall` replica set name, port 27018 and the API terminal’s exported settings. A wrong set name in the URI can also prevent startup entirely. Restart the API after fixing its settings. Keep the transaction in place.
 
 ## Your turn
 
-Build the hall on your machine.
+1. Register Sera, Bran and Ivo in the browser using fictional addresses and separate practice passwords. Keep their ids and login details privately for later sessions. A duplicate address should get 409. A wrong password should get 401.
+2. Log in as Bran. Enter an invalid recipient id, write the first letter and press **Send**. The draft should survive. Replace only the id with Sera’s and send both letters from the opening. Confirm there are two outbox rows. Log out.
+3. Log in as Sera, open the first letter and inspect the message request in the Network panel. Check its status and URL. Repeat with a pack request. The token belongs in the authorization header. Keep headers and tokens out of your notes. Log in as Ivo and confirm his inbox is empty. Which test in `verify.mamba` goes further?
+4. As Bran, take lamp oil twice. Spend one, reload and spend the last. Click **Spend one** again. Look for 409 and a count of 0. Slow the connection in the Network panel, take one more bottle and spend it. Does the quantity change while the server is still deciding? Restore the normal connection.
+5. Add cases to `verify.mamba` for a negative amount, a fraction, a string and a missing item. Expect 400 and reread the balance. Make two simultaneous gives to a new account for the same item. Check that there’s one holding and both successful gives count.
+6. Stop the webpack server with **Ctrl+C** and run `npm run build` in the client. Confirm you can start the API and client again with the saved database. The page check alone can’t exercise the database, server or browser.
 
-1. Users, with a name, a unique email, a password hash, register, login, and a bearer middleware. Audience `guild`. Secret from the environment.
-2. Messages with `sender` and `recipient`. Inbox and outbox filter by the token. `GET /api/messages/:id` returns 403 when the token user is not the recipient, including when the token user is the sender. 404 when the id does not exist. 200 for the recipient, with the body.
-3. Prove the inbox evidence with three accounts. Bran sends to Sera. Bran's outbox shows it. Sera's inbox shows it. Ivo's get-by-id is 403. Bran's get-by-id is 403.
-4. Items with `kind` limited to `potion`, `weapon`, and `armor`. No quantity on that schema. Seed three items through `POST /api/items/seed`. A bad kind is rejected.
-5. Holdings with `owner`, `item`, and `qty`, and a compound unique index on owner plus item. Give twice. One row, summed quantity. Populate `item` on the pack query.
-6. `POST /api/pack/spend` and `POST /api/pack/transfer` go through the conditional update. A spend larger than `qty` is 409 and leaves the number unchanged. The catalog document is unchanged. The client shows the new quantity only after a 2xx.
-7. Confirm a message URL does not contain the token, and a pack request does not either.
+### Look over Sera’s shoulder
 
-Keep the API and the client in folders you can run with two commands. Write down the ports: `4100` for the API and `5173` for the page. There is no third command that copies the process onto a machine in a data center. If a tutorial you are reading starts talking about a public IP, close it. That work is not this session.
+Compare your result from step 3 with Sera’s screen after the first letter arrived. She chose **Open** beside Bran’s name. The words above Inbox came from a second request. Find it in the Network panel.
+
+![](checkpoint:letter)
+
+Sign back in as Sera. With an empty pack, choose **Take one** beside Lamp oil. Look below the catalog before you spend it.
+
+![](checkpoint:stock)
+
+Choose **Spend one** twice, waiting for the first reply. The first spend succeeds. What tells you why the next one failed?
+
+![](checkpoint:spent)
+
+These screens use fresh accounts. The verification script created its own players with the same names. Compare account IDs if your numbers differ.
 
 ## The quest
 
 ![](diagram:session-4-15/fig3-evidence)
 
-Write `HALL.md` in the API project.
+Write `HALL.md` in `hall-api`. Give a future tester enough evidence to repeat your work.
 
-- Inbox. The three accounts, the body Bran sent, the outbox status, the inbox status, Ivo's status on the id, and Bran's status on the id. One sentence on why the sender is 403 on that route and still able to see the letter.
-- Kinds. The three seeded items and their kinds, and the validation error from testing an invalid kind with `waitForIt Item.validate {name: 'Scroll', kind: 'scroll'}` in an isolated model test.
-- Count. The holding after two gives of the same item: one row, one quantity. The catalog JSON for that item, showing the absence of a quantity. The status and the quantity after a spend that does not fit.
-- Shapes. Which link is one-to-many, and which link is the join. Where `qty` lives. Where `role` lived last session, and why a message does not have a role or a quantity.
-- Disk. One populated inbox payload, and what `mongosh` still shows for `sender` on that message. Populate filled the result.
+- **Inbox.** Name the three characters and the fictional letter. Record the outbox and inbox statuses, then the four reads for Sera, Ivo, Bran and an unused valid id. Include the malformed id and missing token checks separately. Explain why Bran can see his copy.
+- **Kinds.** List the three items and their kinds. Include the actual `scroll` validation failure.
+- **Count.** Show one holding after both gives and the matching catalog entry. Record the oversized spend, both statuses in the race and the balances on both sides of each transfer.
+- **Shapes.** Draw both one-to-many links and the many-to-many join. Place `qty` on the drawing. Where did `role` live last session? Why would making the message pair unique lose the bridge directions?
+- **Disk.** Compare the sender in one fictional inbox result with the ObjectId you found on disk. Include your observation from the aborted negative-count experiment.
 
-Use the four recipient-read statuses and the pack invariants above as the comparison contract for your own hall. Keep its implementation and evidence in your learner repository. The [Cafe example](/examples/mambascript-cafe/) provides a second full-stack design to inspect, but it has its own domain and authentication contract; do not substitute its routes for the hall routes used in later lessons.
+Record the startup commands and ports for the database, API and page. Keep each project in its own Git repository on `main`. Review the staged files in both, including the lockfiles. Check `git check-ignore .env` in the API and keep real settings, passwords, tokens, hashes and database files out of both commits. Commit the API with its note and the client with its source. Stop the two apps and then the local hall database with **Ctrl+C** in their terminals.
 
-Commit the hall and the note. Leave secrets out of the commit. This is the last project of the unit. It is finished when the three evidence lines are true on your machine, with the process you started and the process you can stop.
+### Let two tabs compete for one potion
+
+Try **Who gets the last potion?** in [Kofu database integration](https://kofu.codecomeup.com/docs/database/). This smaller exercise uses the MongoDB driver directly. Which part of the update plays the same role as the quantity check in `spend`?
+
+![](checkpoint:potion)
 
 ## Side quests
 
-Changing an id to read someone else's mail is the broken-access-control case, a pack of items is a composite if kits ever nest, and an index on the holding's owner is what keeps the pack from scanning every row, so read those three sheets with the hall in front of you.
+Read the broken access control sheet with Ivo’s request in front of you. Which check would still be necessary if the page hid every message link? For the indexing sheet, try to explain why an index beginning with `owner` helps the pack query. For the composite pattern, sketch a travel kit that contains a lantern and another kit. Where would you count each part?
 
 ## Before next session
 
-The next unit is the cheat skill, prompting. You will aim a model at a hall like this one: a route, a schema, a screen. The model will write something that looks like `readMessage` and returns the document as soon as the id exists. You will only catch that if you can already say, without the model, that the recipient has to match the token. Prompting does not replace the checks you just built. It produces drafts of them, quickly, including the drafts that skip the check. The cloud, a VPS you rent and leave running, comes after that unit. This session does not put the hall on one. Nothing here copies the process off your machine, opens a public port, or keeps the API up after you stop it. For local-only access, pass `'127.0.0.1'` as the second argument to `app.listen` before the callback. Omitting a host may bind all interfaces. When a VPS shows up later, it will be a new problem, about a machine that stays on, and you will want the prompting unit between you and that machine so you can tell a generated config from a config you mean. Until then, shut the process down when you are done. The letters are in MongoDB. The server is a process. You already know the difference.
+Keep your `readMessage` function and the four read results close together. In [5.1](/learn/5-1-awakening-the-cheat-skill/) you’ll compare two requests for that handler using a chat tool or the supplied examples. Imagine it produces a short, tidy function that finds the right letter and returns it. Which account would you try first to decide whether to keep the answer?

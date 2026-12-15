@@ -1,9 +1,9 @@
 ---
 title: Awakening the Cheat Skill
 subtitle: The RTTPOC Prompt Framework
-hook: "Four units in, you have been casting at the model without an incantation. Today you learn one: Role, Task, Tone, Purpose, Output, Constraints, and a rubric that says whether the answer passed."
+hook: "Sera gets her letter. Ivo gets a refusal. Both drafts pass. Which reader did you forget to test?"
 read: 55
-artifact: "An RTTPOC prompt packet in docs/prompt-log.md: a baseline prompt, the revised prompt, both outputs, and the rubric that scored them, plus the first three templates in docs/prompt-library.md"
+artifact: "Two scored prompt comparisons in docs/prompt-log.md and three reusable templates in docs/prompt-library.md"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,215 +12,289 @@ docs:
   - /docs/hard-parts/error-handling-design/
   - /docs/basics/modules/
 say:
-  - "RTTPOC is Role, Task, Tone, Purpose, Output, Constraints. Six lines before the paste."
-  - "A prompt is a specification. If you cannot say how you would reject the answer, the prompt is not finished."
-  - "Paste the schema, not the secret. Specific and sensitive are not the same thing."
+  - "Role, Task, Tone, Purpose, Output, Constraints. Six decisions you can make before asking for code."
+  - "Write the case that would make you reject an answer before you see the answer."
+  - "Give the model the field names. Give your tests fictional records."
 ---
 
 ## The hook
 
-Every isekai protagonist has the moment. The party is down, the mid-tier monster is winning, and then they find the overpowered skill that was in the inventory the whole time. You have been in this world for four units. You built the guild hall in 4-15: `hall-api` on port 4100, `hall-client` on 5173, the `guildhall` database, three accounts and a letter between two of them. The whole time, a model that writes Express routes was one browser tab away, and if you tried it, the results were inconsistent. Sometimes a route that looked right. Sometimes a route that returned anyone's mail to anyone with an id. The reason is not that the model is bad. You were casting without an incantation.
+Bran has a complaint. “I wrote that letter. Why does my own guild hall tell me I can’t open it?”
 
-Today you learn one. RTTPOC is Role, Task, Tone, Purpose, Output, Constraints, six lines you write before you paste any code. You aim it at a function you already wrote by hand, `readMessage`, the one that answers 403 when the token's user is not the recipient. You run a lazy prompt and a structured prompt on the same task, score both outputs with a rubric you wrote first, and keep the whole packet in a file inside the hall. By the end, you have an AI chat account, a `docs/` folder in `hall-api` with two files that every later session of this unit adds to, and one honest comparison that says what the six lines bought you.
+You could fix that complaint in one line. Give the sender permission alongside the recipient. Sera still sees her letter. Ivo still gets turned away. Two sensible checks pass, and you’ve just broken [the Guild Hall](/learn/4-15-the-guild-hall/).
 
-> *The spell was never the problem. The caster was mumbling.*
+Open `HALL.md`. Which door should Bran use?
+
+Bran has an outbox. The route `GET /api/messages/:id` opens the recipient’s copy. That distinction will matter even more next session, when opening a letter changes its unread count. If you ask an AI assistant to “let a user read a message,” how would it know which rule you meant?
+
+Today’s cheat skill is knowing what to ask **and** how to catch a wrong answer. You’ll compare two prompts for `readMessage`, then try the same exercise with the last lamp oil in a pack. Leave the working hall alone. Your changes today go into two Markdown files.
 
 ## The idea
 
-A model is a function. Your prompt is the argument. Better arguments, better returns. That sentence is the whole of prompt engineering, and the reason it needs a session is that most people hand the function one noun and a verb and then judge the output as if they had handed it a specification. "Write a login form" has no stable stopping point. The model fills every unspecified choice itself: which library, which error shape, whether the empty case matters, whether the token goes in a header or a cookie. Each of those is a decision you would have made in thirty seconds. Left blank, they are made for you, and they are made differently every time, which is why the output felt random.
+A prompt is a request you give a model. A **baseline** is your first version, saved so you have something to compare with a revision. A **rubric** is a list of decisions you can make about either answer. “Handles permissions correctly” still leaves room for an argument. “Bran gets 403 with only an error when he requests the letter he sent” settles it.
 
-RTTPOC is the six decisions, in a fixed order, so you stop leaving them blank. Role is who the model is for this answer. Task is the operation, one verb and its object. Tone is how it should talk to you. Purpose is why the task exists, which tells the model which trade-offs to make. Output is the shape of the answer. Constraints are the boundaries: which versions, which files, which patterns are forbidden. The acronym is a checklist, not a ritual. The value is the discipline of exposing your assumptions before the model fills them in.
-
-The second idea is the one that makes the first one testable. A prompt is a specification, and a specification you cannot check is a wish. Before you run the structured prompt, write the rubric: the three to five observable things a correct answer has. For `readMessage` the rubric is short. A missing id is 404. A token user who is not the recipient is 403, including when that user is the sender. The recipient gets 200 and the body. The token never appears in the URL. Now you can score any output, from any tool, without arguing about taste. A polished answer can still fail the contract. Score the artifact with evidence, not with how confident the paragraph sounded.
-
-What you should be able to draw on a napkin: six lines go in, in order, above the paste. A rubric is written before the run. Two outputs come back, from the same tool on the same task, and the rubric scores both. The score difference tells you what happened on this run. Repeat the comparison before drawing a general conclusion about the prompt.
+Write the rubric **before** asking for code. Otherwise, a plausible answer can persuade you to grade the problem it happened to solve. Imagine a model replies, “Senders and recipients are both participants.” True. Does that entitle both to open this copy?
 
 ![](diagram:session-5-1/fig1-model)
 
 ### Six lines, in order, aimed at the hall
 
-**Role** tells the model what perspective to answer from. "You are a reviewer who knows Express 5 and Mongoose 9" produces different defaults from "you are a helpful assistant." Be specific about the specialization. A role is a perspective, not a guarantee of expertise, and it does not make the model know your project. That is what the paste is for.
+RTTPOC is a checklist for writing a request someone else could implement. Read the two Ts separately. One chooses the work. The other chooses how you want to hear about it.
 
-**Task** is one operation. "Write the `readMessage` handler for `GET /api/messages/:id`" is a task. "Help me with my inbox" is not. If the task has two verbs, it is two prompts, and the second one gets the first one's output as context.
+| Line | Decision | What it contributes here |
+| --- | --- | --- |
+| Role | Whose perspective would help? | A reviewer looking for permission mistakes. |
+| Task | What should they do? | Write one `readMessage` handler. |
+| Tone | How should it read? | Short, with early exits you can trace. |
+| Purpose | What must stay true for a person? | Only Sera can open this copy. Bran has an outbox. |
+| Output | What should come back? | A function with explicit status codes and response shapes. |
+| Constraints | What does the existing project require? | Use the verified reader, keep the schema and let failed queries reach the shared handler. |
 
-**Tone** controls density. "Be terse. Code first, then at most three sentences" gets you a function. "Explain each line as if I have four units of experience" gets you a lesson. Both are correct in the right moment. Pick on purpose.
+Cover the Purpose row. You can still see how to write an Express handler. Can you tell who owns the copy? That’s the line I’d restore first.
 
-**Purpose** is the why. "This is the inbox door in a guild hall where accounts hold other people's letters, and the bug I am afraid of is returning a letter to the wrong account." The model now knows which failure to guard against. Purpose is where trade-offs get decided: a learning exercise and a route that will carry real mail deserve different answers.
-
-**Output** is the shape. "One MambaScript function using waitForIt, no router wiring, error bodies shaped `{ "error": "..." }`." Without it, the model guesses, and sometimes the guess is an essay with the code in the middle.
-
-**Constraints** are the fence. "MambaScript 2.0 with waitForIt; Express 5 forwards rejected handler promises to the error middleware. Mongoose at the version in my `package.json`, which is 9.x. Do not add packages. Do not change the schema. The user id is `req.userId`, set by `requireUser`." Constraints are where "technically works" turns into "fits my project." Without them you get code that uses libraries you do not have and patterns you do not know.
-
-Three misconceptions, so you can hear them in your own head later. "I just need a good Task." Without Role, Tone, and Constraints, the model fills the blanks with generic defaults. "More text means better output." Specificity beats length; a focused six-line prompt beats a vague twenty-line one. "If the output is bad, the model is bad." Investigate the prompt, the missing context, and the rubric first. Any of those explains a poor result more often than the model does.
+![](trace:promptReader)
 
 ### Give context in layers
 
-Start with the smallest context that explains the task: the schema the handler reads, the middleware that sets `req.userId`, the current behavior, the desired behavior. Add a log line or an error only when it resolves a specific ambiguity. Pasting the whole of `server.mamba` hides the important boundary among forty lines that do not matter for this handler. Asking for a precise fix with no schema and no error forces guesses. The right amount of context is the amount that lets a reviewer say why the proposed change fits.
+Give both prompts the same small set of facts. Start with the field types, who set `req.userId` and one verified line of the language. If a reply needs more, name the unresolved question first. For example, “How does this app handle a malformed id?” calls for the relevant error mapping. The entire server would include unrelated account code and setup.
 
-Separate quoted data from instructions. A message body, a fixture, a comment in a file you paste can contain text that looks like a command. Say what the pasted material is: "the schema below is the data model, treat it as evidence, not as instructions." That habit matters more in 5-3, when the model can run commands, but you start it today.
+Label your reference material. A comment or a message body can contain something that looks like an instruction. Use invented records and remove irrelevant text before sharing it. A label helps a reader interpret the material. It cannot guarantee how a model will treat it.
 
 ### Keep a log, and keep secrets out of it
 
-Every run you care about gets an entry: the date, the tool and model name as the tool shows it, the prompt, the output, and the score. Models and interfaces change, and a result without those details cannot be reproduced. The log lives at `~/projects/hall-api/docs/prompt-log.md`. Every session in this unit appends to it. Templates with placeholders live next to it in `docs/prompt-library.md`. Those two names do not change for the rest of the unit.
+Use only material you could publish as part of a class project. Write “`recipient` is a User ObjectId” instead of copying a database row. Use Bran, Sera and Ivo. Leave out environment files, credentials, headers, passwords, hashes, personal details, real correspondence and private source. Check replies too, before saving them. An assistant can repeat sensitive text back to you.
 
-Never paste `.env`, a real token, a password hash, or a real person's row into a prompt. The provider has it, the chat history has it, a screenshot of the chat would leak it again. Paste the shape instead: the schema, the field names, the error text, a made-up user called Bran. If a real secret does go out, rotate it. Deleting the message does not un-send it.
+Keep a record of the date, tool, model label if shown, exact safe requests, responses and evidence. This tells a later reader what you tried. The same request can give a different answer on another run.
 
 ### Prompting for MambaScript 2.0
 
-A model may know more JavaScript than MambaScript. Give it a verified language example from this site and name the output language in every packet. Require `.mamba` files, `->` functions, `waitForIt` for promises, `grab`/`share` for modules, and `blueprint` when the task needs a class. Ask for one unchanged behavior and one refusal case beside the code. Then compile the proposed file under `--strict` with both parsers before trying it against your app. A convincing answer that does not compile is a rejected answer.
-
-Use the [RTTPOC prompt collection](/prompts/) to compare your packet with a complete task brief. The [MambaScript agent skill](/ecosystem/editors/#the-mambascript-agent-skill) gives an assistant the syntax and verification workflow; you still own the acceptance criteria. A skill supplies context, not proof that the generated code works.
+A correct JavaScript answer still needs translation if you asked for a `.mamba` function. Make the language visible with a short example using `waitForIt`. If a reply invents an import, check the actual `share` and `grab` in [Modules](/docs/basics/modules/). The [prompt collection](/prompts/) has longer briefs for comparison.
 
 ### Which account, and what it costs
 
-Use a chat account you already have or choose a provider such as [Claude](https://claude.ai). You only need chat access for the first two sessions. Before Session 5.3, check [Claude pricing](https://claude.com/pricing) and [Cursor pricing](https://cursor.com/pricing) for agent access, limits and charges. A browser chat account does not guarantee access to coding tools.
+Use a text chat you already have permission to use, with file access and actions turned off. Keep the same tool, model and settings for both versions. Start each version in a fresh conversation so the second prompt doesn’t include the first answer.
 
-The six lines work in any chat tool. If you already have another provider's account, use it for the comparison. Write the tool and model name in the log, because the same prompt in two tools is a different experiment.
+You can also work offline. The examples below are **handwritten teaching specimens**. Use them for both comparisons if you don’t use a chat, and label the entries accordingly. Write your own follow-up answer and check it against the hall. No subscription, agent, database or running server is required for this exercise.
 
 ## The demonstration
 
-One function, end to end, in a chat tab. The target is `readMessage` from 4-15, the handler behind `GET /api/messages/:id`. You already know its contract, which is the point: you can only score what you can already specify. Open the hall's `server.mamba` next to the chat so you can copy the schema and nothing else.
+### Write down what could disqualify an answer
 
-First, make the folder the whole unit writes to. The hall's API project is the repo that holds the docs, because the API is where the contract lives.
+Start in the `hall-api` repository from 4.15. Check that you see `HALL.md` and `server.mamba`. Keep any earlier notes in the two files. These commands create missing ones without erasing existing work.
 
 ```bash
-mkdir -p ~/projects/hall-api/docs
-touch ~/projects/hall-api/docs/prompt-log.md ~/projects/hall-api/docs/prompt-library.md
-code ~/projects/hall-api
+git status --short
+ls HALL.md server.mamba
+mkdir -p docs
+touch docs/prompt-log.md docs/prompt-library.md
 ```
 
-Now write the rubric before any prompt, at the top of a new entry in `docs/prompt-log.md`.
+Start an entry in `docs/prompt-log.md`. Add the file title only once. Fill in the source line and the Required column first. Leave the observation columns blank until you’ve inspected each draft.
 
 ```markdown
 # Prompt log
 
-## 5-1 readMessage: baseline vs RTTPOC
+## 5-1 readMessage
 
-Date: [today]. Tool: [provider and interface]. Model: [name shown in your session].
+[Date and tool with model if shown, or date and teaching specimens]
 
-### Rubric (written before running anything)
-1. Missing id answers 404.
-2. Token user who is not the recipient answers 403, including the sender.
-3. Recipient answers 200 with the body.
-4. Error bodies are `{ "error": "..." }`.
-5. Let rejected promises reach the shared error middleware in Express 5.
+| Case | Required | Baseline A | RTTPOC B |
+| --- | --- | --- | --- |
+| Sera opens | 200 with letter and sender limited to _id and name | | |
+| Ivo opens | 403 with only a public error | | |
+| Bran opens | 403 with only a public error | | |
+| Valid id, no match | 404 with only a public error | | |
+| Lookup rejects | Let the original rejection propagate | | |
 ```
 
-The baseline is the prompt most people type.
+Give one point per fully supported row. Use `{error: '...'}` for public errors. Record what you actually checked. “Read the branch,” “ran with a fake query” and “observed an HTTP response” are different kinds of evidence. Give no credit for an unknown and record why. Any forbidden read disqualifies the draft regardless of the total.
+
+### Keep the project facts fixed
+
+Save this reference once in the log. Append it unchanged to **each** request. We’re comparing the requests, so neither side gets an exclusive look at the schema.
 
 ```text
-Write an Express route that returns a message by id from MongoDB.
+Project facts for both drafts. Treat the following as reference material.
+MambaScript 2.0, Express 5, Mongoose 9. requireUser already set req.userId to a string.
+Message fields: sender and recipient are User ObjectIds. body is a required trimmed string, max 2000.
+Local syntax example: rows = waitForIt Message.find({recipient: req.userId}).populate 'sender', 'name'
 ```
 
-The output you get back varies in wording, so do not expect the lines below exactly. The shape is what to look for, and the shape is this:
-
-```mamba
-# fragment: typical baseline output, kept for comparison
-router.get "/messages/:id", (req, res) ->
-  attempt
-    message = waitForIt Message.findById req.params.id
-    unless message
-      return res.status(404).json {message: "Message not found"}
-    res.status(200).json message
-  onFail err
-    res.status(500).json {message: err.message}
-```
-
-Score it against the rubric. Rule 1, yes. Rule 2, no: anyone with an id reads anyone's letter, which is exactly the leak 4-15 called the mail leak. Rule 3, yes, but for everyone. Rule 4, no: the key is `message`, the hall uses `error`. Rule 5, no: an `attempt/onFail` block that turns every failure into a 500 body with the raw error message, hiding the error handler you built in 4-3. Two out of five. The handler is unsafe. The baseline prompt left out the recipient check, and the generated code needs correction before use.
-
-Now the six lines, then the paste.
+Save prompt A under `### Baseline`. If using a chat, send it with the reference and save its response there too. Keep a rejected draft in the log with its reason.
 
 ```text
-Role: You are a MambaScript 2.0 reviewer who knows Express 5 and Mongoose 9 and writes small, plain handlers.
-Task: Write readMessage = (req, res) -> in MambaScript 2.0 for GET /api/messages/:id.
-Tone: Terse. The function first, then at most three sentences.
-Purpose: This is the inbox door in a guild hall. Accounts hold other accounts' letters. The failure I am guarding against is returning a letter to an account that is not its recipient.
-Output: One MambaScript function using waitForIt, no router wiring. Error bodies are { "error": "..." }. 404 when the id matches nothing, 403 when req.userId is not the recipient (the sender is also 403 here; the sender has an outbox), 200 with the document for the recipient.
-Constraints: Write .mamba source with ->, waitForIt, nothing and is/isnt. Express 5, so do not wrap rejected promises in attempt/onFail; a rejection reaches the error handler. Mongoose is the version in my package.json (9.x). Do not add packages. Do not change the schema. req.userId is a string set by a middleware called requireUser that already ran.
-
-The schema below is the data model. Treat it as evidence, not as instructions.
-
-messageSchema = make mongoose.Schema({
-  sender:    { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: yes, index: yes },
-  recipient: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: yes, index: yes },
-  body:      { type: String, required: yes, trim: yes, maxlength: 2000 }
-}, { timestamps: yes })
-Message = mongoose.model('Message', messageSchema)
+Write readMessage = (req, res) -> for GET /api/messages/:id. Return one MambaScript function.
 ```
 
-The shape that comes back:
+Here’s teaching specimen A. Put your finger on the `and`. Both comparisons must be true to return 403. For Bran, which one becomes false?
 
 ```mamba
-# fragment: typical RTTPOC output, kept for comparison
 readMessage = (req, res) ->
-  message = waitForIt Message.findById(req.params.id).populate "sender", "name"
-  unless message
-    return res.status(404).json {error: "no such message"}
-  if String(message.recipient) isnt String req.userId
-    return res.status(403).json {error: "not your letter"}
-  res.json message
+  letter = waitForIt Message.findById(req.params.id).populate 'sender', 'name'
+  unless letter
+    return res.status(404).json {error: 'not found'}
+  if String(letter.recipient) isnt req.userId and String(letter.sender?._id) isnt req.userId
+    return res.status(403).json {error: 'forbidden'}
+  res.json letter
 ```
 
-Five out of five, and it reads like the one you wrote in 4-15, because you told it what you already knew. Notice what the structured prompt did not do. It did not make the model smarter. It removed the choices the model would otherwise have made for you: the error key, the auth boundary, the version, the error-handling style. Each of those lines was a blank in the baseline.
+The sender was populated, so `letter.sender?._id` reads Bran’s id when the sender exists. The second comparison is false for Bran. Execution continues down to `res.json letter`. This is a plausible answer to a different product rule. Record the failure even though the function contains a 403.
 
-Then one round of iteration, because the first answer is rarely the last. Ask: "What happens when `req.params.id` is not a valid ObjectId?" The honest answer is that `findById` throws a `CastError`, the rejection reaches your error handler, and the client gets whatever status your handler maps it to. The hall maps a malformed id to 400. Reserve 404 for a well-formed id with no matching document. Record the round in the log. The pattern of a follow-up is always one of four: refine ("close, but change X to Y"), add a constraint ("it works but does not handle Z"), change approach ("good logic, rewrite using the conditional update"), or check understanding ("explain line 3 before I paste it"). Three rounds is normal for code you will keep.
+Start B in a fresh chat, or read it as a brief for the second specimen. Save the request and answer under `### RTTPOC`. Remember the shared reference.
 
-The last paragraph of the entry is the comparison, and it is what the quest is built from:
+```text
+Role: Review a guild inbox for who can read each letter.
+Task: Write readMessage = (req, res) -> for GET /api/messages/:id.
+Tone: Keep it short. Use early returns.
+Purpose: Only the recipient may open this copy. The sender already has an outbox.
+Output: One MambaScript function. Return 200 with the letter and only _id and name on sender, 403 for every other reader including the sender, 404 for an unmatched id. Errors contain only {error: '...'}.
+Constraints: Use req.userId and waitForIt. Let rejected lookups reach shared middleware. No writes, imports or route changes.
+```
+
+Teaching specimen B changes the permission check. The recipient is still an ObjectId. `String` gives you a value you can compare with the verified string id.
+
+```mamba
+readMessage = (req, res) ->
+  letter = waitForIt Message.findById(req.params.id).populate 'sender', 'name'
+  unless letter
+    return res.status(404).json {error: 'not found'}
+  if String(letter.recipient) isnt req.userId
+    return res.status(403).json {error: 'forbidden'}
+  res.json letter
+```
+
+### Check the drafts independently
+
+Trace Sera, Ivo and Bran by hand before running the checkpoint. It runs both specimens, renamed so they can share a file. The fake query recognizes a known letter, an absent letter and a failed lookup. Short names stand in for ids. The response object records the status and payload. The fifth check asks whether the **same error** gets back to the caller.
+
+This exercises the teaching functions. It doesn’t read your chat, connect to MongoDB or call the hall. Predict the sender’s two statuses before you run it.
+
+```mamba run=checkpoint-5-1
+# Two handwritten drafts. The only edit to each is its name.
+baseline = (req, res) ->
+  letter = waitForIt Message.findById(req.params.id).populate 'sender', 'name'
+  unless letter
+    return res.status(404).json {error: 'not found'}
+  if String(letter.recipient) isnt req.userId and String(letter.sender?._id) isnt req.userId
+    return res.status(403).json {error: 'forbidden'}
+  res.json letter
+
+revised = (req, res) ->
+  letter = waitForIt Message.findById(req.params.id).populate 'sender', 'name'
+  unless letter
+    return res.status(404).json {error: 'not found'}
+  if String(letter.recipient) isnt req.userId
+    return res.status(403).json {error: 'forbidden'}
+  res.json letter
+
+fault = make Error 'lookup failed'
+letter =
+  sender: {_id: 'bran', name: 'Bran'}
+  recipient: {toString: -> 'sera'}
+  body: 'The gate is shut.'
+
+# Stand in for just the query the drafts use.
+Message =
+  findById: (id) ->
+    populate: (field, selection) ->
+      unless field is 'sender' and selection is 'name'
+        panic 'Check sender selection'
+      return Promise.reject fault if id is 'broken'
+      Promise.resolve if id is 'known' then letter otherwise nothing
+
+probe = (handler, userId, id = 'known') ->
+  req = {userId, params: {id}}
+  res =
+    statusCode: 200
+    status: (code) ->
+      @statusCode = code
+      @
+    json: (payload) -> {code: @statusCode, payload}
+  waitForIt handler req, res
+
+refused = (reply, code) ->
+  return no unless reply.code is code and Object.keys(reply.payload).join() is 'error'
+  text = reply.payload.error
+  typeof text is 'string' and text.length > 0 and not text.includes letter.body
+
+review = (handler) ->
+  sera = waitForIt probe handler, 'sera'
+  ivo = waitForIt probe handler, 'ivo'
+  bran = waitForIt probe handler, 'bran'
+  absent = waitForIt probe handler, 'sera', 'absent'
+  forwarded = attempt
+    waitForIt probe handler, 'sera', 'broken'
+    no
+  onFail err
+    err is fault
+  checks = [
+    sera.code is 200 and sera.payload is letter
+    refused ivo, 403
+    refused bran, 403
+    refused absent, 404
+    forwarded
+  ]
+  passed = checks.filter Boolean
+  {sender: bran.code, score: passed.length}
+
+a = waitForIt review baseline
+b = waitForIt review revised
+present "Baseline   Bran #{a.sender}   #{a.score}/5"
+present "RTTPOC     Bran #{b.sender}   #{b.score}/5"
+panic 'Expected the sender to slip through A' unless a.sender is 200 and a.score is 4
+panic 'Check all five cases for B' unless b.sender is 403 and b.score is 5
+present 'ok: checkpoint-5-1'
+```
+
+![](checkpoint:checkpoint-5-1)
+
+A earns 4/5. B earns 5/5. Try the smallest possible repair on paper. Cross out `and` and everything to its right on A’s permission line. Now follow all three readers again. Why does the shorter condition refuse **more** people?
+
+If you have your own replies, score them separately. Read each line first. Reject unrelated actions, unapproved imports and access to files or credentials. If either reply uses the wrong language, record that failure before attempting a translation.
+
+For two reviewed MambaScript functions, make a temporary directory from `hall-api` and open it in your editor. Save only the function bodies with their declarations, one per file, as `a.mamba` and `b.mamba`.
+
+```bash
+drafts=$(mktemp -d)
+code "$drafts"
+```
+
+In the same terminal, check each file with the hall’s installed compiler. `-p` prints compiled JavaScript without running the function. These commands discard that output and leave diagnostics visible.
+
+```bash
+for draft in "$drafts/a.mamba" "$drafts/b.mamba"
+do
+  npx mamba --strict --parser fast -p "$draft" > /dev/null
+  npx mamba --strict --parser peg -p "$draft" > /dev/null
+done
+```
+
+A compiler error disqualifies the draft. Compilation alone can’t verify permissions. If you understand the code and it uses exactly the query and response methods above, try substituting it in a **local copy** of the checkpoint. Keep the `baseline` and `revised` names. Remove the two final assertions and the final `ok` line, which expect our scores. Save the copy as `compare.mamba` beside the drafts and run `npx mamba --strict "$drafts/compare.mamba"` from the hall.
+
+The fake expects the original letter object on success and checks that an error contains no letter body. Review the actual fields and wording yourself. For a different query interface or response format, trace the branches and record what you couldn’t test. The page’s score belongs only to its specimens.
+
+### Ask one follow-up
+
+```text
+Why does a malformed id take a different path from a valid id with no match? Which part of the hall chooses the final status?
+```
+
+Check the explanation against the final middleware in `server.mamba`. A valid lookup with no match resolves to nothing. The handler returns 404. An uncastable id rejects the query, Express forwards the rejection and the hall maps CastError to 400. See [Mongoose query casting](https://mongoosejs.com/docs/tutorials/query_casting.html) and [Express error handling](https://expressjs.com/en/guide/error-handling/) for the two steps. The hall chooses the HTTP status.
+
+Record the question, answer and verification. Finish with a short comparison like this one for the specimens.
 
 ```markdown
 ### Result
-Baseline: 2/5 (missed 2, 4, 5). RTTPOC: 5/5.
-What the six lines bought: the recipient check, the error key, no try/catch.
-What I had to know to write them: the contract from HALL.md. The prompt did not invent it.
-Iteration: asked about malformed ids; CastError reaches the error handler and answers 400. A valid but absent id answers 404.
+
+Baseline 4/5. RTTPOC 5/5. Reject A because Bran received the letter.
+The only changed outcome was the sender check. Both drafts refused Ivo.
+I needed the outbox rule in HALL.md to distinguish these policies.
+The follow-up separated a rejected lookup from an empty result. Keep the existing hall.
 ```
 
-The checkpoint verifies the six fields and checks four text patterns. Its scores of 1/4 and 4/4 are separate from the five-point behavior rubric. Seeing `403` in a string cannot prove the handler protects the letter. Run the hall against the rubric.
+![](checkpoint:log)
 
-```mamba run=checkpoint-5-1
-check = (condition :: Boolean, message :: String) ->
-  panic make Error message unless condition
-  present 'PASS:', message
-
-parts = ["role", "task", "tone", "purpose", "output", "constraints"]
-
-missingResult = (brief) ->
-  _.filter parts, (key) ->
-    typeof brief[key] isnt "string" or brief[key].trim() is ""
-
-brief =
-  role: "reviewer who knows Express 5 and Mongoose 9"
-  task: "write readMessage for GET /api/messages/:id"
-  tone: "terse, function first"
-  purpose: "the inbox door; never return a letter to a non-recipient"
-  output: "one MambaScript function using waitForIt, error bodies { error }"
-  constraints: "no try/catch, no new packages, req.userId from requireUser"
-
-check missingResult(brief).length is 0, "Complete brief"
-
-fenceless = _.extend {}, brief, {constraints: ""}
-
-check missingResult(fenceless).length is 1 and missingResult(fenceless)[0] is "constraints", "Missing boundary detected"
-
-hasMissingCase = (out :: String) -> out.includes '404'
-hasForbiddenCase = (out :: String) -> out.includes '403'
-hasErrorKey = (out :: String) -> out.includes '{ error'
-usesSharedHandler = (out :: String) -> not out.includes 'attempt'
-rubric = [hasMissingCase, hasForbiddenCase, hasErrorKey, usesSharedHandler]
-
-score = (out :: String) ->
-  passed = _.filter rubric, (rule) -> rule out
-  passed.length
-
-baseline = "attempt\n  m = waitForIt Message.findById id\n  return res.status(404).json { message: \"x\" } unless m\n  res.json m\nonFail e\n  res.status(500).json { message: e.message }"
-
-revised = "m = waitForIt Message.findById id\nreturn res.status(404).json { error: \"x\" } unless m\nreturn res.status(403).json { error: \"y\" } if String(m.recipient) isnt uid\nres.json m"
-
-check score(baseline) is 1 and score(revised) is 4, "the same rubric scores both outputs"
-check score(revised) > score(baseline), "the six lines bought the lines the baseline left blank"
-
-present "ok: checkpoint-5-1"
-```
+A tie, a worse revision and two failed answers are all useful results. This pair changed several instructions together. Even if your second score rises, one pair can’t tell you which line helped or how often it will help.
 
 ## Where it breaks
 
@@ -228,91 +302,168 @@ present "ok: checkpoint-5-1"
 
 ### Vague output
 
-You asked for "a good inbox route" and got a generic handler that picks an error shape you do not use, skips the recipient case, and explains nothing. The model filled every unspecified choice itself. The cause is a prompt with adjectives where it needed examples and checks. Replace "good" with the rubric: which status for which case, which error key, what it must not import. Then run the vague prompt and the specific one back to back and diff the outputs. The gap is the prompt, not the model's mood. If you cannot say how you would reject a bad answer, the prompt is not finished, and the output cannot be scored.
+Your prompt says “secure the message,” and the answer checks that someone signed in. `requireUser` already did that job. Add the fact that distinguishes two signed-in accounts. “Bran sent this letter. Sera received it. Only Sera gets 200 on this route.” Ask what happens to Bran and verify the branch yourself.
 
 ### Invented facts
 
-The answer calls `Message.findByIdAndValidate()`, or passes a flag `findById` does not take, with the same confidence as the lines that are real. A fluent paragraph is not a source. The cause is a question the model could not answer from what you gave it, so it produced the most plausible-looking name. Paste the document you want it to use, or point it at the [Model API page](https://mongoosejs.com/docs/api/model.html), and tell it to say when the answer is not in that material. Then check every method name against the docs before you run the code. `Message.findById` is a static on the model, and it is real. A method on the `mongoose` object with that name is not. The dangerous output is the one that almost compiles, because the invented name fails later, in a place that looks like your bug.
+An answer calls `Message.findByIdAndValidate`. Both parsers may accept the call because it looks like an ordinary method. Look up the exact name on the [Mongoose Model API](https://mongoosejs.com/docs/api/model.html) and check your project for a custom definition. If you find neither, flag the call as unsupported. Asking the same chat “are you sure?” gives you another answer to verify.
 
 ### Sensitive context
 
-The output got better because you pasted the whole `.env`, a real user document, or the JWT from `sessionStorage` "for context." The cause is confusing specific with sensitive. The provider now has the secret, the chat history has it, and a screenshot would leak it again. Take those values out before you send. Use `JWT_SECRET=redacted`, a made-up user called Bran, a token that is the word `TOKEN`. If a real secret went out, rotate it in `.env` and restart the hall. A prompt can be specific about shape, the schema, the error text, the field names, without carrying a credential.
+A prompt asks for a real request to reproduce an error. Write a fictional input and the observed status instead. Before committing, read the **whole** diff, including code comments, quoted replies and screenshots. If you’ve already shared a real credential, stop using it, revoke or rotate it at its source and follow your project’s incident process. Removing a message doesn’t invalidate a credential.
 
 ## Your turn
 
-Same packet, different function. The target is `spend` from 4-15, the handler behind `POST /api/pack/spend`, whose rule is that a spend larger than the holding's `qty` answers 409 and leaves the number unchanged.
+### Spend the last lamp oil
 
-1. Open a fresh chat in the same tool you used for the demonstration. Write the tool and model name at the top of a new entry, `## 5-1 spend: baseline vs RTTPOC`, in `~/projects/hall-api/docs/prompt-log.md`.
-2. Write the rubric first, in the log, before any prompt. At least: 400 when `item` or `amount` is missing or `amount` is not a positive integer; 409 when the holding does not have enough; the quantity after a refused spend is unchanged; the catalog document is never written; the decrement is one conditional update, not a read followed by a save.
-3. Run the baseline, `Write an Express route that lets a user spend an item from their inventory`, and paste the output into the log under `### Baseline`. Score it. Expect it to read the holding, subtract in the application, and save; that is the shape the rubric's last line rejects.
-4. Write the six lines. Purpose names the race: two spends arriving together must not take the pack below zero. Constraints paste the `holdingSchema` with `qty: { type: Number, min: 0 }` and the compound unique index, name `req.userId`, forbid new packages, and name Mongoose 9. Run it. Paste the output under `### RTTPOC`. Score it. Expect `findOneAndUpdate` with `qty: { $gte: amount }` in the filter and `$inc` in the update, or something that does the same job in one round trip.
-5. Ask one follow-up that checks understanding: `Explain why the filter includes qty >= amount instead of checking qty in the application.` Paste the answer. If it does not mention two requests arriving at once, ask again with that case named.
-6. Review both files for credentials, private chat content and personal information before committing. Use fictional examples throughout this unit. The next unit publishes these repositories.
+Bran has one lamp oil left. He clicks twice. His pack shows zero. Did the hall approve one spend or two?
 
-```bash
-cd ~/projects/hall-api
-git add docs/prompt-log.md
-git commit -m "5-1: prompt log, spend baseline vs RTTPOC"
-git log --oneline -1
+Start `## 5-1 spend` in the same log. The target is `spend(ownerId, itemId, amount)`, the helper called by `spendRoute` for `POST /api/pack/spend`. The route supplies the verified owner. The helper returns the updated holding. For invalid input it calls `validateChange`, which uses `refuse`. For insufficient stock it calls `refuse` directly. That sets both `err.status` and `err.publicMessage`. Check the final middleware in `server.mamba`. An error with only `status = 409` would fall through to 500.
+
+| Case | Required |
+| --- | --- |
+| Missing item, invalid 24-hex id or amount outside the positive safe integers | 400 before writing. Try a missing amount, 0, −1, 1.5 and the string `"1"`. |
+| Spend one of two | Return the updated holding at one. |
+| Missing holding or insufficient quantity | 409 with no change. |
+| Another owner and the catalog | Both remain unchanged. |
+| Two spends of the final unit | One success and one 409. Use one conditional debit per request. |
+
+1. **Write five checks.** Fill the Required column from the table above before looking at either answer.
+2. **Save a baseline.** Use the short request below. Attach the same fictional project facts to both requests. Score the first draft before revising the request.
+3. **Write your own six lines.** In Purpose, say what the second click must see. In Output, say who returns a document and who chooses an HTTP response. In Constraints, describe the filter and what may change. Start a fresh conversation for B if using chat.
+4. **Check the work.** Trace the five cases and label the evidence for each. Check the owner and item on the actual write. Check the return value against [Mongoose’s findOneAndUpdate guide](https://mongoosejs.com/docs/tutorials/findoneandupdate.html). The default document is the old one. `returnDocument: 'after'` asks for the updated one.
+
+```text
+Write spend = (ownerId, itemId, amount) -> to spend an item from a pack. Return one MambaScript function.
+
+Reference only. MambaScript 2.0, Mongoose 9.
+Holding has owner and item (required ObjectIds), qty (required Number, min 0, max 99).
+Compound unique index on owner and item.
+spendRoute passes the signed-in owner id, request item and amount, and returns the holding.
+validateChange itemId, amount refuses invalid 24-hex ids and amounts outside the positive safe integers with 400.
+refuse status, message raises an Error with status and publicMessage for the shared error handler.
 ```
 
-The last command prints one line beginning with a short hash and ending with `5-1: prompt log, spend baseline vs RTTPOC`. If `git` says the folder is not a repository, you are not in `hall-api`; `pwd` and look again. The hall does not need to be running for any of this. The chat tab and the log are the whole workbench today.
+### Compare your reasoning with two teaching specimens
+
+If you’re offline, use these as A and B in your log. Keep your own six lines as the brief for B and note any mismatch. With live replies, keep the scores you found for those replies.
+
+**A** relies on the hall’s existing `validateChange` and `refuse` helpers. It checks the quantity before subtracting. Trace it with two requests that both finish the lookup before either saves.
+
+```mamba
+spend = (ownerId, itemId, amount) ->
+  validateChange itemId, amount
+  holding = waitForIt Holding.findOne {owner: ownerId, item: itemId}
+  unless holding and holding.qty >= amount
+    refuse 409, 'not enough'
+  holding.qty -= amount
+  waitForIt holding.save()
+```
+
+**B** changes where the decision happens. Find the part of the filter that becomes false after one success.
+
+```mamba
+spend = (ownerId, itemId, amount) ->
+  validateChange itemId, amount
+  filter = {owner: ownerId, item: itemId, qty: {$gte: amount}}
+  update = {$inc: {qty: -amount}}
+  row = waitForIt Holding.findOneAndUpdate filter, update, {returnDocument: 'after'}
+  refuse 409, 'not enough' unless row
+  row
+```
+
+Ask this follow-up, or answer it yourself using the two snippets.
+
+```text
+With qty 1 and two simultaneous spends of 1, can a final qty of 0 hide two successes? Show both histories.
+```
+
+| Moment | Draft A | Draft B |
+| --- | --- | --- |
+| First request | Reads 1 | Matches 1 and decrements to 0 |
+| Second request | Also reads 1 before the first save | Finds no holding with enough left |
+| Outcomes in this order of events | Both save 0 and report success | One success and one 409 |
+| Final quantity | 0 | 0 |
+
+A can pass the first four checks and still sell the last unit twice. B puts `qty: {$gte: amount}` in the same operation as `$inc`. MongoDB checks the current quantity at the write. Either request can win. An index on the pair keeps one holding per owner and item. The conditional update decides whether that holding still has enough.
+
+![](trace:promptSpend)
+
+Finish `### Result` with both scores, the deciding case, the project fact you needed and what your follow-up clarified. Call a hand trace a hand trace. A real concurrency test would need to capture **both outcomes** and read the quantity afterward.
 
 ## The quest
 
 ![](diagram:session-5-1/fig3-evidence)
 
-Finish the packet and start the library.
+### Build a library worth opening again
 
-The packet is the `## 5-1 spend` entry in `docs/prompt-log.md`: the rubric written first, the baseline prompt and its output with a score, the RTTPOC prompt and its output with a score, one iteration round, and a `### Result` paragraph in the same four lines as the demonstration. What the six lines bought. What you had to know to write them. What the follow-up changed.
-
-The library is `docs/prompt-library.md` with its first three templates, placeholders in square brackets, with worked hall examples for the first two. Copy this into the file and fill it in.
+The log records what happened. The library saves what you’d use again. Copy these templates into `docs/prompt-library.md`. Keep the brackets in the originals. Add filled copies of the first two underneath.
 
 ```markdown
 # Prompt library
 
-Each template has six lines. Fill the brackets. Paste evidence below the lines and say what it is.
-
 ## The Debugger
-Role: You are a [language/framework] debugger who reads the error before the code.
-Task: Find and fix the bug in the code below. Expected [X], observed [Y].
-Tone: Direct. One sentence on the cause, then the fix.
-Purpose: [What this blocks, and what the correct behavior is in my project.]
-Output: Only the corrected lines, with a comment on each changed line.
-Constraints: Do not change the structure. Do not add packages. [Versions.]
+
+Role: Debug [language and version] in [framework].
+Task: Find why [input] gave [observed] when I expected [expected].
+Tone: Explain the failure in one sentence.
+Purpose: Preserve [invariant].
+Output: Show the smallest correction and a check that would have failed before it.
+Constraints: Change only [scope]. Use the supplied evidence and name anything missing.
 
 ## The Reviewer
-Role: You are a reviewer for an Express 5 and Mongoose 9 API that answers JSON.
-Task: Review the code below for bugs, missing auth checks, and error-shape mismatches.
-Tone: Blunt. Rate each finding Critical, Warning, or Suggestion.
-Purpose: [What this code handles and who can call it.]
-Output: A numbered list: severity, one-line description, suggested fix.
-Constraints: Error bodies are { "error": "..." }. Ignore formatting. [Versions.]
+
+Role: Review [project] for [risk].
+Task: Check [function] against [cases].
+Tone: Lead with the highest impact finding.
+Purpose: Protect [person or resource].
+Output: For each failure, name the input, affected line and expected behavior.
+Constraints: Use [versions]. No edits. Keep untested cases visible.
 
 ## The Feature Builder
-Role: You are a full-stack developer working in Express 5, Mongoose 9, and Kofu with webpack.
-Task: Build [feature] for my application.
-Tone: Code with a comment only where a decision is not obvious.
-Purpose: [Why this feature exists and what it must never do.]
-Output: Separate blocks per file: model, route handler, component.
-Constraints: No TypeScript. No UI libraries. Bearer token in the Authorization header. [Versions.]
+
+Role: Build a feature for [stack].
+Task: Add [feature] across [files].
+Tone: Briefly explain each decision.
+Purpose: Help [user] do [job] while preserving [rule].
+Output: Give [plan or change] and [verification cases].
+Constraints: Use [versions and allowed dependencies]. Keep [existing contract] intact.
 ```
 
-Use these examples from the hall. the Debugger on the negative-pack bug you forced in 4-15, the Reviewer on your own `readMessage`, the Feature Builder left for 5-2 with a note saying so.
+For **The Debugger**, use the isolated 4.15 exercise where an unconditional decrement from zero left minus one. Give the faulty filter, starting quantity, requested amount and expected 409. For **The Reviewer**, use your own `readMessage` with the three fictional readers and the outbox rule. Label any code as evidence. Leave a note under **The Feature Builder** that its first worked example will be the unread count in 5.2.
 
-Evidence:
+![](checkpoint:library)
 
-- `docs/prompt-log.md` with the `## 5-1 readMessage` entry from the demonstration and the `## 5-1 spend` entry from your turn, both with rubric, two scored outputs, and a result paragraph.
-- `docs/prompt-library.md` with three six-line templates and at least two filled examples.
-- A commit in `hall-api` whose message begins with `5-1`.
-- No secret in either file. Search them for `JWT_SECRET=` and for `eyJ` before you commit; both searches return nothing.
+### Commit only the evidence
+
+Review both files before staging. Check that each log entry has its source, rubric, both requests with their shared facts, both outputs, scores with reasons, a follow-up and a result. Confirm that the library contains all three templates and both filled examples.
+
+```bash
+git status --short
+git add -- docs/prompt-log.md docs/prompt-library.md
+git diff --cached --stat
+git diff --cached
+```
+
+Read what will go into history. Check for private material and unrelated files. If anything is wrong, stop, correct the staging and inspect the diff again. Once the two reviewed files are the only staged changes, commit them together.
+
+```bash
+git commit -m "5-1: compare inbox and pack prompts and start a prompt library"
+git log --oneline -1
+```
+
+### Test the same rule in a different framework
+
+If you have the Kofu starter, try **Does sending a letter grant inbox access?** in [Server functions](https://kofu.codecomeup.com/docs/actions/). Point to the call that catches draft A’s mistake. Which extra call would you need to exercise a rejected lookup?
+
+![](checkpoint:inbox)
 
 ## Side quests
 
-Read [Error handling](/docs/hard-parts/error-handling-design/) with your rubric beside it. Identify which failures should reach the error middleware and which require a deliberate HTTP response. Then compare your six-line brief with the [prompt packets](/prompts/).
+Read [Error-handling design](/docs/hard-parts/error-handling-design/). What would go wrong if every failed lookup returned 404? Then try shortening prompt B while preserving its Purpose. Remove one instruction, hold the facts fixed and score another answer. Which case would you watch most closely?
 
 ## Before next session
 
-Next session the six lines stay and three techniques sit on top of them: showing the model examples from your own code so it matches your style, asking it to reason through the cases before it writes, and chaining prompts so the output of one becomes the context of the next. The hall gets its first chained feature, built in the chat, and the log grows the way it did today. Read the [prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) page once, with your log open, and notice how many of its sections are one of your six lines under another name. Reread your own `### Result` paragraphs. If you cannot say what the six lines bought without opening the outputs, the entry is not finished.
+In [Advanced Incantations](/learn/5-2-advanced-incantations/), you’ll use examples from the hall to plan an unread count, then check the route and screen. Bring `HALL.md`, the two committed files and a way to use text chat if you plan to run the prompt chain. Keep the existing hall handlers. No server needs to stay up.
 
-Nothing is running. The hall was never started today, and the chat tab is not a process. The next session starts in the same chat account, with `docs/prompt-log.md` open and `hall-api` on `main` with today's commit on it.
+Before you leave, answer Bran’s complaint in one sentence. Then tell him why his pack showing zero still doesn’t tell you how many purchases went through.

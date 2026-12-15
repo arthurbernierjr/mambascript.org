@@ -2,152 +2,165 @@
 title: forEvery
 section: docs
 tier: basics
-description: Doing something for every item of a list, every key of a record, or every value an iterable hands out, with an optional filter and a loop that can collect its results.
-sessions: [3.1, 3.2, 3.9]
+description: Choose in, of or from to walk a collection. Filter items with when, exit early with bail or collect a new list.
+sessions: [3.1, 3.2, 3.4, 3.5, 3.9, 11.4]
 go-deeper: ["YDKJS: ES6 & Beyond ch3 — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch3.md", "MDN: for...of — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for...of", "Book: 02 Basic MambaScript"]
 ---
 # forEvery
 
-`forEvery item in list` runs its indented body once for each item, in order. The same word walks the keys and values of a record (`forEvery key, value of record`) and the values of anything that hands them out one at a time, such as a Set or a Map (`forEvery value from iterable`). A `when` at the end of the header skips the items that fail a test, and a `forEvery` used as a value collects what its body produced into a new list.
+`forEvery hero in party` gives you one hero at a time, in order. Indent the work to do for each hero. To collect answers, put the expression first, as in `names = (hero.name forEvery hero in party)`.
 
-> **If you already know JavaScript:** `forEvery x in arr` is an indexed `for` loop over an array (with the length cached), `forEvery k, v of obj` is `for (k in obj)` with `v = obj[k]`, `forEvery x from it` is `for (x of it)`; `for` is accepted as a synonym; a loop in value position becomes an accumulator function.
+## When to use a loop
+
+Use `forEvery` when you already know which items or rounds to visit. It helps when you need to skip a turn, stop early or update several things in order. Use [while](/docs/basics/while-until-loop/) when a condition decides how long to continue. A fight might last any number of turns. A three-round tournament fits `forEvery round in [1..3]`.
+
+Choose the loop by the data you have. A party list takes `in`, an inventory record takes `of` and a Set of unique names takes `from`.
+
+> **Coming from JavaScript?** `in` uses numeric positions and saves the length at the start. `of` enumerates string keys like JavaScript’s `for…in`. `from` uses the iterable protocol like JavaScript’s `for…of`.
 
 ## Syntax
 
-| Form | Walks |
+| Form | What you get |
 |---|---|
-| `forEvery item in list` | each item of a list |
-| `forEvery item, index in list` | each item with its position (0, 1, 2, …) |
-| `forEvery key, value of record` | each key and its value |
-| `forEvery own key, value of record` | only the record's own keys, not inherited ones |
-| `forEvery value from iterable` | a Set, a Map, a string, a generator: anything iterable |
-| `forEvery [key, value] from map` | a Map's entries, taken apart |
-| `forEvery n in [1..10]` | a counted range ([Ranges](/docs/basics/ranges/)) |
-| `… when test` | skip items where `test` is `no` |
-| `… by step` | step size or direction (`by 2`, `by -1`) |
-| `action forEvery item in list` | postfix: one-line body first |
-| `results = (expr forEvery item in list)` | collect `expr` for each item |
-
-Inside the body, `bail` leaves the loop and `keepGoing` jumps to the next item (see [while, until, loop](/docs/basics/while-until-loop/)). The loop variable is an ordinary variable of the surrounding function and keeps its last value after the loop.
+| `forEvery item, index in list` | The value and its optional position, starting at zero |
+| `forEvery key, value of record` | Each enumerable string key and its optional value, including inherited entries |
+| `forEvery own key, value of record` | Only entries belonging directly to the record |
+| `forEvery value from iterable` | The values supplied by a Set, string, generator or other iterable |
+| `forEvery [key, value] from pairs` | A Map entry unpacked into two names |
+| `forEvery n in [1..3]` | The numbers 1, 2 and 3. `[1...3]` stops before 3 |
+| `forEvery item in list by -1` | The list from last to first. Use `by 2` for every other item from the start |
+| `forEvery item in list when test` | Only run the body for items passing the test |
+| `action item forEvery item in list` | A one-line action with the loop at the end |
+| `results = (expr forEvery item in list)` | A new list containing each result |
 
 ## Examples
 
-```mamba
-menu = ["tea", "cake", "soup"]
-forEvery item in menu
-  present item
-```
-Prints `tea`, `cake`, `soup`, one per line.
+### Number the party and stop at the gate
 
 ```mamba
-menu = ["tea", "cake", "soup"]
-forEvery item, i in menu
-  present "#{i + 1}. #{item}"
+party = ["Ava", "Bo", "Cy", "Dee"]
+forEvery name, index in party
+  keepGoing if name is "Bo"
+  bail if name is "Cy"
+  present "#{index + 1}. #{name} enters"
+present "Gate closed"
 ```
-Prints `1. tea`, `2. cake`, `3. soup`. The second name receives the position, which starts at 0.
+
+This prints `1. Ava enters` and `Gate closed`. `keepGoing` skips the rest of Bo’s turn. `bail` ends the loop at Cy, so Dee never gets a turn. Remove both lines to number the whole party.
+
+### Count the items in an inventory
 
 ```mamba
-prices = {tea: 2.5, cake: 4.75, soup: 3.2}
-forEvery item, price of prices
-  present "#{item} costs $#{price.toFixed 2}"
+inventory = {potion: 3, map: 1, torch: 0}
+total = 0
+forEvery own item, quantity of inventory when quantity > 0
+  present "#{item} x#{quantity}"
+  total += quantity
+present "Total #{total}"
 ```
-Prints `tea costs $2.50`, `cake costs $4.75`, `soup costs $3.20`. `of` walks a record; the first name is the key, the second the value.
+
+This prints `potion x3`, `map x1` and `Total 4`. The first name gets the key and the second gets its value. `own` keeps inherited entries out of the count. `when` skips the empty stock.
+
+### Read a Set and a Map
 
 ```mamba
-tags = make Set ["hot", "sweet", "hot"]
+tags = make Set ["easy", "hard", "easy"]
 forEvery tag from tags
   present tag
+
 stock = make Map [["tea", 10], ["cake", 0]]
 forEvery [item, count] from stock when count > 0
-  present "#{item}: #{count} left"
-present (letter.toUpperCase() forEvery letter from "abc")
+  present "#{item} has #{count} left"
 ```
-Prints `hot`, `sweet`, then `tea: 10 left`, then `[ 'A', 'B', 'C' ]`. `from` walks anything iterable, a `when` filters, and a loop in parentheses collects.
+
+The output is `easy`, `hard` and `tea has 10 left`. A Set yields each distinct value once. A Map yields a pair for each entry. `[item, count]` gives the two parts names before `when` tests the count.
+
+### Keep only active quests
 
 ```mamba
-orders = [
-  {id: 1, customer: "Ava", total: 12.5, paid: yes}
-  {id: 2, customer: "Bo", total: 80, paid: no}
-  {id: 3, customer: "Ava", total: 45, paid: yes}
+quests = [
+  {name: "Find the map", completed: yes}
+  {name: "Gather herbs", completed: no}
+  {name: "Light the tower", completed: no}
 ]
 
-byCustomer = Object.create nothing
-forEvery order in orders when order.paid
-  byCustomer[order.customer] ?= 0
-  byCustomer[order.customer] += order.total
-
-forEvery customer, total of byCustomer
-  present "#{customer} has paid $#{total.toFixed 2}"
-
-unpaid = (order.id forEvery order in orders when not order.paid)
-present "unpaid orders: #{unpaid.join ', '}"
+active = (quest forEvery quest in quests when not quest.completed)
+present quests.length, active.length
+present quest.name forEvery quest in active
 ```
-Prints `Ava has paid $57.50` and `unpaid orders: 2`. A loop with a filter builds a running total per customer; a collecting loop with a filter picks out the ids that need chasing. A record with no prototype keeps customer names separate from inherited properties. The `?= 0` line creates the total the first time a customer appears.
+
+This prints `3 2`, `Gather herbs` and `Light the tower`. The comprehension builds a fresh list and keeps the original quest objects. The last line prints one name per pass. To clear completed quests from your state, assign `quests = active`.
+
+In the Quest Log, `document.querySelectorAll ".completed"` also gives you a collection you can walk with `in`. Its result is a static NodeList. You can call `card.remove()` for each matching card without shifting the positions in that snapshot.
+
+### When did the money run out?
+
+The treasurer has $36 and three bills of $12. There’s enough for all three. A fourth bill arrives before the first deposit. Stop at the first month the balance goes below zero.
+
+```mamba
+balance :: Int = 36
+changes = [-12, -12, -12, -12, 20]
+forEvery change, index in changes
+  balance += change
+  present index + 1, balance
+  bail if balance < 0
+```
+
+The final pair is `4 -12`. Month three ended at exactly zero. The index starts at zero, so the first bill belongs to month one.
+
+Remove the `bail` line. The fifth pair is `5 8`. Have you solved the problem that stopped you in month four? [War Council](/learn/11-4-war-council/) keeps both answers by recording the first gap and continuing the forecast.
 
 ## Where it breaks
 
-**`in` walks items; `of` walks keys.** Writing `forEvery key in record` runs zero times over a record (it has no `length`); `forEvery item of list` gives the positions as text:
+**The order of names matters.** `in` gives value then index. `of` gives key then value. An ordinary inventory record has no `length`, so an indexed `in` loop over it runs zero times. Using `of` on an array can give you keys such as `"0"` and `"1"`.
+
+**A key-value loop needs an indented body.** The default parser reports `MS1121` for `present key forEvery key, value of record`. Use the inventory example’s layout.
+
+**Removing items can skip a neighbour.** If you remove the current array item, the next one slides into the position you just visited. Collect the entries to keep in a separate list as in the quest example. Use a nonzero step with `by` so the index advances.
+
+**A function ending in a loop can return a list.** If you want the answers, use that result. For a function that only announces names, end with a bare `return` to avoid building the list.
 
 ```mamba
-prices = {tea: 2.5}
-forEvery x in prices
-  present "never printed"
-forEvery x of ["tea", "cake"]
-  present x, typeof x
-```
-Prints `0 string` and `1 string`. For a list use `in`; for a record use `of`.
+labelsFor = (names) ->
+  forEvery name in names
+    "Welcome, #{name}"
 
-**A function that ends with a loop returns the collected list.** Everything is an expression, so the loop's results become the return value, and the work of building that list is wasted when nobody wants it:
-
-```mamba
 announce = (names) ->
   forEvery name in names
-    present "welcome, #{name}"
-
-present announce ["Ava", "Bo"]
-
-quiet = (names) ->
-  forEvery name in names
-    present "welcome, #{name}"
+    present "Welcome, #{name}"
   return
 
-present quiet ["Cy"]
+present (labelsFor ["Ava", "Bo"]).join " / "
+present announce ["Cy"]
 ```
-Prints `welcome, Ava`, `welcome, Bo`, then `[ undefined, undefined ]` (the collected results of `present`), then `welcome, Cy` and `undefined`. End the function with a bare `return` when the loop is there for its side effects.
 
-**The loop variable is shared by every closure made in the loop.** All callbacks see its final value; `do (item) ->` gives each its own copy (a [Fancy form](/docs/fancy/do/)):
+This prints `Welcome, Ava / Welcome, Bo`, then `Welcome, Cy` and `undefined`. The final `present` makes the return value of `announce` visible.
+
+**Callbacks can all see the last item.** The loop reuses a variable in the surrounding scope. Even an item skipped by `when` can become its last value. A helper call gives each callback a separate parameter to remember.
 
 ```mamba
+makeGreeter = (name :: String) ->
+  -> "Hi #{name}"
+
 greeters = []
 forEvery name in ["Ava", "Bo"]
-  greeters.push -> "hi #{name}"
-present (g() forEvery g in greeters)
+  greeters.push makeGreeter name
+
+present (greet() forEvery greet in greeters).join " / "
 ```
-Prints `[ 'hi Bo', 'hi Bo' ]`. See [Variables and assignment](/docs/basics/variables-and-assignment/) for the fix.
 
-**A key-value loop has no postfix form.** `present k forEvery k, v of record` is an error (MS1121), because it would read as a comprehension over values; write it as a statement with a body.
-
-**Changing a list while walking it skips items.** Removing the current item shifts the next one into its place and the loop steps over it. Collect what to keep into a new list instead:
-
-```mamba
-menu = ["tea", "cake", "soup", "pie"]
-kept = (item forEvery item in menu when item isnt "cake")
-present kept, menu.length
-```
-Prints `[ 'tea', 'soup', 'pie' ] 4`. The original is untouched; `kept` is the answer.
-
-**A negative step walks a list from the end.** `forEvery item in list by -1` visits the last item first; that is intended, but easy to miss when the `by` is far from the loop body.
+This prints `Hi Ava / Hi Bo`. If the loop pushed `-> "Hi #{name}"` directly, both functions would read the loop’s final `name` and greet Bo. See [Scope and closures](/docs/hard-parts/scope-and-closures/).
 
 ## In the course
 
-- 3.1 Mana Basics: Variables, Data Types, Operators, and Control Flow (/learn/3-1-mana-basics/)
-- 3.2 Spell Crafting: Functions, Scope, Closures, and Array Methods (/learn/3-2-spell-crafting/)
-- 3.9 Comprehensions, ranges and slices: `(x forEvery x in xs when …)`, `[1..n]`, `by`, `list[1..3]` (/learn/3-9-comprehensions-ranges-and-slices/)
+- [3.1 Mana Basics](/learn/3-1-mana-basics/) and [3.2 Spell Crafting](/learn/3-2-spell-crafting/) introduce control flow and callbacks.
+- [3.4 Objects and Orcs](/learn/3-4-objects-and-orcs/) uses `keepGoing` and `bail` during turns.
+- [3.5 Casting on the World](/learn/3-5-casting-on-the-world/) visits matching elements and clears completed quests.
+- [3.9 Comprehensions, ranges and slices](/learn/3-9-comprehensions-ranges-and-slices/) collects and filters results.
 
 ## Go deeper
 
-- You Don't Know JS: ES6 & Beyond, chapter 3 "Organization" (iterators) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch3.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
-- MDN: for...of — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for...of
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
-- Fancy Stuff: Comprehensions (/docs/fancy/comprehensions/); Labeled loops (/docs/fancy/labeled-loops/); The Hard Parts: Iterators and generators (/docs/hard-parts/iterators-and-generators/)
-- Reference: Loops (/docs/reference/#loops)
+- [Ranges](/docs/basics/ranges/), [Comprehensions](/docs/fancy/comprehensions/), [Labeled loops](/docs/fancy/labeled-loops/), [Iterators and generators](/docs/hard-parts/iterators-and-generators/) and the [loop reference](/docs/reference/#loops)
+- [Smooth MambaScript, chapter 2, Basic MambaScript](/book/02-basic-mambascript/)
+- Kyle Simpson, [You Don’t Know JS, ES6 & Beyond, chapter 3](https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch3.md) (CC BY-NC-ND 4.0)
+- [MDN on for…of](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for...of)

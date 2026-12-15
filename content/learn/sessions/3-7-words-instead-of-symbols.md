@@ -15,25 +15,33 @@ say:
 
 ## The hook
 
-The arena guard has a perfectly clear rule: a living adventurer with a ticket may enter, unless the arena is closed. Your first version turned that sentence into punctuation you had to decode twice. Today you keep the sentence visible. This is not permission to stop reasoning about precedence or values. It is a chance to make those decisions readable enough that the next person can audit them. Your browser game already contains these gates; you will extract one and prove every combination instead of clicking until it seems plausible.
+The gate is open. A living adventurer hands the guard a ticket numbered `0`. Should the guard wave them through? For this game, zero is a valid number. A guard who asks `if ticketNumber` just turned away a paying player. Today you'll write a gatekeeper and prove who gets in.
 
 ## The idea
 
-Separate three questions before choosing a word. Equality asks whether two values are the same kind and value. Truthiness asks whether one value takes the true branch. Existence asks whether a value is neither nothing nor missing. A score of zero answers those questions differently. The guard also needs to distinguish membership in an array from the presence of an object property. Read each predicate aloud with its operands named, then write a counterexample that would make the predicate false. That counterexample is what stops readable code from becoming merely reassuring prose.
+Separate three questions before choosing a word. Suppose `ticketNumber = 0`.
 
-Before opening the reference laboratory, make the prediction below in your own notes. Keep the prediction when it is wrong and add the correction beside it. A corrected prediction is evidence of a changed model; replacing it with the answer hides the part you need to practice.
+| Question | Test | Answer |
+|---|---|---|
+| Is it exactly zero? | `ticketNumber is 0` | `yes` |
+| Would it take the true branch of an `if`? | `Boolean ticketNumber` | `no` |
+| Was a value supplied? | `ticketNumber exists` | `yes` |
 
-Predict all eight combinations of alive, ticket and closed. Then predict what changes if ticket is the empty string instead of no, and why a ticket identifier should be converted to a boolean deliberately. For absence, compare a saved score of zero, an absent score and a saved false flag. The correct fallback preserves the first and third values. Do not run until you have written the expected results in a three-column table: input, chosen rule, answer.
+A **predicate** is a function that answers yes or no. Give your predicate three booleans. The player must be alive, must have a ticket and must find the arena open. Here `ticket` answers “does this player have a valid ticket?” The number printed on the ticket is a different piece of data.
+
+Draw a **truth table** with four columns headed `alive`, `ticket`, `closed` and `canEnter`. Begin with all three inputs set to `no`. Flip `closed` every row, `ticket` every two rows and `alive` every four. Predict the answer on each of the eight rows. Keep your table for the checkpoint.
+
+Then try the guard's second job. A saved score of `0` and an `enabled` flag of `no` must survive loading the game. Which word lets you supply a default only when a value is absent?
 
 ## The demonstration
 
-The following reading laboratory brings the relevant language rules and complete examples into one place. Work through one example at a time. For each, identify its inputs, the value it returns and any state it changes. The linked reference pages in Side quests remain available when you need a shorter lookup later.
+Use the first table as a lookup. Follow the examples on equality, membership and defaults first. At the checkpoint you'll join those decisions in one function.
 
 ### Reading laboratory: words instead of symbols
 
-MambaScript was built so that a program can be read out loud. Where most languages reach for punctuation (`===`, `&&`, `!`, `new`, `null`), MambaScript has a word: `is`, `and`, `not`, `make`, `nothing`. The words are not abbreviations; they were chosen to be remembered. The symbols still compile, but the words are the language, and the [style guide](/docs/reference/style-guide/) asks for them everywhere.
+Read the left column aloud. For the gate, start with `and` and `not`. If you're new to JavaScript, you can skip the last column. See the [style guide](/docs/reference/style-guide/) for preferred spellings.
 
-> **If you already know JavaScript:** every row in the table compiles to the JavaScript in its right-hand column; `is` is always `===` (there is no loose `==`), `in` is array membership rather than key membership, and `of`/`has` are JavaScript's `in`.
+> **JavaScript note.** The right column shows the equivalent behaviour. MambaScript's `is` uses strict equality. Use `in` for list items and `has` or `of` for property names.
 
 ### Syntax
 
@@ -69,11 +77,11 @@ Many of these words are reserved. Others depend on context. For example, `from` 
 ```mamba
 hp = 0
 present hp is 0, hp isnt 0, hp aint 0
-# isnt is the preferred spelling; aint is its equivalent version 2 alias.
+# Prefer isnt. For two values, aint gives the same answer.
 present hp is 0 and not (hp > 10)
 present nothing exists, 5 exists
 ```
-Prints `true false false`, `true`, `false true`. Read it aloud: "hp is zero and not hp greater than ten".
+Prints `true false false`, `true`, `false true`. Prefer `isnt` in your own code. In 2.0.3, `2 isnt 3 isnt 3` checks both neighbours and gives `no`. The repeated `aint` spelling compares the first answer to 3 and gives `yes`. Keep `aint` out of chains.
 
 ```mamba
 blueprint Player
@@ -254,7 +262,7 @@ present _.isEqual [1, 2], [1, 2]
 ```
 Prints `false`, `true`, `true`, `true`. To compare contents, compare the individual parts or use `_.isEqual` from the [standard library](/docs/basics/standard-library/).
 
-**There is no loose comparison.** If you have seen another language answer `yes` to `"1" == 1`, forget it here: `==` compiles to the exact test. Convert first:
+**Equality is strict.** If you have seen another language answer `yes` to `"1" == 1`, forget it here: `==` compiles to the exact test. Convert first:
 
 ```mamba
 input = "7"
@@ -285,7 +293,7 @@ Prints `10`, `0`, `true`. For "was a value given?", use `exists` and `orElse`; f
 
 **A chain with `is` compares neighbours, not all three.** `a is b is c` means `a is b and b is c`, which is what you want; but `a < b > c` means `a < b and b > c`, which says nothing about `a` and `c`. Mixed chains belong in the [Fancy tier](/docs/fancy/chained-comparisons/) with a comment above them.
 
-**A record and a list each have their own membership word.** `"tea" in prices` asks whether `"tea"` is an item of `prices`; for a record's keys the question is `prices has "tea"`. Mixing them up gives a quiet `no`, not an error. See [Words instead of symbols](/docs/basics/words-instead-of-symbols/).
+**Ask about an item or a key.** `"tea" in prices` asks whether `"tea"` is an item of `prices`; for a record's keys the question is `prices has "tea"`. A list has keys too. `["tea"] has "length"` gives `yes`, while `"length" in ["tea"]` gives `no`. See [Words instead of symbols](/docs/basics/words-instead-of-symbols/).
 
 ### Reading laboratory: booleans
 
@@ -378,8 +386,8 @@ Prints `2 fallback 0`, `true`, `true`. For "use this unless it is `nothing` or `
 **Check all seven falsy cases below, including BigInt zero.** An empty list, an empty record and the text `"0"` all count as `yes`:
 
 ```mamba
-printNoLike = (value) -> present "no-like"
-printNoLike value forEvery value in [0, "", nothing, missing, NaN, no, 0n] when not value
+forEvery value in [0, "", nothing, missing, NaN, no, 0n]
+  present "no-like" unless value
 present not not [], not not {}, not not "0", not not "no"
 ```
 Prints `no-like` seven times, then `true true true true`. To test whether a list is empty, ask `list.length is 0`; to test for an empty record, ask `Object.keys(record).length is 0`.
@@ -392,7 +400,7 @@ present "has quantity" if quantity
 present "has quantity" if quantity exists
 present "has quantity" unless quantity is missing
 ```
-Prints `has quantity` twice (from the second and third lines). When the question is "was a value given?", ask `exists`; when it is "is this value non-zero?", ask `quantity isnt 0`.
+Prints `has quantity` twice, from the last two checks. Try `quantity = nothing`. Only the last check prints, because it rules out just `missing`. When the question is "was a value given?", ask `exists`; when it is "is this value non-zero?", ask `quantity isnt 0`.
 
 **`is yes` is not the same as "truthy".** `1 is yes` is `no`, because `is` compares exact values:
 
@@ -405,7 +413,7 @@ Prints `false true` and `false true`. Compare booleans to booleans, and write `i
 
 ### Checkpoint: word-gates
 
-This checkpoint makes a small part of the lesson executable. Read every assertion before pressing Run. The final ok line is reached only after those assertions pass; it is not a substitute for the independent quest below.
+Compare each line of output with your truth table. Only one row admits a player. Find it before you press **Run**. Then change `not closed` to `closed` and predict the first row that will trigger `panic`. Restore the rule and run again.
 
 ```mamba run=word-gates
 canEnter = (alive :: Boolean, ticket :: Boolean, closed :: Boolean) :: Boolean -> alive and ticket and not closed
@@ -413,29 +421,78 @@ forEvery alive in [no, yes]
   forEvery ticket in [no, yes]
     forEvery closed in [no, yes]
       expected = _.isEqual [alive, ticket, closed], [yes, yes, no]
-      panic "gate mismatch" unless canEnter(alive, ticket, closed) is expected
+      result = canEnter alive, ticket, closed
+      present alive, ticket, closed, result
+      panic "gate mismatch at #{alive}, #{ticket}, #{closed}" unless result is expected
 score = 0
 panic "zero was replaced" unless (score orElse 99) is 0
 record =
   enabled: no
-panic "present false disappeared" unless record has 'enabled'
+panic "missing flag" unless record has "enabled"
+panic "false was replaced" unless (record.enabled orElse yes) is no
+panic "missing score" unless (record.score orElse 99) is 99
 panic "comparison coerced" if 7 is "7"
 present 'ok: word-gates'
 ```
 
+![](checkpoint:word-gates)
+
 ## Where it breaks
 
-A word operator can still be used for the wrong question. Choosing a fallback with `or` also replaces zero and empty text. Checking a property with `has` says that the key exists on the object or its prototype; it does not certify the value or promise that the property is owned directly. An inherited access property should not become authorization. Use an explicit own-property check when ownership is part of your contract, and validate the value separately.
+The guard now asks whether a player has a ticket **number**. Suppose valid numbers are non-negative safe integers. A blank string from a form must be rejected before conversion. `Number("")` and `Number(" ")` both give zero.
+
+```mamba
+validTicket = (text :: String) :: Boolean ->
+  return no if text.trim() is ""
+  number = Number text
+  Number.isSafeInteger(number) and number >= 0
+
+forEvery text in ["0", " ", "seven", "-1", "7"]
+  present "[#{text}]", validTicket text
+```
+
+Expect `true`, `false`, `false`, `false`, `true`. This function takes text from a form. It turns the number into a yes-or-no answer before the gate sees it. A value like `""` used directly in `yes and "" and not no` would return the empty string itself.
+
+A saved record poses a different question. `has` checks the key, including keys inherited from another object. `Object.hasOwn` checks just this record. Neither checks the value.
+
+```mamba
+save = {enabled: no, score: nothing}
+present save has "enabled", save.enabled exists, save.enabled
+present save has "score", save.score exists
+present save has "toString", Object.hasOwn(save, "toString")
+```
+
+Expect `true true false`, `true false`, then `true false`. The flag has a real value, the score has an empty slot and the inherited method lives elsewhere.
 
 ## Your turn
 
-Build `canEnter alive, ticket, closed` and exercise the complete truth table. Then build `scoreLabel score`, where missing becomes “not played”, zero becomes “zero points” and positive values become a points sentence. Use no numeric strings inside the core calculation. At the boundary, convert a string deliberately and reject a failed conversion. Add a property-presence example with a present false value so your tests cannot accidentally treat false as an absent field.
+Create `gatekeeper.mamba` and try these checks without copying the checkpoint.
 
-Work in a new `.mamba` file. Keep the first implementation small enough to trace by hand, then run it with `mamba --strict` and the file name. After it works, change one boundary input and predict the new output before running again. For browser behavior, compile the source to the JavaScript file loaded by your HTML; do not paste raw MambaScript into DevTools and mistake a syntax error for a failed language rule.
+1. Write `canEnter alive, ticket, closed`. Compare the eight results with your handwritten table.
+2. Write `scoreLabel score`. Test `missing` and `nothing` for “not played”, `0` for “zero points”, `1` for “1 point” and `7` for “7 points”.
+3. Convert form text **before** calling `scoreLabel`. Accept `"0"`, reject `" "` and `"seven"`, and explain why `if Number(text)` cannot do that job.
+4. Save `enabled: no`. Test the presence of the key and the value you get with a default of `yes`.
+
+Run `mamba --strict gatekeeper.mamba`. If you installed MambaScript locally in the Arena folder, use `npx mamba --strict gatekeeper.mamba` there. Change one input, predict which output will change and rerun.
 
 ## The quest
 
-The guild wants a gatekeeper that explains refusals. Create a record for each fictional adventurer with alive, ticket, level and suspended fields. Evaluate the rules in a documented order: suspended first, then alive, then ticket, then minimum level. Return a record with allowed and reason rather than printing inside the decision function. Print the explanation only at the boundary. Test an adventurer who violates two rules so the priority is visible. Test exact minimum level, one below it and a missing level. Decide which missing inputs are invalid rather than quietly guessing. A second function should summarize the allowed names without modifying the input records. Your evidence includes the full truth table, a refusal-priority test, one explicit absence test and the original records after the summary. Finish by replacing one matching condition in your arena game with the extracted function. The game must behave identically, and its caller must not need to know how the words compile.
+The guild wants a gatekeeper that explains refusals. Keep your original table for the arena door. Now add a second function, `decide player`, for the guild's rules while the door is open. Give each player a `name`, boolean `alive`, `ticket` and `suspended` fields, and a numeric `level`. Return a record such as `{allowed: no, reason: "suspended"}`. Let the caller print it.
+
+Use the first matching rule. Start from a living, unsuspended player with a ticket and a level of 5. Change only the fields named in each row.
+
+| Change | First result |
+|---|---|
+| Suspended and without a ticket | suspended |
+| Dead and without a ticket | not alive |
+| No ticket | no ticket |
+| Level omitted | missing level |
+| Level 4 | below minimum |
+| No change | welcome |
+
+Document how you handle missing flags. Write a separate function that returns the names of admitted players. Try `_.filter` followed by `_.map`. For these flat records, take a snapshot with `before = _.map players, (player) -> {player...}`. Check `_.isEqual before, players` after the summary. Print the originals too.
+
+Finally, extract a rule your Arena game already uses. For example, in Guess the Rune move the duplicate check into `alreadyTried = (idx, guesses) -> idx in guesses`. A second click on the same wrong rune should still cost no extra guess. Rebuild and replay the same moves. Your game can keep its own rules.
 
 ## Side quests
 
@@ -443,8 +500,8 @@ Read [Words instead of symbols](/docs/basics/words-instead-of-symbols/), [Compar
 
 ## Before next session
 
-Prefer `isnt` in new code. `aint` is the equivalent version 2 inequality alias, demonstrated in the first panel so that you can read either form. `_.isEqual` compares the contents of these plain lists; `is` compares their identity. JSON serialization is not a general equality test because it can lose values and depends on the serialized representation.
+`_.isEqual` compares the contents of these plain lists; `is` compares their identity. JSON serialization is not a general equality test because it can lose values and depends on the serialized representation.
 
-Explain, without looking, why no, zero and missing are three different stored answers. Show one comparison that returns no because the kinds differ. Show one property that exists while its value is no. Keep gatekeeper.mamba and your truth table together; the next workshop will change the shape of its branches while preserving their answers.
+Explain, without looking, why no, zero and missing are three different stored answers. Show one comparison that returns no because the kinds differ. Show one property that exists while its value is no. Keep `gatekeeper.mamba` and your truth table together; the next workshop will change the shape of its branches while preserving their answers.
 
 Your save point is the source file, the predictions and the evidence from the quest. Record which case failed first, what rule explained it and what changed. If you cannot explain the repair without reading the final code, repeat that case with different values before continuing. Commit the accepted source and notes in your own learning repository; keep generated inspection output clearly labeled so you know which file to edit next time.

@@ -3,7 +3,7 @@ title: Comparisons
 section: docs
 tier: basics
 description: Asking whether two values are the same, which is bigger, whether a value exists, and how to write a range check as one sentence.
-sessions: [3.7, 3.15]
+sessions: [3.7, 3.15, 12.5]
 go-deeper: ["YDKJS: Types & Grammar ch4 — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch4.md", "MDN: Strict equality — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Strict_equality", "Book: 02 Basic MambaScript"]
 ---
 # Comparisons
@@ -36,7 +36,14 @@ present level is 7, level isnt 7
 present level > 5, level <= 7
 present level is "7"
 ```
-Prints `true false`, `true true`, `false`. The last line is the rule in action: the text `"7"` is not the number `7`.
+Prints `true false`, `true true`, `false`. The text `"7"` and the number `7` are different values.
+
+```mamba
+status = "waiting"
+present status isnt "paid"
+present status aint "paid"
+```
+Prints `true` twice. Read both as "is not". Use `isnt` in your own code. You’ll also come across `aint` for a comparison between two values. Keep `aint` out of chains. In MambaScript 2.0.3, `2 isnt 3 isnt 3` checks both neighbours and gives `no`. With `aint` written twice, the second comparison takes the first answer and compares it with `3`, giving `yes`.
 
 ```mamba
 level = 7
@@ -44,7 +51,16 @@ present 1 <= level <= 10
 present 10 < level < 20
 present 1 <= level < 5 or level > 6
 ```
-Prints `true`, `false`, `true`. A chained comparison reads as "between"; the middle value is looked at once even when it is a call.
+Prints `true`, `false`, `true`. Read the first check as "between one and ten, including both ends". A call in the middle runs once.
+
+```mamba
+menu = ["tea", "cake"]
+prices = {tea: 2, cake: nothing}
+present "cake" in menu
+present prices has "cake", prices.cake exists
+present prices has "pie"
+```
+Prints `true`, `true false`, then `false`. Cake is on the menu and has a place in the price list. Nobody has filled in the price. Use `in` for a list item, `has` for a key and `exists` for a value. `has` also sees inherited keys.
 
 ```mamba
 settings = {theme: nothing, volume: 0}
@@ -62,9 +78,9 @@ rank = (score) ->
   otherwise if 50 <= score < 70 then "bronze"
   otherwise "none"
 
-present rank 95, rank 70, rank 69, rank 10
+present rank(95), rank(70), rank(69), rank(10)
 ```
-Prints `gold silver bronze none`. Each test reads as the band it describes.
+Prints `gold silver bronze none`. The two scores on either side of the cut at `70` get different medals. The parentheses finish each call to `rank` before the comma so `present` gets all four answers.
 
 ```mamba
 players = [
@@ -95,11 +111,11 @@ present "ab" is "a" + "b"
 a = [1, 2]
 b = a
 present a is b
-present JSON.stringify([1, 2]) is JSON.stringify([1, 2])
+present _.isEqual a, [1, 2]
 ```
-Prints `false`, `true`, `true`, `true`. JSON text matches for these simple lists. Serialization can drop fields or reflect key order. Compare the parts directly or use `_.isEqual` from the [standard library](/docs/basics/standard-library/).
+Prints `false`, `true`, `true`, `true`. The last line uses `_.isEqual` from the [standard library](/docs/basics/standard-library/) to compare the contents.
 
-**There is no loose comparison.** If you have seen another language answer `yes` to `"1" == 1`, forget it here: `==` compiles to the exact test. Convert first:
+**Equality is strict.** Even the older spelling `==` compares strictly. If a form gives you text and you want to compare numbers, convert it first.
 
 ```mamba
 input = "7"
@@ -108,6 +124,16 @@ present Number(input) is 7
 present String(7) is input
 ```
 Prints `false`, `true`, `true`.
+
+**Two pieces of text sort character by character.** Look at what happens when you compare two scores from a form.
+
+```mamba
+first = "10"
+second = "2"
+present first < second
+present Number(first) < Number(second)
+```
+Prints `true` then `false`. The character `"1"` comes before `"2"`, but the number ten is bigger than two.
 
 **`NaN` is not equal to anything, including itself.** Use `Number.isNaN`:
 
@@ -130,9 +156,25 @@ Prints `10`, `0`, `true`. For "was a value given?", use `exists` and `orElse`; f
 
 **A chain with `is` compares neighbours, not all three.** `a is b is c` means `a is b and b is c`, which is what you want; but `a < b > c` means `a < b and b > c`, which says nothing about `a` and `c`. Mixed chains belong in the [Fancy tier](/docs/fancy/chained-comparisons/) with a comment above them.
 
-**A record and a list each have their own membership word.** `"tea" in prices` asks whether `"tea"` is an item of `prices`; for a record's keys the question is `prices has "tea"`. Mixing them up can silently change the question. For example, a list can have a `length` key without containing the string `"length"`. See [Words instead of symbols](/docs/basics/words-instead-of-symbols/).
+**Lists have keys too.** `["tea"] has "length"` is `yes` because the list has a length. `"length" in ["tea"]` is `no` because the only item is `"tea"`. See [Words instead of symbols](/docs/basics/words-instead-of-symbols/).
+
+## Does the last second count?
+
+Your recording has a five-minute limit. The clock reads exactly 5:00. Would you cut the last sentence? Assume you’ve already measured a whole number of seconds. Exclude empty recordings and let the last second count.
+
+```mamba
+fits = (seconds :: Int) -> 0 < seconds <= 300
+
+present fits 255
+present fits 300
+present fits 301
+```
+
+The results are `true`, `true` and `false`. The left comparison excludes zero. The right one lets a recording finish exactly at 300 seconds. Change `<=` to `<` and run the same three calls. Which answer changed? Now try zero. A valid duration can’t tell you whether the speaker explained how the app works.
 
 ## In the course
+
+- [12.5 Coronation Day](/learn/12-5-coronation-day/) gives you five minutes to demonstrate a saved lesson.
 
 - 3.7 Words instead of symbols: `is`, `isnt`, `and`, `or`, `not`, `has`, `yes`/`no`, `nothing`/`missing`, `make`, `areYouA` (/learn/3-7-words-instead-of-symbols/)
 - 3.15 Types and coercion: `is` is strict, truthiness, `NaN`, why `==` also compares strictly (/learn/3-15-types-and-coercion/)

@@ -3,9 +3,9 @@
 # The build names the file and fence line of every block that fails; move the line here when it is intended.
 compiler/docs/vs-coffeescript.md:327 CoffeeScript `await`, shown as the other language
 compiler/docs/vs-coffeescript.md:374 CoffeeScript `import`, shown as the other language
-compiler/docs/vs-coffeescript.md:559 CoffeeScript `===`, shown as the other language
+compiler/docs/vs-coffeescript.md:559 JavaScript `===`, rejected by both compilers
 compiler/docs/vs-coffeescript.md:579 CoffeeScript `//`, which is not an operator here
-compiler/docs/vs-coffeescript.md:605 a CoffeeScript range written with a leading dot
+compiler/docs/vs-coffeescript.md:605 a CoffeeScript decimal written with a leading dot
 compiler/docs/vs-coffeescript.md:636 CoffeeScript `import`, shown as the other language
 compiler/docs/vs-coffeescript.md:671 a CoffeeScript block the 2.0 indentation rules reject
 compiler/docs/vs-coffeescript.md:697 a CoffeeScript operator with no right-hand side, shown as the error

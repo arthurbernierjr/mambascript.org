@@ -2,250 +2,264 @@
 title: Iterators and generators
 section: docs
 tier: hard-parts
-description: One protocol for walking anything one value at a time, functions that pause with yield and resume where they left off, and the forEvery … from loop that drives them.
-sessions: [3.2, 4.2, 9.2]
+description: Walk an iterable with forEvery, produce values on demand with yield and close a run when you have enough.
+sessions: [3.16, 3.2, 4.2, 9.2]
 go-deeper: ["YDKJS: Async & Performance (1st ed.) ch4 Generators — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/async%20%26%20performance/ch4.md", "YDKJS: ES6 & Beyond (1st ed.) ch3 Organization — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch3.md", "MDN: Iterators and generators — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Iterators_and_generators", "Book: 06 Functional Programming"]
 ---
 # Iterators and generators
 
-An *iterator* is an object with one job: hand over the next value when asked, and say when there are no more. Anything that can produce such an object is *iterable*, and one loop, `forEvery x from source`, walks all of them the same way: arrays, strings, maps, sets, the characters of a file, the pages of a paginated service, a sequence that never ends. A *generator* is a function that builds an iterator for you: it runs until it reaches `yield`, hands out that value, pauses, and picks up exactly where it stopped when the next value is wanted. Together they let you write "the values in order" without first putting all of them in memory. Combine them with `waitForIt` to process values as they arrive.
+Use `forEvery item from source` when the source can supply its values one at a time. Use a **generator function** to describe how to produce those values. Its body can pause at `yield` and resume when the caller asks for more.
 
-> **If you already know JavaScript:** `forEvery x from it` is `for (x of it)`, a function containing `yield` is `function*`, `yield from` is `yield*`, `forEvery waitForIt x from s` is `for await`, and a function with both `waitForIt` and `yield` is an async generator. The iterator protocol (`next()` returning `{value, done}`, `Symbol.iterator`, `return()`, `throw()`) is unchanged. `[x...]` compiles to `Array.from(x)`, so iterables spread.
+An **iterable** supplies an iterator. An **iterator** keeps track of a walk and answers `next()`. A generator object plays both roles. That distinction matters when you need a second pass.
+
+> **Coming from JavaScript?** `from` drives a `for…of` loop. The compiler recognizes `yield` in a function body and emits `function*`. It translates `yield from` to `yield*` and `forEvery waitForIt` to `for await…of`.
 
 ## Syntax
 
-| Form | Meaning |
+| Form | Use |
 |---|---|
-| `forEvery x from iterable` | walk any iterable; one variable, no index, no `by` |
-| `(f x forEvery x from iterable when cond)` | collect from an iterable, with an optional filter |
-| `g = -> … yield v …` | a function that yields is a generator; calling it returns an iterator |
-| `received = yield v` | hand out `v`, pause, and resume with the value passed to `next` |
-| `yield from other` | hand out every value of `other` in turn; evaluates to `other`'s return value |
-| `it.next v`, `it.return v`, `it.throw err` | drive an iterator by hand: resume, finish early, raise at the pause |
-| `{[Symbol.iterator]: -> …}` | make a plain object iterable (braces required for the computed key) |
-| `Blueprint::[Symbol.iterator] = -> …` | make every instance of a blueprint iterable |
-| `forEvery waitForIt x from source` | walk an asynchronous iterable |
-| `Array.from iterable`, `[iterable...]` | drain an iterable into an array |
+| `forEvery item from source` | Visit each value supplied by a synchronous iterable |
+| `forEvery [key, value] from pairs` | Unpack one pair on each pass |
+| `(item forEvery item from source when keep item)` | Collect the values that pass the test |
+| `draw = -> yield 'ace'` | Make a function that produces a new generator object on each call |
+| `step = it.next()` | Advance a synchronous iterator and read `step.done` and `step.value` |
+| `reply = yield question` | Pause with a question and receive the argument of the next call |
+| `result = yield from other()` | Relay another generator’s yields and keep its return value |
+| `it.return value` | Ask a generator to finish early |
+| `it.throw error` | Raise an error at a generator’s pause |
+| `[Symbol.iterator]: -> …` | Define how a braced object supplies an iterator |
+| `Inventory::[Symbol.iterator] = -> …` | Supply that method to every instance |
+| `Array.from source`, `[source...]` | Collect all remaining items of a finite synchronous iterable |
+| `forEvery waitForIt item from source` | Await each step of an asynchronous iterable |
 
 ## Examples
 
-```mamba
-# a generator pauses at each yield; its last expression is the final value
-numbers = ->
-  yield 1
-  yield from [2, 3]
-  'done'
+### Pick the loop that fits the source
 
-g = numbers()
-present g.next()
-present g.next()
-present g.next()
-present g.next()
-present g.next()
-present Array.from numbers()
+Use `in` for positions in an array and `of` for enumerable string keys of an object. Use `from` for values supplied by an iterator. A Map supplies pairs, a Set supplies distinct values in insertion order and a string supplies Unicode code points.
+
+```mamba
+scores = make Map [['East', 3], ['West', 5]]
+showScore = (team :: String, points :: Int) -> present "#{team} #{points}"
+showScore team, points forEvery [team, points] from scores when points > 3
+
+seats = make Set [3, 1, 3, 2]
+present [seats...]
+present (letter forEvery letter from 'win')
 ```
-Prints `{ value: 1, done: false }`, `{ value: 2, done: false }`, `{ value: 3, done: false }`, `{ value: 'done', done: true }`, `{ value: undefined, done: true }` and then `[ 1, 2, 3 ]`. The return value travels with `done: yes` and is not part of the sequence `Array.from` collects.
+
+Expect `West 5`, `[ 3, 1, 2 ]` and `[ 'w', 'i', 'n' ]`. The pair in square brackets is **one** pattern for **one** value. If you need positions for an array, walk `list.entries()` with `forEvery [index, item] from list.entries()`.
+
+### Take three from an endless source
+
+The ticket dispenser can issue as many numbers as needed. The only way to find out how much work it does is to count inside the dispenser. A list of three printed numbers could hide a fourth request.
 
 ```mamba
-# forEvery … from walks every kind of iterable with one spelling
-letters = (ch forEvery ch from 'hey')
-present letters
-pairs = ([k, v] forEvery [k, v] from make Map [['a', 1], ['b', 2]])
-present pairs
-unique = []
-forEvery n from make Set [3, 1, 3, 2]
-  unique.push n
-present unique
-```
-Prints `[ 'h', 'e', 'y' ]`, `[ [ 'a', 1 ], [ 'b', 2 ] ]` and `[ 3, 1, 2 ]`.
-
-```mamba
-# an endless sequence is fine, because nothing runs until a value is asked for
-naturals = ->
-  n = 0
+issued = []
+tickets = ->
+  number = 0
   loop
-    yield n += 1
+    number += 1
+    issued.push number
+    yield number
   return
 
-firstFive = []
-forEvery n from naturals()
-  bail if n > 5
-  firstFive.push n
-present firstFive
-
-take = (count, source) ->
+take = (count :: Int, source) ->
   return unless count > 0
-  forEvery x from source
-    yield x
+  forEvery item from source
+    yield item
     count -= 1
     bail if count is 0
   return
-present Array.from take 3, naturals()
+
+present Array.from take 3, tickets()
+present issued
+issued = []
+present Array.from take 0, tickets()
+present issued
 ```
-Prints `[ 1, 2, 3, 4, 5 ]` and `[ 1, 2, 3 ]`. `take` is itself a generator that stops its source early; chains of small generators like this are how large data is processed without holding it all.
+
+The first two lines both show `[ 1, 2, 3 ]`. The next two both show `[]`. To see why, follow the third item. The collector asks `take` for another step. That resumes `take` immediately below its `yield`. It reduces the count to zero and leaves the loop before requesting a fourth ticket. The early guard handles a count of zero without starting the source.
+
+Never run `Array.from tickets()` here. It would keep asking forever. The `issued` list is there for the experiment. Remove that log for a long-running dispenser so it doesn’t retain every number.
+
+## The protocol
+
+A synchronous `from` loop calls `source[Symbol.iterator]()` to get an iterator. It calls `next()` and checks `done` on each result. If the result says the walk is over, the loop stops. Otherwise it binds `value` and runs the body. Only `next` is required on the iterator. A generator also offers `return` and `throw`.
+
+### Give each walk a fresh count
 
 ```mamba
-# two-way messaging: yield sends a value out and receives the argument of the next call
-doubler = ->
-  received = yield 'ready'
-  yield received * 2
+countdown = {
+  start: 3
+  [Symbol.iterator]: ->
+    remaining = @start
+    next: ->
+      return {done: yes} unless remaining > 0
+      number = remaining
+      remaining -= 1
+      {value: number, done: no}
+}
 
-d = doubler()
-present d.next().value
-present d.next(21).value
-present d.next().done
+first = countdown[Symbol.iterator]()
+present first.next()
+present Array.from countdown
+present first.next()
+present [countdown...]
 ```
-Prints `ready`, `42` and `true`. The first `next` runs to the first `yield`; the value passed to the second `next` becomes `received`.
+
+The manual calls give you three and then two, each with `done: false`. Both lists contain `[ 3, 2, 1 ]`. Each call to the symbol method creates a fresh local `remaining` for its own `next` function. Put braces around the object so the computed key `[Symbol.iterator]` is clear to the parser.
+
+Try pointing to the method that makes `countdown` iterable. Does the small object returned by that method have one of its own? This particular iterator only exposes `next`. Give the loop `countdown` and keep `first` for manual calls.
+
+### Let a collection do the walking
 
 ```mamba
-# a realistic one: a player's inventory is iterable, and a tree of guild ranks walks itself in order
 blueprint Inventory
   constructor: (@items) ->
-  add: (item) -> @items.push item; @
+  add: (item :: String) ->
+    @items.push item
+    @
+
 Inventory::[Symbol.iterator] = -> @items.values()
 
-pack = make Inventory ['sword']
-pack.add('potion').add 'rope'
+pack = make Inventory ['map']
+pack.add('torch').add 'rope'
 present Array.from pack
-present (item.toUpperCase() forEvery item from pack when item isnt 'rope')
+showItem = (item :: String) -> present item.toUpperCase()
+showItem item forEvery item from pack when item isnt 'rope'
+```
 
+The list contains `'map'`, `'torch'` and `'rope'`. The announcements are `MAP` and `TORCH`. The method on `Inventory` uses the array’s own `values()` method to start a new walk each time.
+
+## Generators
+
+Calling a generator function gives you an object that remembers where it paused. Its own symbol method returns that very object. Compare these three ways to read a count.
+
+```mamba
+count = ->
+  yield 1
+  yield from [2, 3]
+  'finished'
+
+walk = count()
+present walk[Symbol.iterator]() is walk
+present walk.next()
+present Array.from walk
+present Array.from walk
+present Array.from count()
+```
+
+You get `true`, then `{ value: 1, done: false }`, then `[ 2, 3 ]`, `[]` and `[ 1, 2, 3 ]`. To see the final report, replace both collections of `walk` with four more calls to `present walk.next()`. After two and three, the next call gives `{ value: 'finished', done: true }`. Another call gives `{ value: undefined, done: true }`.
+
+### Delegate a branch at a time
+
+```mamba
 inorder = (node) ->
   return unless node
   yield from inorder node.left
   yield node.rank
   yield from inorder node.right
+  return
 
-ranks = {rank: 'knight', left: {rank: 'squire'}, right: {rank: 'captain'}}
+ranks =
+  rank: 'knight'
+  left: {rank: 'squire'}
+  right: {rank: 'captain'}
+
 present Array.from inorder ranks
 ```
-Prints `[ 'sword', 'potion', 'rope' ]`, `[ 'SWORD', 'POTION' ]` and `[ 'squire', 'knight', 'captain' ]`. The blueprint delegates to the array's own iterator; the tree walk is three lines because `yield from` hands the recursion's values straight through.
 
-## The protocol
+The result is `[ 'squire', 'knight', 'captain' ]`. A missing child finishes immediately. Each `yield from` lets the child supply its values before the parent continues. The first request can reach the squire before the captain’s branch has been visited.
 
-An iterator is any object with a `next` method that returns `{value, done}`. An iterable is any object with a `Symbol.iterator` method that returns an iterator. Arrays, strings, Maps, Sets, `arguments`, and the `keys()`, `values()` and `entries()` views are iterable out of the box; a plain object is not, which is why `forEvery k, v of obj` (keys) and `forEvery x from obj` (iterator) are different loops.
-
-`forEvery x from source` does exactly this: call `source[Symbol.iterator]()`, then call `next()` until `done` is `yes`, binding each `value` to `x`. Leaving the loop early with `bail` or `return` calls the iterator's `return()` method, if it has one, so that a generator's `regardless` blocks run and a resource is released. Spread (`[source...]`, `f source...`), `Array.from`, `make Map`, `make Set` and `Promise.all` all follow the same protocol. Array destructuring reads by index. Convert a Set first with `[a, b] = Array.from values`.
-
-You can write an iterator by hand when you need full control:
+### Close a walk or send it an error
 
 ```mamba
-countdown = {
-  from: 3
-  [Symbol.iterator]: ->
-    n = @from
-    next: -> if n > 0 then {value: n--, done: no} otherwise {value: missing, done: yes}
-}
-seen = []
-forEvery x from countdown
-  seen.push x
-present seen
-present [countdown...]
-```
-Prints `[ 3, 2, 1 ]` twice. Note the braces around the object literal: a computed key `[Symbol.iterator]` needs the braced form.
-
-## Generators
-
-A generator is an iterator written as ordinary control flow. Calling the function runs none of its body; it returns a generator object that is both an iterator and iterable (its `Symbol.iterator` returns itself). Each `next()` runs the body to the next `yield` and returns that value with `done: no`. When the body finishes, `next()` returns the function's last expression with `done: yes`. After that, every call returns `{value: missing, done: yes}`, and a second `Array.from` on the same generator object collects nothing: a generator is spent after one pass. Call the function again for a fresh one.
-
-`yield` is an expression. It binds looser than every operator except `=`, so `yield a + b` yields the sum and `(yield x) + 1` is how a received value is used as an operand. `yield from other` delegates: every value of `other` is handed out as if yielded here, and the whole expression evaluates to `other`'s return value, which is how `inorder` above passes the recursion through.
-
-Generators can be stopped and told about errors from outside. `it.return v` finishes the generator early, running any `regardless` block it is paused inside. `it.throw err` raises `err` at the paused `yield`, where an `attempt`/`onFail` inside the generator can handle it and keep yielding.
-
-```mamba
-cleaned = no
-resource = ->
+closed = no
+gate = ->
   attempt
-    yield 'a'
-    yield 'b'
-    yield 'c'
+    yield 'open'
+    yield 'playing'
   regardless
-    cleaned = yes
-taken = []
-forEvery x from resource()
-  taken.push x
-  bail if x is 'b'
-present taken, cleaned
+    closed = yes
+  'finished'
+
+walk = gate()
+present walk.next().value, closed
+walk.return()
+present closed
+
+closed = no
+forEvery state from gate()
+  bail if state is 'open'
+present closed
 
 guarded = ->
   attempt
     yield 'waiting'
-  onFail err
-    yield "handled #{err.message}"
+  onFail error
+    yield "handled #{error.message}"
   'finished'
-h = guarded()
-present h.next().value
-present h.throw(make Error 'injected').value
-present h.next()
-```
-Prints `[ 'a', 'b' ] true`, then `waiting`, `handled injected` and `{ value: 'finished', done: true }`.
 
-A method can be a generator (`upTo: (n) -> … yield …`), a bound function can be one (`deal: => yield @cards[0]`, keeping `@`), and `do -> yield 'x'` makes a one-off. `yield` cannot appear at the top level of a file, inside a constructor, or directly in a blueprint body.
+watch = guarded()
+present watch.next().value
+present watch.throw(make Error 'timeout').value
+present watch.next()
+```
+
+The gate prints `open false`, then `true` twice. A manual pause leaves the gate open. Call `return()` when you’ve finished with it. Leaving a `from` loop by `bail` or an early function return asks the iterator to close if it has a `return` method. Here the active `regardless` runs in either case. Closing an unstarted generator skips the body entirely.
+
+The second example prints `waiting`, `handled timeout` and `{ value: 'finished', done: true }`. The method named `throw` raises an error at the paused `yield`. The handler can yield another value. Use `panic` to raise an error directly in MambaScript code.
 
 ## Asynchronous iteration
 
-A function that contains both `waitForIt` and `yield` is an *async generator*: each `next()` returns a promise of `{value, done}`, and `forEvery waitForIt x from source` awaits each step. This is the shape for a stream of pages from a service, lines from a file, or messages from a socket:
+An async generator’s `next()` returns a promise for a record. A function with both `waitForIt` and `yield` in its body becomes an async generator. The producer below waits for each local page. The loop waits for the next record and closes the generator after page two.
 
 ```mamba
-later = (value, ms = 1) -> make Promise (resolve) -> setTimeout (-> resolve value), ms
+requested = []
+loadPage = (page :: Int) ->
+  requested.push page
+  Promise.resolve "page #{page}"
 
 pages = ->
-  page = 1
-  while page <= 3
-    yield waitForIt later "page #{page}"
-    page += 1
+  attempt
+    forEvery page in [1, 2, 3]
+      yield waitForIt loadPage page
+  regardless
+    requested.push 'closed'
   return
 
 seen = []
-forEvery waitForIt p from pages()
-  seen.push p
-present seen
+forEvery waitForIt label from pages()
+  seen.push label
+  bail if seen.length is 2
+present seen, requested
 ```
-Prints `[ 'page 1', 'page 2', 'page 3' ]`. Before `waitForIt` existed, a generator driven by a small runner that resumed it with each promise's value was the way to write asynchronous code that reads top to bottom; `waitForIt` is that runner built into the language.
+
+Expect `[ 'page 1', 'page 2' ] [ 1, 2, 'closed' ]`. Remove the `bail` line to see a third request and the same cleanup. In both runs, the request happens inside the generator. Creating an array of already started requests before entering the loop would defeat that saving.
 
 ## Where it breaks
 
-**A generator can both yield items and return a final value.** In `twice`, the loop yields each item twice because the body contains two `yield` statements. The loop also collects a final array. You can see that array by calling `next()` until `done` is true. `Array.from` only includes the yielded items.
+**A second pass is empty.** Call the generator function again. Two names for the same generator object share one position.
 
-```mamba
-twice = (xs) ->
-  forEvery x in xs
-    yield x
-    yield x
-present Array.from twice [1, 2]
+**The loop can’t start.** An ordinary score record has no iterator. Use `forEvery team, points of scores` or `forEvery [team, points] from Object.entries scores`. A Map uses `from` directly. An array destructuring assignment reads positions, so convert a Set first with `[a, b] = Array.from values`.
 
-once = (xs) ->
-  forEvery x in xs
-    yield x
-  return
-present Array.from once [1, 2]
-```
-Prints `[ 1, 1, 2, 2 ]` (the body yields `x` twice, as written) and `[ 1, 2 ]`. The explicit `return` in `once` prevents the loop from constructing a final result array.
+**The loop header fails to compile.** A second variable after a comma, `own` and `by` are invalid on a `from` loop. The default parser reports `MS4003`. Filter with `when` or unpack one pair as shown above.
 
-**A generator object is spent after one pass.** `g = numbers()` then `Array.from g` twice gives the values once and then `[]`. Keep the function, not the object, when you need to iterate again.
+**A long run keeps a list.** A final loop ending in `yield item` can collect the replies sent to that pause as its implied return value. A collector such as `Array.from` ignores that final result even though the generator built it. Put a bare `return` after the loop to skip the work. See [Yield expressions](/docs/fancy/yield-expressions/#where-it-breaks) for an experiment.
 
-**`forEvery … from` takes one variable and nothing else.** `forEvery x, i from xs` (an index), `forEvery own x from xs` and `forEvery x from xs by 2` are errors (MS4003). Count with your own variable, or walk `xs.entries()` and destructure `[i, x]`.
-
-**`in`, `of` and `from` are three different loops.** `forEvery x in list` indexes an array; `forEvery k, v of obj` walks keys; `forEvery x from it` drives an iterator. A Map walked with `of` gives you enumerable property names, not its entries; a generator walked with `in` gives nothing at all, because it has no `length`.
-
-**A plain object is not iterable.** `forEvery x from {a: 1}` throws a `TypeError` at run time. Walk `Object.entries obj` with `from`, or use `forEvery k, v of obj`.
-
-**A loop and a manual iterator handle early exit differently.** `bail` out of `forEvery x from gen` *does* call `gen.return()`, so `regardless` blocks run. Driving the iterator by hand with `next()` and simply stopping does not; call `return()` yourself.
-
-**`yield` as an operand needs parentheses.** `total = yield 1 + yield 2` is not what it looks like; write `(yield 1) + (yield 2)`, which is also how the compiler prints it.
-
-**`yield from` needs an iterable.** `yield from` with nothing after it is an error (MS4002), and `yield from obj` with a non-iterable object throws at run time.
+**Delegation fails.** A bare `yield from` is incomplete (`MS4002` in the default parser). Giving a synchronous generator a plain record to delegate to compiles, then fails at runtime. Supply an iterable such as `Object.entries scores`.
 
 ## In the course
 
-- 3.2 Spell Crafting (Functions, Scope, Closures, and Array Methods): `map`, `filter` and `reduce` are the array-shaped way to walk values; this page is the general one — /learn/3-2-spell-crafting/
-- 4.2 The Waiting Room (Promises, await, and the three ways a request ends): a stream of pages is an async generator — /learn/4-2-the-waiting-room/
-- 9.2 Trial of Blades (Arrays, Objects, Big O, and Core Data Structures): linked lists, trees and tries become iterable with one method — /learn/9-2-trial-of-blades/
-- Unit 3 addition, "Generators and iterators" (`yield`, `yield from`, `forEvery x from`, async generators): this page is its reading.
+- [3.16 Generators and iterators](/learn/3-16-generators-and-iterators/) follows one arena preview from its first request to cleanup.
+- [3.2 Spell Crafting](/learn/3-2-spell-crafting/) shows when an array operation suits the job.
+- [4.2 The Waiting Room](/learn/4-2-the-waiting-room/) follows a request through its possible outcomes.
+- [9.2 Trial of Blades](/learn/9-2-trial-of-blades/) builds a linked list. Try writing a generator that yields one value at a time. Where would you follow the `next` link if the caller might stop after the first value?
 
 ## Go deeper
 
-- You Don't Know JS: Async & Performance, 1st edition, chapter 4 "Generators", and ES6 & Beyond, chapter 3 "Organization" (iterators, generators, modules) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/async%20%26%20performance/ch4.md and https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch3.md — You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0. The topics follow its chapters; the explanations and code here are original.
-- MDN: Iterators and generators — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Iterators_and_generators
-- Smooth MambaScript, chapter 6, Functional Programming — /book/06-functional-programming/
-- Reference: Generators — /docs/reference/#generators
-- Related pages: /docs/basics/forevery/, /docs/fancy/yield-expressions/, /docs/fancy/comprehensions/, /docs/hard-parts/asynchrony/
+- Kyle Simpson’s *You Don’t Know JS*, first edition, covers [Generators](https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/async%20%26%20performance/ch4.md) in *Async & Performance* and [Organization](https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch3.md) in *ES6 & Beyond*. CC BY-NC-ND 4.0. The examples here are original.
+- MDN’s [Iterators and generators](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Iterators_and_generators) covers the JavaScript protocol.
+- Compare [Functional Programming](/book/06-functional-programming/) and the [Generators reference](/docs/reference/#generators).
+- See [forEvery](/docs/basics/forevery/), [Yield expressions](/docs/fancy/yield-expressions/), [Comprehensions](/docs/fancy/comprehensions/) and [Asynchrony](/docs/hard-parts/asynchrony/).

@@ -128,13 +128,13 @@ Sources identify public documentation and examples; this file is build data.
 | R-OPERATORS | /docs/reference/operators/ | T-REF | "Operators" + precedence from tables |
 | R-ERRORS | /docs/reference/errors/ | T-REF | "Error messages" + lib/diagnostics CATALOGUE (anchors #msNNNN; the compiler's `See` links land here) |
 | R-CLI | /docs/reference/cli/ | T-REF | "Command line" |
-| R-API | /docs/reference/api/ | T-REF | "API", "Parsers" |
+| R-API | /docs/reference/api/ | T-REF | "API", "Parsers", "Incremental projects" |
 | R-ENV | /docs/reference/environment/ | T-REF | "Environment variables" |
 | R-RESERVED | /docs/reference/reserved-words/ | T-REF | "Reserved words" |
 | R-UNSUPPORTED | /docs/reference/unsupported/ | T-REF | todos.md roadmap + legacy triage (getters, #private, decorators, let/const output, ==) |
 | R-BREAKING | /docs/reference/breaking-changes/ | T-REF | CHANGELOG "Breaking" |
 | R-STYLE | /docs/reference/style-guide/ | T-REF | content/docs/reference/style-guide.md |
-| R-VS-TS | /docs/reference/vs-typescript/ | T-REF | docs/vs-typescript.md |
+| R-VS-TS | /docs/reference/vs-typescript/ | T-REF | content/docs/reference/vs-typescript.md |
 | R-COVERAGE | /docs/reference/coverage/ | T-REF | docs/coverage.md extended with the site's pages and sessions (the gate) |
 | R-FEATURES | /docs/reference/features/ | T-REF | docs/features.md (the 100 distinctive features, Explanation & Demonstration) |
 | R-VS-CS | /docs/reference/vs-coffeescript/ | T-REF | docs/vs-coffeescript.md (every syntax quirk against CoffeeScript 2 and 0.5) |

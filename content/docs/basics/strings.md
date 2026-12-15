@@ -2,133 +2,195 @@
 title: Strings
 section: docs
 tier: basics
-description: Writing text, dropping values into it with interpolation, multi-line text with heredocs, and the everyday things you do to a string.
-sessions: [3.1, 3.19]
+description: Choose quotes, insert values, preserve line breaks and measure the text your program receives.
+sessions: [3.1, 3.19, 10.3, 12.4]
 go-deeper: ["YDKJS: ES6 & Beyond ch2 — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch2.md", "MDN: String — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String", "Book: 02 Basic MambaScript"]
 ---
 # Strings
 
-A string is a piece of text: a name, a message, the contents of a file. You write one between quotes. Double quotes let you drop a value into the text with `#{…}`, so `"hello #{name}"` becomes `hello Ava` when `name` is `"Ava"`; single quotes keep `#{…}` literal but still recognize escape sequences. Three quotes in a row start a heredoc, a block of text that can run over several lines and keeps its shape.
+A **string** holds text. Write the text between quotes. To include a value from your program, use double quotes and put the expression inside `#{…}`. This is called **interpolation**.
 
-> **If you already know JavaScript:** `"a #{b}"` compiles to `'a ' + b`, not to a template literal; `"""…"""` heredocs strip the common indentation; a string glued to a name with no space (`tag"…"`) is a tagged template.
+```mamba
+player = 'Ava'
+present "Welcome, #{player}!"
+present 'Welcome, #{player}!'
+present "Welcome, \#{player}!"
+```
+
+The first line reads `Welcome, Ava!`. The next two both read `Welcome, #{player}!`. Single quotes leave the braces alone. In double quotes you can put a backslash before the hash to print the same characters.
 
 ## Syntax
 
-| Form | Example | Notes |
-|---|---|---|
-| Single quotes | `'tea'` | literal; `#{}` is just text |
-| Double quotes | `"#{quantity} x #{item}"` | any expression inside `#{…}` |
-| Heredoc | `"""` … `"""` (or `'''`) | multi-line; common indentation removed; quotes inside need no escaping |
-| Escapes | `"\n"`, `"\t"`, `"\""`, `"\#{not interpolated}"` | the usual backslash escapes |
-| Joining | `first + " " + last` | `+` with a string on either side joins text |
+| Write | Get |
+|---|---|
+| `'Tea'` or `"Tea"` | The three letters `Tea` |
+| `"#{count} cups"` | The value of `count` followed by a space and `cups` |
+| `'one\ntwo'` | Two lines, even with single quotes |
+| `"\t"`, `"\\"`, `"\""` | A tab, a backslash, a double quote |
+| `first + ' ' + last` | Two pieces of text joined with a space |
+| `"""…"""` or `'''…'''` | A multiline string called a heredoc |
 
-Everyday methods: `.length` (a property, no parentheses), `.toUpperCase()`, `.toLowerCase()`, `.trim()`, `.split ","`, `.includes "x"`, `.startsWith "x"`, `.replace "a", "b"`, `.repeat 3`, `.padStart 5, "0"`. The first UTF-16 code unit is `text[0]`. An emoji can span multiple code units. To read a slice, use `text[1..3]` (see [Arrays and slicing](/docs/basics/arrays-and-slicing/)).
+Double-quoted heredocs also interpolate. Single-quoted heredocs keep the interpolation marks. If you know JavaScript, ordinary interpolated text such as `"Hi #{player}"` uses string concatenation in the generated code. Watch the space before a quoted argument. `present "Hi"` calls a function with a string. A name touching the opening quote, as in `tag"Hi"`, introduces a [tagged template](/docs/fancy/tagged-templates/).
 
 ## Examples
 
-```mamba
-name = "Ava"
-present "hello #{name}"
-present 'hello #{name}'
-```
-Prints `hello Ava` and then `hello #{name}`. Only double quotes interpolate.
+**Format a receipt.** Evaluate the expression inside the braces first. The dollar sign outside the braces is just text.
 
 ```mamba
-item = "tea"
-quantity = 2
+item = 'tea'
+count = 2
 price = 2.5
-present "#{quantity} x #{item} = $#{(quantity * price).toFixed 2}"
+present "#{count} x #{item} = $#{(count * price).toFixed 2}"
 present "#{item.toUpperCase()} has #{item.length} letters"
 ```
-Prints `2 x tea = $5.00` and `TEA has 3 letters`. Anything goes inside `#{…}`: arithmetic, method calls, even an `if`.
+
+This prints `2 x tea = $5.00` and `TEA has 3 letters`. The result of `toFixed` is text ready for display. Keep the numeric value for further calculations. The `length` property is a number. Calling `item.length()` would try to run that number as a function.
+
+**Keep a block of text aligned.** The source below uses two spaces of common indentation. The item lines have another two spaces.
 
 ```mamba
+shop = 'Night Owls'
 receipt = """
-  Night Owls Cafe
+  #{shop}
     tea      2.50
     cake     4.75
   total      7.25
   """
 present receipt
 ```
-Prints the four lines with the two-space indentation of the source removed, so the first line is `Night Owls Cafe` and the item lines keep their extra two spaces. A heredoc strips only the indentation every line shares.
 
-```mamba
-line = "  Ava, 3, Night Owls  "
-[player, level, guild] = line.trim().split ", "
-present player, Number(level), guild
-present line.trim().toLowerCase().includes "night"
-present "-".repeat 10
-present "7".padStart 3, "0"
+The heredoc removes the common indentation. The two extra spaces on each item line survive.
+
+```text
+Night Owls
+  tea      2.50
+  cake     4.75
+total      7.25
 ```
-Prints `Ava 3 Night Owls`, `true`, `----------`, `007`. Splitting a line of text into fields and cleaning it up is most of what programs do with strings.
+
+**Read a simple record.** This particular format uses a comma and one space between fields. The separator has to match exactly.
 
 ```mamba
-players = [{name: "Ava", level: 3}, {name: "Bo", level: 12}]
+raw = '  Ava, 3, Night Owls  '
+clean = raw.trim()
+[player, level, guild] = clean.split ', '
+present player, Number(level) + 1, guild
+present clean.startsWith 'Ava'
+present clean.toLowerCase().includes 'night'
+present JSON.stringify raw
+```
 
+You get `Ava 4 Night Owls`, then `true` twice, then `"  Ava, 3, Night Owls  "`. The last line shows where the original spaces were. `trim()` returns a new string with surrounding whitespace removed. If the original length or a trailing newline matters to your rules, check the original first.
+
+**Make a row for each player.** Pad short fields to a minimum width and put the line break between rows with `join`.
+
+```mamba
+players = [{name: 'Ava', level: 3}, {name: 'Bo', level: 12}]
 row = (player) ->
-  "#{player.name.padEnd 6}| level #{String(player.level).padStart 2}"
-
-present (row player forEvery player in players).join "\n"
-present "#{players.length} players, top level #{Math.max (p.level forEvery p in players)...}"
+  label = player.name.padEnd 6
+  level = String(player.level).padStart 2, '0'
+  "#{label}| level #{level}"
+rows = _.map players, row
+present '-'.repeat 16
+present rows.join '\n'
 ```
-Prints two aligned rows, `Ava   | level  3` and `Bo    | level 12`, then `2 players, top level 12`. Building a line per record and joining them with `"\n"` is how a text table or a report is made.
+
+You’ll see sixteen dashes, then `Ava   | level 03` and `Bo    | level 12` on separate lines. A name longer than six units would push the divider to the right. Padding never cuts off the name.
+
+### Can you split a letter in half?
+
+The letter é in Café takes two bytes in UTF-8. Imagine the first packet ends after the first byte of é. A decoder that expects a complete message in each packet can print a broken word.
+
+```mamba
+bytes = make TextEncoder().encode 'Café'
+decoder = make TextDecoder()
+left = decoder.decode bytes.slice(0, 4), {stream: yes}
+right = decoder.decode bytes.slice(4), {stream: yes}
+present left
+present left + right + decoder.decode()
+```
+
+Expect `Caf`, then `Café`. The same decoder keeps the unfinished character for the next call. The empty call finishes decoding. In [Binding the Great Spirits](/learn/10-3-binding-the-great-spirits/), you still have to collect enough decoded text to recognize a complete event. A packet boundary decides neither where a word ends nor where an event ends.
+
+### What will the tutor hear?
+
+A confirmation like “Saved” is easy to miss when you’re entering three lessons in a row. Give the reader a name and an amount to check. The amount arrives as a whole number of cents.
+
+```mamba
+receipt = (name :: String, cents :: Int) :: String ->
+  amount = (cents / 100).toFixed 2
+  "Saved #{name} · $#{amount}"
+
+present receipt 'Finch', 3000
+present receipt 'Kite', 1
+```
+
+Expect `Saved Finch · $30.00` and `Saved Kite · $0.01`. The first dollar sign stays in the text. The expression between the braces supplies the digits. The stored amounts remain 3,000 cents and one cent.
+
+Try a fee of 250 cents. Then put single quotes around the message in the function. Can you spot the text that the program now takes literally? Test your longer message at phone width in [Sprint 4](/learn/12-4-sprint-4-polish/).
 
 ## Where it breaks
 
-**Single quotes never interpolate.** The most common string mistake is `'hi #{name}'`, which prints the braces. The compiler cannot know you meant otherwise, because sometimes you do:
+**Reassign the result when you want to keep it.** Strings are immutable. Methods such as `replace` and `toUpperCase` leave the original value alone.
 
 ```mamba
-name = "Ava"
-present 'hi #{name}'
-present "hi #{name}"
-present "literal \#{name} with a backslash"
-```
-Prints `hi #{name}`, `hi Ava`, `literal #{name} with a backslash`. To put a real `#{` in a double-quoted string, escape it with a backslash.
-
-**A string plus a number joins text; a string times a number does arithmetic.** `"3" + 2` is `"32"`, `"3" * 2` is `6`. Convert on purpose:
-
-```mamba
-present "3" + 2
-present "3" * 2
-present Number("3") + 2
-present "3" + String(2)
-```
-Prints `32`, `6`, `5`, `32`. When a value came in as text (from a form, a file, the command line) turn it into a number with `Number` before doing arithmetic.
-
-**A string that spans lines without heredoc quotes keeps the line break but not the shape.** A plain double-quoted string may continue onto the next line; the newline is kept and the indentation of the continuation is dropped:
-
-```mamba
-long = "first line
-second line"
-present long
-present long.split("\n").length
-```
-Prints `first line`, `second line`, `2`. Use a heredoc when the layout of the text matters.
-
-**Strings cannot be changed in place.** Methods such as `toUpperCase()` return a string and leave the original alone:
-
-```mamba
-word = "mamba"
+word = 'mamba'
 word.toUpperCase()
 present word
 word = word.toUpperCase()
 present word
-present word[0], word[-1], word[word.length - 1]
+present word.replace 'A', '*'
+present word.replace /A/g, '*'
 ```
-Prints `mamba`, `MAMBA`, `M undefined A`. Assign the result back to keep it, and remember that `word[-1]` is `missing`: use `word.at(-1)` or `word[-1..]` for the final code unit.
 
-**`.length` is a property, not a method.** `name.length()` throws "not a function" when the program runs. Write `name.length`.
+The lines are `mamba`, `MAMBA`, `M*MBA` and `M*MB*`. A string search replaces just the first occurrence. The global regex replaces both.
+
+**Read the units you’re counting.** Indexing begins at zero. A range with two dots includes its last index, as in [Arrays and slicing](/docs/basics/arrays-and-slicing/).
+
+```mamba
+word = 'ember'
+present word[0], word[1..3]
+present word[-1], word.at(-1), word[-1..]
+face = '😀'
+present face.length, Array.from(face).length
+```
+
+The results are `e mbe`, `undefined r r` and `2 1`. A negative index in ordinary brackets reads a missing property. Both `at` and the slice can count back from the end. These string operations count UTF-16 code units, so they can split the emoji. `Array.from` iterates by Unicode code point. Even a single visible symbol can contain several code points.
+
+**Watch the spaces on a continued line.** A line break inside ordinary quotes and the indentation after it can both become part of the value. Use `JSON.stringify` to see them.
+
+```mamba
+ordinary = "top
+    bottom"
+block = """
+    top
+    bottom
+    """
+present JSON.stringify ordinary
+present JSON.stringify block
+```
+
+The first result is `"top\n    bottom"`. The heredoc gives `"top\nbottom"`. If you want exactly one line break with no indentation, you can also write `'top\nbottom'`.
+
+**Choose arithmetic deliberately.** A form field can contain the digit `3` as text. Adding to that string joins text. Convert a valid numeric field before adding.
+
+```mamba
+present '3' + 2
+present '3' * 2
+present Number('3') + 2
+present Number ''
+```
+
+This prints `32`, `6`, `5` and `0`. Multiplication converts the text to a number for you. The last result shows why a required field needs its own blank check before conversion.
 
 ## In the course
 
-- 3.1 Mana Basics: Variables, Data Types, Operators, and Control Flow (/learn/3-1-mana-basics/)
-- 3.19 Regular expressions: `/re/g`, heregex with comments and interpolation (/learn/3-19-regular-expressions/)
+- [3.1 Mana Basics](/learn/3-1-mana-basics/) introduces values and operators.
+- [3.19 Regular Expressions](/learn/3-19-regular-expressions/) keeps raw input separate from the spelling used for a lookup.
 
 ## Go deeper
 
-- You Don't Know JS: ES6 & Beyond, chapter 2 "Syntax" (template literals) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch2.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
-- MDN: String — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
-- Fancy Stuff: Tagged templates (/docs/fancy/tagged-templates/); Heregex (/docs/fancy/heregex/)
-- Reference: Strings, ranges and regular expressions (/docs/reference/#strings-ranges-and-regular-expressions)
+- [You Don’t Know JS, ES6 & Beyond, chapter 2, “Syntax”](https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch2.md) by Kyle Simpson, CC BY-NC-ND 4.0
+- MDN’s [String reference](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String)
+- Smooth MambaScript, [chapter 2, Basic MambaScript](/book/02-basic-mambascript/)
+- [Tagged templates](/docs/fancy/tagged-templates/), [Heregex](/docs/fancy/heregex/) and [Strings, ranges and regular expressions](/docs/reference/#strings-ranges-and-regular-expressions)

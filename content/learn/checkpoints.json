@@ -1,0 +1,1982 @@
+{
+  "1.1-starter-skills": [
+    "The shell prints Level 1 complete without the surrounding quotes.",
+    "Find the line you didn’t type",
+    "The gold prompt marks your command. The unmarked line underneath is the answer. Those quotation marks did their job and stayed out of it.",
+    "Course terminal"
+  ],
+  "1.1-camp": [
+    "The camp contains inventory, journal and quests. The Day 1 entry still contains all three lines.",
+    "Did all three journal entries survive?",
+    "After the walkthrough, run these two commands. If you only see the last sentence, check where you used > instead of >>.",
+    "Course terminal"
+  ],
+  "1.2-ls-powers": [
+    "The shell expands the wildcard to dragon.txt, goblin.txt and slime.txt in the enemies folder.",
+    "Three names from one star",
+    "Try this extra check from home. The shell supplies three paths to echo. A long path can wrap onto a second line without becoming a fourth match.",
+    "Course terminal"
+  ],
+  "1.2-permissions": [
+    "The script’s permissions now read -rwxr-xr-x.",
+    "Read the first ten characters",
+    "After chmod 755, the owner can read, write and execute the script. The group and everyone else can read and execute it. Your date and file size can differ.",
+    "Course terminal"
+  ],
+  "1.3-conflict": [
+    "A merge commit joins the quest completion and dragon slaying histories above their common ancestor.",
+    "Follow the split from the bottom up",
+    "Run git log --oneline --graph again after deleting the branch. Both edits still lead to the merge. Your short commit IDs will differ.",
+    "Course terminal"
+  ],
+  "1.4-pull-request": [
+    "An asterisk marks main and the remote-tracking list contains origin/main.",
+    "Which branches are left?",
+    "After cleanup, main is checked out. The second line is your local record of the remote branch. This listing alone can’t tell you whether a pull request was merged.",
+    "Course terminal"
+  ],
+  "1.5-which-shell": [
+    "Searching /bin/bash for zsh gives status 1. Searching for bash gives 0.",
+    "Zero means the search succeeded",
+    "Read the status right after each search. The first grep prints nothing because zsh never appears in /bin/bash. The next one finds bash.",
+    "Course terminal"
+  ],
+  "1.5-branch-name": [
+    "Outside the repository Git reports an error. Redirecting errors leaves empty brackets. Inside, an asterisk marks trim-the-wick.",
+    "Where did the branch name go?",
+    "Compare the two bracketed results. In Documents, redirecting the error hides the message. Back in lantern, the star tells you which branch you’re on.",
+    "Course terminal"
+  ],
+  "2.1-contact-form": [
+    "Fields for contact details sit inside Your information. A separate group holds the subject and message.",
+    "Two groups, one form",
+    "Count the labeled boxes around related fields. If the outline cuts through a group, look for an early closing fieldset tag. Spacing varies with the browser.",
+    "Browser preview"
+  ],
+  "2.2-armor": [
+    "A dark header sits above three light panels labeled About, Skills and Contact.",
+    "Same story, different clothes",
+    "Find the three sections you wrote in HTML. If you have the words but none of these colors, check whether the stylesheet loaded before you rewrite a selector.",
+    "Browser preview"
+  ],
+  "2.2-boxes": [
+    "The bordered card sits above a red inline label and a yellow inline-block label.",
+    "Can you see where the width takes effect?",
+    "The red label hugs its text. The yellow one has room for a second line inside a box. The green card above them is the one you measured.",
+    "Browser preview"
+  ],
+  "2.3-cards": [
+    "Six quests appear in two rows of three in this preview.",
+    "Count across, then down",
+    "At this preview width, Escort ends the first row. Make the window narrower. The break moves while the order of the six quests stays the same.",
+    "Browser preview"
+  ],
+  "2.3-grail": [
+    "Guild spans the top, Nav and News flank Main, and Footer spans the bottom.",
+    "Trace a row of the grid",
+    "Follow the middle row from Nav to News. Main gets the wide track. In Exercise 2 you’ll change this fixed arrangement to a single column on narrow screens.",
+    "Browser preview"
+  ],
+  "2.4-lift": [
+    "The Slay the dragon card has a green left edge and a soft shadow below it.",
+    "Look under the card",
+    "Hover over the card, then move away and watch the shadow disappear. This capture uses reduced motion, so the shadow changes while the card stays put.",
+    "Browser preview"
+  ],
+  "2.4-bem": [
+    "A Legendary card has a title, description and 500 gold reward.",
+    "Read the card without its class names",
+    "Find the rank, title, description and reward. Change the rank on just one card and check what stays the same on the other cards you build.",
+    "Browser preview"
+  ],
+  "2.5-forge": [
+    "The desktop header links to four sections. Below it a centered headline and See my work button appear on a dark background.",
+    "Your first screen before deployment",
+    "This is the starter with its placeholder name and a local fallback font. Resize your own page and check that a visitor can still reach your work.",
+    "Desktop browser"
+  ],
+  "2.5-checkpoint-2-5": [
+    "Six checks pass, including detection of a broken target.",
+    "A broken link can earn a PASS",
+    "That last check deliberately supplies a bad target. It passes when the checker catches it. You still need to open your deployed site and follow its links.",
+    "Program output"
+  ],
+  "3.1-mana": [
+    "Asuna starts at 200 HP, takes 25 damage and finishes alive with 175 of 200 HP.",
+    "Follow one number through the program",
+    "Read the first greeting and the final status together. The damage changed current health. The maximum stayed at 200.",
+    "Program output"
+  ],
+  "3.1-coercion": [
+    "The first total reads 5010. Converting the text to a number gives 60.",
+    "When fifty plus ten gives you 5010",
+    "The first result is a useful clue. The digits joined as text. Convert the input before adding and the very same digits give you 60.",
+    "Program output"
+  ],
+  "3.2-closures": [
+    "Hits start at 1, 2, 3. The first combo is 1 and the next hit is 4. Reading the inner count from outside reports undefined.",
+    "Two counters, two memories",
+    "Cover the second line of results and predict it. A fresh combo starts at one. The next hit picks up where the third hit left off.",
+    "Program output"
+  ],
+  "3.2-missing-return": [
+    "The third attempt produces three undefined values. The fixed version produces three uppercase names.",
+    "Right length, wrong answers",
+    "Look at costume 3. Three calls ran and the array has three slots. If every slot holds undefined, inspect what the callback gives back.",
+    "Program output"
+  ],
+  "3.3-unpack": [
+    "Aria is a level 12 Mage. The three loot items appear in order as sword, shield and potion.",
+    "Match each item to a position",
+    "Find potion on the second line of results. Move it to the front of the loot array and predict which variable will hold it next.",
+    "Program output"
+  ],
+  "3.3-copy": [
+    "A shallow copy changes the original weapon to axe. Changing the deep copy leaves the original holding the axe.",
+    "The axe gives it away",
+    "Changing a top-level name and changing a nested weapon have different effects. Follow the last two lines to see when the original finally stops changing.",
+    "Program output"
+  ],
+  "3.3-proving": [
+    "The checks confirm the frequency count, averages of 50 and 0, and three affordable spells at level 2.",
+    "Check the answers as well as the PASS lines",
+    "At level two with 25 mana, look for Ember, Frost Bite and Spark. If five spells make it through, check which argument you passed for the level.",
+    "Program output"
+  ],
+  "3.4-inventory": [
+    "Five potions plus three more make eight. Removing two leaves six and the sword remains.",
+    "Count the potions before you run it",
+    "Your second pickup should increase an existing stack. If you see two piles of potions, inspect how your inventory looks up an item by name.",
+    "Program output"
+  ],
+  "3.4-this-rules": [
+    "The detached example loses Aria. Later the two battle cries change from undefined to For the realm!",
+    "Who’s doing the talking?",
+    "Compare the two lists at the bottom. The names survive both times. The missing cry is the clue that the callback lost access to its receiver.",
+    "Program output"
+  ],
+  "3.5-builder": [
+    "Slay the Dragon is highlighted between Save the Village and Explore the Dark Cave. Two quest cards follow.",
+    "Find the new neighbor",
+    "Look just below Save the Village. The highlighted item belongs in the middle. If yours lands at the end, check which node you inserted it before.",
+    "Browser preview"
+  ],
+  "3.5-quest-board": [
+    "The board shows three quests, including a new Legendary quest named Explore the archive. The name field is empty.",
+    "Try the third quest",
+    "Type Explore the archive, choose Legendary and add it. Look for the purple border, the empty name field and a count of three. Complete the new quest and the count should drop to two.",
+    "Browser preview"
+  ],
+  "3.6-tictactoe": [
+    "Three green X squares fill the top row. O occupies the first two squares below. X has one win.",
+    "Play five moves and try a sixth",
+    "Starting at zero, play cells 0, 3, 1, 4 and 2. The top row lights up. Click an empty square now. Neither the board nor the score should change.",
+    "Browser preview"
+  ],
+  "3.7-word-gates": [
+    "Eight combinations print. Only true, true, false ends in true.",
+    "Which row lets you in?",
+    "Read across in order. Alive, ticket, closed, then the decision. Compare the last two rows. Closing the gate changes the answer even when the player has a ticket.",
+    "Program output"
+  ],
+  "3.8-native-control": [
+    "The program prints soup, then welcome on two separate lines.",
+    "One dish, two greetings",
+    "Lettuce never reaches the printer. The first greeting comes from printing a selected value. The second comes from the print inside the chosen branch.",
+    "Program output"
+  ],
+  "3.8-expression-rewards": [
+    "The three tiers are none, bronze and gold. Aria, Bron and Cy each get a reward line. The last line shows true, false and two cleanup checks.",
+    "Look for the two cleanup marks",
+    "The empty list parsed successfully. The malformed text didn’t. Both attempts still ran the cleanup step, so checked appears twice.",
+    "Program output"
+  ],
+  "3.9-round-planner": [
+    "Aria and Bron arrive first. Bron and Cass qualify. Three rounds are numbered 1, 2, 3. The zero request gives zero rounds.",
+    "Same length, different names",
+    "Compare the two pairs. If Aria walks through the gate and Cass stays behind, you may have selected by position instead of level.",
+    "Program output"
+  ],
+  "3.9-errands": [
+    "The shopping list shows Oat milk and Coffee. Next up also says Oat milk.",
+    "Did we lose Tea?",
+    "Three errands are open. The preview takes positions zero and one. Tea is still waiting at position two, just outside the slice.",
+    "Kofu · Models and collections"
+  ],
+  "3.10-actor-blueprints": [
+    "Aria has 15 HP, Bron has 20 and Patches has 10. The last hit leaves Aria at zero.",
+    "Check the actor on the bench",
+    "If Bron also drops to 15, look for shared health or two names pointing to the same actor. If Aria drops to 12, check what you sent to super.",
+    "Program output"
+  ],
+  "3.10-doors": [
+    "Door A shows 2. Door B shows 1. Each has its own minus and plus buttons.",
+    "One blueprint, two doors",
+    "Two people walked through Door A and one through Door B. Both counters run the same method. Each reads its own state through @.",
+    "Kofu · Components"
+  ],
+  "3.11-typed-scoreboard": [
+    "Aria’s zero passes. Bron’s quoted score is rejected with the message score must be a number.",
+    "Zero earns a place on the board",
+    "Watch for two different decisions. The validator accepts a real zero and refuses a string of digits. Both checks must pass to reach the last line.",
+    "Program output"
+  ],
+  "3.11-spaces": [
+    "The Send Ari and Send spaces buttons sit above the message Enter a name.",
+    "Three spaces pass a string check",
+    "After Send spaces, the server asks for a name. The value was text. Trimming those three spaces left an empty string. Send Ari gives you a greeting again.",
+    "Kofu · Server functions"
+  ],
+  "3.12-async-board": [
+    "Score offline. The first trace catches the error before profile ready. On retry the score finishes first and the program joins both replies into Aria: 12.",
+    "Two attempts, one result",
+    "Find caught in the first trace. The profile still finishes. In the next trace look for joined after both ready messages. Only the second attempt can print the player’s score.",
+    "Program output"
+  ],
+  "3.12-retry": [
+    "Both buttons are available again. Under them the message reads No greeting received. Try again.",
+    "A different failure needs a different message",
+    "The name is fine. The browser couldn’t reach the server. Asking for another name would send the player looking in the wrong place.",
+    "Kofu · Server functions"
+  ],
+  "3.13-closure-lab": [
+    "Shared gives 3,3,3. Captured gives 1,2,3. Counts gives 1,2,1,3 and the label reads Final.",
+    "The third count belongs to West",
+    "If you see three on the third call, trace where West got its function. Assigning east to west gives one counter two names.",
+    "Program output"
+  ],
+  "3.13-bag": [
+    "The bookshop header reads 2 above Add a book. Checkout below the button also reads 2.",
+    "Two readers, one bag",
+    "The button holds on to add. That function can still reach count. Both displays read the same store, so neither needs to ask the other for a total.",
+    "Kofu · Events and reactivity"
+  ],
+  "3.14-receiver-lab": [
+    "South announces Aria’s win once. Summit announces it twice. The receiver checks pass.",
+    "Listen for the name on the replay",
+    "If you hear Replay where Summit belongs, the button supplied its own label. Check how you handed it the function.",
+    "Program output"
+  ],
+  "3.14-reset": [
+    "Door A shows 0 after Reset. Door B still shows 1. Each door has its own Reset button.",
+    "The person at B still counts",
+    "Resetting A should leave B alone. If both numbers disappear, trace the two handlers back to their counters.",
+    "Kofu · Components"
+  ],
+  "3.15-score-input": [
+    "Blank input returns blank. Zero posts 0. The bonus preview reads 25 and the score after 1001 is 20.",
+    "The preview and the score have different jobs",
+    "The last accepted entry was 20. Adding a bonus affects only the preview. Rejecting 1001 leaves the accepted score alone.",
+    "Program output"
+  ],
+  "3.15-form": [
+    "The field contains 20 and the message shows “20” arrived as string. The score is still 37 and the preview is still 42.",
+    "Before the judge connects the board",
+    "The trial handler reports what arrived. It hasn’t changed the score yet. If the message disappears, check that you prevented the form’s default submission.",
+    "Browser · trial form"
+  ],
+  "3.15-book": [
+    "The Last Gate, book 7, page 2. The next page is 3.",
+    "What would 21 tell you?",
+    "If you get 21, the plus sign is joining text. Look for the page field in the route’s search options. Declaring the book ID alone won’t convert the page.",
+    "Kofu · Routes and loaders"
+  ],
+  "3.16-round-stream": [
+    "The manual ticket logs 1 and closed. The loop logs 1, 2 and closed. The fresh run yields warmup, 1, 2 and 3. Zero remain.",
+    "Two early exits, two cleanups",
+    "Find the two lines ending in closed. Neither path reached Round 3. A fresh schedule can still produce every round.",
+    "Program output"
+  ],
+  "3.16-rows": [
+    "Round notes now lists C, A and B. Bron is still in B’s input. Next is disabled and the page says No more rounds.",
+    "Bron moved with B",
+    "The row moved from second to third. If Bron stayed in the second field, inspect the key. If Next stopped working before the fourth request, look for an extra call to the iterator.",
+    "Kofu · Framework internals"
+  ],
+  "3.17-module-contract": [
+    "A shared board shows 10 for both captains. The independent boards move from 10 to 15 for East and 0 to 7 for West.",
+    "Check West before the first play",
+    "A correct total for East can hide a shared board. West must start at zero. Make sure its seven points leave East at fifteen.",
+    "Program output"
+  ],
+  "3.17-hydrate": [
+    "After one click, Gate counter reads Arrivals · 1 above the Admit one button.",
+    "The response still says zero",
+    "The browser changed the number you see. The original document still contains the zero sent by the server. Look for a second document request if a click resets the whole page.",
+    "Kofu · Hydration"
+  ],
+  "3.18-compiled-reading": [
+    "Ticket replay, reads 1. Replay frames 1, 4, 9. West desk announces East. The compiled-reading assertions pass.",
+    "Check the count as well as the ticket",
+    "Two reads can still earn a replay. If the first assertion passes and the second stops you, look for a second call to readScore.",
+    "Program output"
+  ],
+  "3.18-desk": [
+    "My desk in gold above a button labeled Count 1.",
+    "One edit, two files and a click",
+    "The heading comes from Home.mamba. The color comes from style.css. Count 1 tells you the browser handled the first click.",
+    "Kofu · CLI and builds"
+  ],
+  "3.19-command-parser": [
+    "CAST EmBer becomes cast ember and the display keeps EmBer. Six malformed commands fail. The three tests return true, false, true.",
+    "Find the six rejections",
+    "Check the empty string and the line break. If either slips through, inspect the raw input before any cleanup. The literal dot and length checks should also pass.",
+    "Program output"
+  ],
+  "3.19-player": [
+    "Player card shows Player · ember for a visit to /players/EmBer.",
+    "Read the name after a reload",
+    "Both visits should show ember. If a visit fails, check for a shared pattern that remembers its last position.",
+    "Kofu · Routes and loaders"
+  ],
+  "4.1-door": [
+    "A browser displays just the sentence The door is open.",
+    "Where did the status line go?",
+    "The browser displays the body. Curl with -i also prints the status and headers. Check that both clients got the same sentence.",
+    "Browser · Express"
+  ],
+  "4.1-checkpoint-4-1": [
+    "The model passes four checks in order. 200, 404, waiting and no connection.",
+    "Which two have a status?",
+    "The first two clients received HTTP replies. This exercise models the other outcomes immediately. Use your terminals to check the actual server.",
+    "Program output"
+  ],
+  "4.1-first": [
+    "Hello from Kofu. appears above the Say hello button on the first visit.",
+    "Before the click",
+    "Try reloading with JavaScript disabled. The greeting should still appear. Turn JavaScript back on and reload before testing the button.",
+    "Kofu · Server rendering"
+  ],
+  "4.1-again": [
+    "The heading now reads Hello again. The same Say hello button remains.",
+    "After the click",
+    "The page changed. The original response still says Hello from Kofu. If the heading stays put, check whether the browser loaded the script and sent a new request.",
+    "Kofu · Server rendering"
+  ],
+  "4.2-three-visits": [
+    "The home visit shows 200 and Cloud Guild. The second shows 404 for /nope. The third reports a failed fetch with no status.",
+    "Read the middle line of each visit",
+    "Your guild name, Node version and error wording may differ. Circle the two HTTP statuses. There’s no number to circle after the server stops.",
+    "Client transcript"
+  ],
+  "4.2-checkpoint-4-2": [
+    "The checkpoint reports fulfilled for 200 and 404, then no response and rejected for the failed fetch.",
+    "Two promises can finish differently",
+    "Follow the last pair of checks. The rejected promise went into describe. The text no response came back out because onFail handled the error.",
+    "Program output"
+  ],
+  "4.2-refusal": [
+    "The Kofu buttons are enabled again. After Send spaces the message says Enter a name.",
+    "The server got the request",
+    "Look for a completed request with status 400. The reply supplied this message after the server trimmed the spaces.",
+    "Kofu · Server functions"
+  ],
+  "4.2-offline": [
+    "After Send Ari while offline the same buttons appear with No greeting received. Try again.",
+    "The client had to supply its own message",
+    "Check that the browser is offline. A failed request should leave you with enabled buttons and a way to try again.",
+    "Kofu · Server functions"
+  ],
+  "4.3-stack": [
+    "Five curl replies show Ring the bell with 201, title required with 400, Request error with 400, Server error with 500 and ok with 200.",
+    "Can you place the two 400s?",
+    "An empty object reached the title check. The unfinished JSON stopped at the parser. The last two visits show that the process answered a new request after a failed one.",
+    "Curl transcript"
+  ],
+  "4.3-checkpoint-4-3": [
+    "The traces end in route 201, route 400 and error 400. All three checks pass.",
+    "Compare the word before the number",
+    "Both failures show 400. Only one says route. If both do, check that the parse failure leaves the function after recording the error.",
+    "Program output"
+  ],
+  "4.3-board": [
+    "A browser shows a JSON object with name Guild board and open set to true.",
+    "Express answered first",
+    "If you see the Kofu counter, check the address. If you see No such path, check which handler ran first.",
+    "Kofu · Express middleware"
+  ],
+  "4.4-quest": [
+    "The browser shows a JSON record with string ID 1, the title Fetch the “banner” and status open.",
+    "Find the backslashes in the wire text",
+    "Those backslashes protect the quotes inside the JSON string. Parse it and the title contains quotation marks around banner. Use the ID from your own response.",
+    "Browser · Quest API"
+  ],
+  "4.4-checkpoint-4-4": [
+    "Four planned writes print first. Seven checks pass for rejection, absence, creation, retrieval, quotes, open status and distinct addresses.",
+    "Which routes did you actually build?",
+    "The first four lines describe the write operations on your map. The checks below run in memory. You still need to verify the three live routes against Express.",
+    "Program output"
+  ],
+  "4.4-reload": [
+    "New before save is true. The saved record has ID 1 and status open. A local draft changes back to Fetch the “banner”.",
+    "Check the title after the second request",
+    "Your ID can differ. The final line should have the saved title again. If you get a 404, check the address and whether the server restarted between calls.",
+    "Kofu · Model transcript"
+  ],
+  "4.5-receipt": [
+    "The first lookup prints null. The second finds Ada’s open bell quest with an ObjectId.",
+    "Same characters, different type",
+    "Your ID will differ. Compare the two lines that matter here. The quoted text alone found nothing. Converting it to an ObjectId found the card.",
+    "MongoDB driver output"
+  ],
+  "4.5-tabs": [
+    "Tab A saves revision 5. Tab B matches no task. The task is still done.",
+    "A stale edit misses its target",
+    "The second filter included a revision that no longer exists on this task. You can see the result in the last line, after reading the document again.",
+    "Two writes in Node"
+  ],
+  "4.6-compare": [
+    "Practice copy nope, followed by undefined done.",
+    "The title disappears on the second write",
+    "Read down the first column. The unchecked update kept the title. The replacement had no title to keep. Use this experiment only on the disposable practice card.",
+    "Mongoose output"
+  ],
+  "4.6-card": [
+    "Created open, reply done, local open, reloaded done.",
+    "The server heard you. Has the model caught up?",
+    "Read the two middle lines together. One came from the HTTP response. The other came from the model in memory. Fetch brings them back into agreement.",
+    "Kofu client"
+  ],
+  "4.7-blank": [
+    "New quest form with Enter a title above the empty title field. Beryl is still in the hero field.",
+    "Step 2 · Beryl keeps her place",
+    "The form came back with a 400. A missing title should cost Beryl one correction. She has already told you her name.",
+    "Browser · validation"
+  ],
+  "4.7-show": [
+    "The saved page displays Bell & \"banner\", Beryl, status open, an Edit link and a Delete button.",
+    "Step 3 · Read the punctuation",
+    "Find the ampersand and both quotation marks. The browser displays them as part of the title. Compare the response source to see how MambaView represented them in HTML.",
+    "Browser · saved quest"
+  ],
+  "4.7-edit": [
+    "The edit form contains Bell & \"banner\" and Beryl. The status selector shows done.",
+    "Step 5 · Pause before Update",
+    "The form should bring back the whole title, including the last quotation mark. Here the new status is selected. You still need to send the change.",
+    "Browser · edit form"
+  ],
+  "4.7-gone": [
+    "Quest not found with a link back to the board.",
+    "Step 6 · Follow the old bookmark",
+    "This is the address of a real quest you removed. A 404 here is good evidence. Check that the list still includes the quests you left alone.",
+    "Browser · after deletion"
+  ],
+  "4.5-checkpoint-4-5": [
+    "Nine passing checks finish with ok: checkpoint-4-5.",
+    "Check the board as well as the refusal",
+    "The second Grace assignment failed. The next line checks the board still has two cards. A refusal is only half the evidence.",
+    "Lesson runner"
+  ],
+  "4.6-checkpoint-4-6": [
+    "The checks finish with Ada Ring the bell done and ok: checkpoint-4-6.",
+    "Find Ada on the last card",
+    "Two checks describe mistakes you caused on a copy. Look for the original title and the saved status on the line just above ok.",
+    "Lesson runner"
+  ],
+  "4.7-checkpoint-4-7": [
+    "The routing checks end with a link staying a read, a redirect reaching show and ok: checkpoint-4-7.",
+    "Seven jobs, then the tricky cases",
+    "A passing check for show capturing new means the exercise reproduced the wrong order on purpose. In the working server, New quest should give you a form.",
+    "Lesson runner"
+  ],
+  "4.8-trip": [
+    "Four responses show one open quest marked done, renamed and read back with the new title.",
+    "The west bell is still done",
+    "Read across the last two lines. The GET agrees with the edit. This comparison keeps only the successful requests and three public fields from each card.",
+    "API response summary"
+  ],
+  "4.8-checkpoint-4-8": [
+    "Eleven checks pass, ending with Cyra can go home.",
+    "Did the client spot the HTML?",
+    "Find the line about stopping before parsing HTML. A client that checks only the status can miss a whole page arriving in place of a card.",
+    "Browser checkpoint"
+  ],
+  "4.8-reader": [
+    "The Kofu model reports an ID, a matching card and a fresh read of Ring the west bell.",
+    "Two saves, one ID",
+    "The first two answers tell us the model has an ID and kept it. The last line comes from another instance that had to ask the server for the title.",
+    "Kofu model output"
+  ],
+  "4.9-fields": [
+    "One account is present, the stored hash has a bcrypt prefix and the password field is absent.",
+    "Three answers you can safely share",
+    "You can check the shape of Ada’s record without copying its contents. The last answer should be false.",
+    "Inspection helper"
+  ],
+  "4.9-requests": [
+    "Login succeeds. Profile requests without, with and again without a token return 401, 200 and 401.",
+    "Take the header away again",
+    "One login, three visits. Only the middle visit carries the pass. This summary leaves the login reply and the pass out of sight.",
+    "HTTP status summary"
+  ],
+  "4.9-checkpoint-4-9": [
+    "Nine checks pass. The clerk verifies four passes and looks up three accounts.",
+    "One less trip to the ledger",
+    "The expired pass makes it as far as verification. No account lookup follows. The missing pass never reaches either step.",
+    "Browser checkpoint"
+  ],
+  "4.9-review": [
+    "The three calls return a sign-in message, a reviewer requirement and Ready to review.",
+    "Which caller gets through?",
+    "Compare the first two refusals. Identifying a visitor answers one question. Checking whether they can approve the work answers another.",
+    "Kofu function output"
+  ],
+  "4.10-before": [
+    "Three open quests have notes reading hinges, two bottles and ask Ivo.",
+    "Take a mental picture of the last two notes",
+    "Copy the roster is at the bottom. Read its note before deleting Fetch lamp oil. Which parts of the row do you expect to move together?",
+    "Kofu board"
+  ],
+  "4.10-keyed": [
+    "Two open quests remain. Copy the roster still says ask Ivo.",
+    "The roster moved up",
+    "With the quest ID as the key, the note follows the roster into the second position.",
+    "Board with ID keys"
+  ],
+  "4.10-index": [
+    "Copy the roster now displays two bottles after the oil row is deleted.",
+    "Same titles, wrong note",
+    "Look at the second input. Its owner was identified by position, so the new title arrived while the old note stayed behind.",
+    "Board with index keys"
+  ],
+  "4.10-checkpoint-4-10": [
+    "Six checks pass, including two replacements give 1 and two increments give 2.",
+    "One click can carry two instructions",
+    "Trace the last two lines back to the counter. Which button works out its second value after the first change?",
+    "Browser checkpoint"
+  ],
+  "4.10-keys": [
+    "Door B displays 1 on the left and Door A displays 2 on the right.",
+    "The counts traded places with the doors",
+    "The letters and counts moved together. Try the same swap without keys and watch which part stays put.",
+    "Kofu components guide"
+  ],
+  "4.11-board": [
+    "The heading says Open 2. The three rows offer Done, Reopen and Done.",
+    "Which row is already finished?",
+    "Read the buttons as the actions you can take next. Copy the map offers Reopen. Your clock may be a few ticks ahead.",
+    "Kofu board"
+  ],
+  "4.11-filtered": [
+    "One matching row, three open quests, the draft Mend the latch and a Show watch button.",
+    "Beryl’s draft is still there",
+    "Check the two inputs separately. The search hides two rows. The draft is still waiting for Add. The tally includes all three unfinished quests.",
+    "After Hide watch"
+  ],
+  "4.11-retry": [
+    "The load error replaces the list and form. Reload fixture and Show watch remain.",
+    "A failed read leaves a way back",
+    "This capture comes from an unavailable fixture. A successful response with an empty array would show a form and a zero count instead.",
+    "Request failure"
+  ],
+  "4.11-watch": [
+    "Night watch shows two ticks and the End shift button.",
+    "Stop one shift and start the next",
+    "Choose End shift. Look for Watch stopped in the console. Start another shift and check that the new counter begins at zero.",
+    "Kofu components guide"
+  ],
+  "4.12-saved": [
+    "The status reads Saved. Oil the west hinges offers Rename, Reopen and Delete.",
+    "Two facts to check after a reload",
+    "Look for the word west and the Reopen button. The status message can disappear while the edited title and completed task survive.",
+    "Sera’s slate"
+  ],
+  "4.12-unconfirmed": [
+    "Save unconfirmed appears above the draft Buy rope. The saved row is still visible.",
+    "The draft stays in your hands",
+    "The practice request never reached the API in this run. The board keeps Buy rope in the field. Can the browser always tell how far a request got?",
+    "Interrupted request"
+  ],
+  "4.12-lost": [
+    "Save unconfirmed appears above Pack chalk. Only the hinges are listed.",
+    "A second interruption",
+    "This time the connection dropped on the way back. Keep a copy of the draft and predict what a fresh read will show.",
+    "Lost reply"
+  ],
+  "4.12-reload": [
+    "After reload the list includes Pack chalk and Oil the west hinges.",
+    "The server had already written the task",
+    "Pack chalk came back from the database even though the first reply never reached the screen. Another Add could have created a duplicate.",
+    "Fresh read"
+  ],
+  "4.12-empty": [
+    "The board says Your slate is empty and shows a blank New quest field.",
+    "Bran opens a different slate",
+    "The empty list checks what Bran can read. Test changes separately. Can Bran edit a record if he already knows its ID?",
+    "Second account"
+  ],
+  "4.12-readers": [
+    "A missing viewer gets 401, a different viewer gets 404 and Sera reads Ring at dusk.",
+    "One ID and three answers",
+    "The first caller needs to sign in. The second has a name but no matching card. The last caller has both.",
+    "Kofu function output"
+  ],
+  "4.13-first": [
+    "Light is first with the temporary note west stair. Mage Armor is second.",
+    "Remember where you wrote the note",
+    "The list is sorted by name. Read the note beside Light, then predict which input will contain those words after Reverse order.",
+    "Spellbook"
+  ],
+  "4.13-reverse": [
+    "Mage Armor is first. Light moved to the second row and kept west stair.",
+    "The note traveled with Light",
+    "Compare the name beside the note in both pictures. If the note stayed in the first box, check the key on the row component.",
+    "After Reverse order"
+  ],
+  "4.13-refusal": [
+    "The rejected draft still reads Glass Bell, weather, 1. The book still has two rows.",
+    "Which of the three fields needs attention?",
+    "Weather is missing from the list of schools. The draft stays editable. Check that Glass Bell hasn’t joined the saved spells.",
+    "Server validation"
+  ],
+  "4.13-level": [
+    "The model reports a level error, then Light 0 and Beacon 2.",
+    "A failed edit leaves both fields intact",
+    "Beacon first arrived with an invalid level. The model kept the old name too. A second attempt supplied a valid level and both fields changed.",
+    "Kofu model output"
+  ],
+  "4.11-checkpoint-4-11": [
+    "Seven checks pass for filtering, reopening the map and ignoring the old request.",
+    "What did the old list remember?",
+    "Compare the fourth and fifth checks. A search you ran before the change still has the original record. Running it again uses the new one.",
+    "Browser checkpoint"
+  ],
+  "4.12-checkpoint-4-12": [
+    "Six checks cover the draft, returned ID, header, filtered list and who may change a receipt.",
+    "Can a receipt act as a pass?",
+    "The last two checks use the very same record. Look for the argument that changes. The exercise with two signed-in accounts checks the real database filter.",
+    "Browser checkpoint"
+  ],
+  "4.13-checkpoint-4-13": [
+    "Eight checks distinguish a blank, zero, the wrong type, a fraction and mismatched record or owner.",
+    "Find the two different zeroes",
+    "The field accepts the character 0. The API expects a number. Point to the line between those checks that changes the type.",
+    "Browser checkpoint"
+  ],
+  "4.14-lists": [
+    "Night Watch lists Mara as scout and Ivo as warden. Mara’s duties include healer for River Company. The same oath passes both checks.",
+    "Find the square you read twice",
+    "Look for Mara’s scout job on both lines. Matching the membership ID as well as the job rules out two records that happen to say the same thing.",
+    "API check"
+  ],
+  "4.14-index": [
+    "The stored oath has ObjectIds for party and member. The unique index covers both, and a separate index covers member.",
+    "Where did the name go?",
+    "Your IDs will differ. In the stored row the member is a reference. Find the key with both party and member and read the unique flag on that same index.",
+    "Database check"
+  ],
+  "4.14-race": [
+    "The inserts returned 201 and 409. Deleting the winning membership returned 204 and deleting it again returned 404. The two surviving duties passed.",
+    "One square filled, then cleared",
+    "The 409 can appear first. Both inserts must target the same pair. Compare the IDs in the two DELETE lines before interpreting the 404.",
+    "API check"
+  ],
+  "4.14-duties": [
+    "The first pair of lines says scout and healer. The second says leader and healer.",
+    "One promotion, one unchanged job",
+    "River Company should say healer on both passes. If both jobs change, which record did you give the new role?",
+    "Kofu collection"
+  ],
+  "4.14-checkpoint-4-14": [
+    "Eight checks pass, starting with a disagreement between two lists and ending with the ID still on the original oath.",
+    "Why is disagreement a pass?",
+    "The first check recreates the interrupted shift. The remaining checks show how one membership can answer both readers.",
+    "Lesson runner"
+  ],
+  "4.15-letter": [
+    "The opened message reads “The gate is shut.” The inbox row names Bran and offers Open.",
+    "Read it as Sera",
+    "Check the name on the row and the text above Inbox. If the letter appears only in Outbox, check which player signed in.",
+    "Guild Hall"
+  ],
+  "4.15-stock": [
+    "The catalog lists Glow lantern, Lamp oil and Trail boots. The pack shows one Lamp oil with a Spend one button.",
+    "Three choices, one holding",
+    "The catalog names everything available. After taking one lamp oil, check that the quantity appears in Pack.",
+    "Guild Hall"
+  ],
+  "4.15-spent": [
+    "A second spend displays 409 · not enough. The pack still shows Lamp oil 0.",
+    "Read the refusal and the balance together",
+    "Refresh the page. The notice can disappear, but the saved count should still be zero.",
+    "Guild Hall"
+  ],
+  "4.15-potion": [
+    "Writes per request are 0 and 1. Potions left is 0.",
+    "Two requests, one change",
+    "The first line counts documents changed by each request. The second counts potions. Start with two and predict both lines before running it again.",
+    "Kofu database guide"
+  ],
+  "5.1-inbox": [
+    "Sera reads “Ring twice.” Ivo and Bran get 403. Bran then gets 404 for the missing letter.",
+    "Read Bran’s two results together",
+    "The first call finds a real letter addressed to someone else. The last call never reaches the recipient check. These are direct action calls with a simulated reader.",
+    "Kofu server action"
+  ],
+  "5.1-log": [
+    "The two drafts agree on four rows. In the sender row, A returns a letter and B refuses. The scores are four and five out of five.",
+    "Keep the row that changed",
+    "Leave in the failed result. A teammate should be able to tell why you rejected the draft without reading the whole conversation.",
+    "Rendered Markdown"
+  ],
+  "5.1-library": [
+    "The Debugger template asks for an observed result, an expected result, a rule to preserve, a small correction and a check.",
+    "Could a teammate reuse this?",
+    "The brackets mark what changes from one job to the next. Fill in the observed and expected results before asking for a fix.",
+    "Rendered Markdown"
+  ],
+  "5.1-checkpoint-5-1": [
+    "Baseline lets Bran read the letter and scores four out of five. RTTPOC refuses him with 403 and scores five.",
+    "One failed check decides it",
+    "Both functions handled the stranger correctly. Trace the sender comparison to see how Bran got through the first one.",
+    "Lesson runner"
+  ],
+  "4.15-checkpoint-4-15": [
+    "Eight checks pass. Sera opens the letter, Bran spends all three units and Sera keeps hers.",
+    "Follow Sera’s last unit",
+    "Two accounts can hold the same item. If Bran’s spend empties Sera’s pack, check whether the key includes the owner.",
+    "Lesson runner"
+  ],
+  "5.2-checkpoint-5-2": [
+    "Drafts one and three each pass three cases. Only draft two passes all four.",
+    "A tie hides a new mistake",
+    "Read the names in brackets. The first draft counts opened letters. The third counts someone else’s mail.",
+    "Lesson runner"
+  ],
+  "5.2-count": [
+    "Sera’s count goes from zero to one, stays at one, falls to zero and stays there.",
+    "Follow Sera’s number",
+    "Locate the first drop. What did Sera do that a preview couldn’t do?",
+    "Terminal"
+  ],
+  "5.2-before": [
+    "The inbox lists two letters from Bran and says one unread.",
+    "Two letters, one unread",
+    "Here Sera already opened Ring twice. The new arrival is The gate is shut.",
+    "Guild Hall"
+  ],
+  "5.2-open": [
+    "The gate is shut appears above the inbox. Both rows remain and the heading shows zero unread.",
+    "Read it twice",
+    "Watch the heading on the second Open. The number should stay at zero and both letters should still be there.",
+    "Guild Hall"
+  ],
+  "5.2-stale": [
+    "The inbox asks for a refresh to check unread. Both letters are still listed.",
+    "What if the count request fails?",
+    "We interrupted the count request after Open. Refresh once the connection returns to find out what the server saved.",
+    "Guild Hall"
+  ],
+  "5.2-twice": [
+    "Ivo receives 403 and one letter stays unread. Sera opens the same letter twice and sees zero each time.",
+    "Three calls, one change",
+    "If the first line ends in zero, Ivo just changed Sera’s inbox despite that refusal.",
+    "Kofu server functions"
+  ],
+  "5.3-deliveries": [
+    "A thousand foxes fit. One more unit fails. The inbox ends up with three deliveries.",
+    "Count what arrived",
+    "Read the last line as well as the status codes. A rejected request that still delivered a letter would fail this check.",
+    "Terminal"
+  ],
+  "5.3-checkpoint-5-3": [
+    "Nine passing checks cover the patch, trimmed length, loading and sending. The checkpoint finishes successfully.",
+    "Inspect the two ends of the range",
+    "Find the lines for a blank and for zero remaining. Which one describes a full message?",
+    "Lesson runner"
+  ],
+  "5.3-emoji": [
+    "A fox in Message leaves 1998 remaining. Send is enabled.",
+    "One fox, two units",
+    "The counter uses the trimmed string’s length. It has no opinion about whether the recipient id exists.",
+    "Guild Hall"
+  ],
+  "5.3-over": [
+    "The counter reads minus one remaining. Send has a dashed border.",
+    "One too many",
+    "Press Enter with the extra letter still in place. Check the Network panel for an unexpected send.",
+    "Guild Hall"
+  ],
+  "5.3-limit": [
+    "At zero remaining the Send button is active.",
+    "Exactly full",
+    "Delete that last extra letter and watch the button. The deliberately invalid recipient lets you check that the draft survives a refusal.",
+    "Guild Hall"
+  ],
+  "5.3-fox": [
+    "Short notes shows a fox, four remaining and a Clear button.",
+    "Same fox, smaller budget",
+    "Count down from six this time. Try one more fox before clearing the field.",
+    "Kofu events"
+  ],
+  "5.4-receipts": [
+    "The API refuses an overspend, leaves Nia three, then accepts a spend that leaves one. The catalog check passes.",
+    "Compare the reply with the next read",
+    "Look for the saved quantity after each attempt. A response can report the old quantity even when the write worked.",
+    "Terminal"
+  ],
+  "5.4-before": [
+    "Lamp oil and Trail boots both show one. Both Spend one buttons are active.",
+    "Before the click",
+    "Keep an eye on the boots. They’re the row you never asked to change.",
+    "Guild Hall"
+  ],
+  "5.4-waiting": [
+    "Both Spend one buttons have dashed borders and both quantities are still one.",
+    "While the request is pending",
+    "The hall locks both buttons while it waits. The oil count still shows the last confirmed quantity.",
+    "Guild Hall"
+  ],
+  "5.4-after": [
+    "Lamp oil is zero. Trail boots is one. Both buttons are active again.",
+    "After the first reply",
+    "The oil stays in the list at zero. That gives you a way to try spending again.",
+    "Guild Hall"
+  ],
+  "5.4-refusal": [
+    "The status reads 409 · not enough.",
+    "One more click",
+    "Reload after this refusal and compare the pack with the previous picture. Which value would expose a second debit?",
+    "Guild Hall"
+  ],
+  "5.4-checkpoint-5-4": [
+    "Coding takes 28 and 6 minutes. Both totals are 54. Missing race and different starts each produce hold. The complete comparison gives one.",
+    "An even finish",
+    "These are fictional times. The last line of arithmetic divides the two whole attempts only after the evidence matches.",
+    "Lesson runner"
+  ],
+  "5.4-review": [
+    "Ivo leaves one passes, followed by one change, zero left.",
+    "Make sure both checks run",
+    "The first line checks ownership. The second checks the race. If Ivo spends the bottle, the race never gets a fair start.",
+    "Kofu database lab"
+  ],
+  "6.1-checkpoint-6-1": [
+    "The first setting changes with the order. Seven cases lead from verifying recovery to closing the old session.",
+    "When can A close?",
+    "Each line describes a different case. Find the one where the firewall is already on but a fresh connection still needs testing.",
+    "Lesson runner"
+  ],
+  "6.1-tools": [
+    "Node v24.13.0, npm 11.6.2 and MambaScript 2.0.3.",
+    "Compare your tools",
+    "The first number is the runtime. The second belongs to the package manager. The last comes from the compiler installed in this project. Patch versions can differ.",
+    "Terminal"
+  ],
+  "6.1-stop": [
+    "The application prints JWT_SECRET is required and exits with status 1.",
+    "The stop you wanted",
+    "This message comes from the hall itself. A missing module error would mean you stopped earlier, before the settings check.",
+    "Terminal"
+  ],
+  "6.1-files": [
+    "The check finds dist/main.js, dist/public/client.js and dist/public/client.css.",
+    "One server entry, two browser files",
+    "Find the two names in the manifest. Why would copying only the public directory leave the greeting server unable to start?",
+    "Kofu CLI"
+  ],
+  "6.1-greeting": [
+    "The Kofu starter displays Hello from Kofu. above the Say hello button.",
+    "Before the first click",
+    "The server sent the first greeting. Save the button for the next experiment, when you can watch the requests it makes.",
+    "Kofu starter"
+  ],
+  "6.2-success": [
+    "Health returns status ok. The proxy returns pong true with the path /api/ping.",
+    "Read the path in the second reply",
+    "The first check reaches Node directly. Find the evidence in the second body that Nginx kept the prefix.",
+    "Terminal"
+  ],
+  "6.2-codes": [
+    "The same path gives status 200, then 404, then 502.",
+    "Which request reached the wrong route?",
+    "For the middle result, look for the missing prefix. For the last, check whether anything is answering at the upstream address.",
+    "Terminal"
+  ],
+  "6.2-checkpoint-6-2": [
+    "Port 3000 gives 200 or 404 depending on the slash. Both rows for 3001 give 502.",
+    "Two changes, four predictions",
+    "Read down the first column to find where the app moved. Read across the second row to see what arrived at Express.",
+    "Lesson runner"
+  ],
+  "6.2-click": [
+    "The heading changes to Hello again. The Say hello button is ready for another click.",
+    "What changed after the click?",
+    "The original document still contains the first greeting. Look in Network for the later request that supplied this one.",
+    "Kofu starter"
+  ],
+  "6.3-checkpoint-6-3": [
+    "The old address expires. The model reports old address, ping, name mismatch and ping.",
+    "Find the second failure",
+    "The address is already current when the name check fails. Which change lets the last visit through?",
+    "Lesson runner"
+  ],
+  "6.3-zone": [
+    "The apex returns 203.0.113.10. The alias points to hall.example. Looking up the alias address returns both names’ shared destination.",
+    "Follow the alias",
+    "Read the three groups in order. The last answer takes two lines because the resolver followed a name before returning an address.",
+    "Local DNS"
+  ],
+  "6.3-redirect": [
+    "Both HTTP replies return 301. Each Location keeps its own hostname and /api/ping?gate=east over HTTPS.",
+    "Find the three things that stayed put",
+    "Check the host, path and query against each original request. Only the scheme should change in this exercise.",
+    "Local Nginx"
+  ],
+  "6.3-names": [
+    "The certificate’s Subject Alternative Name extension lists hall.example and www.hall.example.",
+    "Look for Bran’s exact spelling",
+    "The second entry covers the name Bran typed. The list alone cannot tell you whether another computer trusts the issuer.",
+    "Local certificate"
+  ],
+  "6.3-origin": [
+    "The Kofu greeting changes to Try again. The Say hello button becomes available again.",
+    "A page can load and still refuse a click",
+    "In this test the session request returned 403. Find the hostname difference before changing the component.",
+    "Kofu starter"
+  ],
+  "6.4-smoke": [
+    "The page and app.js return 200, the script matches, and the items request returns 401 with Log in again.",
+    "Five lines before you sign in",
+    "A stranger just asked for the catalog. The last two lines show the hall recognized the request and asked for a login.",
+    "Terminal"
+  ],
+  "6.4-down": [
+    "The first three checks still pass. The items request returns 502 and the check stops.",
+    "Same files, no answer from the hall",
+    "Compare the first line that changed. Restart the API and look for all five lines again.",
+    "Terminal"
+  ],
+  "6.4-unread": [
+    "One unread letter from Bran says Meet me at the east gate.",
+    "Before Sera opens the letter",
+    "Find the count above the message. Open the letter once and watch that number change.",
+    "Guild Hall"
+  ],
+  "6.4-restart": [
+    "The inbox still holds the east gate letter with zero unread.",
+    "Back in the same tab",
+    "The server restarted. Sera can still read her inbox, and the hall remembers which letter she opened.",
+    "Guild Hall"
+  ],
+  "6.4-night": [
+    "The signed-in page says Guild Hall · Night watch.",
+    "Build B has arrived",
+    "Look above Log out and Refresh. Only the heading changed.",
+    "Guild Hall"
+  ],
+  "6.4-restored": [
+    "The heading is back to Guild Hall above Log out and Refresh.",
+    "Back to build A",
+    "The extra words disappeared. What would you expect to find in Sera’s inbox?",
+    "Guild Hall"
+  ],
+  "6.4-back": [
+    "Bring a lantern appears above the east gate letter. The count is one unread.",
+    "Two letters survive the switch",
+    "The newest letter arrived while B was open. A can still show it.",
+    "Guild Hall"
+  ],
+  "6.4-checkpoint-6-4": [
+    "The model checks two login paths, three HTTP responses and three visits. The last Guild Hall line still has two letters.",
+    "Follow the second letter",
+    "The model prints the total and the most recent message on each visit. Only the heading goes back in time.",
+    "Lesson runner"
+  ],
+  "6.4-build": [
+    "Script response 200 followed by Browser files match.",
+    "Two answers about one script",
+    "The first line reports a successful request. The second compares the bytes with the build on disk.",
+    "Terminal"
+  ],
+  "7.1-red": [
+    "Jest shows $-5.50 instead of -$5.50 and $1000.00 instead of $1,000.00. Two of thirteen tests fail.",
+    "Two receipts tell you where to look",
+    "Read the signs from left to right. On the second receipt, find the one missing character.",
+    "Jest"
+  ],
+  "7.1-coverage": [
+    "All four columns show 100 percent for both modules. Thirteen tests passed.",
+    "Read across the first row",
+    "Every measured part ran. Look back at the assertions to find out which amounts anyone actually checked.",
+    "Jest"
+  ],
+  "7.1-cached": [
+    "Thirteen tests pass but the All files row reads zero in all four columns.",
+    "The same tests, a misleading count",
+    "This run reused the ordinary test cache. Compare the totals with the fresh coverage run above before adding another test.",
+    "Jest"
+  ],
+  "7.1-checkpoint-7-1": [
+    "The first formatter misses the sign and the thousands separator. The second misses neither.",
+    "Read the two numbers after misses",
+    "The first number belongs to the original formatter. The second belongs to its replacement.",
+    "Lesson runner"
+  ],
+  "7.1-tasks": [
+    "Two tests pass. A blank title leaves Milk intact and a valid change succeeds.",
+    "Try an edit the list should accept",
+    "If both edits failed, the second test would tell you the list had stopped accepting changes.",
+    "Jest"
+  ],
+  "7.2-guard": [
+    "Jest refuses the suite with Use a clean shell for the dungeon and reports zero tests.",
+    "A refusal before the first request",
+    "Zero is the expected count for this one command. Remove the temporary setting before the real run.",
+    "Jest"
+  ],
+  "7.2-reader": [
+    "Both Ivo and Bran get 200 where the tests expected 403.",
+    "One missing check, two unexpected readers",
+    "Find the names beside the failures. Both people have accounts. Neither is the intended recipient.",
+    "Jest"
+  ],
+  "7.2-checkpoint-7-2": [
+    "The model returns 200 for Sera, 403 for Ivo and Bran, 404 for a missing letter and 401 for a missing login.",
+    "Sera appears twice",
+    "The reader stayed the same. Follow the letter ID to explain why her second request failed.",
+    "Lesson runner"
+  ],
+  "7.2-pack": [
+    "The expected pair is 409 and 3. The faulty route gives 200 and negative 47.",
+    "Read the second number, too",
+    "Jest marks the expected lines with a minus and the received lines with a plus. The minus inside −47 belongs to the balance.",
+    "Jest"
+  ],
+  "7.2-suite": [
+    "The three history tests pass. Five suites and twenty-five tests pass in total.",
+    "Three stories that take more than one request",
+    "Find the first opening, the last oil and the full pack. Each test checks what the next request will find.",
+    "Jest"
+  ],
+  "7.2-session": [
+    "The other origin gets 403. The configured origin gets 200 with a token present.",
+    "Keep a working request beside the refusal",
+    "The control succeeds. The last line confirms the token arrived without showing its value.",
+    "Terminal"
+  ],
+  "7.3-wrong": [
+    "Inbox shows one unread letter from undefined saying Bring a lantern.",
+    "The letter arrived. Who sent it?",
+    "Read the row from left to right. Keep the message fixed and follow the name back to the inbox response.",
+    "Guild Hall"
+  ],
+  "7.3-before": [
+    "Inbox shows one unread letter from Bran saying Bring a lantern.",
+    "Before Open",
+    "Find Bran’s name, the exact message and the unread count. The next click should change only one of those three.",
+    "Guild Hall"
+  ],
+  "7.3-opened": [
+    "Bring a lantern appears above the inbox and beside Bran. The unread count is zero.",
+    "Right after Open",
+    "The status repeats the letter. Would seeing the words anywhere on the page prove the button worked?",
+    "Guild Hall"
+  ],
+  "7.3-after": [
+    "After a reload, Bran’s letter is still present and the heading shows zero unread.",
+    "Ask the hall again",
+    "The notice is gone. The count survives a fresh request in the same tab.",
+    "Guild Hall"
+  ],
+  "7.3-green": [
+    "Both the read and reload journey and the 401 with the login form still visible pass.",
+    "Two different ways to pass",
+    "The first reader gets in. The second attempt has a wrong password. Each line needs its own evidence.",
+    "Terminal"
+  ],
+  "7.3-missing": [
+    "Playwright expected Bran · Bring a lantern. to be visible and found no matching element.",
+    "A failed comparison after login",
+    "Check the name Playwright searched for against the row at the top of the lesson. Waiting longer cannot supply a missing field.",
+    "Playwright"
+  ],
+  "7.3-checkpoint-7-3": [
+    "Seven checks pass, from the initial form to choosing the one Open button beside Bran’s letter.",
+    "Two decisions in one rehearsal",
+    "Read the first five lines in order. The last two check which button you picked.",
+    "Lesson runner"
+  ],
+  "7.3-greet": [
+    "Click worked and Reload restored the greeting.",
+    "The greeting has a shorter memory",
+    "Compare that reload with Sera’s. The route chooses the first greeting again, while the hall remembers that she read the letter.",
+    "Terminal"
+  ],
+  "7.4-models": [
+    "All four tests pass for item kind, message length, negative quantity and one holding per pair.",
+    "Four different reasons to refuse a write",
+    "Find the test that saves a draft exactly at the limit before it tries one extra character.",
+    "Jest"
+  ],
+  "7.4-schema": [
+    "Jest reports that the promise resolved instead of rejecting for the extra character.",
+    "The save succeeded when it should have failed",
+    "The test waited for an error. The changed model let the extra character through.",
+    "Jest"
+  ],
+  "7.4-coverage": [
+    "Six suites and 29 passes. The app.mamba row has 70 percent branch coverage and 92.89 percent line coverage.",
+    "Read the row for the application",
+    "This crop shows the measured percentages before the new HTTP test. Use the full report to find the missing line numbers.",
+    "Jest"
+  ],
+  "7.4-checkpoint-7-4": [
+    "Lost oil and a vague reply failed. The build is pending. Two blockers remain.",
+    "Why three rows but two blockers?",
+    "Check the severity beside each result. One of the blockers still needs a check.",
+    "Lesson runner"
+  ],
+  "7.4-route": [
+    "Jest expected body is at most 2000 characters and received Check the id or request body.",
+    "Both responses have status 400",
+    "The minus line shows the explanation the test asked for. The plus line shows the advice Bran received.",
+    "Jest"
+  ],
+  "7.4-inbox": [
+    "Jest expected an empty array for Bran. The received array had an entry.",
+    "The inbox that should have been empty",
+    "Read the test name. Sera’s own inbox looked right. This crop stops before the contents of the unexpected letter.",
+    "Jest"
+  ],
+  "7.4-clone": [
+    "Six suites pass with 30 tests in total.",
+    "One more claim about the reply",
+    "The new assertion lives in the existing messages suite. The test count rose while the suite count stayed at six.",
+    "Jest"
+  ],
+  "7.4-retry": [
+    "First click failed with the button available. The second click worked.",
+    "An invitation the visitor can use",
+    "Check the button after the interruption. A retry message alone could leave the visitor stuck.",
+    "Terminal"
+  ],
+  "8.1-choice": [
+    "A fictional worksheet asks about a blank Paid? cell. The two buttons are Unpaid and Needs checking.",
+    "Pick one before you meet the tutor",
+    "Which label tells a future reader only what you know right now?",
+    "Kofu"
+  ],
+  "8.1-checkpoint-8-1": [
+    "Five reports, two interpretations and no observed actions. Row 4 is a report, row 7 a guess and row 8 is absent.",
+    "A count can hide a swap",
+    "Look for the two lines that attach a label to a particular row. Would the totals change if those labels traded places?",
+    "Lesson runner"
+  ],
+  "8.1-label": [
+    "The program prints 4 / report, Check the row, Check the label and 7 / report.",
+    "Which line would you challenge?",
+    "Read the last label beside the original numbered note. What would a reader mistakenly attribute to the tutor?",
+    "Terminal"
+  ],
+  "8.1-staged": [
+    "Git lists README.md and docs/research.md as staged.",
+    "Two filenames to inspect",
+    "Now read the full staged changes. A filename cannot tell you whether a private detail slipped into the text.",
+    "Git"
+  ],
+  "8.1-guess": [
+    "After choosing Unpaid the worksheet says That assumes too much and quotes the tutor saying they had already paid.",
+    "First guess",
+    "The worksheet gives the tutor’s sentence a separate line. Which part of your answer did it challenge?",
+    "Kofu"
+  ],
+  "8.1-check": [
+    "Needs checking gets the reply That leaves room to check. The same sentence about payment remains visible.",
+    "Second guess, same Tuesday",
+    "The reader can change their answer without changing the source. That distinction matters when you start planning a product.",
+    "Kofu"
+  ],
+  "8.2-score": [
+    "Ten estimated scores. Story 5 leads at 20, stories 2 and 4 tie at 10 and story 1 ranks eighth at 2.5.",
+    "Read across before you read down",
+    "Hold your finger on row 5. Half a block of effort makes the score twice the numerator. What would a full block do?",
+    "Markdown preview"
+  ],
+  "8.2-board": [
+    "Nine cards from Sign in through Correct fee in Backlog. The other three columns are empty.",
+    "Nine places to start",
+    "Find Mark paid. Its score won the comparison, but nobody has started work on it.",
+    "Markdown preview"
+  ],
+  "8.2-checkpoint-8-2": [
+    "Seven checks pass, including the original list order, sign-in rank and card count.",
+    "Two orders, one set of cards",
+    "The sorted copy starts with Mark paid. The original still starts with Sign in. Look for both results.",
+    "Lesson runner"
+  ],
+  "8.2-order": [
+    "The Kofu page shows 20 points for marking paid and 7.5 for logging a lesson. A saved lesson has to exist first.",
+    "A score and a reason",
+    "The server sends both numbers. Try changing the effort estimate. Does your reason for the order change too?",
+    "Kofu starter"
+  ],
+  "8.3-shape": [
+    "The four sprints use 11 of 12, 12 of 13, 11 of 13 and 7 of 8 points.",
+    "Follow the slack column",
+    "Sprint 3 has two points left. Read its goal before deciding whether that time is free.",
+    "Markdown preview"
+  ],
+  "8.3-board": [
+    "Six cards in Backlog. Sign in, Models and seed, Add client and Log lesson sit in Sprint 1.",
+    "Find the new tenth card",
+    "T1 is the task that gives the tutor a place to save the lesson. Add the numbers in the second column only.",
+    "Markdown preview"
+  ],
+  "8.3-checkpoint-8-3": [
+    "All five Musts appear by Sprint 2. Each sprint passes the reserve check. Adding client history would take Sprint 1 two points over.",
+    "Read the last check twice",
+    "A passing check here means the program caught an overfull plan. Which card did we leave out?",
+    "Lesson runner"
+  ],
+  "8.3-refused": [
+    "The button still offers to add two points. One spare point remains and the message says to leave story 4 in the backlog.",
+    "The refusal is visible",
+    "Try the same click again. The budget should stay at one.",
+    "Kofu starter"
+  ],
+  "8.3-fits": [
+    "Zero spare points, a disabled Add button and confirmation that story 4 was added once.",
+    "Exactly enough for the card",
+    "This experiment lets the budget reach zero. The sprint plan needs a reserve. Where would you put that rule?",
+    "Kofu starter"
+  ],
+  "8.4-map": [
+    "Fictional empathy map. A and B report different meanings for blanks. A reports relief. B’s and C’s feelings are unknown.",
+    "Where did that feeling come from?",
+    "Follow relief back to A2. Notice how the map marks the inference about B and leaves two feelings open.",
+    "Markdown preview"
+  ],
+  "8.4-revision": [
+    "Revised Sprint 2 has four cards worth 10 of 13 points. Slack across the plan is now 1, 3, 2 and 1.",
+    "The monthly total can wait",
+    "Compare this with the first plan. Removing one two-point card changes two cells in the budget. The goal still holds.",
+    "Markdown preview"
+  ],
+  "8.4-checkpoint-8-4": [
+    "Seven checks cover distinct tutors, an interpretation, missing data, an empty selection and three possible decisions.",
+    "Which check needs a reader?",
+    "The program can count two distinct tutors. Check the words in the selected rows before saying what they have in common.",
+    "Lesson runner"
+  ],
+  "8.4-staged": [
+    "Git lists product-spec.md, research.md, sprint-plan.md and user-stories.md under docs.",
+    "One new file and three revisions",
+    "These four paths came from the fictional exercise. Check the actual changes too. A filename alone won’t tell you what’s inside.",
+    "Local Git output"
+  ],
+  "8.4-b": [
+    "Case B describes a confirmed unpaid lesson while the ledger reads Needs checking.",
+    "B knows something the ledger doesn’t",
+    "B checked before making the entry. The app has no record of that check.",
+    "Kofu starter"
+  ],
+  "8.4-c": [
+    "Case C describes a prepaid block on paper. The ledger still reads Needs checking.",
+    "Same label, different question",
+    "The missing fact is how many lessons are left on a prepaid card. A payment flag alone can’t answer that.",
+    "Kofu starter"
+  ],
+  "9.1-read": [
+    "Repair the gate, open and unclaimed, followed by two lines reading Check the quest.",
+    "Three messages, two different refusals",
+    "The second message decoded successfully. The third never made it past JSON.parse. Which guard caught the second one?",
+    "Local terminal"
+  ],
+  "9.1-guard": [
+    "Node expected null and received a Gate quest with status lost.",
+    "The bad status got through",
+    "Read the plus lines as the value the test received. The minus line shows the refusal it expected. Put the check back before the next experiment.",
+    "Failing test excerpt"
+  ],
+  "9.1-level": [
+    "A type error on line one identifies a String assigned to level, declared as Int.",
+    "Read the line above the underline",
+    "If level counts how far the hero has progressed, changing the annotation to String would hide the mistake. Fix the value instead.",
+    "Strict compiler excerpt"
+  ],
+  "9.1-runes": [
+    "Six passing character tests cover the starting stats, bad inputs, guild, separate inventories, capacity and damage.",
+    "Test the character you left behind",
+    "A health check on the injured copy could pass even if both characters changed. Look for the test that reads the original.",
+    "Node test excerpt"
+  ],
+  "9.1-lost": [
+    "Repair the gate is still open. The warning asks for open, done or failed.",
+    "The first refused edit",
+    "The button offered a string. The model checked the word itself.",
+    "Kofu starter"
+  ],
+  "9.1-kept": [
+    "Repair the gate is done. The same warning is still visible after another invalid edit.",
+    "Same warning, different record",
+    "Compare the status with the first picture. A refused edit should leave the last accepted value in place.",
+    "Kofu starter"
+  ],
+  "9.1-checkpoint-9-1": [
+    "The isolated runner prints ok for checkpoint 9.1.",
+    "The board passed its checks",
+    "Try the bad status again in your local project. Which line would have to disappear to let it through?",
+    "Lesson runner"
+  ],
+  "9.2-before": [
+    "At 25,000 jobs the two shift-based queues take about 30 and 29 milliseconds. Both report 25,000.",
+    "The first version moves the line",
+    "Compare the last two rows. Both queues still remove the first item with shift. Your timings will vary.",
+    "Local benchmark"
+  ],
+  "9.2-after": [
+    "The array and head-index queues both report 25,000. This run took 29.54 and 0.41 milliseconds respectively.",
+    "Same count after the change",
+    "This is a second run. Read the checked column before comparing times. Which separate test tells you the names came out in order?",
+    "Local benchmark"
+  ],
+  "9.2-tail": [
+    "The failing append test shows the 2 is reachable and the expected 5 is missing.",
+    "Follow the minus sign",
+    "The 5 was expected. Trace the link from the old tail and find the point where the walk from 2 ends.",
+    "Failing test excerpt"
+  ],
+  "9.2-challenges": [
+    "Four passing tests cover operand order, print jobs, duplicate nodes and the order of an intersection.",
+    "Look for the fourth test",
+    "Which input would catch an intersection that returned common values in the order of the second list?",
+    "Node test excerpt"
+  ],
+  "9.2-first": [
+    "After one click the printer shows Bran as printed, with Sera and Ivo waiting.",
+    "One job left the line",
+    "Find Bran on the receipt, then check the first name in the remaining line.",
+    "Kofu starter"
+  ],
+  "9.2-empty": [
+    "After three clicks no jobs remain, Ivo was printed last and Print next is disabled.",
+    "Check the last job too",
+    "Emptying the list proves little about the order. Keep the three receipts in mind as you compare implementations.",
+    "Kofu starter"
+  ],
+  "9.2-checkpoint-9-2": [
+    "Eight passing checks include compacting at half, peeking without removal and ending empty.",
+    "The same answer can hide extra work",
+    "Find the check that cares about the moment of copying. How could the printed names stay right if this check failed?",
+    "Lesson runner"
+  ],
+  "9.3-pass": [
+    "Two tests pass, one comparing 500 rounds and one checking four specific cases.",
+    "Two named tests, many inputs",
+    "The second test protects cases you picked yourself. Would the generator ever choose a six-day streak?",
+    "Node test excerpt"
+  ],
+  "9.3-round": [
+    "With one drop per day, round 4 fails at target 5 with the list 0, 8, 4, 0, 0, 6, 0, 2. The result is 2 instead of 1.",
+    "Find a shorter witness",
+    "Circle the first two entries. Try them alone with the same target. Do you still see the disagreement?",
+    "Failing test excerpt"
+  ],
+  "9.3-bench": [
+    "All three sizes agree. At 16,000 the slow version exceeds 20 milliseconds while the window stays below one millisecond.",
+    "A second run of the same workload",
+    "Look for three true values first. A different time on your machine can still support the same argument about the number of additions.",
+    "Local benchmark"
+  ],
+  "9.3-equal": [
+    "The window holds 1, 2 and 4 for a sum of 7. The heading says Shrink and the best recorded length is 4.",
+    "The next click has two jobs",
+    "First compare lengths. Then move the left edge. What would go wrong if those actions traded places?",
+    "Kofu starter"
+  ],
+  "9.3-end": [
+    "The finished window contains only 3 and the best recorded length is 2. Next move is disabled.",
+    "The record survives the last drop",
+    "The current window falls short of the target. The record belongs to an earlier window that reached seven.",
+    "Kofu starter"
+  ],
+  "9.3-checkpoint-9-3": [
+    "All six rows pass. The two solvers agree 500 times, the one-drop version misses 114 times and the lengths are 0, 1, 4, 5 and 8.",
+    "Inspect the inputs behind a pass",
+    "Ten times as many rounds with the same blind spots could still miss your favorite example. Pick one length the program never drew.",
+    "Lesson runner"
+  ],
+  "9.4-pass": [
+    "Both trade tests pass. The runner reports two passes and zero failures.",
+    "Two questions for the trade desk",
+    "The first test checks chosen examples. The second compares the solvers on 400 trades. Your times will vary.",
+    "Node test runner"
+  ],
+  "9.4-bench": [
+    "Three timing samples from 1,000 to 16,000 prices. The answers agree every time.",
+    "Start at the right edge",
+    "Read each agreement flag before you compare the timings. A fast wrong answer earns nothing.",
+    "Local timing sample"
+  ],
+  "9.4-checkpoint-9-4": [
+    "The first three profits are 4, 8 and 8. Seed 7 draws 376 distinct lists in 400 trials.",
+    "Count how often a list comes back",
+    "Add the five length counts. They total 400. Now compare that with the number of distinct lists. Which measurement tells you about repeats?",
+    "Seed 7"
+  ],
+  "9.4-broken": [
+    "Two failed tests. Round four has target 5. The solver returns 2 when the reference returns 1.",
+    "A single 8 beats the target",
+    "Circle the 8. A result of two means we kept a neighbor we could have dropped. The elapsed times can change.",
+    "Intentional failure · excerpt"
+  ],
+  "9.4-low": [
+    "Day five. The price and low are zero. Best profit remains three.",
+    "Two records with different jobs",
+    "Point to the earlier two days that earned three. What would have to happen tomorrow to improve that pair?",
+    "Kofu"
+  ],
+  "9.4-gain": [
+    "Day six. A sale at four after a purchase at zero sets the best profit to four. Next day is disabled.",
+    "One last sale changes the winner",
+    "There’s no seventh price. Reload to return to the first day.",
+    "Kofu"
+  ],
+  "9.5-checkpoint-9-5": [
+    "At launch, 7,200 reads and 800 writes each week. The 100× estimate reaches 10.5820 requests per second at peak.",
+    "Find the assumption behind 10.5820",
+    "That rate comes from multiplying the unrounded average by eight. Change the peak factor. Did the storage estimate change?",
+    "Workload model"
+  ],
+  "9.5-trace": [
+    "The design follows Mark paid from authentication through the conditional update and the owner-scoped lookup to the final screen.",
+    "Trace the second lookup with your finger",
+    "Cover line five. If an update matches nothing, what could you tell the tutor without that read?",
+    "Design document · excerpt"
+  ],
+  "9.5-retry": [
+    "Another tutor gets 404. The owner’s reply disappears. A later read and the second tab both see Paid. The model records one change.",
+    "Two tabs, one change",
+    "The final count matters. Both tabs can reach the same answer even if only one request changed the lesson.",
+    "In-memory model"
+  ],
+  "9.5-staged": [
+    "Git lists docs/system-design.md as the only staged path.",
+    "One document ready for review",
+    "Read the staged diff before committing. The file list can’t tell you whether you saved your latest edits.",
+    "Git"
+  ],
+  "9.5-unsure": [
+    "Finch’s Tuesday lesson still says Needs checking. A warning offers Check again.",
+    "What did the tutor learn?",
+    "Both buttons can produce this screen. The warning tells you the last attempt is unresolved.",
+    "Kofu rehearsal"
+  ],
+  "9.5-paid": [
+    "After a lost reply, Check again shows Paid for Tuesday’s lesson.",
+    "The last confirmed status catches up",
+    "The read supplies the missing evidence. Try losing the request instead and look at the same heading.",
+    "Kofu rehearsal"
+  ],
+  "9.6-baseline": [
+    "The starting hall passes all 30 tests in six suites.",
+    "Write down the starting line",
+    "These are the counts for the Unit 7 hall. Keep a record of any extra tests in your own project.",
+    "Jest · totals"
+  ],
+  "9.6-checkpoint-9-6": [
+    "The accepted letter has only body and recipient. Five bad drafts are refused.",
+    "Read the list of keys",
+    "The writer may choose the words and the recipient. Where will the hall find the sender?",
+    "Draft check"
+  ],
+  "9.6-lost": [
+    "The diff shows an unexpected sender field set to Sera.",
+    "That plus sign is a failed test",
+    "The parser passed through a field the writer should never control. Remove it from the result and rerun the same check.",
+    "Intentional failure · excerpt"
+  ],
+  "9.6-restored": [
+    "Letter accepted with body and recipient. Change accepted with amount and item.",
+    "Read both pairs of keys",
+    "Neither parser takes an account ID for the owner from the draft. Check how the route supplies it.",
+    "Strict local check"
+  ],
+  "9.6-text": [
+    "The empty pack preview rejects the text 2 with Enter a positive whole number.",
+    "Read the quotes on the wire",
+    "Open the request body and find the quotes around 2. The action expects a number.",
+    "Kofu action"
+  ],
+  "9.6-limit": [
+    "The preview rejects 100 with Pack limit is 99.",
+    "A whole number can still be too big",
+    "The type check succeeds here. The capacity rule decides the answer.",
+    "Kofu action"
+  ],
+  "9.6-two": [
+    "The empty pack preview shows proposed quantity 2.",
+    "Same digit, different value",
+    "The preview calculates a result. Check the actual hall route separately to prove a holding was saved.",
+    "Kofu action"
+  ],
+  "9.5-race": [
+    "Fifty pairs of database writes produced fifty changes. Both clients confirmed Paid. Another tutor was refused before and after every pair.",
+    "One change per row",
+    "The status alone could hide a duplicate update. Read the count alongside it. Each row finished at one.",
+    "MongoDB · two local clients"
+  ],
+  "10.1-checkpoint-10-1": [
+    "Bran and one field, name. Two invalid names return Check the name. The checkpoint passes.",
+    "One name makes it through",
+    "Look at the keys on the first line. Where did the request’s role go?",
+    "MambaScript checkpoint"
+  ],
+  "10.1-start": [
+    "Startup stops at Check JWT_SECRET.",
+    "A useful stop",
+    "The setting is named. Its contents stay private. You should have no listening server yet.",
+    "Local startup"
+  ],
+  "10.1-account": [
+    "The write includes passwordHash. The reply contains only _id, email and name. The saved keys include __v. Without a token the result is 401. With one it’s 200 and Bran.",
+    "Three lists for one account",
+    "Compare create, reply and saved. The database adds two keys. Only one of them goes back to Bran.",
+    "Local API · MongoDB"
+  ],
+  "10.1-limit": [
+    "A 400 leaves nine places. Nine 401s use them up. Next comes 429 with Retry-After. The profile still returns 401.",
+    "One queue for two forms",
+    "The first request counts even though registration failed. Try explaining why the last line is a 401.",
+    "Local API"
+  ],
+  "10.1-blank": [
+    "The workshop preview asks the visitor to enter a name after Spaces only.",
+    "No seat for a blank name",
+    "Check the message before trying Sera’s draft. The server hasn’t assigned a role yet.",
+    "Kofu server function"
+  ],
+  "10.1-sera": [
+    "The preview shows Sera as Learner even though the draft requested Host.",
+    "Sera gets a seat",
+    "The name came from the form. Find the line on the server that chose Learner.",
+    "Kofu server function"
+  ],
+  "10.2-checkpoint-10-2": [
+    "The order stays pending after wait and wrong session. The next results are paid=1, duplicate and paid=0. The checkpoint passes.",
+    "One change in three deliveries",
+    "The zero counts changes made by the last delivery. Look up the order to see whether it’s still paid.",
+    "MambaScript checkpoint"
+  ],
+  "10.2-proof": [
+    "Bran’s order starts pending. An extra space gives 400. Unpaid and mismatch give 200. The early delivery gets 503 retry.",
+    "Only one byte changed",
+    "Compare the first rejection to the two successful acknowledgments. None of those three deliveries paid the order.",
+    "Signed fixtures · local API"
+  ],
+  "10.2-replay": [
+    "Granted, duplicate and already paid all return 200. Two event IDs, one paid order. Guest 401, Sera 403, Bran 200. Sera’s third checkout gets 429.",
+    "Who can walk through?",
+    "Read the results as three different people. Then follow Sera through two checkout attempts and a third that has to wait.",
+    "Local API · MongoDB"
+  ],
+  "10.2-access": [
+    "Bran returns to No access confirmed, then refreshes to Summaries unlocked. Sera sees No access confirmed at the same URL.",
+    "Same address, two accounts",
+    "Bran and Sera can share the link. Look for the moment the page asks about the signed-in account again.",
+    "Kofu · browser test"
+  ],
+  "10.2-pending": [
+    "The summary pass receipt reads Pending and Waiting for confirmation.",
+    "Elm is still waiting",
+    "The query says yes. Check which receipt the route looked up.",
+    "Kofu route fixture"
+  ],
+  "10.2-paid": [
+    "The summary pass receipt reads Paid and Payment confirmed.",
+    "Oak has a different record",
+    "Changing the claim in the address didn’t change the saved answer for Oak.",
+    "Kofu route fixture"
+  ],
+  "10.3-checkpoint-10-3": [
+    "A hold of 966 leaves 34. Another request gets 429. Actual usage of 125 leaves 875. The checkpoint passes.",
+    "The second tab has to wait",
+    "There’s more room after settlement. Is there enough for another request of the same size?",
+    "MambaScript checkpoint"
+  ],
+  "10.3-spirits-gate": [
+    "Guest 401 and Sera 403 on both routes. Invalid input gives 400 and oversized input 413. Zero counts and zero generations.",
+    "No calls yet",
+    "The status codes tell you who was refused. The counters tell you how far those requests got.",
+    "Local API · model fixture"
+  ],
+  "10.3-spirits-budget": [
+    "One generation for two requests, 125 used. Sera still gets 403. Failed count leaves no row. Short and lost both give 502 with 125 and 966. Over records 1,025.",
+    "Same error, different bills",
+    "Find the two 502s. Which call came back with usable accounting information? The last row shows why an estimate can’t guarantee a hard ceiling.",
+    "MongoDB · model fixture"
+  ],
+  "10.3-spirits-stream": [
+    "Byte-by-byte delivery yields two fragments and done. A 200 with text then error keeps 966. Cancel requests an abort and keeps 966.",
+    "Read beyond the first fragment",
+    "A successful start leaves the ending undecided. Find the only row with a completion event.",
+    "Local stream fixture"
+  ],
+  "10.3-draft": [
+    "The notice board says Draft above Meet at the …",
+    "Wait for the destination",
+    "Would you know where to meet from this much of the message?",
+    "Kofu event replay"
+  ],
+  "10.3-interrupted": [
+    "Interrupted replaces the unfinished sentence with Try again for a full summary.",
+    "The connection closed early",
+    "Only Start over is active now. A late click can’t finish this attempt.",
+    "Kofu event replay"
+  ],
+  "10.3-complete": [
+    "Complete appears above Meet at the east gate.",
+    "Now you can leave",
+    "This attempt received the final text. Compare its controls with the interrupted state.",
+    "Kofu event replay"
+  ],
+  "10.4-checkpoint-10-4": [
+    "Hold for readiness and restart, then restart alone, then Ready for review. The checkpoint passes.",
+    "Two blanks on the guard’s sheet",
+    "Fill in one result at a time. Which missing result still holds the gate after the second check?",
+    "MambaScript checkpoint"
+  ],
+  "10.4-ward-ready": [
+    "Page and health start at 200. Bran and Sera each see their own name. A guest gets 401. Both lab paths give 404. After disconnection health gives 503 and the page gives 200.",
+    "The same heading survives the outage",
+    "Find the only status on the last line that changed. Would a test of the home page have caught the problem?",
+    "Ledger · local requests"
+  ],
+  "10.4-ward-burst": [
+    "With the feature off, both routes give 503 and the account gives 200. Guest 401, Sera 403. Bran sees 400, 400, 429. Paid Sera gets 502, no usage rows and a working account.",
+    "A separate turn for Sera",
+    "Look for the last 200. The summary provider could fail while the account still worked.",
+    "Summary lab · simulated provider"
+  ],
+  "10.4-ward-restart": [
+    "First run returns 201 for registration, 200 for login and 200 for the profile. The same login gets 401 on the second run.",
+    "Did Bran make it through the restart?",
+    "These are the requests from two browser runs. Trace the practice database lifetime before deciding why the second login failed.",
+    "Chromium · rebuilt ledger"
+  ],
+  "10.4-wait": [
+    "Page loaded above 503 · Waiting with a Check readiness button.",
+    "The desk can answer while it waits",
+    "The heading came back on the first request. The status arrived when you pressed the button.",
+    "Kofu · practice switch"
+  ],
+  "10.4-open": [
+    "The same Page loaded heading above 200 · Ready.",
+    "Same build, different setting",
+    "Check which setting changed when you started the process again. This exercise uses a switch in place of a database.",
+    "Kofu · practice switch"
+  ],
+  "11.1-checkpoint-11-1": [
+    "Base has 200 paid passes and $1,200 left. Quiet has 120 and a shortfall of $80. Costly has 200 and a shortfall of $800. The checkpoint passes.",
+    "Two ways to come up short",
+    "Base and Costly bring in the same amount. Find the bill that moved. The pilot is still to come.",
+    "MambaScript checkpoint"
+  ],
+  "11.1-thresholds": [
+    "After setup and pilot, 124 through 126 passes leave gaps of $1,036, $1,020 and $1,004. At 188 the gap is $12. At 189 there’s $4 left.",
+    "Watch both columns cross zero",
+    "One extra pass adds $16 to each balance. It takes 64 more passes after setup breaks even to cover the pilot too.",
+    "Local calculation · whole dollars"
+  ],
+  "11.1-timing": [
+    "Running balances in dollars are −2,000, −2,900, 300 and 180. Starting cash needed is 2,900.",
+    "The room gets paid first",
+    "Circle the lowest balance. A later payout won’t help Sera book the room today.",
+    "Local calculation · whole dollars"
+  ],
+  "11.1-surplus": [
+    "After setup, 200 passes leave $1,200 at a service cost of $25 each.",
+    "Start with the first quote",
+    "Check which bill is still missing before you promise to pay for the workshop.",
+    "Kofu · budget comparison"
+  ],
+  "11.1-shortage": [
+    "After setup the same 200 passes leave an $800 shortfall at $35 each.",
+    "The same sales can leave a deficit",
+    "A $10 change happened 200 times. Follow it from the button to the new balance.",
+    "Kofu · budget comparison"
+  ],
+  "11.2-checkpoint-11-2": [
+    "Bran holds eight million shares at 80%, 72%, 60% or 52.8%. The angel holds 1,111,111 at 8.33% or 7.33% after the round. The checkpoint passes.",
+    "Two endings for Friday",
+    "Compare the two totals for the round. Count the reserve only in the version that includes it.",
+    "MambaScript checkpoint"
+  ],
+  "11.2-houses-limit": [
+    "Check the SAFE fraction, check the pool and round together, then stop because the cap price must be lower.",
+    "Three reasons to stop the worksheet",
+    "The last message marks the limit of this pricing model. Find the two prices that cause it.",
+    "Local calculation · rejected inputs"
+  ],
+  "11.2-houses-scenarios": [
+    "A gives 5%. B gives 86.36%, 4.55% and 9.09%. C gives 15% and 5%. D gives 75%.",
+    "Compare like with like",
+    "B splits a company between three holders. C compares two possible deals. Which line should you add up?",
+    "Local calculation · four scenarios"
+  ],
+  "11.2-first": [
+    "Bran holds 8,000,000 of 10,000,000 shares, or 80%.",
+    "Start with Monday",
+    "Read the two counts aloud before you touch the controls.",
+    "Kofu · ownership comparison"
+  ],
+  "11.2-converted": [
+    "At conversion Bran holds 8,000,000 of 11,111,111 shares, or 72% rounded.",
+    "Who joined the list?",
+    "The first number held steady. The increase in the second belongs to the angel in this example.",
+    "Kofu · ownership comparison"
+  ],
+  "11.2-issued": [
+    "After the round Bran holds 8,000,000 of 13,333,333 shares, or 60% rounded.",
+    "Bran still has eight million",
+    "This is the version without the hiring reserve. What would you change to show the other Friday?",
+    "Kofu · ownership comparison"
+  ],
+  "11.3-signed": [
+    "Tutor ledger shows Signed in as Bran and a Sign out button.",
+    "What can you promise today?",
+    "Point to the last action you can demonstrate. If the audience asks to see a lesson, which part of the plan do you open next?",
+    "Local account app"
+  ],
+  "11.3-checkpoint-11-3": [
+    "At 20% with five winners, each sale is $300 million. At 10% each sale is $600 million. With two winners at 10%, each sale is $1,500 million.",
+    "Watch the number of purses",
+    "Only the stake changes between the first two lines. In the third, fewer companies have to fill the same total.",
+    "MambaScript checkpoint"
+  ],
+  "11.3-court-market": [
+    "At a $5 monthly price, the annual ceiling is $12,000. Five subscribers imply $300 a year and two imply $120. A free plan gives zero dollars.",
+    "Five active tutors, two different answers",
+    "Compare the first and last lines. The count stayed at five. Which price did you put beside it?",
+    "Local market calculation"
+  ],
+  "11.3-stake-high": [
+    "The component shows a $300 million sale at 20%, with a $60 million target.",
+    "One fifth reaches the fund",
+    "Divide the sale price by five. Keep your answer in view as you change the percentage.",
+    "Kofu · child component"
+  ],
+  "11.3-stake-low": [
+    "At 10% the sale price doubles to $600 million. The target is still $60 million.",
+    "Now it gets a tenth",
+    "Read the smaller sentence below the headline. Which input did the parent leave alone?",
+    "Kofu · new props"
+  ],
+  "11.4-checkpoint-11-4": [
+    "The pilot covers six months and ends $64 short. The Village covers three and ends $108 short.",
+    "Same monthly bill, different starts",
+    "These runs assume no subscribers. Read the first short month from the number of funded months, then compare the two closing balances.",
+    "MambaScript checkpoint"
+  ],
+  "11.4-cash-leave": [
+    "All stay covers 12 months and ends at $22.95. One leaves covers nine and ends $6.15 short.",
+    "How far does the cushion stretch?",
+    "When one subscriber leaves, the bad months start in July. The first bill you can’t cover comes later.",
+    "Local scenario comparison"
+  ],
+  "11.4-all-three": [
+    "Three subscribers leave $2.55 after fees and the monthly bill.",
+    "One good month",
+    "Check that $14.55 came in after fees. How much of it belongs to the service bill?",
+    "Kofu · monthly model"
+  ],
+  "11.4-two-left": [
+    "Two subscribers leave a $2.30 shortfall.",
+    "One payment disappears",
+    "Move from $2.55 above zero to $2.30 below it. The distance is one subscriber’s contribution.",
+    "Kofu · changed model"
+  ],
+  "12.1-checkpoint-12-1": [
+    "30 maps to 3,000 cents, 0.01 to one cent and 2.5 to 250 cents. Zero and 2.505 are rejected.",
+    "Which inputs reach the ledger?",
+    "Read 2.5 as two dollars and fifty cents. The extra digit in 2.505 needs a decision before any write.",
+    "MambaScript checkpoint"
+  ],
+  "12.1-ledger-slice": [
+    "The guest read gets 401. Invalid fees and dates get 400. Sera’s attempt gets 404. Bran saves 3,000 cents and a separate one-cent lesson.",
+    "Read the refusals first",
+    "Look for zero lessons after the rejected writes. Then check the first saved fee and the final count.",
+    "Local API test · output excerpt"
+  ],
+  "12.1-ledger-zero": [
+    "Bran’s form still shows Finch, November 10 and a fee of zero. Enter a positive fee appears above No lessons yet.",
+    "The draft waits for a correction",
+    "Leave Finch selected. Check the date and change only the amount. Your browser may format the date differently.",
+    "Local tutor ledger"
+  ],
+  "12.1-ledger-again": [
+    "Signed in as Bran after a reload. The list has one Finch lesson on 2026-11-10 for $30.00, marked Needs checking.",
+    "One Tuesday, one row",
+    "The form has cleared. Compare the amount on the saved row with the cents in the test. The status still leaves payment open.",
+    "Local tutor ledger · fresh read"
+  ],
+  "12.1-mount": [
+    "Tuesday’s register shows a Close button and Loading….",
+    "Catch the child at the start",
+    "Click Close here on the first try. Wait for the old timer’s deadline to pass.",
+    "Kofu · timed rehearsal"
+  ],
+  "12.1-loaded": [
+    "The open register shows Finch and Tuesday.",
+    "Let the next timer finish",
+    "The name comes from the example’s callback. For evidence of a real save, return to the ledger and read the row again.",
+    "Kofu · timed rehearsal"
+  ],
+  "12.2-checkpoint-12-2": [
+    "The last two runs each show one PUT and one GET. Only the last ends uncertain.",
+    "Count requests first",
+    "A read can fail too. Compare the last two phases before you decide which button to offer.",
+    "MambaScript · local run"
+  ],
+  "12.2-paid-test": [
+    "Two requests return 200 with one change. Sera gets 404. Thursday stays open.",
+    "Two answers, one change",
+    "Read the middle of the report aloud. Both tabs got a successful answer. How many times did Tuesday actually change?",
+    "MambaScript · local run"
+  ],
+  "12.2-paid-before": [
+    "Bran sees two open Finch lessons, Tuesday for $30 and Thursday for $45.",
+    "Pick Tuesday by date",
+    "Finch appears twice. Use the date and fee to follow the same lesson through the next three screens.",
+    "Kofu · practice ledger"
+  ],
+  "12.2-paid-pending": [
+    "The ledger says Marking paid and both Mark paid buttons are disabled.",
+    "While the reply is on its way",
+    "The delay makes this state easier to catch. Both dates are still visible.",
+    "Kofu · practice ledger"
+  ],
+  "12.2-paid-lost": [
+    "Tuesday offers Check again. Thursday’s Mark paid button stays disabled.",
+    "Who knows what happened?",
+    "The browser missed the answer. Leave Thursday alone while you ask about Tuesday.",
+    "Kofu · practice ledger"
+  ],
+  "12.2-paid-after": [
+    "Tuesday appears as Paid in All lessons. Only Thursday remains under Needs checking.",
+    "Find Tuesday in the history",
+    "The shorter list is a clue. The status beside Tuesday’s $30 is the evidence.",
+    "Kofu · practice ledger"
+  ],
+  "12.2-lost": [
+    "No reply, one write and zero reads. Check again is available.",
+    "One click so far",
+    "Bran knows he sent the request. What could he learn from a read?",
+    "Kofu · component exercise"
+  ],
+  "12.2-confirmed": [
+    "Paid with one write and one read.",
+    "One number stayed put",
+    "The read found the saved answer. The write counter is still one.",
+    "Kofu · component exercise"
+  ],
+  "12.3-checkpoint-12-3": [
+    "B waits for its own browser check, passes three checks, then stops on a later restore failure.",
+    "Which result is current?",
+    "The last line changes the decision even though you can still see an earlier pass.",
+    "MambaScript · local run"
+  ],
+  "12.3-release-browser": [
+    "The draft survives a zero fee. A PUT succeeds with its reply lost. A new login finds one Paid lesson.",
+    "A fresh look at the server",
+    "Notice the difference between the stale row after the lost reply and the row after signing in again.",
+    "MambaScript · local run"
+  ],
+  "12.3-restore-ledger": [
+    "An empty practice ledger gains Finch and two lessons. Tuesday is Paid, Thursday is open and Sera sees neither.",
+    "Read past the totals",
+    "Check the starting counts, both fees and the final status line. Which check would fail if the wrong tutor saw Finch?",
+    "MambaScript · local run"
+  ],
+  "12.3-copy-good": [
+    "First copy has two rows and Tuesday is Paid. The heading says Statuses match.",
+    "Keep Tuesday in sight",
+    "Remember the status as well as the count. You’ll need both for the next copy.",
+    "Kofu · component exercise"
+  ],
+  "12.3-copy-wrong": [
+    "Second copy still has two rows but Tuesday needs checking.",
+    "Same count, different work",
+    "The old task is back on Bran’s list. A count alone would have approved both copies.",
+    "Kofu · component exercise"
+  ],
+  "12.4-checkpoint-12-4": [
+    "A 201 with a failed read calls for a read retry. The two rehearsal times leave 45 seconds and overrun by five seconds.",
+    "Read the two 201s together",
+    "What changed after the save? Then look at the last two lines to decide when to switch to your fallback.",
+    "MambaScript · local run"
+  ],
+  "12.4-polish-empty": [
+    "The ledger says No lessons yet and tells a new tutor to enter a nickname.",
+    "A first step for a new tutor",
+    "There’s nothing to check. The instruction points to the first field a tutor can use.",
+    "Kofu · practice ledger"
+  ],
+  "12.4-polish-saved": [
+    "A dated Finch save receipt remains above Couldn’t load lessons and Retry.",
+    "The receipt stays visible",
+    "Read the first sentence before touching the button. Which half of the operation still needs work?",
+    "Kofu · practice ledger"
+  ],
+  "12.4-polish-read": [
+    "After Retry, one $30 Finch lesson appears in both Needs checking and All lessons.",
+    "One save, two views",
+    "Match the date on the receipt to the two lists. Both show the same lesson.",
+    "Kofu · practice ledger"
+  ],
+  "12.4-summary-new": [
+    "No lessons yet. All lessons zero, Needs checking zero.",
+    "Before the first lesson",
+    "Use the total to decide whether anyone has entered a lesson yet.",
+    "Kofu · component exercise"
+  ],
+  "12.4-summary-done": [
+    "All checked. One lesson in total and zero left to check.",
+    "After the last check",
+    "Compare the total with the previous picture. That one extra lesson earns a different heading.",
+    "Kofu · component exercise"
+  ],
+  "12.5-demo-zero": [
+    "Enter a positive fee above a form that still has Finch, November tenth and zero selected.",
+    "Look at what stayed put",
+    "The message sits above the form. Scroll down to find the same date and zero.",
+    "Kofu · practice ledger"
+  ],
+  "12.5-demo-saved": [
+    "The save receipt names Finch. A $30 lesson appears in Needs checking and All lessons.",
+    "Find the same date twice",
+    "One view shows the work remaining. The other keeps the history.",
+    "Kofu · practice ledger"
+  ],
+  "12.5-demo-return": [
+    "The receipt is gone after sign-in. Finch’s $30 lesson still needs checking.",
+    "Read it after the reload",
+    "Compare the line above Needs checking with the last picture. The confirmation was temporary.",
+    "Kofu · practice ledger"
+  ],
+  "12.5-demo-paid": [
+    "All checked appears above Finch’s single $30 lesson marked Paid in the history.",
+    "Point to the surviving row",
+    "Read the date before you move on. What changed besides the length of the open list?",
+    "Kofu · practice ledger"
+  ],
+  "12.5-checkpoint-12-5": [
+    "The three passes score 80, 70 and 80 out of 100.",
+    "Two eighties, two different reports",
+    "The recovered ten points came from the handoff. Find the test row before you rely on the total.",
+    "MambaScript · local run"
+  ],
+  "12.5-one": [
+    "One of two attempts completed and the decision is Pending.",
+    "One seat left",
+    "An independent success is encouraging. Which second result would make you revise the wording?",
+    "Kofu · component exercise"
+  ],
+  "12.5-hint": [
+    "Both attempts completed. The verdict is Revise. Only Start over remains available.",
+    "One hint changes the result",
+    "The second tutor needed help. Identify what they couldn’t find before you change anything.",
+    "Kofu · component exercise"
+  ]
+}

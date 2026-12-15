@@ -1,0 +1,20 @@
+# The lesson sandbox prohibits native form submissions. Reproduce the local
+# submit event for an activated submit button, never the network operation.
+# Enter on a text field activates its default button in these examples too.
+#
+# Function · activateLessonForm
+# Example    Add a quest by clicking Add or pressing Enter. Empty required
+# fields still trigger validation. A missing preventDefault reaches the
+# existing teaching diagnostic inside the sandbox.
+activateLessonForm = (event) ->
+  return if event.defaultPrevented
+  control = event.target.closest 'button, input'
+  return unless control?.type is 'submit' and control.form
+  form = control.form
+  return unless form.closest '[data-stage-root]'
+  event.preventDefault()
+  return if control.matches ':disabled'
+  return unless form.noValidate or control.formNoValidate or form.reportValidity()
+  form.dispatchEvent make SubmitEvent 'submit', {bubbles: yes, cancelable: yes, submitter: control}
+
+document.addEventListener 'click', activateLessonForm

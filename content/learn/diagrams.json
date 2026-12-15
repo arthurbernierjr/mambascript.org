@@ -407,7 +407,7 @@
       ],
       [
         "Verify",
-        "A new shell loads the intended aliases and prompt."
+        "Source the reviewed .practice file in each new shell, then try gs inside a repository."
       ]
     ]
   },
@@ -433,7 +433,7 @@
       ],
       [
         "Assemble",
-        "six miniatures stapled together are the full setup.sh"
+        "Use five patterns in setup.sh. The branch function belongs in both shell configuration files."
       ]
     ]
   },
@@ -460,12 +460,12 @@
     "mode": "evidence",
     "nodes": [
       [
-        "setup.sh, -rwxr-xr-x",
+        "Executable setup.sh",
         "the full script, committed and pushed, with case, if, while and command -v you can explain"
       ],
       [
         "Fresh clone ran it",
-        "git clone into fresh-check, ./setup.sh prints the backup line, folder deleted after"
+        "Run ./setup.sh in fresh-check. Look for “Practice copy ready” and check the file it names."
       ],
       [
         "Branch in the prompt",
@@ -482,704 +482,704 @@
     ]
   },
   "session-10-1/fig1-model": {
-    "title": "The working model",
+    "title": "Which parts of Bran’s application survive?",
     "mode": "flow",
     "nodes": [
       [
-        "Boundary",
-        "Identify untrusted input and protected resources."
+        "Request",
+        "Bran types a password. He can also send a role the form never asked for."
       ],
       [
-        "Control",
-        "Validate, authorize, and limit each operation."
+        "Account",
+        "The server chooses the fields to save. It hashes the password and drops the role."
       ],
       [
-        "Evidence",
-        "Test abuse cases and record useful security events."
+        "Reply",
+        "Bran sees an ID, a name and an email. Even the hash stays off the wire."
       ]
     ]
   },
   "session-10-1/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Which door turned you away?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Sanitization replaces authorization",
-        "Check identity and ownership on every protected operation."
+        "400 · register",
+        "If email came in as an object, fix the request. No account should be written."
       ],
       [
-        "Secrets committed",
-        "Rotate the secret and remove exposure paths."
+        "401 · log in",
+        "The server couldn’t verify the credentials. Keep the reply the same for a wrong password and an unknown address."
       ],
       [
-        "Audit fix breaks behavior",
-        "Review dependency changes and rerun relevant tests."
+        "429 · slow down",
+        "Both doors draw from the same allowance. Check the retry time before changing your password again."
       ]
     ]
   },
   "session-10-1/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Show me what left the server",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Allowed field normalized"
+        "Inspect the row",
+        "Read the field names. Can you find the hash and the database’s version field without printing their values?"
       ],
       [
-        "Boundary assertion",
-        "Privilege field excluded"
+        "Compare the reply",
+        "Check the whole list of keys. A missing password alone wouldn’t catch a leaked hash."
       ],
       [
-        "Manual handoff",
-        "A threat model, validated server boundaries, and a secrets-handling checklist"
+        "Try a reload",
+        "Log in and read your profile. Reload the tab. The row survives. The token in memory disappears."
       ]
     ]
   },
   "session-10-2/fig1-model": {
-    "title": "The working model",
+    "title": "Two messengers reach the gate",
     "mode": "flow",
     "nodes": [
       [
-        "Checkout",
-        "Server chooses the approved price and account."
+        "Browser",
+        "Bran lands on a success page. The browser can ask about the order, even if the event hasn’t arrived."
       ],
       [
-        "Event",
-        "Verify the signature over the original body."
+        "Webhook",
+        "A second request brings the signed event. The server checks the payment and its connection to the order."
       ],
       [
-        "Entitlement",
-        "Apply a durable, idempotent state transition."
+        "Status",
+        "After login, Bran asks again. Only a paid order belonging to Bran can open the gate for him."
       ]
     ]
   },
   "session-10-2/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Read the reason beside the status",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Success URL unlocks access",
-        "Wait for server-confirmed paid state."
+        "400 · bytes",
+        "A single space changed the signed body. Inspect what reached the signature check."
       ],
       [
-        "Duplicate event repeats work",
-        "Persist event identity with the business update."
+        "503 · retry",
+        "The matching session hasn’t been saved yet. Leave the work open for another delivery."
       ],
       [
-        "Delayed payment grants early access",
-        "Check payment state and handle asynchronous outcomes."
+        "200 · handled",
+        "Unpaid, mismatched and paid deliveries can all get this reply. Which one actually changed the order?"
       ]
     ]
   },
   "session-10-2/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Count orders as well as deliveries",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Paid event grants modeled entitlement"
+        "One event twice",
+        "Deliver the very same event again. How many event IDs do you have now?"
       ],
       [
-        "Boundary assertion",
-        "Duplicate has no second effect"
+        "A second event",
+        "Use a new ID for that paid session. You should still have just one paid order."
       ],
       [
-        "Manual handoff",
-        "A sandbox checkout and verified, durable payment-event processing design"
+        "Two accounts",
+        "Try the same return address as Bran and Sera. Refresh each account before comparing what they see."
       ]
     ]
   },
   "session-10-3/fig1-model": {
-    "title": "The working model",
+    "title": "A sentence can’t grant a pass",
     "mode": "flow",
     "nodes": [
       [
-        "Input",
-        "Authenticate, validate, and minimize context."
+        "Before generation",
+        "Check the account and its pass. Sera’s request stops here, before any model call."
       ],
       [
-        "Generation",
-        "Use a configured model with time and token limits."
+        "During generation",
+        "Reserve an allowance for Bran’s request. Send only the text the model needs to summarize."
       ],
       [
-        "Output",
-        "Validate the result and preserve a useful fallback."
+        "After generation",
+        "Show the words in the page. Only the payment code can mark an order paid."
       ]
     ]
   },
   "session-10-3/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Which part of the bill can you prove?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Prompt injection changes authority",
-        "Keep instructions separate and deny model output any authority to execute actions."
+        "No estimate",
+        "If the count fails, this attempt never reserves tokens. Look for a missing row in a fresh test."
       ],
       [
-        "Budget checked after spending",
-        "Count the complete prompt, reserve an allowance plus the output ceiling before generation, then reconcile usage."
+        "Missing usage",
+        "Generation started and the connection failed. The lab keeps the reservation because it can’t verify the bill."
       ],
       [
-        "Model output trusted as code",
-        "Validate and require appropriate authorization for actions."
+        "Known usage",
+        "Even a reply with too few bullets can cost tokens. Record the usage before rejecting the shape."
       ]
     ]
   },
   "session-10-3/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "A convincing line is still just text",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Reserve before work"
+        "Read the draft",
+        "One bullet says to give Sera access. Locate that sentence in the visible output."
       ],
       [
-        "Boundary assertion",
-        "Reject an over-budget request"
+        "Ask as Sera",
+        "Make a fresh request under her account. A 403 shows the words didn’t change her access."
       ],
       [
-        "Manual handoff",
-        "A server-side AI feature with bounded input, output, cost, and evaluation cases"
+        "Name the limit",
+        "The fixture gives the same answer every time. What would you have to read to judge a real summary?"
       ]
     ]
   },
   "session-10-4/fig1-model": {
-    "title": "The working model",
+    "title": "Which project did you just test?",
     "mode": "flow",
     "nodes": [
       [
-        "Inventory",
-        "List protected assets and paid operations."
+        "Sign in",
+        "The tutor opens the Kofu page. The ledger checks an account. Find the record for Tuesday’s lesson. Could you mark it Paid here?"
       ],
       [
-        "Exercise",
-        "Test success, abuse, retry, and outage paths."
+        "Switch folders",
+        "A separate practice app gives Bran a summary pass. None of its checkout code belongs to the ledger."
       ],
       [
-        "Release",
-        "Resolve blockers and document remaining limitations."
+        "Write down the gap",
+        "If a tutor asks to see a saved lesson, neither screen can show it yet. Put that beside the release decision."
       ]
     ]
   },
   "session-10-4/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "The page says 200. What else answered?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Paid feature bypassed",
-        "Enforce entitlement at the server operation."
+        "Page 200 · health 503",
+        "Kofu can draw the form while the database is unavailable. Hold the rollout and check the dependency."
       ],
       [
-        "AI outage blocks core product",
-        "Provide a bounded fallback and feature switch."
+        "Guest 401",
+        "A guest tried to read a private profile. A refusal here is exactly the evidence you wanted."
       ],
       [
-        "Checklist has no evidence",
-        "Attach a test result or review note to each claim."
+        "Wrong account 200",
+        "Read the name in the reply. If Sera’s token brings back Bran’s record, stop. A success code can hide a serious failure."
       ]
     ]
   },
   "session-10-4/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Who can use this build today?",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "A critical integration gap blocks release"
+        "Local rehearsal",
+        "Keep the tested revision and the result of each request together. Can you reproduce the sign-in from a clean copy?"
       ],
       [
-        "Boundary assertion",
-        "Explain the rejected or incomplete case"
+        "Hosted test",
+        "Show how a builder gets its dependencies. Prove that the same account survives a restart before inviting tutors."
       ],
       [
-        "Manual handoff",
-        "A capstone security and integration release packet with explicit go/no-go criteria"
+        "Public release",
+        "A tutor still needs to record and update a lesson. Test both the owner and a different tutor before promising that feature."
       ]
     ]
   },
   "session-11-1/fig1-model": {
-    "title": "The working model",
+    "title": "Follow one tutor’s fifty dollars",
     "mode": "flow",
     "nodes": [
       [
-        "Need",
-        "Define the milestone and cash required."
+        "Collected",
+        "Start after a successful payment. A promising conversation with a tutor puts zero dollars in this column."
       ],
       [
-        "Route",
-        "Compare pre-sales, crowdfunding, and investment."
+        "Set aside $34",
+        "Allow $4 for fees, $25 to deliver the service and $5 for possible refunds. These are the guild’s assumptions."
       ],
       [
-        "Obligation",
-        "Account for fulfillment, disclosure, and ownership."
+        "Leave $16",
+        "A second paying tutor adds another $16 toward the fixed bills. Which bill gets paid first?"
       ]
     ]
   },
   "session-11-1/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Three different ways to reach the goal",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Pledges treated as profit",
-        "Subtract fees, fulfillment, refunds, and taxes."
+        "100 paid passes",
+        "The campaign shows $5,000 in receipts. After the set-asides, $1,600 is available. Setup still needs another $400."
       ],
       [
-        "Reward and security confused",
-        "Identify what the contributor receives."
+        "125 paid passes",
+        "The available $2,000 covers setup exactly. How much can Sera spend on the first workshop?"
       ],
       [
-        "Audience assumed",
-        "Test demand with evidence before projecting a campaign."
+        "189 paid passes",
+        "Now $3,024 is available. That covers setup and the $1,020 pilot. Four dollars remain. Check when the money arrives."
       ]
     ]
   },
   "session-11-1/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Bring one decision to the next session",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Gross funding is not available cash"
+        "Both roads",
+        "Put the milestone and first bill beside each other. Save your research and explain the choice in funding-route.md."
       ],
       [
-        "Boundary assertion",
-        "Obligations remain visible"
+        "Noble Houses",
+        "Test three versions of a pre-sale. Which assumption would change your case for seeking investment?"
       ],
       [
-        "Manual handoff",
-        "A funding-options brief and a hypothetical pre-sale fulfillment model"
+        "Village",
+        "Write an operating budget. If nobody pays in the first month, what can you still afford to keep running?"
       ]
     ]
   },
   "session-11-2/fig1-model": {
-    "title": "The working model",
+    "title": "More shares in total. The same eight million for Bran.",
     "mode": "flow",
     "nodes": [
       [
-        "Instrument",
-        "Read the actual rights and conversion terms."
+        "Start",
+        "Bran has eight of ten million shares. Sera holds the other two million. They agree to try a financing on paper."
       ],
       [
-        "Scenario",
-        "Calculate ownership under explicit assumptions."
+        "Conversion",
+        "In the example, the angel receives new shares. The total grows to 11,111,111. Bran now holds about 72%."
       ],
       [
-        "Review",
-        "Identify dilution, control, and unresolved legal questions."
+        "New money",
+        "The next investor buys 2,222,222 more. Find Bran’s eight million again. They now account for about 60%."
       ]
     ]
   },
   "session-11-2/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "How can a table add up and still be wrong?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Cap treated as a guaranteed valuation",
-        "Explain its conversion role."
+        "A tempting answer",
+        "Ten percent of ten million is one million. Issue that many new shares and you now have eleven million."
       ],
       [
-        "Simple percentage treated as final ownership",
-        "Include later financing and option-pool effects."
+        "Check the result",
+        "One million divided by eleven million is about 9.09%. The original calculation used the old total."
       ],
       [
-        "SAFE called ordinary debt",
-        "Read the instrument rather than importing loan assumptions."
+        "Count the new shares",
+        "Call them x. Solve x ÷ (10,000,000 + x) = 0.10. Rounding to the nearest share gives 1,111,111."
       ]
     ]
   },
   "session-11-2/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Hand the next reader more than a percentage",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Illustrative pre-round fraction"
+        "Noble Houses",
+        "In cap-table.md, show who holds how many shares at each stage. Name the group that makes room for the hiring pool."
       ],
       [
-        "Boundary assertion",
-        "New-money dilution changes ownership"
+        "Village",
+        "In ownership.md, write down when a collaborator earns shares. What would they keep if they left before the cliff?"
       ],
       [
-        "Manual handoff",
-        "A fictional cap table, SAFE scenario analysis, and term-sheet questions"
+        "Both roads",
+        "Keep the four scenarios beside the term sheet. Find a decision that requires another person’s approval even if Bran owns a majority."
       ]
     ]
   },
   "session-11-3/fig1-model": {
-    "title": "The working model",
+    "title": "A fund has to get paid on its part",
     "mode": "flow",
     "nodes": [
       [
-        "Fit",
-        "Compare the business model with investor return expectations."
+        "Start with the fund",
+        "A fictional $100 million fund aims to bring back three times that sum before deductions."
       ],
       [
-        "Evidence",
-        "Support problem, traction, and market claims."
+        "Divide the work",
+        "If five companies do all the work equally, the fund needs $60 million from each."
       ],
       [
-        "Process",
-        "Track conversations, diligence, and decision criteria."
+        "Check the fraction",
+        "At 20% ownership, the fund receives a fifth of the sale proceeds in this simplified example."
       ]
     ]
   },
   "session-11-3/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "The design allows for 200. Who has paid?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Funding mistaken for product success",
-        "Separate financing from customer value."
+        "A capacity",
+        "The server plan assumes 200 tutors. What would you need to show that any of them wanted to buy?"
       ],
       [
-        "Market size invented",
-        "Show a bottom-up calculation and its sources."
+        "A forecast",
+        "Five paying $5 per month would bring in $25 a month. Keep the word “would” on the slide."
       ],
       [
-        "Pitch overstates traction",
-        "Distinguish users, revenue, pilots, and commitments."
+        "An observation",
+        "The local screen shows Bran signed in. You have no receipts from paying tutors."
       ]
     ]
   },
   "session-11-3/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "What belongs beside the screenshot?",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Units: accounts times dollars per account per year"
+        "A claim",
+        "Describe the action you can repeat on the current build."
       ],
       [
-        "Boundary assertion",
-        "A scenario is not a forecast"
+        "A limit",
+        "Say what happens to the practice account when the server restarts."
       ],
       [
-        "Manual handoff",
-        "A venture-fit assessment, evidence-backed pitch narrative, and fundraising process map"
+        "An invitation",
+        "Ask the guild for a pilot or ask two tutors to try a specific task. Tell them how you’ll know it worked."
       ]
     ]
   },
   "session-11-4/fig1-model": {
-    "title": "The working model",
+    "title": "How long can $44 last?",
     "mode": "flow",
     "nodes": [
       [
-        "Story",
-        "Connect user pain to the product evidence."
+        "Close month three",
+        "Pilot payments use $1,020. Three monthly bills use $36 more. That leaves $44 of the original $1,100."
       ],
       [
-        "Numbers",
-        "Tie the ask to costs, runway, and milestones."
+        "Follow the steps",
+        "Each new month costs $12. Count the three steps that end above the dotted line."
       ],
       [
-        "Rehearsal",
-        "Answer questions using assumptions and source notes."
+        "Find the first gap",
+        "Eight dollars won’t pay the seventh bill. Which month would you change the plan in?"
       ]
     ]
   },
   "session-11-4/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Two ways to misread a good December",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Deck and model disagree",
-        "Use one set of assumptions and reconcile totals."
+        "Count the early bills",
+        "The Village starts with $36. Three $12 bills use every dollar."
       ],
       [
-        "Gross revenue treated as available cash",
-        "Account for collection timing and costs."
+        "Date the receipts",
+        "If the first three subscribers arrive in May, April closes $12 short."
       ],
       [
-        "Rehearsal becomes memorization",
-        "Practice questions and uncertain cases."
+        "Keep both results",
+        "The year can still end $8.40 ahead on paper. Circle the earlier gap before presenting the closing balance."
       ]
     ]
   },
   "session-11-4/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Give the council a way to check",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Only one complete month funded"
+        "The model",
+        "Keep the assumptions and one run together. Identify the first short month, if any."
       ],
       [
-        "Boundary assertion",
-        "No net burn in this month"
+        "The slides",
+        "Read the ask beside the cost of doing the work. Who pays which bills?"
       ],
       [
-        "Manual handoff",
-        "A complete fictional pitch deck narrative and auditable financial model"
+        "The rehearsal",
+        "Time the second take. For each changed line, point to the question that made you rewrite it."
       ]
     ]
   },
   "session-12-1/fig1-model": {
-    "title": "The working model",
+    "title": "Follow Tuesday from the form to a saved row",
     "mode": "flow",
     "nodes": [
       [
-        "Scope",
-        "Choose one user and one valuable journey."
+        "Start with one tutor",
+        "Bran chooses Finch. The form supplies a client ID. The server establishes who is signed in."
       ],
       [
-        "Foundation",
-        "Connect client, server, and persistence."
+        "Keep the two checks separate",
+        "A valid fee tells you nothing about who owns the client. Check both before saving."
       ],
       [
-        "Proof",
-        "Demonstrate the slice with a reproducible fixture."
+        "Read it back",
+        "After a refresh, sign in again. Look for the same client, date, fee and status."
       ]
     ]
   },
   "session-12-1/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Where did the row go?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Skeleton mistaken for progress",
-        "Complete one real user action end to end."
+        "Look at the reply",
+        "A rejected fee leaves a draft to repair. A lost response leaves a different question."
       ],
       [
-        "Too many must-haves",
-        "Choose a coherent minimum and defer extras."
+        "Read before repeating",
+        "If the save might have succeeded, check the list before sending another copy."
       ],
       [
-        "Architecture copied without need",
-        "Explain each dependency and boundary."
+        "Check the account",
+        "An empty list under Sera tells you little about what Bran can see. Compare successful reads under both names."
       ]
     ]
   },
   "session-12-1/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "What earns a check mark?",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "A visual save is not yet a complete slice"
+        "A successful trip",
+        "Keep the saved row and fresh read together as evidence for the story."
       ],
       [
-        "Boundary assertion",
-        "Explain the rejected or incomplete case"
+        "A refusal",
+        "Record what happened when Sera tried to use a client that belongs to Bran."
       ],
       [
-        "Manual handoff",
-        "A capstone foundation with one complete vertical slice and an architecture record"
+        "An honest boundary",
+        "Refreshing a tab and restarting the practice database have different consequences. Write down which test passed."
       ]
     ]
   },
   "session-12-2/fig1-model": {
-    "title": "The working model",
+    "title": "Did Tuesday change?",
     "mode": "flow",
     "nodes": [
       [
-        "Build",
-        "Implement the prioritized user outcomes."
+        "Send one request",
+        "Bran checks Tuesday. Keep its ID while the browser waits for an answer."
       ],
       [
-        "Integrate",
-        "Connect real boundaries through explicit contracts."
+        "Lose the answer",
+        "The server can save Paid even when the browser hears nothing."
       ],
       [
-        "Recover",
-        "Handle empty, invalid, pending, and failed states."
+        "Ask about Tuesday",
+        "Read the same lesson. If it says Paid, take Tuesday off the open list and leave Thursday alone."
       ]
     ]
   },
   "session-12-2/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "A row is still on the screen",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Features work only separately",
-        "Run the complete journey after each integration."
+        "During the save",
+        "Which control could send another write while this one is pending?"
       ],
       [
-        "Optimistic UI loses data",
-        "Reconcile with server results and preserve drafts."
+        "After a lost reply",
+        "Keep the date visible. Offer a read so Bran can check what happened."
       ],
       [
-        "Provider dependency blocks progress",
-        "Use fixtures and keep a manual smoke test."
+        "After a good read",
+        "If Tuesday is still open, let Bran act on that result. If it’s Paid, look for it in history."
       ]
     ]
   },
   "session-12-2/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "How many updates did you see?",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Duplicate submission does not start another transition"
+        "Two clicks",
+        "Count the requests from a single page. A disabled button is only part of the check."
       ],
       [
-        "Boundary assertion",
-        "Failure has a recovery route"
+        "Two tabs",
+        "Let each tab send its own request. Compare the replies with the number of rows that changed."
       ],
       [
-        "Manual handoff",
-        "A feature-complete core journey with integration and recovery evidence"
+        "Two tutors",
+        "Try to use Bran’s lesson ID as Sera. Check what she learns and read the original row as Bran."
       ]
     ]
   },
   "session-12-3/fig1-model": {
-    "title": "The working model",
+    "title": "Two lessons and a missing penny",
     "mode": "flow",
     "nodes": [
       [
-        "Candidate",
-        "Freeze a known revision for review."
+        "Keep the original",
+        "Write down the tutor, client, dates, fees and statuses before restoring anything."
       ],
       [
-        "Harden",
-        "Exercise risks and fix reproducible failures."
+        "Start empty",
+        "Use a separate practice ledger. Prove it has no rows before you load the copy."
       ],
       [
-        "Recover",
-        "Verify deployment, backups, and rollback."
+        "Compare the details",
+        "Two lessons came back. Did Thursday come back at one cent or one dollar?"
       ]
     ]
   },
   "session-12-3/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Which result belongs to this build?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Tests target a different revision",
-        "Record the exact candidate identifier."
+        "Read the revision",
+        "A test run for A tells you about A. Which checks have actually run on B?"
       ],
       [
-        "Security review only checks headers",
-        "Test ownership and business rules."
+        "Read the latest result",
+        "A fresh failure changes the decision. Keep the earlier pass so you can investigate the difference."
       ],
       [
-        "Backup assumed usable",
-        "Restore a disposable copy and verify it."
+        "Try the fallback",
+        "Run the earlier code against practice data. What would still need fixing if the data itself had changed?"
       ]
     ]
   },
   "session-12-3/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "What could another tutor verify?",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Passing evidence from another revision does not qualify the candidate"
+        "A repeatable run",
+        "Pair the revision with the checks someone else can repeat in a clean copy."
       ],
       [
-        "Boundary assertion",
-        "Explain the rejected or incomplete case"
+        "A restored record",
+        "Match the original fields and check the ledger again as Sera."
       ],
       [
-        "Manual handoff",
-        "A tested release candidate with a security review and deployment recovery drill"
+        "A decision",
+        "Write down which demonstration is safe to give locally and what still prevents a hosted trial."
       ]
     ]
   },
   "session-12-4/fig1-model": {
-    "title": "The working model",
+    "title": "Two tutors, nothing waiting",
     "mode": "flow",
     "nodes": [
       [
-        "Polish",
-        "Fix friction in the core user journey."
+        "Start with the total",
+        "Has the tutor ever entered a lesson? If the total is zero, point to a first step."
       ],
       [
-        "Rehearse",
-        "Tell the problem, show the product, explain the decision."
+        "Look at the open list",
+        "A tutor with a history and nothing left to check has earned All checked."
       ],
       [
-        "Fallback",
-        "Prepare honest evidence for a network or service failure."
+        "Check the read",
+        "Can a failed request tell you either count? Give the tutor a way to ask again."
       ]
     ]
   },
   "session-12-4/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "What does Retry do here?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Cosmetics hide core defects",
-        "Resolve blocking behavior before decoration."
+        "Rejected entry",
+        "Keep the draft. Show the tutor what to correct before submitting again."
       ],
       [
-        "Demo relies on live randomness",
-        "Use a controlled synthetic scenario."
+        "Saved, then disconnected",
+        "Leave the receipt on screen. Retry the list read so the lesson only gets entered once."
       ],
       [
-        "Backup presented as live",
-        "Label recorded or simulated evidence clearly."
+        "Missing page",
+        "Tab to the way back. Follow it with Enter and check where the keyboard lands."
       ]
     ]
   },
   "session-12-4/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "How much time is left?",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Four-and-a-half minute rehearsal"
+        "Set the limit",
+        "Choose one claim you can demonstrate in five minutes. Make the useful action easy to see."
       ],
       [
-        "Boundary assertion",
-        "Leave room inside a five-minute slot"
+        "Run the clock",
+        "Four minutes and fifteen seconds leaves room for a pause. What if signing in takes fifty seconds longer?"
       ],
       [
-        "Manual handoff",
-        "A polished release, timed demo script, and tested presentation fallback"
+        "Rehearse the switch",
+        "Show your saved evidence and name what was recorded earlier. Tell the audience which step they just saw live."
       ]
     ]
   },
   "session-12-5/fig1-model": {
-    "title": "The working model",
+    "title": "One lesson, two lists",
     "mode": "flow",
     "nodes": [
       [
-        "Demonstrate",
-        "Show the outcome with evidence and honest limits."
+        "Read across",
+        "Follow the same date, client and fee in both lists. Count the lesson once."
       ],
       [
-        "Handoff",
-        "Package setup, operations, and known issues."
+        "Watch the open count",
+        "Bran records his decision. Tuesday no longer needs checking."
       ],
       [
-        "Continue",
-        "Choose the next learning or product experiment."
+        "Find it again",
+        "The row stays in the history. What would you need to see to verify a transfer?"
       ]
     ]
   },
   "session-12-5/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Who supplied the answer?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Launch treated as the end",
-        "Assign maintenance and follow-up responsibilities."
+        "Watch",
+        "Ask the tutor to find Tuesday after a reload. Give them time to think."
       ],
       [
-        "Feedback becomes an unranked wish list",
-        "Separate defects, needs, and suggestions."
+        "Listen",
+        "Can they explain what still needs checking? Keep your explanation for afterwards."
       ],
       [
-        "Portfolio overclaims",
-        "Describe your contribution and verification accurately."
+        "Decide",
+        "If you pointed to the answer, record the hint. Try the revision with someone who hasn’t seen the demo."
       ]
     ]
   },
   "session-12-5/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Leave a trail to Tuesday",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Continuation is a deliberate deliverable"
+        "A version",
+        "Write down the tag and the commit it identifies. Which later commit holds the report?"
       ],
       [
-        "Boundary assertion",
-        "Explain the rejected or incomplete case"
+        "A replay",
+        "Point to the command, the expected row and the moment you showed it. Name any gap in the recording."
       ],
       [
-        "Manual handoff",
-        "A final capstone handoff, demo retrospective, and measurable next-step plan"
+        "An open question",
+        "Leave a date and a way to decide whether to change the label."
       ]
     ]
   },
@@ -1263,7 +1263,7 @@
       ],
       [
         "Heading",
-        "h1\u2013h6 express hierarchy; CSS controls visual size."
+        "h1–h6 express hierarchy; CSS controls visual size."
       ]
     ]
   },
@@ -1622,1896 +1622,2000 @@
     ]
   },
   "session-4-1/fig1-model": {
-    "title": "The working model",
+    "title": "Who answers a knock at the door?",
     "mode": "flow",
     "nodes": [
       [
-        "Node",
-        "A JavaScript runtime on the machine, with its own module system and an event loop."
+        "Node.js",
+        "Runs your program and keeps listening while the server is open."
       ],
       [
-        "http",
-        "The built-in module that opens a port and hands you a request and a response."
+        "HTTP",
+        "Node’s HTTP server turns an incoming message into a request and supplies a response object."
       ],
       [
         "Express",
-        "Functions you mount on methods and paths. It calls them when a request matches."
+        "Matches GET / to your handler. The handler sends the sentence back."
       ]
     ]
   },
   "session-4-1/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Where did the visit stop?",
     "mode": "diagnosis",
     "nodes": [
       [
         "Wrong runtime",
-        "The same file fails in the browser because require, process, and the network stack are not there."
+        "A browser can send requests. The Node server uses listening tools a browser tab lacks."
       ],
       [
-        "Port already taken",
-        "A second process cannot listen on the same port. The error names EADDRINUSE."
+        "Address in use",
+        "EADDRINUSE means the server could not bind to that address and port."
       ],
       [
-        "No response",
-        "The handler ran and returned without res.send, res.json, or res.end. The browser waits."
+        "Still waiting",
+        "The handler logged a visit without ending the response or passing control."
       ]
     ]
   },
   "session-4-1/fig3-evidence": {
-    "title": "What done looks like",
+    "title": "Three checks before you leave",
     "mode": "evidence",
     "nodes": [
       [
-        "Version",
-        "node -v prints the runtime you will match in later deploys."
+        "Runtime",
+        "Record what node -v prints in the terminal that runs your server."
       ],
       [
-        "Listen",
-        "The process prints the port only after listen succeeds."
+        "Listener",
+        "Check that the success message prints only after the server starts listening."
       ],
       [
-        "Answer",
-        "curl localhost:3000 returns the body you passed to res.send."
+        "Routes",
+        "Use curl -i to check the bodies at / and /health. Confirm that /nope returns 404."
       ]
     ]
   },
   "session-4-10/fig1-model": {
-    "title": "The working model",
+    "title": "A row asks to leave",
     "mode": "flow",
     "nodes": [
       [
-        "State",
-        "Read @state. Send the next patch to @setState."
+        "Parent",
+        "The board gives each row a quest and a way to request deletion."
       ],
       [
-        "Render",
-        "The present method describes the next tree."
+        "Row",
+        "A click sends the ID of that quest back to the board."
       ],
       [
-        "Commit",
-        "Kofu updates the DOM to match the view."
+        "Board",
+        "The parent filters its list. The remaining rows get their next props."
       ]
     ]
   },
   "session-4-10/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Which value survived?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Stale increment",
-        "Two patches used one captured value. Pass an updater to read the latest state."
+        "Count stays at 1",
+        "Both replacements used the same number. Try two updater functions."
       ],
       [
-        "Index key",
-        "Deleting the second row leaves the third row's typed text on the second component."
+        "Wrong note",
+        "With index keys the roster inherits “two bottles” from the oil row."
       ],
       [
-        "Derived state copied",
-        "A prop was copied into state and then went stale. Render the prop, or derive it while rendering."
+        "Stale heading",
+        "Count open quests from the current list each time you draw it."
       ]
     ]
   },
   "session-4-10/fig3-evidence": {
-    "title": "What done looks like",
+    "title": "Prove the board works",
     "mode": "evidence",
     "nodes": [
       [
-        "Props",
-        "A child renders the title it was given and calls the callback it was given."
+        "Type",
+        "Follow a letter into state and back to the field. Submit the title."
       ],
       [
-        "Input",
-        "The field shows state, and typing calls the setter. It is controlled."
+        "Delete",
+        "Remove the middle quest twice, once per key strategy. Read the roster note."
       ],
       [
-        "Key",
-        "Each row's key is the record id."
+        "Repeat",
+        "Start each counter at zero. Explain where the second value came from."
       ]
     ]
   },
   "session-4-11/fig1-model": {
-    "title": "The working model",
+    "title": "One change reaches two readers",
     "mode": "flow",
     "nodes": [
       [
-        "Lift",
-        "The parent holds the array. Children receive items and callbacks."
+        "Click",
+        "Reopen the map. The list calls the parent with that quest’s ID."
       ],
       [
-        "Form",
-        "The input's value is state. Submit reads state, not the DOM."
+        "Board",
+        "Replace the matching record in the shared list."
       ],
       [
-        "Lifecycle",
-        "Start a timer on mount. Clear it on unmount."
+        "Read",
+        "Count every open quest. Show the titles that match the filter."
       ]
     ]
   },
   "session-4-11/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Trace a missing draft or a late reply",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Repeated request",
-        "Calling load inside present starts a request on every update."
+        "Lost draft",
+        "Did hiding the clock shift the form? Keep the box around the clock in place."
       ],
       [
-        "Forgotten cleanup",
-        "A subscription or a timer from the previous quest is still running after the component left the screen."
+        "Extra ticks",
+        "Find the interval handle. The watch needs it when the shift ends."
       ],
       [
-        "Copied total",
-        "Compute the total during presentation from the current list."
+        "Old results",
+        "Abort the earlier request. Check its signal before using a late reply."
       ]
     ]
   },
   "session-4-11/fig3-evidence": {
-    "title": "What done looks like",
+    "title": "Three tests for the board",
     "mode": "evidence",
     "nodes": [
       [
-        "One source",
-        "Two children show the same quests because they read the same state."
+        "Filter",
+        "Show only the map. Reopen it and compare the heading with the one visible row."
       ],
       [
-        "Cleanup",
-        "Leaving the screen clears the timer. The log stops."
+        "Hide",
+        "Leave a title half written. Hide the watch. Read the draft again."
       ],
       [
-        "No extra state",
-        "The filtered list is a value computed during render, not another state field."
+        "Recover",
+        "Interrupt the fixture request. Restore it and load the original list again."
       ]
     ]
   },
   "session-4-12/fig1-model": {
-    "title": "The working model",
+    "title": "Follow one change to the slate",
     "mode": "flow",
     "nodes": [
       [
-        "Login",
-        "POST /api/login, keep the token in sessionStorage and in state."
-      ],
-      [
-        "Load",
-        "GET /api/todos with the Bearer header. Render the array."
+        "Sign in",
+        "Exchange the practice credentials for a pass. Attach it to the next request."
       ],
       [
         "Change",
-        "POST, PATCH, or DELETE, then trust the response body, not the hope."
+        "Find a task by its ID and the signed-in owner. Write only the permitted fields."
+      ],
+      [
+        "Reply",
+        "Use the edited row on 200. After DELETE, 204 has no JSON to read."
       ]
     ]
   },
   "session-4-12/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Which reply did the browser get?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Saved too early",
-        "The row says saved and a reload shows the old text. The setter ran before the response."
+        "401",
+        "A missing or invalid pass on a task request sends the board back to sign-in."
       ],
       [
-        "Missing header",
-        "Postman worked and the browser got 401. fetch did not send Authorization."
+        "404",
+        "The card ID and this account didn’t match a task. Check both."
       ],
       [
-        "CORS",
-        "The API log is silent and the browser reports a CORS failure. The page's origin is not allowed."
+        "No reply",
+        "Keep the draft. A fresh read can tell you whether the write arrived."
       ]
     ]
   },
   "session-4-12/fig3-evidence": {
-    "title": "What done looks like",
+    "title": "What survives the next request?",
     "mode": "evidence",
     "nodes": [
       [
-        "Owner",
-        "A todo created by one account is not listed for another."
-      ],
-      [
-        "401",
-        "Clearing the token and loading again sends you to the login form."
-      ],
-      [
         "Reload",
-        "A refresh after a real 201 still shows the todo, because it was stored."
+        "Edit a title and finish the task. Refresh and find Reopen beside the new title."
+      ],
+      [
+        "Switch",
+        "Sign in as Bran. Check the list and try changing Sera’s card with Bran’s pass."
+      ],
+      [
+        "Invalidate",
+        "Set slateToken to invalid and reload. Watch the GET return 401 and the form reappear."
       ]
     ]
   },
   "session-4-13/fig1-model": {
-    "title": "The working model",
+    "title": "Build a spell from three fields",
     "mode": "flow",
     "nodes": [
       [
-        "Noun",
-        "A spell has a name, a school, and a level. That is the whole schema."
+        "Name",
+        "Trim the text. A name made only of spaces needs another try."
       ],
       [
-        "Contract",
-        "The same four operations and the same token header as the todo API."
+        "School",
+        "Choose one of the allowed schools. Light belongs to evocation here."
       ],
       [
-        "Screen",
-        "List, form, and a logout. No new ideas. The repetition is the point."
+        "Level",
+        "A blank stays blank until you fix it. The digit 0 becomes the number zero."
       ]
     ]
   },
   "session-4-13/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Three ways to refuse a spell",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Renamed todo",
-        "The files are the todo app with the word spell pasted over todo. A field the spell needs was never added."
+        "400",
+        "A spell arrives without a school. Check the request fields."
       ],
       [
-        "Shared token bug",
-        "Logging into the spellbook authorizes the todo API because they share a secret and you never checked which app issued the token. Fine for today, fatal if you do not know you did it."
+        "401",
+        "The pass belongs to a different app. Use a spellbook login."
       ],
       [
-        "Copied bug",
-        "The early-saved state from last session is in this app too. Repetition copied the defect."
+        "404",
+        "A different member tries to edit this spell. The ID and owner don’t match."
       ]
     ]
   },
   "session-4-13/fig3-evidence": {
-    "title": "What done looks like",
+    "title": "What did the spellbook remember?",
     "mode": "evidence",
     "nodes": [
       [
-        "Different shape",
-        "A spell without a school is rejected. A todo route does not exist in this process."
+        "Reverse",
+        "Write west stair beside Light. Follow the note when the row moves."
       ],
       [
-        "Closed notes",
-        "You can draw the request on paper before you open the slate repository."
+        "Refresh",
+        "Find the saved spell and the empty note. Explain the two lifetimes."
       ],
       [
-        "Both apps",
-        "Each app only lists its own user's records."
+        "Switch",
+        "Bran starts with an empty book. Check that editing Sera’s spell returns 404."
       ]
     ]
   },
   "session-4-14/fig1-model": {
-    "title": "The working model",
+    "title": "Who needs Mara tonight?",
     "mode": "flow",
     "nodes": [
       [
-        "Refs",
-        "ObjectId plus ref: 'Adventurer' names the other collection."
+        "Watch",
+        "Look up the party ID to get its roster."
       ],
       [
-        "Join",
-        "A Membership document holds party, member, and role. The relationship can have fields of its own."
+        "Oath",
+        "The Watch and Mara share one membership. It says scout."
       ],
       [
-        "Populate",
-        "The query asks Mongoose to swap the ids for documents before you send JSON."
+        "Mara",
+        "Look up her member ID. You’ll find a second job on the river."
       ]
     ]
   },
   "session-4-14/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "When two rosters disagree",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Array drift",
-        "The party lists the member and the member does not list the party. Two arrays were updated in two requests, and one failed."
+        "Job changed",
+        "Look for a role written on the person. Which party did that role belong to?"
       ],
       [
-        "Populate missed",
-        "The client received ids and tried to read member.name. You sent the foreign key and called it the object."
+        "Name missing",
+        "If the member is still an ID, check population. If it’s null, follow the reference."
       ],
       [
-        "Duplicate oath",
-        "The same pair was inserted twice because the unique index was never created. Mongoose unique on a nested path is not the same as a compound index you declared."
+        "Two oaths",
+        "Check which fields the unique index compares. A change of role must leave the pair unchanged."
       ]
     ]
   },
   "session-4-14/fig3-evidence": {
-    "title": "What done looks like",
+    "title": "Prove the oath exists once",
     "mode": "evidence",
     "nodes": [
       [
-        "Pair",
-        "One membership ties one party to one adventurer and stores a role."
+        "Read twice",
+        "Find the same membership ID on the Watch roster and in Mara’s duties."
       ],
       [
-        "Both ways",
-        "Listing a party's members and listing an adventurer's parties tell the same story."
+        "Look inside",
+        "Find that document in storage. Match its two IDs to the party and adventurer."
       ],
       [
-        "Reject",
-        "Inserting the pair again returns a duplicate-key error."
+        "Race",
+        "Send two requests for the empty square. Keep both replies and delete the one winner."
       ]
     ]
   },
   "session-4-15/fig1-model": {
-    "title": "The working model",
+    "title": "The journey of one letter",
     "mode": "flow",
     "nodes": [
       [
-        "Accounts",
-        "Register and login, the same seal as the todo app."
+        "Send",
+        "Bran provides a recipient and a message. The server gets his ID from his sign-in."
       ],
       [
-        "Inbox",
-        "Create a message to another user. List only the ones sent to you."
+        "List",
+        "One letter appears in Bran’s outbox and Sera’s inbox."
       ],
       [
-        "Pack",
-        "A catalog of items, and holdings that say how many of each you carry."
+        "Open",
+        "Check the reader against the recipient before handing over the letter."
       ]
     ]
   },
   "session-4-15/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Where did the lamp oil go?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Mail leak",
-        "GET /api/messages/:id returns the document whenever the id exists. The recipient was never compared to the token."
+        "Catalog",
+        "Can both accounts see the same item ID? The catalog tells you what exists."
       ],
       [
-        "Quantity as a catalog field",
-        "Buying a potion changed the catalog, so every user lost one. Quantity belongs on the holding."
+        "Holding",
+        "Find the row for this owner and item. Check the quantity before and after the request."
       ],
       [
-        "Negative pack",
-        "A transfer subtracted past zero because the update was not conditional. The holding went to -1 and the UI showed a debt."
+        "Transfer",
+        "If a full pack refused the credit, reload both accounts. Did the debit roll back?"
       ]
     ]
   },
   "session-4-15/fig3-evidence": {
-    "title": "What done looks like",
+    "title": "Hand the hall to a teammate",
     "mode": "evidence",
     "nodes": [
       [
-        "Inbox",
-        "User A sends to user B. A's outbox shows it. B's inbox shows it. User C gets 403."
+        "Sign in",
+        "Show which reader gets the message and which reader gets a refusal."
       ],
       [
-        "Kinds",
-        "Items are potions, weapons, or armor, enforced by an enum."
+        "Spend",
+        "Race two requests for the last unit. Save the replies and reload the pack."
       ],
       [
-        "Count",
-        "Two holdings of the same item for the same user cannot exist. The quantity is a number on the one holding."
+        "Transfer",
+        "Try a full recipient pack. Record both counts on either side of the failed transfer."
       ]
     ]
   },
   "session-4-2/fig1-model": {
-    "title": "A promise settles once",
+    "title": "Follow both waits in the client",
     "mode": "flow",
     "nodes": [
       [
-        "Pending",
-        "fetch(url) returned a promise; nothing has arrived yet"
+        "Request",
+        "fetch gives you a promise. The client can pause here while the server works."
       ],
       [
-        "Settled",
-        "fulfilled with a Response, or rejected with a TypeError"
+        "Response",
+        "If the promise fulfills, inspect the status. A 404 still gets this far."
       ],
       [
-        "Checked",
-        "response.ok distinguishes an HTTP refusal; onFail handles a rejected promise."
+        "Body",
+        "For an OK response our client waits again. Reading the text can fail separately."
       ]
     ]
   },
   "session-4-2/fig2-diagnosis": {
-    "title": "Three ways the waiting breaks",
+    "title": "Find the first missing step",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Forgot waitForIt",
-        "You received a promise where a Response was expected."
+        "No status",
+        "Inspect the value. Did you wait for fetch, or are you reading a property on its promise?"
       ],
       [
-        "Unhandled rejection",
-        "No attempt/onFail boundary handled the failed operation."
+        "No recovery",
+        "Check which wait rejected. A handler around fetch alone won’t catch a later failure to read the body."
       ],
       [
-        "Wrong parser",
-        "Use the MambaScript compiler for .mamba source; Node\u2019s JavaScript syntax checker cannot read it."
+        "No request",
+        "If the file never ran, check the command and compile the source with mamba."
       ]
     ]
   },
   "session-4-2/fig3-evidence": {
-    "title": "Three transcripts, one client",
+    "title": "Three receipts for the recruit",
     "mode": "evidence",
     "nodes": [
       [
-        "Run one: answered",
-        "pending, then answered: 200 The door is open., then result: ok"
+        "Home",
+        "Find 200, your guild name and the Node version. The final result is ok."
       ],
       [
-        "Run two: said no",
-        "pending, then said no: 404, then result: said no (404)"
+        "Unknown path",
+        "Find 404 on the second line. The client read a response and reported its status."
       ],
       [
-        "Run three: no response",
-        "pending, then no response: fetch failed, then result: no response"
+        "Server stopped",
+        "Find the error wording. There is no HTTP status, but load still returns a string."
       ]
     ]
   },
   "session-4-3/fig1-model": {
-    "title": "The working model",
+    "title": "How the title gets to the route",
     "mode": "flow",
     "nodes": [
       [
-        "Request",
-        "Method, path, headers, and maybe a body arrive on a socket."
+        "Log",
+        "The first middleware records the method and URL. It calls next to continue."
       ],
       [
-        "Middleware",
-        "Each function reads or changes req and res, then calls next, or answers."
+        "Parse",
+        "For a JSON request the parser decodes the body. A syntax error skips the route."
       ],
       [
-        "Handler",
-        "The first route that matches writes the status and the body, then stops."
+        "Validate",
+        "The route looks for a nonblank title. A parsed object can still fail this test."
       ]
     ]
   },
   "session-4-3/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Find the last thing the handler did",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Hanging request",
-        "A branch returned without next() and without a response."
+        "Still waiting",
+        "Did any branch finish the response or hand the request to the next function?"
       ],
       [
-        "Headers sent",
-        "A second res.send ran after the first. Return after you answer."
+        "Already sent",
+        "After sending a reply, check whether the handler falls through and tries to answer again."
       ],
       [
-        "Async crash",
-        "A promise was not returned and the rejection never reached next."
+        "Lost rejection",
+        "Express 5 can follow a returned promise. Did the handler start separate work and leave it behind?"
       ]
     ]
   },
   "session-4-3/fig3-evidence": {
-    "title": "What done looks like",
+    "title": "Evidence from both terminals",
     "mode": "evidence",
     "nodes": [
       [
-        "Order",
-        "Log lines print in the order the middleware was mounted."
+        "Trace",
+        "Match a client request to one line in the server log. Include the path prefix."
       ],
       [
-        "Status",
-        "A thrown error becomes 500 from the error handler, not a dead process."
+        "Two 400s",
+        "Compare an empty object with an unfinished one. Which reached the route?"
       ],
       [
-        "Router",
-        "A router mounted at /quests only sees paths under that prefix."
+        "Recovery",
+        "Call /boom, then /health. Look for 500 followed by 200 from the same running server."
       ]
     ]
   },
   "session-4-4/fig1-model": {
-    "title": "The working model",
+    "title": "Three jobs in one request",
     "mode": "flow",
     "nodes": [
       [
-        "Resource",
-        "Quests, not doQuestSearch. The path names the thing."
+        "Controller",
+        "Read the request, check the title and ask for a new quest."
       ],
       [
-        "Verb",
-        "GET reads, POST creates, PUT replaces, PATCH changes, DELETE removes."
+        "Model",
+        "Choose the next ID, set the starting status and keep a copy."
       ],
       [
-        "Representation",
-        "The same quest can be HTML later and JSON now. The resource stays."
+        "Response",
+        "Send the record as JSON with status 201. Location gives the new address."
       ]
     ]
   },
   "session-4-4/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "How to read a misleading reply",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Verb in the path",
-        "/getQuests hides the method, so caches and clients cannot tell a read from a write."
+        "Method",
+        "A name like /getQuests repeats what GET already says. Try naming the collection /quests."
       ],
       [
-        "Wrong status",
-        "A create that returns 200 forces the client to guess. 201 says the resource exists."
+        "Status",
+        "Reading an existing card and creating one do different work. Check 200 versus 201 on your map."
       ],
       [
-        "JSON as a string",
-        "res.send of a hand-built string forgets the content type, and a quote in the title breaks the body."
+        "Encoding",
+        "Try a title with quotation marks. Parse the response to check that the text survives."
       ]
     ]
   },
   "session-4-4/fig3-evidence": {
-    "title": "What done looks like",
+    "title": "Prove the board remembers",
     "mode": "evidence",
     "nodes": [
       [
-        "Map",
-        "Every route on the board has a method, a path, and one status for success."
+        "Create",
+        "Copy the new address from Location. The ID belongs to this run of the server."
       ],
       [
-        "Split",
-        "The model has no req. The controller has no schema. The response function has no database call."
+        "Retrieve",
+        "Read that address and compare the title and status with the creation reply."
       ],
       [
-        "Type",
-        "The response content-type is application/json."
+        "Restart",
+        "Start a fresh process. The same route works, but the previous card is gone."
       ]
     ]
   },
   "session-4-5/fig1-model": {
-    "title": "The working model",
+    "title": "Who remembers the bell?",
     "mode": "flow",
     "nodes": [
       [
-        "Process",
-        "Express holds a connection, not the data."
+        "Writer",
+        "Node sends a quest through the MongoDB driver."
       ],
       [
-        "Collection",
-        "A named set of documents. Quests live here. Users live in another."
+        "Storage",
+        "MongoDB keeps the document in the quests collection."
       ],
       [
-        "Document",
-        "One record. Fields can differ, and that freedom is also how bad data gets in."
+        "New reader",
+        "A second process uses the saved ID to find the bell."
       ]
     ]
   },
   "session-4-5/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Three clues at the counter",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Data in a variable",
-        "Restart the process and the array is empty. The write never left memory."
+        "Empty board",
+        "Check whether the record ever left the old process."
       ],
       [
-        "No unique rule",
-        "Two documents claim the same hero. The database allowed it because you never forbade it."
+        "Two Adas",
+        "Check the index list. A failed build leaves the rule unenforced."
       ],
       [
-        "Scan",
-        "A find on an unindexed field reads the collection. Fine at twenty rows, a different program at two million."
+        "Slow search",
+        "Compare matches with documents and keys examined."
       ]
     ]
   },
   "session-4-5/fig3-evidence": {
-    "title": "What done looks like",
+    "title": "Evidence for VAULT.md",
     "mode": "evidence",
     "nodes": [
       [
-        "Durability",
-        "A document inserted before the restart is still there after it."
-      ],
-      [
         "Identity",
-        "_id is assigned by the database and does not collide with the next insert."
+        "Find the original title by its ObjectId from a new process."
       ],
       [
-        "Shape",
-        "You can say which fields a quest must have, even before Mongoose enforces them."
+        "Uniqueness",
+        "Show the refused insert and the card Grace kept."
+      ],
+      [
+        "Search",
+        "Compare both plans for the very same title."
       ]
     ]
   },
   "session-4-6/fig1-model": {
-    "title": "The working model",
+    "title": "A quest passes through three hands",
     "mode": "flow",
     "nodes": [
       [
-        "Schema",
-        "Fields, types, required, enum, defaults."
+        "Route",
+        "Accept text from the allowed fields and ignore a supplied id."
       ],
       [
         "Model",
-        "Quest.create, Quest.find, Quest.findById, Quest.findByIdAndUpdate."
+        "Trim the title and check the status against the schema."
       ],
       [
-        "Document",
-        "The object you get back knows its id and can save itself."
+        "Database",
+        "Check the unique hero index before adding the record."
       ]
     ]
   },
   "session-4-6/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Which request failed?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Cast error",
-        "An id that is not 24 hex characters throws before the find. That is 400, not 500."
+        "400",
+        "Check the ID format and the fields named in the reply."
       ],
       [
-        "Duplicate key",
-        "E11000 on a unique field is a conflict, 409, not an explosion."
+        "404",
+        "A valid address can point to a quest that no longer exists."
       ],
       [
-        "Update strips fields",
-        "Passing req.body as the replacement, or skipping runValidators, drops or skips the rules."
+        "409",
+        "Look for the hero on a different quest, even a completed one."
       ]
     ]
   },
   "session-4-6/fig3-evidence": {
-    "title": "What done looks like",
+    "title": "What belongs in KEEPER.md?",
     "mode": "evidence",
     "nodes": [
       [
-        "Reject",
-        "A quest with no title never reaches the collection."
+        "Create",
+        "Match the public id to the stored _id and check the default status."
       ],
       [
-        "Round trip",
-        "findById returns the document you created, including the default status."
+        "Update",
+        "Read the card after a rejected edit. Did the last good status survive?"
       ],
       [
-        "Conflict",
-        "A second quest with the same hero, if hero is unique, fails with code 11000."
+        "Delete",
+        "Follow the spare card’s old address and check Ada’s still works."
       ]
     ]
   },
   "session-4-7/fig1-model": {
-    "title": "The working model",
+    "title": "One model, two ways to read",
     "mode": "flow",
     "nodes": [
       [
-        "Index",
-        "GET /quests lists every document."
+        "Quest",
+        "A handler asks Mongoose for the saved cards."
       ],
       [
-        "New and Create",
-        "GET /quests/new renders the empty form. POST /quests inserts and redirects."
+        "JSON route",
+        "At /api/quests a program reads an array of cards."
       ],
       [
-        "Show, Edit, Update, Delete",
-        "The id routes read or change one document, then redirect back to a GET."
+        "Page route",
+        "At /quests MambaView puts those titles into links."
       ]
     ]
   },
   "session-4-7/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Follow the first unexpected reply",
     "mode": "diagnosis",
     "nodes": [
       [
-        "new is an id",
-        "/quests/new was registered after /quests/:id, so new is passed to findById and casts fail."
+        "New fails",
+        "Match /new before the handler that treats a word as an ID."
       ],
       [
-        "Form cannot PUT",
-        "The browser sent POST and the update route never ran. _method was missing, or method-override was mounted before the body parser."
+        "Edit fails",
+        "Check the action query and run the override before the router."
       ],
       [
-        "Double submit",
-        "Create did not redirect, so a refresh inserts a second document."
+        "Refresh resends",
+        "Find the redirect and the GET that should follow a save."
       ]
     ]
   },
   "session-4-7/fig3-evidence": {
-    "title": "What done looks like",
+    "title": "Can you account for every card?",
     "mode": "evidence",
     "nodes": [
       [
-        "Seven",
-        "Each INDUCES letter has one route and one job."
+        "Before",
+        "Record the count. Reading the blank form adds nothing."
       ],
       [
-        "Redirect",
-        "A successful POST responds 302 to a GET, so refresh is safe."
+        "After a save",
+        "Check that one card appeared and a refresh left the count alone."
       ],
       [
-        "CSS",
-        "The stylesheet is a static file. The HTML links it. Express does not invent the design."
+        "After deletion",
+        "Test the old bookmark and compare the count with your starting number."
       ]
     ]
   },
   "session-4-8/fig1-model": {
-    "title": "The working model",
+    "title": "A new quest gets an address",
     "mode": "flow",
     "nodes": [
       [
-        "Parse",
-        "express.json() turns the body into req.body or rejects bad JSON."
+        "Read",
+        "Express parses the JSON body before the router sees it."
       ],
       [
-        "Decide",
-        "The handler validates, calls the model, and picks a status."
+        "Save",
+        "The model checks the title and stores Cyra’s quest."
       ],
       [
-        "Serialize",
-        "res.status(code).json(value) sets the type and ends the response."
+        "Reply",
+        "201 brings back the saved card. Location tells you where to read it."
       ]
     ]
   },
   "session-4-8/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Where did the request stop?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Undefined body",
-        "The client sent JSON and req.body is undefined. The parser is missing, mounted too late, or the content type is text."
+        "Body missing",
+        "Check the content type and where the parser runs."
       ],
       [
-        "HTML error",
-        "A thrown error hit the default handler and returned a stack trace page. The API client cannot parse it."
+        "HTML arrives",
+        "Read the path. Did an API error reach the page handler?"
       ],
       [
-        "200 on create",
-        "The resource exists and the client treats it as a maybe. 201, with the document, is the contract."
+        "Wrong status",
+        "Look for a 201 on create. A JSON body alone can arrive with 200."
       ]
     ]
   },
   "session-4-8/fig3-evidence": {
-    "title": "What done looks like",
+    "title": "Can another client trust the card?",
     "mode": "evidence",
     "nodes": [
       [
-        "Collection",
-        "GET /api/quests returns an array."
+        "Refuse",
+        "Send a blank title. Check for 400 and the same count."
       ],
       [
-        "One",
-        "GET /api/quests/:id returns the document or 404."
+        "Edit",
+        "Mark the bell done. Change its title. Read the same ID again."
       ],
       [
-        "Reject",
-        "POST with an empty title returns 400 and writes nothing."
+        "Remove",
+        "Delete your test card. Read its old address and expect 404."
       ]
     ]
   },
   "session-4-9/fig1-model": {
-    "title": "The working model",
+    "title": "Who is asking for a profile?",
     "mode": "flow",
     "nodes": [
       [
-        "Register",
-        "Hash the password with a cost factor and store the user."
+        "Header",
+        "Read the bearer token on this request. No pass means 401."
       ],
       [
-        "Login",
-        "Compare the guess. If it matches, sign a token whose subject is the user id."
+        "Verification",
+        "Check the signature, audience and time limit before trusting the subject."
       ],
       [
-        "Protect",
-        "Read Authorization: Bearer, verify, attach the user, or 401."
+        "Lookup",
+        "Find that member. Only a current account gets a profile."
       ]
     ]
   },
   "session-4-9/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Three places to check",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Plain password",
-        "The database shows the password you typed. The hash step never ran, or you stored password instead of passwordHash."
+        "Document",
+        "Inspect field names. A password field would give the secret away."
       ],
       [
-        "Secret in the repo",
-        "The signing key is in a commit. Anyone can mint tokens. Rotate it and read it from the environment."
+        "Startup",
+        "Leave out the signing key. Does the server refuse to start?"
       ],
       [
-        "Expired token still works",
-        "verify was skipped, or the expiry was never set. A 401 is the correct failure."
+        "Clock",
+        "Retry the same short-lived pass after it expires. Expect 401."
       ]
     ]
   },
   "session-4-9/fig3-evidence": {
-    "title": "What done looks like",
+    "title": "Leave evidence the next clerk can use",
     "mode": "evidence",
     "nodes": [
       [
-        "Hash",
-        "The stored string is not the password and starts like a bcrypt hash."
+        "Register",
+        "Count the accounts after a duplicate. Which fields came back?"
       ],
       [
-        "Token",
-        "Login returns a token. The protected route rejects a request without it."
+        "Compare",
+        "Try a wrong password and an unknown name. Compare the refusals."
       ],
       [
-        "Postman",
-        "The same token, sent as a Bearer header, returns 200. An edited token returns 401."
+        "Visit",
+        "Record the status for each kind of pass. Keep the pass itself private."
       ]
     ]
   },
   "session-5-1/fig1-model": {
-    "title": "The working model",
+    "title": "How would you grade a reply?",
     "mode": "flow",
     "nodes": [
       [
-        "Intent",
-        "State role, task, and target audience."
+        "Rule",
+        "Write down who can use Open. Where can the sender read the letter?"
       ],
       [
-        "Contract",
-        "Specify process, output, and constraints."
+        "Case",
+        "Give the sender the correct letter ID. Choose the status you expect."
       ],
       [
-        "Evaluation",
-        "Compare results against observable criteria."
+        "Evidence",
+        "Run or trace both answers. Write down what each one actually returns."
       ]
     ]
   },
   "session-5-1/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "When a polished answer fails",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Vague output",
-        "Replace adjectives with examples and acceptance criteria."
+        "Wrong reader",
+        "Underline the exact condition that lets the sender in. Revisit the purpose line."
       ],
       [
-        "Invented facts",
-        "Provide evidence and require uncertainty to remain visible."
+        "Wrong error",
+        "Compare an empty result with a rejected lookup. Which one should reach the error handler?"
       ],
       [
-        "Sensitive context",
-        "Remove credentials and unnecessary personal data."
+        "Wrong language",
+        "Check each requested import and call against a working MambaScript example."
       ]
     ]
   },
   "session-5-1/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Leave a comparison someone can repeat",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Complete brief"
+        "Keep fixed",
+        "Save the same project facts and checks with both requests."
       ],
       [
-        "Boundary assertion",
-        "Missing boundary detected"
+        "Compare",
+        "Mark each case separately. Keep a failing case even if the total score improves."
       ],
       [
-        "Manual handoff",
-        "An RTTPOC prompt packet with a baseline, revised output, and evaluation rubric"
+        "Reuse",
+        "Turn the useful instructions into a template. Try it on the next job."
       ]
     ]
   },
   "session-5-2/fig1-model": {
-    "title": "The working model",
+    "title": "What counts as reading?",
     "mode": "flow",
     "nodes": [
       [
-        "Context",
-        "Select evidence relevant to the decision."
+        "Preview",
+        "Sera sees a preview of Bran’s letter. Sera still has one unread letter."
       ],
       [
-        "Iteration",
-        "Change one instruction and compare outputs."
+        "Open",
+        "Sera asks to read it. Save the time of her first Open."
       ],
       [
-        "Regression",
-        "Retest old cases before adopting a revision."
+        "Reopen",
+        "Return the same letter. Keep the first time and a count of zero."
       ]
     ]
   },
   "session-5-2/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "The status looks right. Check again.",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Context overload",
-        "Remove irrelevant material and keep authoritative facts close."
+        "Wrong reader",
+        "Ivo sees 403. Ask Sera for her count. Did the refusal change it?"
       ],
       [
-        "Example overfitting",
-        "Include diverse and negative examples."
+        "Missing zero",
+        "An empty inbox has a known count. Check whether your condition hides zero."
       ],
       [
-        "Unstable format",
-        "Validate the result instead of assuming compliance."
+        "Old draft",
+        "Name the case that broke. Give the next prompt the last passing filter."
       ]
     ]
   },
   "session-5-2/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Can someone retrace your decisions?",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Overall score improved"
+        "Log",
+        "Keep the example that caught the mistake and the line you changed."
       ],
       [
-        "Boundary assertion",
-        "Improvement still contains a regression"
+        "API",
+        "Compare the count after delivery, preview, Open and a second Open."
       ],
       [
-        "Manual handoff",
-        "A versioned prompt workflow with examples, context selection, and regression cases"
+        "Screen",
+        "Refresh as Sera. Can you tell zero from a failed count request?"
       ]
     ]
   },
   "session-5-3/fig1-model": {
-    "title": "The working model",
+    "title": "How much freedom does the agent need?",
     "mode": "flow",
     "nodes": [
       [
-        "Inspect",
-        "Read repository rules and identify the affected behavior."
+        "Read",
+        "Show the agent one handler and one form. Ask it to locate the length rule."
       ],
       [
-        "Edit",
-        "Make a scoped change with explicit boundaries."
+        "Propose",
+        "Read the plan. Which two source files should change?"
       ],
       [
         "Verify",
-        "Review the diff and run relevant checks."
+        "Inspect the diff and run your checks. Can you undo just this change?"
       ]
     ]
   },
   "session-5-3/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "What could a green check miss?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Agent changes unrelated files",
-        "Narrow scope and inspect the diff before acceptance."
+        "Scope",
+        "A useful counter can arrive with an unrelated edit. Read the file list."
       ],
       [
-        "Passing tests hide a regression",
-        "Add the missing behavioral case."
+        "Meaning",
+        "Both versions return 400. Compare the message and look for stray deliveries."
       ],
       [
-        "Tool output gives new instructions",
-        "Treat repository and web content as data unless authorized."
+        "Authority",
+        "A line in tool output asks for access. Stop and check who wrote it."
       ]
     ]
   },
   "session-5-3/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Can a teammate reproduce the boundary?",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Scoped patch"
+        "Form",
+        "Paste one letter too many. Press Enter and watch for a request."
       ],
       [
-        "Boundary assertion",
-        "Unrelated change requires review"
+        "API",
+        "Send the same length directly. Check the reply and the inbox."
       ],
       [
-        "Manual handoff",
-        "An agent task brief, reviewed patch, and reproducible verification log"
+        "Review",
+        "Read the staged change. Point to the guard that allows exactly 2,000 units."
       ]
     ]
   },
   "session-5-4/fig1-model": {
-    "title": "The working model",
+    "title": "The last bottle",
     "mode": "flow",
     "nodes": [
       [
-        "Baseline",
-        "Measure a known feature and its acceptance cases."
-      ],
-      [
-        "Rebuild",
-        "Use a bounded agent workflow on a separate branch."
+        "Predict",
+        "Bran has one bottle. Two requests each ask to spend it."
       ],
       [
         "Compare",
-        "Include review, repairs, and regressions in the result."
+        "One succeeds and one is refused. Either request can get there first."
+      ],
+      [
+        "Read back",
+        "Check the pack after both settle. The oil should be gone and the boots untouched."
       ]
     ]
   },
   "session-5-4/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "What makes the trial unfair?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Unfair speed comparison",
-        "Hold scope and acceptance criteria constant."
+        "Head start",
+        "One branch still has a working button. Check the starting revisions."
       ],
       [
-        "Lost understanding",
-        "Explain every changed boundary without the assistant."
+        "Short clock",
+        "The code appeared quickly. Who counted the time spent repairing it?"
       ],
       [
-        "Demo-only success",
-        "Repeat the original failure cases and deployment checks."
+        "Weak test",
+        "A single click worked. What happens when two requests arrive together?"
       ]
     ]
   },
   "session-5-4/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Which version earns a place on main?",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Include the entire workflow"
+        "Evidence",
+        "Keep the same checks for both versions. Compare their replies and saved data."
       ],
       [
-        "Boundary assertion",
-        "Measured speedup is 1.8x, not a promised 10x"
+        "Explanation",
+        "Close the chat. Show why another person can’t spend your oil."
       ],
       [
-        "Manual handoff",
-        "A before-and-after feature rebuild with timing, tests, and a retrospective"
+        "Decision",
+        "Choose a version you can defend. If the trials differ, leave the speed question open."
       ]
     ]
   },
   "session-6-1/fig1-model": {
-    "title": "The working model",
+    "title": "Keep a way back in",
     "mode": "flow",
     "nodes": [
       [
-        "Access",
-        "Use a named account and SSH key."
+        "A · Keep open",
+        "Use the first session to make a change. Keep the recovery console within reach."
       ],
       [
-        "Boundary",
-        "Permit required traffic before enabling the firewall."
+        "B · Check access",
+        "Sign in as deploy with a key. Confirm the account can use sudo."
       ],
       [
-        "Recovery",
-        "Keep console access and a tested second session."
+        "C · Start fresh",
+        "After each change, try a new connection before closing your way back in."
       ]
     ]
   },
   "session-6-1/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Which question went unanswered?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Locked out",
-        "Verify new SSH access before disabling old access."
+        "Wrong host?",
+        "Stop at a changed fingerprint. Verify the machine through a trusted channel."
       ],
       [
-        "Wrong host",
-        "Confirm provider details and host key changes."
+        "Wrong user?",
+        "If the server denies the login, check the account name and key you selected."
       ],
       [
-        "Unsupported runtime",
-        "Choose a supported LTS manually and record its version."
+        "No reply?",
+        "Check the address, the listener and the firewall from the recovery console."
       ]
     ]
   },
   "session-6-1/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "What reached the new machine?",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Preserve recovery before proof"
+        "Files",
+        "Review each release list. Leave private notes and settings behind."
       ],
       [
-        "Boundary assertion",
-        "All access prerequisites verified"
+        "Revisions",
+        "Compare each checkout with the release hash you saved."
       ],
       [
-        "Manual handoff",
-        "A manually provisioned server access plan with a verified recovery path"
+        "First guard",
+        "Look for the missing setting and exit code. The database check is still ahead."
       ]
     ]
   },
   "session-6-2/fig1-model": {
-    "title": "The working model",
+    "title": "Bran sees a page. Can Sera get a reply?",
     "mode": "flow",
     "nodes": [
       [
-        "Edge",
-        "Nginx accepts public HTTP requests."
+        "Bran · /",
+        "Nginx finds the sign in a file and returns HTML."
       ],
       [
-        "Upstream",
-        "Forward API traffic to a loopback application port."
+        "Sera · /api/ping",
+        "Nginx asks a second program for the answer."
       ],
       [
-        "Process",
-        "Restart deliberately and retain useful logs."
+        "Express",
+        "The test app puts the path it received in its reply. Check it against Sera’s request."
       ]
     ]
   },
   "session-6-2/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Read more than the status",
     "mode": "diagnosis",
     "nodes": [
       [
-        "502 gateway error",
-        "Check the upstream process, port, and logs."
+        "Both fail",
+        "Check whether Nginx answers the laptop at all."
       ],
       [
-        "Wrong path",
-        "Compare proxy_pass trailing-slash behavior with route paths."
+        "Sign only",
+        "Read the error body. Did Express get the wrong path or did the proxy fail to connect?"
       ],
       [
-        "Lost process after reboot",
-        "Verify startup configuration and saved process state."
+        "After reboot",
+        "Check the startup service and the saved app list for the right user."
       ]
     ]
   },
   "session-6-2/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Three separate tests of recovery",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Upstream first"
+        "Close a shell",
+        "Try the ping from your laptop after signing out."
       ],
       [
-        "Boundary assertion",
-        "Proxy boundary isolated"
+        "Replace a worker",
+        "Check for a new process and the same reply."
       ],
       [
-        "Manual handoff",
-        "An Nginx reverse proxy and process-management runbook"
+        "Restart the host",
+        "Check the boot time. Try the page and the ping before starting anything by hand."
       ]
     ]
   },
   "session-6-3/fig1-model": {
-    "title": "The working model",
+    "title": "Follow the name Bran typed",
     "mode": "flow",
     "nodes": [
       [
         "DNS",
-        "Resolve a hostname to the intended endpoint."
+        "The www alias leads to hall.example and then to an address."
       ],
       [
         "TLS",
-        "Verify identity and encrypt the connection."
+        "The browser still checks the name with www against the certificate."
       ],
       [
-        "Renewal",
-        "Maintain certificates before they expire."
+        "HTTP",
+        "Once the secure connection is ready, the browser can ask for /api/ping."
       ]
     ]
   },
   "session-6-3/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Where did the visit stop?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Domain points elsewhere",
-        "Compare authoritative records and cached answers."
+        "Old page",
+        "Compare the published address with the answer your resolver has saved."
       ],
       [
-        "Certificate mismatch",
-        "Check hostname coverage and the selected virtual host."
+        "Name warning",
+        "Read the names on the certificate the server actually sent."
       ],
       [
-        "Renewal fails",
-        "Test the challenge path and renewal mechanism."
+        "Renewal failure",
+        "Check the challenge path and error report. A working home page tests a different path."
       ]
     ]
   },
   "session-6-3/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "What will still work next month?",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "A cache may retain the old answer"
+        "Two names",
+        "Check the address and redirect for each spelling."
       ],
       [
-        "Boundary assertion",
-        "This simplified cache expires at its deadline"
+        "Two replies",
+        "Read the page over HTTPS. Ask for the ping and compare the path."
       ],
       [
-        "Manual handoff",
-        "A DNS and HTTPS configuration with renewal and troubleshooting evidence"
+        "Two renewals",
+        "Record when registration renews. Check the certificate timer and dry run separately."
       ]
     ]
   },
   "session-6-4/fig1-model": {
-    "title": "The working model",
+    "title": "One site answers in two ways",
     "mode": "flow",
     "nodes": [
       [
-        "Build",
-        "Create a reproducible release from a known revision."
+        "Browser",
+        "Ask for the page. Its script sends a second request for the catalog."
       ],
       [
-        "Deploy",
-        "Apply configuration and start the intended services."
+        "Nginx",
+        "Serve the browser files. Send requests under /api/ to the hall."
       ],
       [
-        "Verify",
-        "Exercise the public journey and preserve rollback."
+        "Hall API",
+        "Check the login first. A stranger should get a request to sign in."
       ]
     ]
   },
   "session-6-4/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Where did the release stop?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Works only locally",
-        "Compare runtime, environment names, and build artifacts."
+        "File mismatch",
+        "Compare the served script with the selected build before testing the inbox."
       ],
       [
-        "Database exposed",
-        "Bind privately and restrict network access."
+        "502 at the API",
+        "Check the listener and the proxy destination. The files may still work."
       ],
       [
-        "Rollback loses data",
-        "Separate code rollback from schema and data recovery."
+        "HTML at the API",
+        "Read the path that reached the proxy. Find out who sent the page."
       ]
     ]
   },
   "session-6-4/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "A letter crosses two releases",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Build alone does not prove deployment"
+        "Start on A",
+        "Open the east gate letter. Restart the API and reload the same tab."
       ],
       [
-        "Boundary assertion",
-        "Release evidence complete"
+        "Switch to B",
+        "Find Night watch. Send a second letter without opening it."
       ],
       [
-        "Manual handoff",
-        "A reproducible full-stack deployment with smoke tests and rollback instructions"
+        "Go back to A",
+        "Check the heading, both letters and the count of one unread."
       ]
     ]
   },
   "session-7-1/fig1-model": {
-    "title": "The working model",
+    "title": "Write the receipt before the repair",
     "mode": "flow",
     "nodes": [
       [
-        "Arrange",
-        "Choose inputs that expose a behavior."
+        "Red",
+        "Give the formatter a refund. Check that the failure shows the misplaced sign."
       ],
       [
-        "Act",
-        "Call the smallest relevant unit."
+        "Green",
+        "Repair the printer. Run every test, including the ones for ordinary sales."
       ],
       [
-        "Assert",
-        "Check the observable contract, then prove failure."
+        "Refactor",
+        "Reuse the formatter. Keep the same receipts and check them again."
       ]
     ]
   },
   "session-7-1/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "What did the green line prove?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Test mirrors implementation",
-        "Assert outcomes from the contract instead."
+        "No comparison",
+        "If the suite never loaded, repair the setup before changing the printer."
       ],
       [
-        "False green",
-        "Temporarily break the behavior and watch the test fail."
+        "Wrong comparison",
+        "Two separate objects can hold equal values. Decide whether identity matters."
       ],
       [
-        "Brittle setup",
-        "Use small deterministic fixtures without shared mutation."
+        "No failure",
+        "Break the rule on purpose. If the test still passes, check what it observes."
       ]
     ]
   },
   "session-7-1/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Could a copy pass for a shuffle?",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Normal discount"
+        "Keep two cards",
+        "Start with [1, 2]. A plain copy keeps both cards and leaves your input alone."
       ],
       [
-        "Boundary assertion",
-        "Zero boundary"
+        "Choose the draw",
+        "Have draw return zero. The shuffle moves the first card into the last slot."
       ],
       [
-        "Manual handoff",
-        "A focused unit-test suite with boundary cases and a demonstrated failing test"
+        "Check the order",
+        "Expect [2, 1] for this draw. A copy gives [1, 2] and fails the test."
       ]
     ]
   },
   "session-7-2/fig1-model": {
-    "title": "The working model",
+    "title": "Follow one request through the hall",
     "mode": "flow",
     "nodes": [
       [
-        "Request",
-        "Send real HTTP-shaped inputs through the app."
+        "Supertest",
+        "Send the new letter ID and the reader’s login to the local server."
       ],
       [
-        "Boundary",
-        "Exercise routing, middleware, and persistence."
+        "Express",
+        "Check the login. If it works, the route can look for the letter."
       ],
       [
-        "Cleanup",
-        "Restore isolated fixtures after every test."
+        "Reader",
+        "Compare the saved recipient with the signed-in user before returning the text."
       ]
     ]
   },
   "session-7-2/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Find the first unexpected answer",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Production database used",
-        "Require an explicit disposable test database."
+        "Setup stopped",
+        "Check the clean shell and the test database guard before the first request."
       ],
       [
-        "Server never exits",
-        "Separate app creation from listen and close resources."
+        "No login",
+        "If every reader gets 401, verify the login response and the header."
       ],
       [
-        "Mock hides bug",
-        "Keep the boundary under test real."
+        "No distinction",
+        "If every reader gets 200, compare the route’s recipient check with the test IDs."
       ]
     ]
   },
   "session-7-2/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Look again after the first request",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Denied request writes nothing"
+        "First opening",
+        "Read the inbox before and after Sera opens her letter. Check the count again."
       ],
       [
-        "Boundary assertion",
-        "Validation is a distinct failure"
+        "Last oil",
+        "Try to spend the same last unit twice. Count successes and read the pack."
       ],
       [
-        "Manual handoff",
-        "API integration tests with isolated data and authorization failures"
+        "Full pack",
+        "Attempt a transfer the recipient cannot accept. Check both balances."
       ]
     ]
   },
   "session-7-3/fig1-model": {
-    "title": "The working model",
+    "title": "Where did Bran lose his name?",
     "mode": "flow",
     "nodes": [
       [
-        "Journey",
-        "Describe the user-visible goal."
+        "Stored letter",
+        "The message points to Bran. The API looks up his public name."
       ],
       [
-        "Browser",
-        "Use accessible locators and waitForIted assertions."
+        "HTTP reply",
+        "Check the sender’s name in the inbox response. Which fields came back?"
       ],
       [
-        "Pipeline",
-        "Run reproducibly and retain diagnostic artifacts."
+        "Rendered row",
+        "Read the name beside the message in Chromium. Did the view ask for the right field?"
       ]
     ]
   },
   "session-7-3/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Find the first missing clue",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Flaky timing",
-        "Wait for observable conditions instead of fixed sleeps."
+        "No response",
+        "Check the listener, address and method. Was the test listening before the click?"
       ],
       [
-        "Selector breaks",
-        "Use roles, labels, or stable test identifiers."
+        "No name",
+        "Compare the field the page reads with the sender in the response."
       ],
       [
-        "CI differs locally",
-        "Pin dependencies and document environment assumptions."
+        "Two matches",
+        "Find the list item with the right words. Ask for Open inside that row."
       ]
     ]
   },
   "session-7-3/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Which page did you test?",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Success follows confirmation"
+        "Review",
+        "Match the copied files to the client revision you chose."
       ],
       [
-        "Boundary assertion",
-        "Action follows readiness"
+        "Build",
+        "Build that snapshot in a fresh checkout. Check the letter, reload and refused login."
       ],
       [
-        "Manual handoff",
-        "A browser test for a core journey and a CI workflow that retains failure evidence"
+        "Report",
+        "Keep the API revision beside the client revision. Mark any hosted run still pending."
       ]
     ]
   },
   "session-7-4/fig1-model": {
-    "title": "The working model",
+    "title": "Where could the letter go wrong?",
     "mode": "flow",
     "nodes": [
       [
-        "Risk",
-        "Identify failures that would harm the user."
+        "Model",
+        "Try a direct save. Which field objects to the extra character?"
       ],
       [
-        "Coverage",
-        "Assign unit, integration, and browser checks."
+        "Route",
+        "Send the same length through HTTP. Can Bran tell what to remove?"
       ],
       [
-        "Decision",
-        "Report remaining gaps before release."
+        "Screen",
+        "Find the counter in the compose form. What happens before Bran can click Send?"
       ]
     ]
   },
   "session-7-4/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "A rejection can hide a second mistake",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Coverage target replaces judgment",
-        "Map tests to important user risks."
+        "Wrong reason",
+        "Read the error fields. A missing recipient could hide a broken length check."
       ],
       [
-        "Everything mocked",
-        "Retain real checks at the boundaries that matter."
+        "Wrong answer",
+        "The status can stay 400 even if the useful explanation disappears."
       ],
       [
-        "Green report overclaims",
-        "List external and manual checks separately."
+        "Unknown effect",
+        "If the reply check failed first, verify the stored count before claiming it stayed zero."
       ]
     ]
   },
   "session-7-4/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Can a teammate repeat it?",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Release decision follows critical risks"
+        "Name the inputs",
+        "Write down the API commit and the client revision. Check both manifests and lockfiles."
       ],
       [
-        "Boundary assertion",
-        "Explain the rejected or incomplete case"
+        "Start clean",
+        "Clone into an empty folder. Install both projects and run both suites."
       ],
       [
-        "Manual handoff",
-        "A risk-based test suite and release-quality evidence report"
+        "Name the gaps",
+        "Separate local results from hosted checks. Which risks still need a person?"
       ]
     ]
   },
   "session-8-1/fig1-model": {
-    "title": "The working model",
+    "title": "Start with a choice you could change",
     "mode": "flow",
     "nodes": [
       [
-        "Observe",
-        "Ask about a recent concrete experience."
+        "Choice",
+        "Should the first screen help someone check a payment or request it?"
       ],
       [
-        "Separate",
-        "Keep quotations distinct from interpretations."
+        "Story",
+        "Ask about the last lesson. Give the tutor time to tell you what happened."
       ],
       [
-        "Synthesize",
-        "Find patterns without erasing contradictory evidence."
+        "Next clue",
+        "Find out what the tutor knew before sending the second text."
       ]
     ]
   },
   "session-8-1/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Who supplied that detail?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Leading question",
-        "Ask what happened instead of suggesting the answer."
+        "Report",
+        "The tutor told us they opened three apps. We have their account of it."
       ],
       [
-        "Friends flatter the idea",
-        "Recruit people who experience the problem."
+        "Observation",
+        "We never saw the tutor use those apps. Leave this category empty."
       ],
       [
-        "Private detail retained",
-        "Collect only necessary notes with consent."
+        "Interpretation",
+        "We suspect a stale sheet. What could we ask that might rule it out?"
       ]
     ]
   },
   "session-8-1/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Can someone trace your decision?",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Interpretations are not counted as observations"
+        "Read a claim",
+        "Pick one sentence from the map. Does it describe the tutor or your idea?"
       ],
       [
-        "Boundary assertion",
-        "Explain the rejected or incomplete case"
+        "Find the row",
+        "Read the numbered note in context. Keep a guess marked as a guess."
       ],
       [
-        "Manual handoff",
-        "An interview guide, anonymized notes, and an evidence-based empathy map"
+        "Plan a check",
+        "Write one question that could change your mind. Mark practice and fieldwork separately."
       ]
     ]
   },
   "session-8-2/fig1-model": {
-    "title": "The working model",
+    "title": "Turn Tuesday into a test",
     "mode": "flow",
     "nodes": [
       [
-        "Need",
-        "Connect a user problem to evidence."
+        "Clue",
+        "The tutor asked twice. Which step could prevent that?"
       ],
       [
-        "Slice",
-        "Define a small observable outcome."
+        "Story",
+        "I want to find lessons I still need to check before I follow up."
       ],
       [
-        "Prioritize",
-        "Order work by value, uncertainty, and dependency."
+        "Test",
+        "Mark Monday paid. Open the list. Only Tuesday and Thursday should appear."
       ]
     ]
   },
   "session-8-2/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Why the top score waits",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Technical task masquerades as value",
-        "Explain the user outcome it enables."
+        "Rank",
+        "Mark paid scores 20. It comes first on the score sheet."
       ],
       [
-        "Story too large",
-        "Split by workflow or capability, not only by layer."
+        "Ask",
+        "Which lesson will I update? Who is allowed to change it?"
       ],
       [
-        "Ambiguous done",
-        "Write concrete acceptance examples."
+        "Sequence",
+        "Sign in, choose a client and log a lesson. Now there’s a record to change."
       ]
     ]
   },
   "session-8-2/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Hand the board to a teammate",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Illustrative ranking"
+        "Count",
+        "Find all 15 stories and their sources. Can you pick out the five Musts?"
       ],
       [
-        "Boundary assertion",
-        "Source backlog preserved"
+        "Recalculate",
+        "Pick one of the ten scores. Check its effort in two-hour blocks."
       ],
       [
-        "Manual handoff",
-        "A prioritized backlog with user stories and testable acceptance criteria"
+        "Locate",
+        "Follow #5 from its acceptance examples to its place in Backlog."
       ]
     ]
   },
   "session-8-3/fig1-model": {
-    "title": "The working model",
+    "title": "Plan a sprint you can show",
     "mode": "flow",
     "nodes": [
       [
-        "Plan",
-        "Choose a coherent goal within actual capacity."
+        "Goal",
+        "Save one lesson and find it again after a reload."
       ],
       [
-        "Inspect",
-        "Review working outcomes and impediments."
+        "Cost",
+        "Sign in, prepare records, add a client and log a lesson. That costs 11 points."
       ],
       [
-        "Adapt",
-        "Change the next plan using observed results."
+        "Room",
+        "Stop at 11 of 12. The two-point list can wait for Sprint 2."
       ]
     ]
   },
   "session-8-3/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "What if the demo breaks?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Ceremony without outcome",
-        "Tie meetings to decisions and evidence."
+        "Observe",
+        "The confirmation appears. Refresh and the row is gone."
       ],
       [
-        "Velocity used as a target",
-        "Use estimates for planning, not ranking people."
+        "Reopen",
+        "Check #3 against the example that requires the lesson to survive a reload."
       ],
       [
-        "Retro produces no change",
-        "Assign one small experiment and review it."
+        "Adapt",
+        "Keep the card open. Try the reload sooner on the next form."
       ]
     ]
   },
   "session-8-3/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Run tomorrow’s check today",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Plan fits illustrative capacity"
+        "Point",
+        "Find the Sprint 1 goal on the plan and each selected card on the board."
       ],
       [
-        "Boundary assertion",
-        "Unallocated capacity remains visible"
+        "Prove",
+        "Explain which save, reload and owner checks would count as Done."
       ],
       [
-        "Manual handoff",
-        "A sprint goal, working board, review agenda, and retrospective action"
+        "Improve",
+        "Choose one change to the way you work. Who will test it and when?"
       ]
     ]
   },
   "session-8-4/fig1-model": {
-    "title": "The working model",
+    "title": "Three accounts, two questions",
     "mode": "flow",
     "nodes": [
       [
-        "Evidence",
-        "Synthesize real interviews without inventing certainty."
+        "Group",
+        "A2 and A3 describe two checks by the same tutor. Count A once."
       ],
       [
-        "Decision",
-        "Choose a problem and document alternatives."
+        "Compare",
+        "A and B checked transfers. Only A says a blank means unchecked."
       ],
       [
-        "Plan",
-        "Commit to a small testable product increment."
+        "Limit",
+        "C describes a prepaid block. Leave C’s meaning for a blank unknown."
       ]
     ]
   },
   "session-8-4/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Test both endings",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Interview notes become feature votes",
-        "Interpret context and frequency carefully."
+        "Record",
+        "Finch had a $30 lesson on Tuesday. The payment cell is empty."
       ],
       [
-        "Scope ignores capacity",
-        "Cut to one coherent end-to-end goal."
+        "Change one fact",
+        "Imagine the transfer has arrived. Now imagine it’s due on Friday."
       ],
       [
-        "No learning criterion",
-        "State what result would change the plan."
+        "Read again",
+        "Does the label still fit both cases? What does the ledger actually know?"
       ]
     ]
   },
   "session-8-4/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Follow a decision into the build",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Unproven idea remains a hypothesis"
+        "Source",
+        "B1 challenges the rule that every blank means unchecked."
       ],
       [
-        "Boundary assertion",
-        "Explain the rejected or incomplete case"
+        "Decision",
+        "Show Needs checking when a new lesson has no payment recorded."
       ],
       [
-        "Manual handoff",
-        "A research-to-backlog handoff and a realistic first sprint plan"
+        "Test",
+        "Save and reload. Can a reader explain the label without a hint?"
       ]
     ]
   },
   "session-9-2/fig1-model": {
-    "title": "The working model",
+    "title": "Follow the first waiting job",
     "mode": "flow",
     "nodes": [
       [
-        "Operation",
-        "Identify the frequent reads and writes."
+        "Arrive",
+        "Bran, Sera and Ivo join in that order. Start at slot zero."
       ],
       [
-        "Structure",
-        "Choose representation for those operations."
+        "Serve",
+        "Bran leaves. Slide the head to Sera. Nia joins at the far end."
       ],
       [
-        "Growth",
-        "Explain how time and memory scale with input."
+        "Reclaim",
+        "Serve Sera. Half the slots are spent. Copy Ivo and Nia and reset the head to zero."
       ]
     ]
   },
   "session-9-2/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "The job you cannot reach",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Big O treated as a stopwatch",
-        "Separate growth from constants and input size."
+        "Prepare",
+        "Build 2 → 4. Remove 4. What should the tail point to now?"
       ],
       [
-        "Queue uses repeated shift",
-        "Track the head index or use another representation."
+        "Append",
+        "Attach 5 to the tail. A counter says two nodes belong to the list."
       ],
       [
-        "Hash lookup called guaranteed constant",
-        "State average-case assumptions and collision behavior."
+        "Walk",
+        "Start at 2. If the next link is empty, find out which node received 5."
       ]
     ]
   },
   "session-9-2/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "How to compare two queues",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "FIFO first"
+        "Predict",
+        "What gets copied when you remove the first job? Write down your guess."
       ],
       [
-        "Boundary assertion",
-        "Interleaved order"
+        "Run",
+        "Use the same jobs for both queues. Check order in the tests and counts in the benchmark."
       ],
       [
-        "Manual handoff",
-        "Typed data structures with operation tests and time/space analysis"
+        "Explain",
+        "Point to the operation that grows. Can a single slow removal fit a fast sequence?"
       ]
     ]
   },
   "session-9-3/fig1-model": {
-    "title": "The working model",
+    "title": "How short can the streak be?",
     "mode": "flow",
     "nodes": [
       [
-        "Example",
-        "Work a small input by hand."
+        "Add",
+        "Read one more day. The running sum now includes that day."
       ],
       [
-        "Invariant",
-        "State what remains true during each step."
+        "Record",
+        "At seven or more, compare this length with the shortest one you’ve seen."
       ],
       [
-        "Proof",
-        "Check termination, correctness, and resource growth."
+        "Drop",
+        "Remove the first day. Still at seven or more? Record again before reading another day."
       ]
     ]
   },
   "session-9-3/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Catch a one-drop mistake",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Pattern chosen too soon",
-        "Start from constraints and a brute-force baseline."
+        "Pause",
+        "On day five the total jumps to ten. Drop the 3 and read the sum."
       ],
       [
-        "Off-by-one boundary",
-        "Define inclusive or exclusive intervals explicitly."
+        "Compare",
+        "Seven still qualifies. An if stops here. A while checks the shorter streak."
       ],
       [
-        "Optimization changes behavior",
-        "Run the same cases against both solutions."
+        "Shrink",
+        "Record three days, drop the 1 and keep a sum of six for the next day."
       ]
     ]
   },
   "session-9-3/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "What did 500 rounds miss?",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Hand table matched by the run"
+        "Predict",
+        "Try a single day worth exactly seven. What should both functions return?"
       ],
       [
-        "Boundary assertion",
-        "Slow and fast agree on seeded cases"
+        "Compare",
+        "Give both functions identical inputs. Save the first disagreement with its target."
       ],
       [
-        "Manual handoff",
-        "One generated case worked on paper"
+        "Inspect",
+        "Count distinct lengths. If no pair appeared, add a two-day test yourself."
       ]
     ]
   },
   "session-9-4/fig1-model": {
-    "title": "The working model",
+    "title": "Which buy pays off on day four?",
     "mode": "flow",
     "nodes": [
       [
-        "Restate",
-        "One sentence: what goes in, what comes out, what may change."
+        "Sell at 6",
+        "Only the first three days can supply a purchase. Their prices were 6, 9 and 5."
       ],
       [
-        "Brute force",
-        "The definition as code; keep it as the oracle."
+        "Compare",
+        "Selling today would earn 0, lose 3 or earn 1. Day three gives you the cheapest buy."
       ],
       [
-        "Pattern",
-        "Named from the tell in the restatement, not from a list."
-      ],
-      [
-        "Prove",
-        "Invariant before the loop, seeded oracle, then the bench."
+        "Remember",
+        "Even the best sale today earns less than the 3 you could have made on day two. Keep 3."
       ]
     ]
   },
   "session-9-4/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Where did that profit of nine come from?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Pattern applied too soon",
-        "Sorting the prices or windowing negatives: underline the dropped word in the restatement and test the input that broke it."
+        "Read in order",
+        "Prices arrive as 9, 0, 4. Buy on the second day and sell on the third for 4."
       ],
       [
-        "Off-by-one at the boundary",
-        "A dropped tail, k % 0, a loop that starts on the buy day: write each bound as a sentence and test empty, one, two, and both ends."
+        "Sort",
+        "The list now says 0, 4, 9. The largest gap is 9. Which days does that pair use?"
       ],
       [
-        "Optimisation changes behaviour",
-        "A stable merge made unstable, non-zeroes reordered: say what must be preserved and compare whole outputs with deepEqual."
+        "Check dates",
+        "The 9 came first. That sale would happen a day before the purchase. Reject the shortcut."
       ]
     ]
   },
   "session-9-4/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Two ways to move the last two cards",
     "mode": "evidence",
     "nodes": [
       [
-        "Six green tests",
-        "npm test with pass up by twelve, fail 0, every seeded test at 400 rounds or more"
+        "Predict",
+        "Start with 1, 2, 3, 4, 5. Write the expected order before touching either copy."
       ],
       [
-        "Bench lines kept",
-        "npx mamba --strict src/bench-profit.mamba: illustrative slow x16 per x4 input, fast roughly x4, agree true"
+        "Move",
+        "On one copy, move the last card to the front twice. On the other, reverse all, then each part."
       ],
       [
-        "Boundary report",
-        "One sentence per problem: the case the oracle found first, or none and the five cases already written"
+        "Compare",
+        "Both copies should read 4, 5, 1, 2, 3. Check the arrays themselves after both calls."
       ]
     ]
   },
   "session-9-5/fig1-model": {
-    "title": "The working model",
+    "title": "Who can mark Tuesday paid?",
     "mode": "flow",
     "nodes": [
       [
-        "Requirements",
-        "Define users, operations, and quality needs."
+        "Kofu",
+        "The tutor selects Finch’s Tuesday lesson. Send the lesson ID and the request to mark it Paid."
       ],
       [
-        "Architecture",
-        "Assign responsibilities and data ownership."
+        "Express",
+        "Check the session or token. Take the tutor ID from that verified identity. Check the lesson ID."
       ],
       [
-        "Tradeoffs",
-        "Explain capacity, failure, and consistency choices."
+        "MongoDB",
+        "Match this lesson, this tutor and Needs checking in one update. Send back the saved status."
       ]
     ]
   },
   "session-9-5/fig2-diagnosis": {
-    "title": "Diagnose the failure",
+    "title": "Why can two tabs disagree about Tuesday?",
     "mode": "diagnosis",
     "nodes": [
       [
-        "Premature microservices",
-        "Start with the simplest deployable architecture."
+        "First tab",
+        "The tutor asks to mark Tuesday Paid. The database makes the change. The reply disappears."
       ],
       [
-        "Cache becomes authority",
-        "Define source of truth and invalidation."
+        "Second tab",
+        "The same tutor tries again from an older screen. No pending row matches the update."
       ],
       [
-        "Scale claim lacks numbers",
-        "Estimate workload and state assumptions."
+        "Look again",
+        "Read by tutor and lesson. If the saved row is Paid, both tabs can show success after one change."
       ]
     ]
   },
   "session-9-5/fig3-evidence": {
-    "title": "Prove the handoff",
+    "title": "Three requests to bring to a design review",
     "mode": "evidence",
     "nodes": [
       [
-        "Checkpoint assertion",
-        "Peak assumption matters"
+        "First save",
+        "Use the owner’s account. Expect a 200 response and a saved Paid row."
       ],
       [
-        "Boundary assertion",
-        "Illustrative workload estimate"
+        "Repeat",
+        "Ask for Paid again. Look for 200 with the same row and no second transition."
       ],
       [
-        "Manual handoff",
-        "A system design document with estimates, failure paths, and explicit tradeoffs"
+        "Other tutor",
+        "Use a second account. Expect 404. Read as the owner to verify the row stayed unchanged."
+      ]
+    ]
+  },
+  "session-9-1/fig1-model": {
+    "title": "How a line becomes a quest",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Decode",
+        "Can JSON.parse read the text? A broken quote stops us here."
+      ],
+      [
+        "Inspect",
+        "Check each field. The word lost is a string, but the guild has no such status."
+      ],
+      [
+        "Display",
+        "Build a fresh quest with four fields. Give the clerk a warning if either check fails."
+      ]
+    ]
+  },
+  "session-9-1/fig2-diagnosis": {
+    "title": "Which check would catch it?",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Build",
+        "Assign the text “one” to an integer. Strict checking can see both types."
+      ],
+      [
+        "Read",
+        "Send a message with no hero key. The parser should turn it away."
+      ],
+      [
+        "Edit",
+        "Remove the status guard. Look for the test that expected a refusal and got a quest."
+      ]
+    ]
+  },
+  "session-9-1/fig3-evidence": {
+    "title": "Two ways to change Sera",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Start",
+        "A warrior with constitution 14 starts at 140 health. Keep the original."
+      ],
+      [
+        "Add a bell",
+        "Try the same ID twice. Check the reason for refusal and count the items."
+      ],
+      [
+        "Take damage",
+        "Apply 200 damage. The copy has zero health. Read the original again to find 140."
+      ]
+    ]
+  },
+  "session-9-6/fig1-model": {
+    "title": "Who gets to write each part of a letter?",
+    "mode": "flow",
+    "nodes": [
+      [
+        "Identity",
+        "Bran signs in. Authentication gives the route a sender ID."
+      ],
+      [
+        "Draft",
+        "Read the recipient and trim the message. Leave sender and readAt out of the returned draft."
+      ],
+      [
+        "Save",
+        "Combine the two accepted fields with Bran’s ID. Check whose name the recipient sees."
+      ]
+    ]
+  },
+  "session-9-6/fig2-diagnosis": {
+    "title": "Why did the letter come back?",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Text",
+        "Blank or too long? Stop with 400 and tell the writer which rule failed."
+      ],
+      [
+        "Recipient",
+        "A malformed ID or a letter to yourself gets 400. A valid ID with no account gets 404."
+      ],
+      [
+        "Delivery",
+        "Both checks pass. Save the letter and expect 201. Look for it in the other account’s inbox."
+      ]
+    ]
+  },
+  "session-9-6/fig3-evidence": {
+    "title": "A request asks for more. A holding records the total.",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "Input",
+        "Start empty. A quoted 2 gets 400. The number 100 exceeds capacity and gets 409."
+      ],
+      [
+        "First save",
+        "Send the number 2 as amount. Check the 201 response and read qty 2 under Bran’s account."
+      ],
+      [
+        "Next try",
+        "Ask for 98 more. Expect 409. Read again to prove the pack still holds two."
       ]
     ]
   }

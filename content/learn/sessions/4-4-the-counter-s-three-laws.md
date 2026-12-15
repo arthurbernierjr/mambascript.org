@@ -1,9 +1,9 @@
 ---
 title: The Counter's Three Laws
 subtitle: REST, MVC, and JSON
-hook: "A URL is not a page. It is a noun, the method is the verb, and the body is JSON. MVC is how you keep those three from collapsing into one file."
+hook: "The clerk says 201 Created. The next recruit sees an empty board. Can you prove where the quest went?"
 read: 50
-artifact: "A resource map for quests: method, path, status, and which of model, view, or controller owns it"
+artifact: "RESOURCE.md, a six-route quest map with real replies from a working list, create and item lookup"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,327 +12,316 @@ docs:
   - /docs/basics/modules/
   - /docs/basics/objects/
 say:
-  - "A resource is a noun. The method is the verb. The path identifies which noun."
-  - "MVC splits data, the decision, and the bytes you send back."
-  - "JSON is text with a shape. res.json sets the content type and serializes the value."
+  - "The method tells us what to do with the resource at this address."
+  - "The model keeps the quest. The controller chooses the outcome. The view prepares the reply."
+  - "Follow the Location from a 201 response to check what the next visitor can read."
 ---
 
 ## The hook
 
-The door from last session will answer any path you register. That freedom is how a server turns into a pile of names like `/getQuests`, `/doQuest`, and `/quest/delete`. A client can call them. Caches rely on the HTTP method and caching headers to decide what they may store. A teammate cannot tell which file owns the rule. Today you stop naming actions and start naming things. A quest is a resource. The method is the verb. The bytes you send back are a representation, and right now that representation is JSON. MVC is the split that keeps the noun, the decision, and the bytes from collapsing into one function that knows everything.
+A bell goes missing just before the guild meeting. You file a quest at the counter. The clerk hands you a receipt marked **201 Created**. A minute later a recruit asks what work is available. The board is empty.
 
-By the end of the session you can draw a map of the quest resource: method, path, success status, and which of model, view, or controller owns the work. You can say why a create answers 201, and why `res.json` is not the same call as `res.send` of a string you built by hand.
+Try it on the server you built in [The Listening Door](/learn/4-3-the-listening-door/). Open two Bash terminals in `~/projects/guild-door`. Start `npm start` in A. Use B for the two visitors. If you chose another port, substitute it for `3000` throughout the guild exercise.
 
-> *The counter does not shout the verb. The counter names the thing, and the way you approach it is the verb.*
+```bash
+curl -i -H 'Content-Type: application/json' \
+  -d '{"title":"Ring the bell"}' http://localhost:3000/quests
+curl -i http://localhost:3000/quests
+```
+
+Read both bodies. Which line of `server.mamba` would you have to point to if the recruit asked where the clerk put the quest?
+
+Last session the POST handler checked the title and sent it straight back. The GET handler always sent `[]`. Both handlers did exactly what you asked of them. Today you’ll make them agree about what happened. Your test of a successful create will require a second visitor who knows only the address on the receipt.
 
 ## The idea
 
-A resource is a noun you can point at. Quests are a resource. One quest is a resource. The path identifies which noun. `/quests` is the collection. `/quests/42` is one quest, if `42` is its id. The path does not say "get" or "create" or "search." Choose an HTTP method for the action. `GET` reads a representation. `POST` asks the collection to accept a new quest. `PUT` replaces the representation of one quest. `PATCH` sends a partial change. `DELETE` removes the quest. The same path `/quests/42` can be all of `GET`, `PUT`, `PATCH`, and `DELETE`, and they stay distinct because the method is part of the request, not part of the spelling.
-
-That split is what RFC 9110 is about, in the part that assigns meaning to methods. `GET` is safe: intermediaries are allowed to assume it does not change the resource. A `GET` that deletes a quest is a lie the protocol will not catch, and a cache may replay it. `PUT` and `DELETE` are idempotent: doing them twice leaves the resource in the same state as doing them once. `POST` is not. Two identical `POST /quests` calls are allowed to create two quests. You will care about that again when a browser refresh resubmits a form. Today, care about it because the status code is how the client tells those outcomes apart without reading your function names.
-
-A create that returns 200 asks the client to guess. The request succeeded, but so does a search, a no-op, and a "we accepted the bytes and ignored them." `201` says a resource now exists. Pair it with a body that is the quest you stored, so the client can read the id the database assigned. A read of a missing quest is `404`. A body that fails validation is `400`. A conflict, such as a duplicate you forbade, is `409`. You do not need the whole registry. You need one success status per route on the map, chosen because of what the method did, and used the same way every time.
-
-JSON is the representation, not the resource. The quest can be HTML in a later session and JSON in this one, and it is still the same quest. On the wire JSON is text with a grammar. Quotes are escaped. Nested objects use braces. There is no `missing`, and there are no comments. `res.json(value)` does two things the API page documents: it serializes the value, and it sets the content type to `application/json`. `res.send` of a string you concatenated does the first job badly and skips the second. Express treats a string passed to `res.send` as HTML unless you already set a type. A title like `Fetch the "banner"` breaks a hand-built string the moment a quote meets your concatenation, and the client that does `JSON.parse` throws. `JSON.stringify`, which is what `res.json` uses, escapes the quote. You never build JSON with `+`.
-
-MVC is how the code stays as separated as the protocol. The model knows what a quest is and how it is stored. It takes plain objects and returns plain objects or throws. It does not read `req`, and it does not call `res`. The controller is the function Express calls. It reads the method's inputs, `req.params`, `req.query`, and `req.body`, calls the model, and chooses the status. The view, for this session, is the small function that turns the model's value into the response body. With JSON, that function is mostly `res.status(code).json(value)`. It does not call the database. Later, when the view is an HTML string, the same boundary holds: the function that builds tags does not query, and the function that queries does not know the tags.
-
-If you skip the split, the route handler becomes the only place that knows the shape, the status, and the storage. It works for one route. At seven routes the validation is copied, the status codes drift, and a change to "what a quest is" means editing every handler. The map you write today is the antidote. Every route has a method, a path, one success status, and a single owner for the decision.
-
-What you should be able to draw on a napkin: nouns in the path, verbs in the method, one status for success, JSON via `res.json`, and three piles of code that do not reach into each other's arguments.
-
-![](diagram:session-4-4/fig1-model)
+Give the clerk three rules. **Name the thing** so a visitor can find it again. **Report the outcome** so the visitor can choose the next move. **Send a readable copy** so a visitor’s program can use the answer, even if the title contains quotation marks.
 
 ### The map, before any new code
 
-Write this down before you open the editor. It is the artifact, and it is also the specification.
+A **resource** is something you can address. The whole board is a resource at `/quests`. One card on that board is a resource too. Suppose its address is `/quests/1`. Which address do you have before the clerk assigns a number?
 
-| Method | Path | Success | Who decides |
-| --- | --- | --- | --- |
-| GET | /quests | 200 | Controller asks the model for the list. The response is a JSON array. |
-| POST | /quests | 201 | Controller checks the body. Model creates. Response is the created quest. |
-| GET | /quests/:id | 200 | Model looks up one. Missing is 404, not an empty 200. |
-| PUT | /quests/:id | 200 | Model replaces the stored fields you allow. Response is the quest after. |
-| PATCH | /quests/:id | 200 | Model applies a partial change. Omitted fields stay. |
-| DELETE | /quests/:id | 200 | Model removes it. Response is the quest that was removed. |
+You have the board’s address. You can **GET** the board to see what’s there or **POST** a title to it to ask for a new card. After the clerk assigns the number, you can **GET** just that card. Express uses `/quests/:id` as a pattern to match many addresses. A client sends `/quests/1` and the handler reads `req.params.id` as the string `'1'`.
 
-`PATCH` is the partial-update method. `PUT` means the body is the replacement of the representation you accept. Using `POST /quests/:id/update` throws away both of those meanings and hides a write inside a path. Using `GET /deleteQuest?id=1` is worse: the method that caches are allowed to treat as safe would delete. The path `/getQuests` is the diagnosis in miniature. Even if you implement it as `GET`, the name says the verb twice, and a later teammate will "fix" it into `POST /getQuests` because the path already sounds like a procedure. Clients, logs, and caches key on method plus path. Give them a method worth reading.
+This is one idea from **REST**, or Representational State Transfer. We give resources addresses and use standard HTTP methods to work with them. Choosing plural nouns is our naming convention. HTTP gives the methods meaning. A tidy set of paths alone tells you little about the other constraints of REST.
 
-Collection routes and item routes are different resources. `POST` goes to the collection, because the client does not know the id yet. The server assigns it. `PUT` and `PATCH` and `DELETE` go to the item, because they name an existing quest. `PUT /quests` with no id is a request to replace the entire collection. You are not offering that. Leave it unregistered so it falls through to 404, rather than quietly creating one quest.
+Start `RESOURCE.md` in `guild-door`. Cover the last two columns with your hand. For each operation, decide whether the client already has a card number. Then choose the path and predict the reply.
+
+| Operation | Method and path | Success | Work behind the counter |
+|---|---|---|---|
+| List | `GET /quests` | 200, array | The model copies the cards. The controller applies the requested filter. |
+| Create | `POST /quests` | 201, new card | The controller checks the title. The model assigns an id and opens the quest. |
+| Read one | `GET /quests/:id` | 200, one card | The model searches. The controller checks for a miss. |
+| Replace | `PUT /quests/:id` | 200, revised card | The model replaces the complete set of editable fields. |
+| Change | `PATCH /quests/:id` | 200, revised card | The model applies just the requested changes. |
+| Remove | `DELETE /quests/:id` | 200, removed card | The model removes the card and returns a copy. |
+
+Mark the first three rows **building today** and the rest **planned**. For each row, the controller picks the HTTP status and the view sends the result as JSON. A different API could answer a successful delete with `204` and an empty body. Writing down our choice lets someone build a client that knows whether to expect a card.
+
+<span id="verbs-that-do-not-belong-in-the-path"></span>
+
+### What if a request runs twice?
+
+Imagine a tool that visits every link on the board to make a preview. It may issue a GET without a person clicking anything. What would happen if `GET /deleteQuest?id=1` removed a card? A preview could wipe out work. GET is **safe** in HTTP terms. The visitor requests a read. Your server can still log the visit.
+
+Now imagine you delete a card but lose the reply. A second DELETE might get a 404. After either one or two requests, the card is gone. That property of the **intended effect** is called **idempotence**. The two status codes can differ. Replacing an existing card with the same complete set of fields twice has that property too.
+
+Sending the same POST twice to our counter produces two cards. If the connection drops, a client cannot tell from the lost reply whether the first card exists. Keep that problem in mind when you test a repeated title. See [HTTP method properties](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2) for the distinction.
+
+To mark a quest done while preserving its title, our map proposes a [PATCH](https://www.rfc-editor.org/rfc/rfc5789.html#section-2) carrying `{"status":"done"}`. A PUT on this map would require both the title and the status. The identity stays in the path.
+
+![](diagram:session-4-4/fig1-model)
 
 ### What the controller is allowed to know
 
-The controller coordinates. It does not invent quest rules, and it does not hand-format JSON. A create controller looks like this in responsibilities, even before the database exists:
+Trace the bell quest through **model, view and controller**, often shortened to **MVC**. Assign each of these three jobs to a place you can inspect.
 
-If `req.body` is missing, check that the client sent a body with the right content type and that `express.json()` ran before the router. Then validate the parsed value before using its fields. If `title` is missing or blank, the controller responds 400 and does not call the model. If the title is present, the controller passes `{ title: title }` to the model and waits. On success it responds 201 with the value the model returned, which may contain an id and a default status the client never sent. On a failure the model throws, the error reaches the handler you wrote last session, and the status follows the error. The controller does not catch merely to `present` and then fall off the end. That is the hanging request again.
+1. The **controller** handles the visitor. It checks the title in `req.body`. If the title is blank, it can already choose 400 and stop. Otherwise it asks the model to create a quest.
+2. The **model** keeps the board. Give it a clean title and it can assign a number, choose an initial status, save the quest and return a copy. It can do all of that while Express is stopped.
+3. The **view** prepares the reply. Here a small `sendJson` function sends the controller’s chosen status and a JSON representation of the copy. Later a view might turn the same title into the heading on a page.
 
-The model function for a list returns an array. An empty board is `[]` and status 200. Emptiness is not a 404. A 404 means the resource named in the path does not exist. The collection exists even when it contains nothing. The item route is the opposite: a well-formed id that matches nothing is 404, with a JSON body that says so, one object, not a stack trace. You will meet a third case in the Mongoose session, a malformed id, and that one is 400. Leave room for it on the map. Do not call every failure 500, and do not call every failure 200 with `{ ok: no }` buried in the body. The status is the sentence. The body is the detail.
+The word *status* appears twice. On a card, `status` is the state of the work, such as `open`. On an HTTP response, the status is the outcome of this one request. When a recruit reads the card tomorrow, its work can still be open while the HTTP status changes from 201 for creation to 200 for reading.
 
-The response function is deliberately boring.
+A [201 response to POST](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.3) can include a `Location` header identifying the new resource. Our controller will put `/quests/1` there. A client can follow that address even if it has no idea how we number cards.
 
-```mamba
-sendJson = (res, status :: Number, value) ->
-  res.status(status).json value
-```
+<span id="representation-and-the-traps-inside-jsonstringify"></span>
 
-It does not read `req`. It does not know what a quest is. Controllers call it. If you later change the error shape to `{ message: string }`, you change it in the places that build errors, and `sendJson` still only serializes. If a controller starts concatenating strings "just for this one route," the content type drifts and the map is a lie.
+### What happens to the quotation marks?
 
-### Representation, and the traps inside `JSON.stringify`
+The clerk writes `Fetch the "banner"` on a card. A **representation** is one way of sending the contents of that card. JSON is a text format. It uses double quotes to mark the ends of a string. A quote inside the title needs a way to say “I belong to the title.”
 
-`res.json` calls `JSON.stringify` on the value. A few results surprise people who only ever `present` objects in a browser, where the console shows live objects rather than text.
-
-An object property set to `missing` disappears from JSON. For example, `{ title: 'Ring the bell', note: missing }` becomes `{"title":"Ring the bell"}`. Set `note` to `nothing` and the key survives with the value `null`. Dates normally become ISO strings. JSON omits function-valued object properties, and serialization fails on BigInt values or circular references unless you handle them explicitly.
-
-Strings are escaped. A title containing a quote, a backslash, or a newline survives `res.json` and fails the hand-built version:
+Save this as `quotes.mamba`. Stop the old server with Ctrl-C and run `npx mamba --strict quotes.mamba`. Before you look at the output, guess whether the recruit will see any backslashes.
 
 ```mamba
-title = "Fetch the \"banner\""
-broken = "{\"title\":\"" + title + "\"}"
-sound = JSON.stringify {
-  title: title
-}
+title = 'Fetch the "banner"'
+card = {title, note: missing, owner: nothing}
+wire = JSON.stringify card
+present wire
+received = JSON.parse wire
+present received.title
+present received has 'note', received has 'owner'
 ```
 
-`broken` is not valid JSON. `sound` is. The content type is the other half. A client that branches on `Content-Type` will treat a `text/html` body as a page even when the text happens to look like JSON. `curl -i` shows the header. Look at it once per route and write it on the map. The success line for every JSON route in this session includes `application/json`.
+```text
+{"title":"Fetch the \"banner\"","owner":null}
+Fetch the "banner"
+false true
+```
 
-Status and body disagree when you remember one and forget the other. `res.status(201)` without `.json` or `.send` does not end the response. You set a field on `res` and then returned. That is last session's hang, wearing a status code. `res.json(value)` sends 200 unless you set a status first, or unless you pass the status in the chain `res.status(201).json(value)`. The 201 has to be on the same response as the body. A log that says "created" is not a 201.
+**Serialization** turns the object into text. Each `\"` protects a quote inside the string. **Parsing** reads that text back into a value. The backslashes have done their job by the time the recruit sees the title. The `note` field disappeared because [JSON.stringify](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify) omits object properties whose value is `missing`. The `owner` key survived with `null` because we used `nothing`.
 
-### MVC when there is still no database
+Express’s [res.json](https://expressjs.com/en/5x/api/response/#res.json) handles serialization and supplies the `application/json` content type for these replies. Pass it the object. If you pass it the already serialized `wire`, the receiver gets a string after one parse and still has to parse again to get a card.
 
-You can split the files before MongoDB exists. The model holds an array in the module on purpose, and you already know from the runtime session that the array will die when the process dies. That limitation is the next session's subject. It does not excuse mixing `req` into the model today.
+## The demonstration
+
+<span id="mvc-when-there-is-still-no-database"></span>
+
+### Put the board somewhere both visitors can reach
+
+Save `quests-model.mamba` beside `server.mamba` in the same CommonJS project. Keep the array outside every function. Trace the first call to `createQuest` with your finger. At what point does `nextId` become 2? Which number does the card keep?
 
 ```mamba
 quests = []
 nextId = 1
 
-listQuests = ->
-  _.map quests, copyQuest
-
-createQuest = (input) ->
-  quest =
-    id: String(nextId)
-    title: input.title
-    status: "open"
-  nextId += 1
-  quests.push quest
-  copyQuest quest
-
-findQuest = (id :: String) ->
-  found = _.find quests, (quest) ->
-    quest.id is id
-
-  if found then copyQuest found otherwise nothing
-
 copyQuest = (quest) ->
   id: quest.id
   title: quest.title
   status: quest.status
-share {listQuests, createQuest, findQuest}
+
+createQuest = (title :: String) ->
+  quest =
+    id: String nextId
+    title: title
+    status: 'open'
+  nextId += 1
+  quests.push quest
+  copyQuest quest
+
+listQuests = ->
+  _.map quests, copyQuest
+
+findQuest = (id :: String) ->
+  matches = (quest) -> quest.id is id
+  found = _.find quests, matches
+  if found then copyQuest found otherwise nothing
+
+share {createQuest, listQuests, findQuest}
 ```
 
-`copyQuest` keeps the stored object from being the same reference you handed to `res.json`. A caller that mutates the response value must not mutate the store. The model returns data. It does not return its internal array. `createQuest` does not look at `req.body`. The controller does:
+The card keeps `'1'`. Converting the counter to a string lets the lookup compare it directly with the text from `req.params.id`. Each call to `listQuests` maps the stored cards to a fresh array of copies. The search returns a copy of one match or `nothing`. Only three functions leave this module through `share`.
+
+Test that boundary before touching the router. Save `model-test.mamba` beside the model and run `npx mamba --strict model-test.mamba`. Predict what changing a returned title and popping a card off a returned list will do to the next lookup.
 
 ```mamba
-grab model from "./quests-model"
+grab {createQuest, listQuests, findQuest} from './quests-model.mamba'
+
+ticket = createQuest 'Ring the bell'
+ticket.title = 'Changed'
+present ticket.title, findQuest('1').title
+page = listQuests()
+page.pop()
+present page.length, listQuests().length
+present findQuest('2') is nothing
+```
+
+Expect `Changed Ring the bell`, then `0 1`, then `true`. If both titles changed, the caller had a reference to the stored card. If both lengths fell to zero, the caller had the board itself. Copying just the array would solve only the second problem. Our three fields hold strings, so copying those fields is enough.
+
+When that program finishes, the test board disappears. The server will load the same file in a new process and start at 1. This gives you a clean board without a special reset route.
+
+### Give the counter three handlers
+
+Save `quests-router.mamba`. Find the three registrations at the bottom first. Now follow the name `create` back to its definition. Look for the earliest line that can change the board.
+
+```mamba
+grab express from 'express'
+grab * as model from './quests-model.mamba'
+
+quests = express.Router()
+
+sendJson = (res, code :: Number, value) ->
+  res.status(code).json value
+
+list = (req, res) ->
+  rows = model.listQuests()
+  status = req.query.status
+  if status exists
+    matches = (quest) -> quest.status is status
+    rows = _.filter rows, matches
+  sendJson res, 200, rows
 
 create = (req, res) ->
-  title = if req.body and typeof req.body.title is "string" then req.body.title.trim() otherwise ""
+  raw = req.body?.title
+  title = if typeof raw is 'string' then raw.trim() otherwise ''
   unless title
-    res.status(400).json {
-      message: "title required"
-    }
+    sendJson res, 400, {message: 'title required'}
     return
-  quest = model.createQuest {
-    title: title
-  }
-  res.status(201).json quest
-```
+  quest = model.createQuest title
+  res.location "/quests/#{quest.id}"
+  sendJson res, 201, quest
 
-The controller knows HTTP. The model knows the default status. Neither builds a string of JSON by hand. When you switch to a database, the controller will need to wait for the write. It can keep the same status and response format. That is the point of the split. If the controller imported a schema, or the model imported Express, the split has already failed and the map's "who decides" column is fiction.
-
-### Verbs that do not belong in the path
-
-A search is still a read of the collection. `GET /quests?status=open` filters. The query string is not a second path. Caches and logs keep the path stable and show the query beside it. `POST /quests/search` with a JSON body is a different design, used when the filter is large or must not be logged in a URL. A quest board's filters fit in the query string. Do not invent `/getOpenQuests` because the `if` was easy.
-
-Actions that are real operations still get nouns when you can name the result. "Complete a quest" can be `PATCH /quests/:id` with `{ "status": "done" }`, because completion is a change to the quest's state, not a new kind of endpoint. You resort to `POST /quests/:id/completion` only when the operation has its own rules and its own resource. That day is not today. Today the board is one noun and five methods.
-
-Names are plural for the collection. `/quest` and `/quests` as two styles in one app will split your client code in half. Pick `/quests`. The id segment is a noun's identity, not a verb. `:id` in Express is a pattern. The client sends the actual id. Your map writes `/quests/:id`. Your curls write `/quests/1`.
-
-## The demonstration
-
-Keep the stack from last session: logger, `express.json()`, router, 404, error handler. Stop last session's server with Ctrl-C before you restart. Put the model in `quests-model.mamba` and the routes in `quests-router.mamba`, both in `~/projects/guild-door`. The router is the controller layer.
-
-```mamba
-grab 'dotenv/config'
-grab express from "express"
-grab model from "./quests-model"
-quests = express.Router()
-quests.get "/", (req, res) ->
-  status = req.query.status
-  rows = model.listQuests()
-  if status
-    rows = _.filter rows, (quest) ->
-      quest.status is status
-
-  res.status(200).json rows
-
-quests.post "/", (req, res) ->
-  title = if req.body and typeof req.body.title is "string" then req.body.title.trim() otherwise ""
-  unless title
-    res.status(400).json {
-      message: "title required"
-    }
-    return
-  quest = model.createQuest {
-    title: title
-  }
-  res.status(201).json quest
-
-quests.get "/:id", (req, res) ->
+read = (req, res) ->
   quest = model.findQuest req.params.id
   unless quest
-    res.status(404).json {
-      message: "quest not found"
-    }
+    sendJson res, 404, {message: 'quest not found'}
     return
-  res.status(200).json quest
+  sendJson res, 200, quest
+
+quests.get '/', list
+quests.post '/', create
+quests.get '/:id', read
 
 share quests
 ```
 
-Then wire it. In `server.mamba`, delete the `quests = express.Router()` block and its three inline handlers from last session, and put this in their place. The mount line stays where it was, after `express.json()` and before the 404.
+The write happens in `model.createQuest`. The controller reaches it only after checking the title. The `?.` in `req.body?.title` lets the property read yield `missing` when there’s no parsed body. The type check keeps a number away from `trim()`. The early return ends the blank-title case after the 400 reply. Only the trimmed title crosses into the model.
 
-```mamba
-grab quests from "./quests-router"
-app.use "/quests", quests
+Read the list handler with `/quests?status=done` in mind. Express still matches `/` inside this router. The query supplies `req.query.status`, so `_.filter` keeps only cards whose work status matches. With no query, the handler sends the entire list. With no matches it sends an empty array. In neither case has a card been removed.
+
+In `server.mamba`, add `grab quests from './quests-router.mamba'` just below the Express import. Delete the old block starting at `quests = express.Router()` through the last inline quest handler. **Keep** the existing `app.use '/quests', quests` line exactly once. It should still come after `app.use express.json()`. Leave the logger, your home page, `/health`, `/ping`, `/boom`, both final handlers and the listener in place.
+
+The two imports have different shapes. The model offers several named functions. The router collects them under `model`. The router itself shares one main value, so the server can choose the local name `quests`. If two cards ever get number 1 in a single run, check whether you put the counter inside the create function.
+
+### Follow the receipt
+
+Start `npm start` in A. Run these commands one at a time in B. Bash keeps the backslashes inside the single quotes, so the server receives valid JSON.
+
+```bash
+base=http://localhost:3000
+curl -i "$base/quests"
+curl -i -H 'Content-Type: application/json' \
+  -d '{"title":"  Fetch the \"banner\"  ","status":"done","id":"99"}' \
+  "$base/quests"
 ```
 
-`GET /quests` returns `[]` and `200` and `Content-Type: application/json`. `POST` a title and the next `GET` includes it, with `status` equal to `open`, because the model applied the default and the controller did not invent a second one. `GET /quests/nope` returns 404 and a JSON object, not an HTML page and not a 200 with `nothing`. `GET /quests?status=open` still hits the collection route. The query never changes which function matches.
+On the first request, expect 200 and `[]`. Here are the lines to find in the second reply.
 
-Then prove the string bug in a scratch handler you delete afterward.
+```text
+HTTP/1.1 201 Created
+Location: /quests/1
+Content-Type: application/json; charset=utf-8
 
-```mamba
-app.get "/broken", (req, res) ->
-  title = "Fetch the \"banner\""
-  res.send "{\"title\":\"" + title + "\"}"
+{"id":"1","title":"Fetch the \"banner\"","status":"open"}
 ```
 
-`curl -i http://localhost:3000/broken` shows a `text/html` content type, or whatever Express assigns a raw string, and a body that `JSON.parse` rejects. The repaired version is `res.json({ title: title })`. The header becomes `application/json`. The quote survives. Delete `/broken` when you have seen both. It should not remain on the map.
+![](trace:questLife)
+
+The visitor tried to assign number 99 and declare the work done. Find the line in the controller that makes both suggestions ineffective. Now use the actual Location from your reply in the first command. Keep A running between requests.
+
+```bash
+curl -i "$base/quests/1"
+curl -i "$base/quests?status=done"
+curl -i "$base/quests?status=open"
+curl -i "$base/quests"
+```
+
+Expect four 200 replies. The item is an object. The second response contains `[]`. The last two contain arrays with one open card each. If you had tested only the open filter, a handler that ignored the filter altogether would have passed. That empty result earns its place in your notes.
+
+Open the item address in a browser. Look at the two quotation marks around `banner`. What had to travel with each one so a JSON reader could tell where the title ended?
+
+![](checkpoint:quest)
+
+### Try the contract without a server
+
+Predict the four lines the loop prints. Each one describes an operation that can change the board. This small practice board supports only adding and reading, so it can number cards by length. The real model keeps its own counter so a future deletion won’t let it reuse the number of a surviving card.
 
 ```mamba run=checkpoint-4-4
 check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic make Error message
-  present "PASS:", message
+  panic make Error message unless condition
+  present 'PASS:', message
 
-struct RouteContract
+struct Route
   method :: String
   path :: String
   status :: Number
 
-routeFor = (action :: String) :: RouteContract ->
-  table =
-    list: {
-      method: "GET"
-      path: "/quests"
-      status: 200
-    }
-    create: {
-      method: "POST"
-      path: "/quests"
-      status: 201
-    }
-    read: {
-      method: "GET"
-      path: "/quests/:id"
-      status: 200
-    }
-    replace: {
-      method: "PUT"
-      path: "/quests/:id"
-      status: 200
-    }
-    change: {
-      method: "PATCH"
-      path: "/quests/:id"
-      status: 200
-    }
-    remove: {
-      method: "DELETE"
-      path: "/quests/:id"
-      status: 200
-    }
-  table[action]
-check routeFor("list").method is "GET" and routeFor("list").path is "/quests", "a list is a noun plus GET"
-check routeFor("list").path.indexOf("get") is -1, "the verb is not hiding in the path"
-check routeFor("create").status is 201, "create answers 201"
-check routeFor("create").path is "/quests", "create targets the collection"
-check routeFor("replace").method is "PUT" and routeFor("change").method is "PATCH", "replace and partial change are different verbs"
+routes :: Route[] = [
+  {method: 'GET', path: '/quests', status: 200}
+  {method: 'POST', path: '/quests', status: 201}
+  {method: 'GET', path: '/quests/:id', status: 200}
+  {method: 'PUT', path: '/quests/:id', status: 200}
+  {method: 'PATCH', path: '/quests/:id', status: 200}
+  {method: 'DELETE', path: '/quests/:id', status: 200}
+]
 
-jsonResponse = (value) ->
-  type: "application/json"
-  body: JSON.stringify value
+printWrite = (route :: Route) ->
+  present route.method, route.path, route.status
 
-stringResponse = (text :: String) ->
-  type: "text/html"
-  body: text
-quest =
-  title: "Fetch the \"banner\""
-good = jsonResponse quest
-check good.type is "application/json", "json sets the content type"
-check JSON.parse(good.body).title is quest.title, "json serializes a title that contains a quote"
-bad = stringResponse "{\"title\":\"" + quest.title + "\"}"
-parsed = yes
-attempt
-  JSON.parse bad.body
-onFail err
-  parsed = no
-check parsed is no, "a hand-built string breaks when the title contains a quote"
-check bad.type isnt "application/json", "a hand-built string does not set the json content type"
+printWrite route forEvery route in routes when route.method isnt 'GET'
 
-owns = (layer :: String, thing :: String) ->
-  rules =
-    model: {
-      req: no
-      schema: yes
-      database: yes
-    }
-    controller: {
-      req: yes
-      schema: no
-      database: no
-    }
-    response: {
-      req: no
-      schema: no
-      database: no
-    }
-  rules[layer][thing]
-check owns("model", "req") is no, "the model has no req"
-check owns("controller", "schema") is no, "the controller has no schema"
-check owns("response", "database") is no, "the response function has no database call"
-emptyBoard =
-  status: 200
-  body: []
-missingResult =
-  status: 404
-  body: {
-    message: "quest not found"
-  }
-check emptyBoard.status is 200 and emptyBoard.body.length is 0, "an empty collection is 200 and an array"
-check missingResult.status is 404, "a missing quest is 404"
-actions :: String[] = ["list", "create", "read", "replace", "change", "remove"]
-printMutation = (action :: String) -> present action, routeFor(action).method
-printMutation action forEvery action in actions when routeFor(action).method isnt "GET"
-check ("GET" aint "POST") is ("GET" isnt "POST"), "aint is the equivalent inequality alias"
-check _.find([], (item) -> yes) is nothing, "find returns nothing for an empty collection"
-check (0 orElse 9) is 0 and (no orElse yes) is no and ("" orElse "fallback") is "", "orElse preserves present falsy values"
-present "ok: checkpoint-4-4"
+board = []
+create = (raw) ->
+  title = if typeof raw is 'string' then raw.trim() otherwise ''
+  return {status: 400} unless title
+  quest = {id: String(board.length + 1), title, status: 'open'}
+  board.push quest
+  status: routes[1].status
+  location: "/quests/#{quest.id}"
+  body: JSON.stringify quest
+
+read = (path :: String) ->
+  matches = (quest) -> "/quests/#{quest.id}" is path
+  found = _.find board, matches
+  return {status: 404} unless found
+  {status: routes[2].status, body: JSON.stringify found}
+
+check create('   ').status is 400 and board.length is 0, 'blank title leaves the board empty'
+check read('/quests/1').status is 404, 'no first card yet'
+receipt = create '  Fetch the "banner"  '
+check receipt.status is 201, 'create announces a new card'
+copy = read receipt.location
+check copy.status is 200, 'a second visitor can read it'
+quest = JSON.parse copy.body
+check quest.title is 'Fetch the "banner"', 'the quote survives'
+check quest.status is 'open', 'work remains open after a successful read'
+again = create quest.title
+check again.location isnt receipt.location, 'two submissions get distinct addresses'
+present 'ok: checkpoint-4-4'
 ```
 
-The checkpoint is the map, the content type, and the ownership rules, checked as data. Your curls are the other half. If the model file imports Express, the checkpoint's rule and the folder disagree, and the folder is wrong.
+![](checkpoint:checkpoint-4-4)
 
-The filtered action sentence prints only mutations: `printMutation action forEvery action in actions when routeFor(action).method isnt "GET"`. It performs one named action per matching item; transformations that construct a new collection use Underscore instead. `RouteContract` checks the method, path, and status returned by the lookup. The final checks also distinguish missing data from valid falsy values.
+Change the create row to 200. Which check fails first? Restore 201, then remove `board.push quest`. This time the receipt still looks good. The failure should sound like the recruit from the opening scene. Restore the line. These checks exercise the ideas in isolation. Keep your real responses for evidence about Express.
 
 ## Where it breaks
 
@@ -340,63 +329,169 @@ The filtered action sentence prints only mutations: `printMutation action forEve
 
 ### Verb in the path
 
-Clients and caches can see the HTTP method. A path like `/getQuests` repeats the verb, and `POST /getQuests` sends conflicting signals to a reader. Name the collection `/quests` and use the HTTP method to describe the operation.
+A teammate sends `POST /getQuests` and receives 404. Someone else sends `GET /quests/2` before the second card exists and also receives 404. Did both requests reach the model?
 
-Rename by the noun. The collection is `/quests`. One quest is `/quests/:id`. The method carries the verb. If a client already calls the old path, temporarily register the same handler on both paths, or answer 404 and fix the client. Do not let both spellings grow separate behavior. Two paths that create quests will drift, and the map will not say which status is real.
+```bash
+curl -i -X POST "$base/getQuests"
+curl -i "$base/quests/2"
+```
+
+Look at the messages. `No such path` comes from the final fallback in `server.mamba`. `quest not found` comes from `read` after a lookup. For the first visitor, check the method and path together against the map. For the second, check which id the server actually issued. Naming a path `/getQuests` is legal, but our board offers a list at `GET /quests`.
 
 ### Wrong status
 
-A create that returns 200 forces the client to guess. The body might contain the quest, or a message, or the whole list. `201` plus the created quest is the contract. The other direction is just as common: a missing quest returns 200 and `nothing`, or 200 and `{ found: no }`. The client that only checks "the request succeeded" will render a blank page and call it success. `404` is how HTTP says the noun is not there.
+A visitor claims to have created card 2. Run these with only the first card stored. Guess which request stops before the controller.
 
-Check the map against `curl -i`, not against the happy text in the body. The status is on the first line of the response. If `POST` shows `200 OK`, the chain never set 201. `res.json` alone does not look up "what this method should mean." You set it.
+```bash
+curl -i -H 'Content-Type: application/json' -d '{"title":"   "}' "$base/quests"
+curl -i -H 'Content-Type: application/json' -d '{"title":}' "$base/quests"
+curl -i "$base/quests"
+```
 
-A validation failure returned as 500 is the same family of bug. The client did something fixable, sent no title, and you let the model throw a generic error. The controller should have answered 400 before the model ran. Reserve 500 for failures the client cannot repair by changing the body.
+Both attempts earn a 400. The first is valid JSON and reaches the title guard. The second is malformed JSON and reaches the shared error handler through `express.json()`. Expect `title required` and `Request error` respectively. The final list should contain exactly the original card.
+
+If a valid create gives you a new card and `200 OK`, follow the number from the controller to `sendJson`. Express won’t infer 201 from a POST. If the request stalls, make sure you actually send the body. Setting `res.status(201)` and `res.location(...)` alone leaves the visitor waiting.
 
 ### JSON as a string
 
-`res.send` of a hand-built string forgets the content type, and a quote in the title breaks the body. It shows up the first time a player names a quest with a double quote or a backslash, which they will do immediately. The handler looked fine when every title was `hello`.
+Try a failure that hides behind 200. Stop A. Insert this temporary route in `server.mamba` just before the quests mount. Restart A.
 
-Replace the concatenation with an object and `res.json`. If you need a field renamed for the client, rename it in the object, then serialize once. Do not `JSON.stringify` yourself and then `res.send` the string unless you also set the content type, and even then you have done `res.json`'s job by hand. One path. One serializer.
+```mamba
+broken = (req, res) ->
+  title = 'Fetch the "banner"'
+  res.send '{"title":"' + title + '"}'
 
-If the body is already a string because some earlier layer stringified it, `res.json` will stringify again. The client receives a JSON string whose contents are JSON, quotes escaped twice. Pass the object.
+app.get '/broken', broken
+```
+
+Save `inspect-reply.mamba` in `guild-door` and run `npx mamba --strict inspect-reply.mamba` in B. Keep `client.mamba` from the earlier lesson intact.
+
+```mamba
+inspectReply = ->
+  response = waitForIt fetch 'http://localhost:3000/broken'
+  body = waitForIt response.text()
+  present response.status, response.headers.get 'content-type'
+  present body
+  attempt
+    parsed = JSON.parse body
+    present parsed.title
+  onFail error
+    present error.name
+
+waitForIt inspectReply()
+```
+
+The program reads the body once as text so it can display the exact characters before trying to parse them. You’ll see `200`, a `text/html` content type and `{"title":"Fetch the "banner""}`. The quote before `banner` closes the string too soon. Expect `SyntaxError`.
+
+Replace the entire `res.send` line with `res.json {title}` at the same indentation. Restart A and rerun the inspector. You should now see `application/json`, escaped quotes in the response text and ordinary quotes in the final title. Which two independent problems did that one edit solve? Remove the temporary handler and its registration, then restart A with a clean board.
 
 ## Your turn
 
-1. Write the map, on paper or in the quest file, before you add routes. Six rows. Method, path, success status, and the layer that owns the decision.
-2. Split a model module from the router. The model holds the array, the default status, and functions that take plain values. It does not import Express.
-3. Implement `GET /quests`, `POST /quests`, and `GET /quests/:id` to match the map. Empty list is 200 and `[]`. Missing id is 404 and a JSON message. Create is 201 and the quest, including the id and `status: "open"`.
-4. Curl each one with `-i`. Copy the status line and the `Content-Type` into the map. Look for `application/json`, sometimes followed by a charset. If you see `text/html`, check whether you sent a string instead of calling `res.json`.
-5. Add the broken string route, curl a title that contains a quote, watch `JSON.parse` fail, then delete the route.
-6. Add `GET /quests?status=open` as a filter inside the collection handler, not as a new path. Confirm `POST /getQuests` does not exist.
+Take the role of a second client. Keep the server running throughout this round. Record what you expect **before** each request and what would disprove it.
 
-When a status surprises you, fix the map and the handler together. A handler that has drifted off the map is the bug, even if the body looks right.
+1. Create a quest of your own with a quoted word. Follow the Location header. Check both the HTTP status and the work status, and compare the title with what you typed.
+2. Submit a numeric title. Show that the next GET of the list still has one entry. Then send the first valid request again, exactly as written. Which field now distinguishes the two cards?
+3. Ask for completed work, then for all work. If both replies are identical, check the value you read from `req.query`. Explain why a successful search can show zero cards on a board that has two.
+4. On paper, propose a change that closes just the second quest while keeping its title. Write the complete method, path and proposed body. Which fields would a full replacement require instead? Label these rows planned.
+5. Stop and restart A. Read the first address again, then read the board. Save both responses. Stop A before you start the next project.
 
-### Cookout build: one resource contract, several models
+<span id="cookout-build-one-resource-contract-several-models"></span>
 
-Generate the resource API starter in a separate folder: `npx @codecomeup/create-mamba-app@2.0.2 --template api --yes --resources posts,categories api-lab`. Read its generated resource router and controller factory beside your quest router. The API starter uses a family of explicit action paths such as `/list`, `/read/:id`, `/create`, and `/update/:id`; the guild-door exercise uses noun-oriented `/quests` routes. Do not pretend those spellings are identical. Make a two-column contract table and map the operation, required authentication, expected body, and status rather than just copying a URL.
+### Cookout build with two resources
 
-Trace `controllers/resources.mamba`: the factory receives a model and options, then authentication guards, and builds a router. Follow `list` through paging, sorting, and population; follow `create` through body validation and the stamp callback. Explain which details are shared mechanics and which belong to one resource. A factory that accidentally stamps every model with the same ownership rule is a bug even when it saves lines.
+Compare the guild with an API that serves both posts and categories. If npm reports `ETARGET` for the 2.0.3 starter, check [Project templates](/docs/basics/project-templates/) for availability. Finish the guild quest now and come back to this comparison when the starter is available. Use a separate folder beside `guild-door`. Start from `~/projects` in A with a fresh project name. Leave `MONGO_URI` unset so the generated starter uses its in-memory store.
 
-Run `npm run check` and the generated test suite, then add one fictional category and one post through the documented API. Read them back, attempt an invalid create, and record the status and whether a write happened. Keep the Cookout response contract in `COOKOUT-MAP.md`. The next server lessons keep building guild-door; this reference proves you can recognize the same controller/model boundary in a different codebase.
+```bash
+cd ~/projects
+npx @codecomeup/create-mamba-app@2.0.3 --template api --yes --resources posts,categories api-lab
+cd api-lab
+npm run check
+npm test -- --runInBand
+npm start
+```
+
+In B, open `~/projects/api-lab`. Find `/posts` in `controllers/router.mamba`. Follow `postRouter` into `controllers/postRouter.mamba` and then `resourceRouter` in `controllers/resources.mamba`. A **factory** is a function that builds something for a caller. Here the model and options tell the factory what kind of record to use. The next call supplies guards, functions that check who may proceed.
+
+Find the list handler. Trace the page size, offset, sort and `populate` call that fills in the owner details. For create, find the bearer guard, the editable fields in `writable` and the callback that stamps the caller as owner. What changes if you follow `categoryRouter` instead? Look in the model files for the required field.
+
+Save `visit.mamba` in `api-lab`. This local visitor registers a fictional account with a random password. The registration reply supplies a token, a value the starter accepts as proof of login. The visitor keeps it in memory and sends it on writes. It prints only the route, status and selected results. Predict which attempt will fail.
+
+```mamba
+base = 'http://localhost:3000'
+
+post = (path :: String, data, token = '') ->
+  headers = {'Content-Type': 'application/json'}
+  if token
+    headers.Authorization = "Bearer #{token}"
+  response = waitForIt fetch base + path, {
+    method: 'POST'
+    headers: headers
+    body: JSON.stringify data
+  }
+  present path, response.status
+  waitForIt response.json()
+
+read = (path :: String) ->
+  response = waitForIt fetch base + path
+  value = waitForIt response.json()
+  present path, response.status, value.name orElse value.length
+
+visit = ->
+  user = waitForIt post '/register', {
+    username: 'finch'
+    email: 'finch@example.org'
+    password: crypto.randomUUID()
+  }
+  category = waitForIt post '/categories/create', {name: 'News'}, user.token
+  article = waitForIt post '/posts/create', {name: 'Bell found'}, user.token
+  waitForIt read "/categories/read/#{category._id}"
+  waitForIt read "/posts/read/#{article._id}"
+  waitForIt read '/posts/list'
+  waitForIt post '/posts/create', {title: 'Wrong field'}, user.token
+  waitForIt read '/posts/list'
+
+waitForIt visit()
+```
+
+Run `npx mamba --strict visit.mamba` once against a fresh starter on port 3000. Expect three 201s, then both names on successful reads. The post count should be one before and after the 400. The rejected request uses the guild’s `title` where this starter needs `name`. Restart the starter before repeating the whole visit so the temporary account disappears.
+
+Make a two-column comparison in `COOKOUT-MAP.md` in `api-lab`. Pair the guild list with `GET /posts/list`, item read with `GET /posts/read/:id` and create with `POST /posts/create`. For each, include the required login, input and actual status. Add the category paths and the failed write. Compare the planned guild replacement with `PUT /posts/update/:id` in the generated source. Does that handler require a complete replacement? The method alone cannot prove the implementation honors your expectations.
+
+Stop the starter. Keep its generated `.env` private. Return both terminals to `~/projects/guild-door` for the quest.
 
 ## The quest
 
 ![](diagram:session-4-4/fig3-evidence)
 
-Turn the map into `RESOURCE.md`. One table for the quest resource. Each row is a method, a path, the success status, and a sentence for who owns it: model, controller, or the response. Under the table, three short proofs from your own curls:
+Finish `RESOURCE.md` so another recruit can test your work without reading the implementation. Put the six operations, paths, success codes and responsibilities in one table. Mark the three routes you actually exercised. Under it, include short excerpts from your own replies.
 
-- The list path contains no verb, and `GET` versus `POST` on that path do different work.
-- Create's status line is `201`, and a missing quest's status line is `404`.
-- The content type on every success and error you implemented is `application/json`.
+- Show the POST and GET on the same collection path. Include the 201, Location and the result of following that address.
+- Put an empty filtered list beside a missing item. Explain why one visitor receives 200 and the other receives 404.
+- Show the content type for a successful read and both kinds of 400. Include the list count after the failed writes.
+- Point to the lines where storage, the HTTP decision and serialization happen. Which file could you test with Express stopped? Where would you expect a database schema to belong later?
 
-Add a fourth note that points at the files: the model has no `req`, the controller has no schema and no stored array of its own, and the response call has no database call. You do not have a schema yet. Say that plainly, so the next session has somewhere to put one. Commit the model, the router, the updated `server.mamba` and `RESOURCE.md`.
+Keep the restart observation for next time. Commit `RESOURCE.md`, `quests-model.mamba`, `quests-router.mamba` and the updated `server.mamba` with the temporary route removed. Keep `model-test.mamba` if you want a quick way to repeat the copy experiment.
+
+### Read your quest from Kofu
+
+Start the guild server again in A. In a separate Kofu project, use **Save a quest and read it back** in [Models and collections](https://kofu.codecomeup.com/docs/models/). Leave the Kofu web server off. This client runs in your terminal and visits the same Express routes as curl.
+
+Stop at `quest.set`. You’re holding two versions of the title now. Which version will you see after `quest.fetch()`? Predict the last line before you run the file.
+
+![](checkpoint:reload)
+
+![](trace:questDraft)
+
+Look in A for the POST and the GET. Did you see a request for the local edit? Stop the guild server when you finish.
 
 ## Side quests
 
-REST is one choice among API styles, sitting beside GraphQL and gRPC, and a controller that coordinates the model and the response so they never talk past it is a mediator.
+Use [Modules](/docs/basics/modules/) to explain why the router grabs a group of functions while the server grabs a single value. Use [Objects](/docs/basics/objects/) to predict what happens if a quest gains a nested `reward` object and a caller changes `reward.coins` on a shallow copy.
+
+Try the same “read one quest” request as a design question for GraphQL or gRPC. Where would a caller specify the desired operation and id? Back at the counter, draw arrows between the controller, model and view. The controller acts as a **mediator** here. Which two parts can work without calling each other directly?
 
 ## Before next session
 
-The array in the model is about to embarrass you. Restart the process and the quests are gone. Next session is why a database exists at all: documents that outlive the process, collections instead of modules, and an index that is both a speed tool and a rule. Read the MongoDB introduction's opening, and the pages on documents and on databases and collections. You want the vocabulary, not a cluster design. Arrive able to say "document" and "collection" out loud, and able to explain why the array you used today is a different kind of memory.
+Leave both servers stopped. Bring the result of reading the board after the restart to [The Vault](/learn/4-5-the-vault/). You proved one visitor can see another visitor’s quest while the server runs. How could the next shift find the same card after every process that saw it has ended?
 
-The map stays. The methods stay. The owner of storage changes from a variable to a database. MVC still means the controller does not grow a connection string in the middle of a status decision. Stop the server with Ctrl-C when you are done; next session starts by installing the database, with nothing running.
+Read the opening of the [MongoDB introduction](https://www.mongodb.com/docs/manual/introduction/), then skim [documents](https://www.mongodb.com/docs/manual/core/document/) and [databases and collections](https://www.mongodb.com/docs/manual/core/databases-and-collections/). Pick one card and its board. Decide which would correspond to a document and which to a collection.

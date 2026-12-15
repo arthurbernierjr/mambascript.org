@@ -1,9 +1,9 @@
 ---
 title: The Vault Keeper
 subtitle: Mongoose and ODMs
-hook: "MongoDB will store whatever you hand it. Mongoose is the keeper at the door: a schema, a model, validators, and queries you can wait for."
+hook: "Ada has finished her quest. Can she claim another one? Try it before you change the rule on the vault door."
 read: 55
-artifact: "A Mongoose model for quests with required fields, an enum, a unique index, and create, find, update, and delete"
+artifact: "A Mongoose quest model, five JSON routes and a record of which rules the app checks and which rule MongoDB enforces."
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -12,424 +12,479 @@ docs:
   - /docs/basics/structs-and-types/
   - /docs/basics/waitforit/
 say:
-  - "A schema describes the shape. A model is the object you call to talk to one collection."
-  - "Validators run on save. A unique index is a database rule, not a Mongoose courtesy."
-  - "Queries are thenable. waitForIt Quest.find() gives you documents, or it throws."
+  - "The schema describes a quest. The model gives our server a way to save and find quests."
+  - "A blank title fails validation. A second quest for Ada reaches MongoDB and hits the unique index."
+  - "A bad address, an empty shelf and a broken connection deserve three different answers."
 ---
 
 ## The hook
 
-The collection will store whatever document you insert. You watched it happen. A quest with no title sits beside a real one, and two heroes can share a name until an index exists. Mongoose is the keeper at that door. You describe the shape once, as a schema. You get a model, which is the object you call to talk to one collection. Validators run when you save. Queries are thenable: you `waitForIt` them, and you either receive documents or a rejection. A unique field still ends as an index in MongoDB, and a duplicate still fails with code `11000`, which is not a Mongoose validation error even though you declared `unique` on the schema.
+Ada walks up to the guild counter with a bell in one hand and a receipt in the other. You find her quest, mark it done and thank her. She points at the next card on the board.
 
-By the end of the session the quest model can create, find, update, and delete, with `title` required, `status` limited to an enum and defaulting to `open`, and `hero` unique. A bad id becomes a 400. A duplicate hero becomes a 409. An update either keeps the rules or you can point at the option that skipped them.
+“Great. I’ll take the one about the missing key.”
 
-> *The vault will accept any document. The keeper is the one who refuses.*
+Your server is about to turn her down.
+
+Look back at the rule you wrote in `VAULT.md`. Does it say a hero can have one **open** quest? Or does it say a hero’s name can appear on only one card in the whole collection? Draw two cards for Ada. Give one the status `done` and the other `open`. Cover everything except her name. Can you tell which card she finished?
+
+Today we’ll build the second rule. By the end you’ll have tried that conversation at a real server, stopped it, started it again and checked what the vault kept. Bring the two cards back out when you write up the result. The guild may want to change its policy.
 
 ## The idea
 
-Mongoose is an object-document mapper. It sits in your Node process and talks to MongoDB. It is not a second database. The documents are still documents, in the collection you named last session. What Mongoose adds is a place to write the shape down so that every `save` goes through it, and a set of functions so you are not assembling driver calls by hand in every route.
+In [The Counter’s Three Laws](/learn/4-4-the-counter-s-three-laws/) you could ask for a quest by number. In [The Vault](/learn/4-5-the-vault/) you could keep one after the server stopped. Today a visitor gets both abilities at the same address.
 
-A schema is the description. You build one with `make mongoose.Schema fields`. Each path has a type. Strings, numbers, booleans, dates, and ObjectIds are the types you will use. On a path you can set `required: yes`, `enum` for a list of allowed strings, `default` for the value to use when the path is missing, and `trim` so a string loses its surrounding whitespace before validation. The validation guide is explicit about when this runs: validation is registered as middleware on `save`. `Quest.create` and `doc.save()` run it. A document that fails never reaches the collection. The error's `name` is `ValidationError`, and `error.errors` is an object keyed by path, each value carrying a message. That is a client mistake. Your error handler should answer 400, not 500.
+Think about three questions you can ask before handing out a receipt.
 
-`unique: yes` looks like it belongs next to `required`. The validation page tells you to refuse that reading. The `unique` option is not a validator. It is a helper that builds a unique index in MongoDB. A document can pass `validate()` and still fail when the write hits a duplicate key. The rejection is a duplicate key error. `error.code` is `11000`. `error.errors` is not filled in the way a `ValidationError` fills it. You answer 409, because the document conflicted with one that already exists. If the index is not built yet, the database cannot enforce the rule. Mongoose builds indexes from the schema when it connects, which is the behavior you want in this unit. The validation guide also shows why a test that drops the database and writes immediately can win the race against index creation: call `waitForIt Quest.init()` when you need to wait until the indexes are ready. In the running server, a duplicate hero fails with `11000` once that index exists. You already saw the same code from the driver runner. The keeper did not invent a new kind of failure. It asked MongoDB for the index.
+| Question | Who can answer it? | Try this |
+|---|---|---|
+| Did the visitor give me text for the title? | The route, looking at the incoming JSON | Send a number |
+| Is anything left after trimming the title? | Mongoose, checking the document in Node | Send three ordinary spaces |
+| Has someone already saved a quest for Ada? | MongoDB, checking its unique index as it writes | Send a different title with the same hero |
 
-A model is the object bound to one collection. `mongoose.model('Quest', questSchema)` compiles the schema and returns the model. Mongoose pluralizes the model name to choose the collection, so `Quest` talks to `quests`. Use one model per collection. Calling `mongoose.model('Quest', schema)` twice with two different schemas throws. Require the file that creates the model from the routes, and do not call `model()` again in the route file.
+A **document** is one stored record. A **collection** holds documents. The driver in your last program could send a new document directly to MongoDB. That little experiment left a record without a title. We’d like every writer in this app to have one place to look for the rules.
 
-The calls you need are small. `Quest.create(input)` saves a new document and resolves to it. `Quest.find(filter)` resolves to an array. An empty array means nothing matched, not that the query failed. `Quest.findById(id)` resolves to the document or to `nothing`. `nothing` is a missing quest, which your controller already knows as 404. `Quest.findByIdAndUpdate(id, update, options)` updates one document. `Quest.findByIdAndDelete(id)` removes it and resolves to the document that was removed, or `nothing`. Each of these gives you a thenable. Use `waitForIt` inside the route; that makes the route async. The queries guide is the page that shows this. If you forget `waitForIt`, you do not have documents. You have a query object that has not run, or a promise you never read, and `res.json` of that value is not the board.
+Mongoose is an **object-document mapper**, often shortened to **ODM**. It runs in the same Node process as Express. You work with objects in your handlers. Mongoose uses the MongoDB driver to read and write documents. The independent driver program you’ll use to inspect the results can still see them.
 
-When an id string is not 24 hex characters, Mongoose refuses to cast it to an ObjectId. `findById` rejects with a `CastError` before a sensible find can run. That rejection is the client's bad URL. Map `err.name is 'CastError'` to 400. A well-formed id that matches no document is `nothing`, and that stays 404. The two failures take different branches. Collapsing both into 500, or both into 404, hides which mistake happened.
-
-Updates are the sharp edge. `findByIdAndUpdate` does not run validators unless you pass `runValidators: yes`. The validation page states that update validators are off by default. Skip the option and a `status` of `nope` is written even though the enum would have rejected it on `save`. The other way to break an update is to treat the body as a replacement of the whole document. `findOneAndReplace` and `replaceOne` store the body as the new document. The model API tells you to use `replaceOne` when you want to overwrite a document instead of sending `$set`. Fields the client did not send are dropped. A replacement that contains only `{ status: 'done' }` removes `title`. The keeper cannot enforce a required title that is no longer there if you threw the rest of the document away. The default for `findByIdAndUpdate`, when you pass a plain object, is to treat those keys as `$set`. The API page shows the rewrite: a top-level key that is not an update operator is sent as `$set`. Omitted fields stay. That is the update you want for a form that edits a title. You still list the fields you are willing to set. Passing `req.body` through untouched means the client picks the paths, including any path you added for your own bookkeeping.
-
-Two details from the validation page keep the update honest. Update validators run on the paths present in the update, not on the whole document. A `required` path fails an update when you `$unset` it, not merely because you left it out of a `$set`. So `runValidators: yes` is necessary and not magical. It will reject `status: 'nope'`. It will not pretend a partial update is a full `save`. And `new: yes` in the options tells Mongoose to resolve to the document after the update. Without it, the promise resolves to the document from before the update, and a client that displays the result will show the old title and call your route a liar.
-
-Defaults apply when a new document is missing a path. `status` defaults to `open` on create. `findById` of that document returns the status you stored, including the default. Defaults are not reapplied on every update. If an update sets `status` to a legal value, the stored value changes. If the update does not mention `status`, the stored value remains.
-
-`populate` belongs in this vocabulary even though a quest's `hero` in this session is a string you index, not a second collection. When a path is an ObjectId with `ref` set to another model name, the database stores the id. `.populate('path')` on a query asks Mongoose to replace that id with the referenced document in the result you get back. The collection is unchanged. You still stored an id. Forgetting `populate` is how a client receives an id and tries to read `.name` on it. You are not building that second model today. You are learning the word so a later join does not feel like a different database.
-
-What you should be able to draw on a napkin: schema describes, model talks to one collection, `waitForIt` the query, validators on `save`, `runValidators` on update, `unique` means an index and `11000`, a bad id is a `CastError` and a 400.
+A **schema** is your description of the fields and rules. A **model** connects that description to a collection and supplies operations like `create` and `find`. A document you get back from the model can do things too. You can change its title and call `waitForIt quest.save()`.
 
 ![](diagram:session-4-6/fig1-model)
 
+Imagine two clerks with the same empty board on their screens. Each checks for Ada and finds nobody. Each approves a different application. What’s left to prevent a double booking? Both writes have to go through the same database. That’s where we’ll put the rule that depends on the other cards.
+
 ### The schema you translate from the vault note
 
-Open `VAULT.md` and write the schema so it matches the fields you already defended. Do not add a second title-like field because a tutorial used `name`. First, in `~/projects/guild-door`, install the package: `npm install mongoose`. Then put the schema and the model in a new file, `quest-model.mamba`. It replaces `quests-model.mamba` from the resource session: the array and its functions go, and the file exports the compiled model and nothing else, so the router calls `Quest.create` and `Quest.find` itself.
+Start with two Bash terminals, A and B, in `~/projects/guild-door`. Use the CommonJS project from 4.4 with Express 5, the driver from 4.5 and a running local MongoDB. Stop the old Express server with Ctrl-C. Leave MongoDB running. Install Mongoose in A.
+
+```bash
+npm install mongoose
+```
+
+Make a clean separation between the two experiments. Keep `vault-step.mamba` pointing at `guild`. Its Ada record and the index you built there stay where they are. For this app use a **separate local practice database** named `guild_keeper`. If that name already belongs to unrelated work, choose a fresh name and keep it through 4.9. Use fictional data.
+
+Check that `.env` has a line of its own in `.gitignore`. Keep any existing `PORT` in `.env`, and add or update this one entry in that file. The last part of the address picks the database.
+
+```text
+MONGODB_URI=mongodb://127.0.0.1:27017/guild_keeper
+```
+
+Run `unset MONGODB_URI` in **both** terminals. An old exported value would take precedence over the file. Check `git status --short`. Keep the settings file out of your commit. In A and B the first import of `dotenv/config` will read that file when you launch a program that uses it.
+
+Read this as a change to the rule in the vault note. Quests can wait on the board without a hero. If a quest has a hero, that name belongs to this quest for as long as the card remains. Record the change in your notes.
+
+Create `quest-model.mamba` next to `server.mamba`. Watch the singular **quest**. We’ll retire the old plural `quests-model.mamba` from the server by changing the router import. You can keep that earlier file beside `model-test.mamba` to run the array experiment again.
 
 ```mamba
-grab mongoose from "mongoose"
+grab mongoose from 'mongoose'
+
 questSchema = make mongoose.Schema {
   title: {
     type: String
-    required: yes
     trim: yes
+    required: yes
   }
   status: {
     type: String
-    enum: ["open", "done", "failed"]
-    default: "open"
+    required: yes
+    enum: ['open', 'done', 'failed']
+    default: 'open'
   }
   hero: {
     type: String
+    trim: yes
     unique: yes
     sparse: yes
   }
 }
-share mongoose.model "Quest", questSchema
+
+share mongoose.model 'Quest', questSchema
 ```
 
-`required: yes` on `title` means a missing title fails validation on `save`. `trim` runs before that, so a title of three spaces becomes empty and then fails required, instead of storing a blank-looking quest. `enum` rejects any `status` outside the three strings, and the message on the `ValidationError` names the path. `default: 'open'` fills `status` when the create input omits it. You should see that default on the document `findById` returns.
+Read each indented group as a set of instructions for one field. Mongoose calls that field a **path**. When an error names the path `title`, you know where to look.
 
-`hero` is `unique: yes`. I also set `sparse: yes` so that documents with no hero are allowed to omit the field. A unique index in MongoDB treats `nothing` as a value, and a pile of quests with no hero would collide on `nothing` if the path were stored as null on every one of them. Sparse means the index only includes documents that actually have the field. If your rule is stronger, every quest must name a hero, drop `sparse` and add `required: yes` on `hero`. Pick the rule you wrote in `VAULT.md` and make the schema match it. Do not copy `sparse` as decoration.
+- `trim` takes whitespace off the ends. Try it on `'  Ring the bell  '` and on `'   '` in your head. The second one becomes the empty string. `required` rejects an empty string on this path.
+- `enum` gives the complete list of acceptable status values. The default fills in `open` when the incoming value is missing. An empty string is a supplied value. It gets checked against the list. A title is always required, and a quest with no supplied status gets a valid one before the required check.
+- `unique` asks MongoDB for an index on `hero`. The [sparse index](https://www.mongodb.com/docs/manual/core/index-sparse/) skips documents that omit that field. A stored `null` or an empty string still occupies a place in the index. Our route will leave a blank name off the card. In this collection `Ada` and `ada` count as different names. We’ll trim spaces and keep the spelling.
 
-Connect once, at startup, from the URI in the environment. Do not call `mongoose.connect` inside a route. Every request would open work you already did, and a missing URI would surface as a per-request 500 instead of a process that refuses to listen.
+The last line builds the `Quest` model. Under Mongoose’s usual naming rules it works with the collection `quests`. Both the server and the router will import that same model. Define it once. If you build a second schema under the same model name on the same connection, Mongoose can raise `OverwriteModelError`.
+
+You’ve written a shape before with [structs and types](/docs/basics/structs-and-types/). A `struct` can help the compiler check a call in your source. A visitor can send a request tomorrow, long after compilation. The route and the schema get to check those actual values. The database sees the final write, including writes made by programs that never loaded our schema.
+
+### Create, find, and the difference between null and a throw
+
+Replace the contents of `quests-router.mamba` with this first block. You’ll append one more block in a moment. Find `fieldsFor` and `cardFor`. Draw one arrow going into the vault and one coming out. Which function belongs on which arrow?
 
 ```mamba
-grab mongoose from "mongoose"
-grab Quest from "./quest-model"
+grab express from 'express'
+grab Quest from './quest-model.mamba'
+
+quests = express.Router()
+
+fieldsFor = (body) ->
+  fields = {}
+  forEvery key in ['title', 'status', 'hero']
+    value = body?[key]
+    keepGoing if value is missing
+    return nothing unless typeof value is 'string'
+    keepGoing if key is 'hero' and not value.trim()
+    fields[key] = value
+  fields
+
+cardFor = (quest) ->
+  id: String quest._id
+  title: quest.title
+  status: quest.status
+  hero: quest.hero
+
+create = (req, res) ->
+  input = fieldsFor req.body
+  unless input
+    return res.status(400).json message: 'use text for quest fields'
+  quest = waitForIt Quest.create input
+  res.location "#{req.baseUrl}/#{quest._id}"
+  res.status(201).json cardFor quest
+
+list = (req, res) ->
+  filter = {}
+  status = req.query.status
+  if status exists
+    unless typeof status is 'string'
+      return res.status(400).json message: 'use one status'
+    filter.status = status
+  rows = waitForIt Quest.find filter
+  res.json _.map rows, cardFor
+
+sendOne = (res, quest) ->
+  unless quest
+    return res.status(404).json message: 'quest not found'
+  res.json cardFor quest
+
+read = (req, res) ->
+  quest = waitForIt Quest.findById req.params.id
+  sendOne res, quest
+
+remove = (req, res) ->
+  quest = waitForIt Quest.findByIdAndDelete req.params.id
+  sendOne res, quest
+```
+
+Follow a visitor who sends `{"title":"  Ring the bell  ","hero":" Ada ","id":"1"}`. The loop looks only for the three names in its list. The visitor doesn’t get to pick the identifier. `body?[key]` safely reads the current field even when Express has no parsed body. A missing value lets the loop go on to the next name. A supplied number, object or `null` ends the whole function with `nothing`, and the route sends 400.
+
+Blank hero names get a different treatment. The guard tests the trimmed name and skips a blank one. For a real name we pass the string on to the schema, where the trim rule stores `Ada`. The loop deliberately passes a blank **title** through too. This lets you see the schema reject it. If every field is missing, `fieldsFor` returns `{}`. That object counts as true in a condition. Can you predict which check will catch it?
+
+`Quest.create` builds a document and saves it. Mongoose runs [validation](https://mongoosejs.com/docs/validation.html) before the save reaches the collection. A failed check rejects the promise with a `ValidationError`. A successful save gives us a document with an `_id`. We wait for that before setting the Location header and sending 201.
+
+The arrow back out goes through `cardFor`. The old visitor understands an `id` string, so we keep that name. The stored `_id` is an ObjectId. `String quest._id` gives us its 24 hexadecimal characters. A visitor can use that string in a URL without knowing how it was stored. The response has only the fields on our list. When `hero` is missing, JSON leaves it out. The database can also have a version field called `__v` that never appears on the visitor’s card.
+
+`req.baseUrl` gives the path where Express mounted the router, currently `/quests`. We use it so the Location header still points to this router if we move it later.
+
+Now try a search for work that’s done. `req.query.status` comes from `?status=done`. If a visitor supplies two status values, the handler asks for one. With no status the filter is `{}` and every quest matches. `_.map` calls `cardFor` once per result. What does it produce when the search succeeds but finds no work?
+
+| After the wait | What happened | Reply |
+|---|---|---|
+| `Quest.find` gives `[]` | Nothing matched the list filter | 200 and an empty array |
+| `Quest.findById` gives a document | One card matched | 200 and that card |
+| `Quest.findById` gives `nothing` | MongoDB looked for that id and found no card | 404 |
+| The wait raises a `CastError` for `_id` | Mongoose couldn’t turn the address into an ObjectId | 400 |
+
+The JavaScript value `null` is `nothing` in MambaScript. It can reach `sendOne`. A throw leaves the handler at the wait, so the next line never calls `sendOne`. Keep this distinction in mind when we wire the error handler. Delete shares the same helper because a successful deletion gives you the card it just removed. You can show that card once and still get a 404 on the next read.
+
+### Updates that keep the fields and the rules
+
+Ada wants to change one word, from `open` to `done`. Make a list of all the things she should be able to leave out of that request. Then append this block to the bottom of `quests-router.mamba`.
+
+```mamba
+edit = (req, res) ->
+  update = fieldsFor req.body
+  unless update and Object.keys(update).length
+    return res.status(400).json message: 'send a title, status or hero as text'
+  options =
+    runValidators: yes
+    returnDocument: 'after'
+  quest = waitForIt Quest.findByIdAndUpdate req.params.id, update, options
+  sendOne res, quest
+
+quests.get '/', list
+quests.post '/', create
+quests.get '/:id', read
+quests.patch '/:id', edit
+quests.delete '/:id', remove
+
+share quests
+```
+
+The first check rejects an invalid field type or an empty edit. A blank hero is ignored here too. On an existing quest that means **keep the current hero**. There’s no unassign operation in this little app. A blank title does reach the model, where the required check can reject it.
+
+For these plain field names, Mongoose treats the edit like MongoDB’s `$set`. Only the supplied paths change. Two options decide what happens around that write.
+
+1. `runValidators: yes` checks the values being set. Without it a query update can save `nope` even though a normal `save()` would refuse it. [Update validators](https://mongoosejs.com/docs/validation.html#update-validators) check the affected paths for supported operations. A status-only edit leaves a required title alone. It also won’t repair a title that some earlier program left out. Explicitly removing a required title with `$unset` would fail with validators enabled.
+2. `returnDocument: 'after'` asks for the card after the change. By default you get the old card back. If you see `new: yes` in an older example, that’s the earlier spelling of this choice. The [Mongoose update guide](https://mongoosejs.com/docs/tutorials/findoneandupdate.html) uses `returnDocument`.
+
+You could also fetch the document, assign a new status and call `waitForIt quest.save()`. That gives you the normal document save checks and two trips. This route sends one update. A third operation, `findOneAndReplace`, takes a replacement document. We’ll see what happens when a complete replacement gets only the contents of a small edit form.
+
+### What a query is, when you forget waitForIt
+
+Take the `list` handler apart on paper. Stop after imagining `pending = Quest.find filter`. Could you read `pending[0].title` yet?
+
+Mongoose has built a **query**, an object describing the work. It has a `.then` method, so it’s called a **thenable**. [waitForIt](/docs/basics/waitforit/) can use that method to run the query and give you its result. With the driver you built a cursor and called `.toArray()`. With this model you can write `rows = waitForIt Quest.find filter` directly. If you hand the query to `res.json` too early, serialization can fail and you still haven’t read the board.
+
+Use the result as many times as you want. To search again, build another query. Trying to execute the very same query twice can raise “Query was already executed”. Calling `.exec()` on a fresh query runs it and gives you a promise. `Quest.create` already gives you a promise. The [queries guide](https://mongoosejs.com/docs/queries.html) explains why the same wait works for both.
+
+One more word for later is [populate](https://mongoosejs.com/docs/populate.html). Imagine a future `postedBy` field that stores an ObjectId with a `ref` naming a registered user model. You could add `.populate('postedBy')` to the query before waiting. A matching user would take the place of that id in the result. A missing user could give you `nothing` there. The stored reference would still be an id. Our `hero` is plain text, so keep today’s queries as written.
+
+### Errors you should cause once, on purpose
+
+Open `server.mamba` from 4.4. Replace its imports with the following group.
+
+```mamba
+grab 'dotenv/config'
+grab express from 'express'
+grab mongoose from 'mongoose'
+grab Quest from './quest-model.mamba'
+grab quests from './quests-router.mamba'
+```
+
+Keep everything from `app = express()` through the ordinary 404 handler. Check the order of the three middleware registrations in that part of the file. You should see `app.use logRequest`, then `app.use express.json()`, then `app.use '/quests', quests`. Keep the greeting, health check, ping and deliberate failure route.
+
+Replace everything from `handleError =` through the end of the file with this block. Remove the old listener as part of that edit.
+
+```mamba
+handleError = (err, req, res, next) ->
+  return next err if res.headersSent
+  if err.name is 'CastError' and err.path is '_id'
+    return res.status(400).json message: 'bad id'
+  if err.code is 11000
+    return res.status(409).json message: 'that hero already has a quest'
+  if err.name is 'ValidationError'
+    return res.status(400).json {message: 'check quest fields', fields: Object.keys(err.errors)}
+  code = err.status orElse err.statusCode
+  status = if Number.isInteger(code) and 400 <= code <= 599 then code otherwise 500
+  complain 'error', status
+  message = if status >= 500 then 'Server error' otherwise 'Request error'
+  res.status(status).json message: message
+
+app.use handleError
 
 main = ->
   uri = process.env.MONGODB_URI
   unless uri
-    complain "MONGODB_URI is missing"
-    process.exit 1
+    panic make Error 'MONGODB_URI is missing'
   waitForIt mongoose.connect uri
   waitForIt Quest.init()
-  # Wait for the unique index before accepting requests.
-  app.listen port, ->
-    present "listening on " + port
+  app.listen port, 'localhost', (error) ->
+    panic error if error exists
+    present "listening on #{port}"
 
 attempt
   waitForIt main()
 onFail err
-  complain err
-  process.exit 1
+  complain err.message
+  waitForIt mongoose.disconnect()
+  process.exitCode = 1
 ```
 
-`listen` stays behind a successful connect. If the vault is unreachable, the process exits and the port stays closed. That is a failed start, which is what you want.
+A wait makes the surrounding route function asynchronous. Express 5 forwards a rejected route promise to the four-argument error handler. Keep the four parameters even though this one never reads `req`. Once a response has started we pass the error along. Otherwise each early return answers one predictable problem.
 
-`process.env.MONGODB_URI` has to come from somewhere, and the somewhere is a file named `.env` in `~/projects/guild-door`, one variable per line:
+Put your finger on `Object.keys(err.errors)`. If the title fails validation, Mongoose files the problem under `title`. We can send the visitor that field name without sending the original input or the stack trace. A duplicate key comes back from MongoDB with the numeric code `11000`. Our one user-supplied unique key is `hero`. If you add another, inspect which key failed before blaming the hero.
 
-```bash
-MONGODB_URI=mongodb://127.0.0.1:27017/guild_keeper
-```
+The remaining lines still recognize a parser error from malformed JSON. That failure can happen before the router gets a turn. Keep the 500 fallback for unexpected trouble.
 
-`guild_keeper` is a new practice database for the application. The driver lesson's `guild.quests`, including its Ada record and non-sparse index, remains where you left it. We are carrying the schema idea forward, not importing those experimental records. Keep this new URI through sessions 4.7–4.9. In a shell that previously exported `MONGODB_URI`, run `unset MONGODB_URI` before starting Node so the old value cannot override `.env`. For direct database checks, reuse the driver runner from 4.5 with its connection URI and selected database changed to `guild_keeper`. Its `db.quests` collection binding stays the same.
-
-Keep `grab 'dotenv/config'` as the first line of `server.mamba`; the `dotenv` dependency from 4.1 loads `.env` before the connection reads `process.env`. Start through the MambaScript runner:
-
-```bash
-npx mamba server.mamba
-```
-
-Add `.env` to `.gitignore`, on its own line under `node_modules`, before you commit anything else. The local URI has no password in it today; the habit is for the day it does. Run `git status` once and confirm `.env` is not listed. If `.env` is missing or the configuration import is removed, `MONGODB_URI is missing` is the line you see, and that is the startup check doing its job.
-
-### Create, find, and the difference between null and a throw
-
-The create route from the resource map now awaits the model. At the top of `quests-router.mamba`, `grab Quest from './quest-model'` replaces the old `model` import.
-
-```mamba
-quests.post "/", (req, res) ->
-  title = if req.body and typeof req.body.title is "string" then req.body.title.trim() otherwise ""
-  unless title
-    res.status(400).json {
-      message: "title required"
-    }
-    return
-  hero = if req.body and typeof req.body.hero is "string" then req.body.hero.trim() otherwise missing
-  quest = waitForIt Quest.create {
-    title: title
-    hero: hero
-  }
-  res.status(201).json quest
-```
-
-`Quest.create` runs validators, applies the default `status`, and inserts. The document you send back includes `_id` and `status: 'open'` even though the client sent neither. That is the round trip on the evidence list. A missing title never reaches the collection, because you rejected it before `create`, and because `required` would have rejected it again if you had forgotten the `if`. Prefer the explicit 400 with your own message for the empty title, and let `ValidationError` catch the cases you did not pre-check, such as a bad enum.
-
-```mamba
-quests.get "/", (req, res) ->
-  filter = {}
-  if req.query.status
-    filter.status = req.query.status
-  questsFound = waitForIt Quest.find filter
-  res.status(200).json questsFound
-
-quests.get "/:id", (req, res) ->
-  quest = waitForIt Quest.findById req.params.id
-  unless quest
-    res.status(404).json {
-      message: "quest not found"
-    }
-    return
-  res.status(200).json quest
-```
-
-`find` always hands you an array after `waitForIt`. `findById` hands you one document or `nothing`. An empty array is truthy, so use `questsFound.length is 0` to check an empty list. On the item route, `unless quest` handles the missing document.
-
-Delete is the same shape as the item read.
-
-```mamba
-quests.delete "/:id", (req, res) ->
-  quest = waitForIt Quest.findByIdAndDelete req.params.id
-  unless quest
-    res.status(404).json {
-      message: "quest not found"
-    }
-    return
-  res.status(200).json quest
-```
-
-Because these handlers are `async`, a `CastError` or a duplicate key rejection leaves the function as a rejected promise. Express 5 forwards that rejection to your error middleware. You do not need an `attempt/onFail` in every route unless you want to translate one error in place. Translating in the error handler keeps the routes short. Do it in one place.
-
-```mamba
-app.use (err, req, res, next) ->
-  if res.headersSent
-    next err
-    return
-  if err.name is "CastError"
-    res.status(400).json {
-      message: "bad id"
-    }
-    return
-  if err.code is 11000
-    res.status(409).json {
-      message: "that hero already has a quest"
-    }
-    return
-  if err.name is "ValidationError"
-    res.status(400).json {
-      message: err.message
-    }
-    return
-  complain err
-  res.status(500).json {
-    message: "Server error"
-  }
-```
-
-Four parameters, mounted last, the same rule as last time. The new branches are the keeper's errors, named by `name` and by `code`, not by a substring search of `err.message` if you can avoid it. `11000` is the code MongoDB documents for a duplicate key. A `ValidationError` is Mongoose. A `CastError` is Mongoose refusing the id. Everything else stays 500.
-
-### Updates that keep the fields and the rules
-
-Build the update from the fields you allow. Do not pass `req.body` through.
-
-```mamba
-quests.patch "/:id", (req, res) ->
-  unless req.body
-    return res.status(400).json {message: "request body required"}
-  update = {}
-  if typeof req.body.title is "string"
-    update.title = req.body.title.trim()
-  if typeof req.body.status is "string"
-    update.status = req.body.status
-  if typeof req.body.hero is "string"
-    update.hero = req.body.hero.trim()
-  unless Object.keys(update).length
-    return res.status(400).json {message: "provide a title, status or hero"}
-  quest = waitForIt Quest.findByIdAndUpdate req.params.id, update, {
-    new: yes
-    runValidators: yes
-  }
-  unless quest
-    res.status(404).json {
-      message: "quest not found"
-    }
-    return
-  res.status(200).json quest
-```
-
-`runValidators: yes` makes `status: 'nope'` fail. `new: yes` returns the document after the write, so the JSON you send is the stored quest, including a title the client did not resend. The same choice is also spelled `returnDocument: 'after'` on the model API page. A replacement is a different method, `findOneAndReplace`, and it is the bug in the third diagnosis when the body is only part of the quest.
-
-If you need a full replace, say so in the method. `PUT` can call `findOneAndReplace`, and the body you pass must be a complete quest: title, status, and hero if hero is required. Validators on replace are a different path from the `$set` update. For this unit, prefer the patch above for partial edits, and if you implement `PUT`, construct a full object yourself and reject 400 when `title` is missing before you replace. A `PUT` that quietly drops `title` because the form only posted `status` is the strip bug.
-
-There is a second way people strip fields. They load the document, then assign every key from the body onto it, including keys that overwrite `_id`, or they replace the object's contents with the body and call `save`. `save` will run validators, which is good, and it will also persist whatever paths you just deleted in memory. Loading a document does not protect fields you then overwrite with `missing`. Set the paths you mean to change. Call `save` if you want document middleware and full validation. Use `findByIdAndUpdate` with the options above if you want a single query. Either can be correct. Mixing them, by passing the raw body as a replacement and also forgetting `runValidators`, drops fields and skips the enum in one request.
-
-### What a query is, when you forget waitForIt
-
-`Quest.find()` does not return an array. It returns a query, and the query is thenable. Execution happens when you `waitForIt` it, when you call `.then`, or when you call `.exec()`. `.exec()` is how you get a real promise back if you need one. The queries page is where this is spelled out. The failure mode is a handler that does this:
-
-```mamba
-quests.get "/", (req, res) ->
-  pending = Quest.find()
-  res.json pending
-```
-
-`res.json` will serialize whatever it can see on that object. You will not get the board. This handler has no asynchronous wait, so it reaches `res.json` with the unevaluated query. `waitForIt` is the keyword that turns the thenable into documents. Put `waitForIt` in front of every `Quest.find`, `findById`, `create`, `findByIdAndUpdate`, and `findByIdAndDelete`. If a query rejects, the `waitForIt` throws inside the async function, and Express forwards it. A `.then` you do not return is the forgotten-promise crash from the listening-door session, now aimed at the database.
-
-`populate` is a method on that same query, chained before you use `waitForIt`.
-
-```mamba
-loadQuest = (id) ->
-  quest = waitForIt Quest.findById(id).populate "postedBy"
-  quest
-```
-
-That line only makes sense when `postedBy` is a path of type ObjectId with `ref` pointing at a model you have compiled. The result's `postedBy` is then a document, in memory, for this response. The stored quest still holds the id. If you skip `populate`, `postedBy` is the id, and `postedBy.name` is `missing`. That is not a missing user. It is a query you did not ask to join.
-
-### Errors you should cause once, on purpose
-
-The demonstration below walks through create, duplicate, and bad-id requests; run that sequence once rather than creating Ada here first. These are the results to look for: create a quest with a title and a hero, then read it back by the `_id` string from the JSON. The status is `open`. Create another with the same hero. The status is 409 and the body is your duplicate message, and the collection still has one document for that hero. Request `GET /quests/not-an-id`. The status is 400 and the process stays up. Request `GET /quests/` plus 24 hex characters that you invented and never inserted. The status is 404. Patch `status` to `nope` and get a validation 400. Patch `status` to `done` and read the quest back. The title is still there. Then, in a scratch route you delete, call `findOneAndReplace` with a body of `{ status: 'done' }`. Read the document. The title is gone. That last result is why replace and update are different methods. Put the route back to `findByIdAndUpdate` before you commit.
+Read `main` from the bottom up. Before anyone can connect to Express, we wait for [Quest.init()](https://mongoosejs.com/docs/api/model.html#Model.init()). With the default automatic index settings in this lab, this wait gives the index time to finish building. Without it, the first requests could arrive before the database can enforce the rule. Before that wait comes the connection, once per server start. If the URI is missing, the connection fails or the index build rejects, startup ends before the listener opens.
 
 ## The demonstration
 
-`npm install mongoose` in `~/projects/guild-door` if you have not already. Wire `quest-model.mamba`, the connect-then-listen startup, the `.env` file, the router's create and find, and the error handler branches. Use the stack you already trust: logger, `express.json()`, the quests router, the 404 middleware, the error handler last. Stop the old server with Ctrl-C and start this one with `npx mamba server.mamba`.
-
-First inspect `present waitForIt db.quests.find({}).toArray()` with the driver runner connected to `guild_keeper`. On your first pass it is empty. If you are repeating the lesson, choose a hero name absent from that output and substitute it for Ada in both creates below. Keep existing records; a server restart is not a database reset. The missing-title replacement experiment above belongs on a separate disposable quest, which you delete by its `_id` afterward, not on Ada's demonstration record.
-
-Curl a create.
+Start in A. When you see the listening message, leave that terminal alone so you can see each arrival.
 
 ```bash
-curl -i -H 'Content-Type: application/json' \
-  -d '{"title":"Ring the bell","hero":"Ada"}' \
-  http://localhost:3000/quests
+npx mamba --strict server.mamba
 ```
 
-The response is 201. The JSON includes `_id`, `title`, `hero`, and `"status":"open"`. Copy `_id`. Fetch it.
+In B save this as `keeper-check.mamba`. It uses the driver from 4.5 and the same address as the server. Its only job is to look. It never imports the model. Why is that useful when you want to prove that a default was actually written?
+
+```mamba
+grab 'dotenv/config'
+grab {MongoClient} from 'mongodb'
+
+client = make MongoClient process.env.MONGODB_URI
+attempt
+  waitForIt client.connect()
+  database = client.db()
+  quests = database.collection 'quests'
+  present database.databaseName
+  present waitForIt quests.indexes()
+  present waitForIt quests.find({}).toArray()
+regardless
+  waitForIt client.close()
+```
+
+Still in B, set two Bash variables to save some typing. If A printed another port, use it here. Keep B open for all the following requests.
 
 ```bash
-curl -i http://localhost:3000/quests/PASTE_THE_ID
+board=http://localhost:3000/quests
+json='Content-Type: application/json'
+npx mamba --strict keeper-check.mamba
+curl -i "$board"
 ```
 
-200, and the same default status. Repeat the create with `"hero":"Ada"`. 409. Curl `/quests/nope`. 400. In the driver runner, `present waitForIt db.quests.find({}).toArray()` shows one record for your chosen hero, not two, and no leftover disposable document whose title is missing.
+Find `guild_keeper`, the `_id` index and an index on `hero` marked both `unique: true` and `sparse: true`. On the first run the driver prints an empty array and the HTTP list gives 200 with `[]`. Write down the starting count. On a repeat, leave existing records alone. If Ada already appears, pick an unused hero and substitute that same name in every request below.
 
-If the duplicate instead returns 500, the error handler did not branch on `11000`. If the bad id returns 500, it did not branch on `CastError`. If the second Ada returns 201, the unique index is not there. Check the schema for `unique: yes`, restart so Mongoose can build indexes, and look at `present waitForIt db.quests.indexes()` in the driver runner. An index you meant to create and an index that exists are the same lesson as last session.
+### Send two applications
+
+In B, send the incomplete one first. Read the response body and check the collection before going any further.
+
+```bash
+curl -i -H "$json" -d '{"hero":"Ada"}' "$board"
+npx mamba --strict keeper-check.mamba
+```
+
+Expect 400, `"fields":["title"]` and the same number of stored quests. Now give Ada a real job. Which fields will the keeper supply?
+
+```bash
+curl -i -H "$json" -d '{"title":"  Ring the bell  ","hero":"Ada"}' "$board"
+```
+
+Find 201, the Location header and one card. The id below is an example. Copy **your** id, without the quotation marks, from the response.
+
+```json
+{"id":"507f1f77bcf86cd799439011","title":"Ring the bell","status":"open","hero":"Ada"}
+```
+
+Run the first command, paste the characters at the prompt and press Enter. Then run the next two lines. Compare the id on the card to the characters inside `ObjectId(...)` in the stored document. Look for `open` in both places.
+
+```bash
+read -r -p 'Card id: ' card
+curl -i "$board/$card"
+npx mamba --strict keeper-check.mamba
+```
+
+Now stop **only A’s server** with Ctrl-C. Run `npx mamba --strict server.mamba` there again. Wait for the listening message. Leave B’s variables alone.
+
+```bash
+curl -i "$board/$card"
+curl -i "$board/nope"
+curl -i "$board/000000000000000000000000"
+curl -i "$board?status=done"
+```
+
+The original address still works. The next two attempts give 400 and 404, assuming the all-zero id is absent. A fresh board ends with 200 and `[]`. If there was already completed work, check that Ada’s new id is absent from that list. What could the array server from 4.4 have answered after a restart?
+
+![](trace:keeperPatch)
+
+### Let Ada finish
+
+Change one word and read the entire reply. Then try an impossible status. Predict what the last read will show.
+
+```bash
+curl -i -X PATCH -H "$json" -d '{"status":"done"}' "$board/$card"
+curl -i -X PATCH -H "$json" -d '{"status":"nope"}' "$board/$card"
+curl -i "$board/$card"
+curl -i "$board?status=done"
+```
+
+Expect 200 with the original title, then 400 naming `status`. The final two reads should agree. Ada’s quest is still done. Notice the two meanings of status here. HTTP 400 describes the attempt. The word `done` describes the work.
+
+Time for Ada to take that next job. Read your prediction from the opening before you try this.
+
+```bash
+curl -i -H "$json" -d '{"title":"Find the key","hero":"Ada"}' "$board"
+npx mamba --strict keeper-check.mamba
+```
+
+Expect 409 and exactly one Ada. Both titles are good. Both statuses are legal. The index is still looking at the one uncovered field on your two cards. Changing `status` never took Ada’s name out of it. If the guild wants to let people keep a history of finished jobs, we’ll need a different rule. Leave the index and Ada’s quest intact for the next session.
+
+![](trace:keeperChecks)
+
+### Return a practice card
+
+Create a separate quest without a hero. Read its response before continuing.
+
+```bash
+curl -i -H "$json" -d '{"title":"Spare bell"}' "$board"
+```
+
+Use the **new** id for `spare`. Run the prompt separately. Check that the read returns `Spare bell` without a hero and that its id differs from `$card`.
+
+```bash
+read -r -p 'Spare bell id: ' spare
+curl -i "$board/$spare"
+```
+
+Only after checking the title, remove that practice card and look again.
+
+```bash
+curl -i -X DELETE "$board/$spare"
+curl -i "$board/$spare"
+curl -i "$board/$card"
+```
+
+The delete gives you the removed card with 200. The same address now gives 404. Ada’s address still gives 200.
+
+### Try the rules without a database
+
+This checkpoint uses a tiny list of named heroes. It invents numbers padded to 24 characters and imitates a few outcomes. The list only grows in this exercise. It has no real index. Read the final four checks first. Which object can lose its title without affecting Ada’s card?
 
 ```mamba run=checkpoint-4-6
 check = (condition :: Boolean, message :: String) ->
-  unless condition
-    panic make Error message
-  present "PASS:", message
+  panic make Error message unless condition
+  present 'PASS:', message
 
-castId = (id :: String) ->
-  hex = /^[a-fA-F0-9]{24}$/
-  if typeof id isnt "string" or not hex.test id
-    return {
-      name: "CastError"
-      status: 400
-    }
-  name: nothing
-  status: 200
-check castId("nope").status is 400 and castId("nope").name is "CastError", "a bad id is a cast error and a 400"
-check castId("507f1f77bcf86cd799439011").name is nothing, "twenty-four hex characters pass the cast"
+struct Card
+  id :: String
+  title :: String
+  status :: String
+  hero :: String
 
-validateQuest = (input) ->
-  errors = []
-  if not input.title or String(input.title).trim() is ""
-    errors.push "title"
-  status = if input.status is missing then "open" otherwise input.status
-  if ["open", "done", "failed"].indexOf(status) is -1
-    errors.push "status"
-  if errors.length
-    return {
-      ok: no
-      name: "ValidationError"
-      errors: errors
-    }
-  ok: yes
-  doc: {
-    title: String(input.title).trim()
-    status: status
-    hero: input.hero
-  }
-check validateQuest({}).ok is no, "a quest with no title never reaches the collection"
-created = validateQuest {
-  title: "Ring the bell"
-  hero: "Ada"
-}
-check created.ok is yes and created.doc.status is "open", "the default status is applied on create"
-check validateQuest({
-  title: "Ring the bell"
-  status: "nope"
-}).ok is no, "the enum rejects an unknown status"
+allowed = ['open', 'done', 'failed']
+board = []
 
-saveUnique = (heroes :: String[], hero :: String) ->
-  if heroes.indexOf(hero) isnt -1
-    return {
-      ok: no
-      code: 11000
-      name: "MongoServerError"
-    }
-  heroes.push hero
-  ok: yes
-  code: nothing
-heroes = []
-check saveUnique(heroes, "Ada").ok is yes, "the first hero is stored"
-dup = saveUnique heroes, "Ada"
-check dup.code is 11000 and dup.name isnt "ValidationError", "a duplicate unique hero is code 11000, not a validation error"
-
-applyUpdate = (existing, body, options) ->
-  if options.replace
-    return {
-      title: body.title
-      status: body.status
-      hero: body.hero
-    }
-  next =
-    title: existing.title
-    status: existing.status
-    hero: existing.hero
-  if body.title isnt missing
-    next.title = body.title
-  if body.status isnt missing
-    next.status = body.status
-  if body.hero isnt missing
-    next.hero = body.hero
-  if options.runValidators
-    unless next.title
-      return {
-        error: "ValidationError"
-      }
-    if ["open", "done", "failed"].indexOf(next.status) is -1
-      return {
-        error: "ValidationError"
-      }
-  next
-current =
-  title: "Ring the bell"
-  status: "open"
-  hero: "Ada"
-stripped = applyUpdate current, {
-  status: "done"
-}, {
-  replace: yes
-  runValidators: no
-}
-check stripped.title is missing, "a replacement drops fields the body did not send"
-skipped = applyUpdate current, {
-  status: "nope"
-}, {
-  replace: no
-  runValidators: no
-}
-check skipped.status is "nope", "without runValidators the enum is skipped"
-kept = applyUpdate current, {
-  status: "done"
-}, {
-  replace: no
-  runValidators: yes
-}
-check kept.title is "Ring the bell" and kept.status is "done", "a validated set keeps the other fields"
-
-httpFor = (err) ->
-  if err.name is "CastError"
-    return 400
-  if err.code is 11000
-    return 409
-  if err.name is "ValidationError"
-    return 400
+reply = (err) ->
+  return 400 if err.name is 'CastError' or err.name is 'ValidationError'
+  return 409 if err.code is 11000
   500
-check httpFor({
-  name: "CastError"
-}) is 400, "cast maps to 400"
-check httpFor({
-  code: 11000
-}) is 409, "duplicate key maps to 409"
-check httpFor({
-  name: "ValidationError"
-}) is 400, "validation maps to 400"
-present "ok: checkpoint-4-6"
+
+create = (title :: String, hero :: String, status = 'open') ->
+  unless title.trim() and status in allowed
+    return reply {name: 'ValidationError'}
+  forEvery card in board
+    return reply {code: 11000} if card.hero is hero
+  number = String(board.length + 1).padStart 24, '0'
+  board.push {id: number, title: title.trim(), status: status, hero: hero}
+  201
+
+read = (id :: String) ->
+  unless /^[a-fA-F0-9]{24}$/.test id
+    return reply {name: 'CastError'}
+  forEvery card in board
+    return 200 if card.id is id
+  404
+
+edit = (card :: Card, status :: String, runValidators :: Boolean) ->
+  if runValidators and status not in allowed
+    return reply {name: 'ValidationError'}
+  card.status = status
+  200
+
+check create('   ', 'Ada') is 400 and board.length is 0, 'blank title refused'
+check create(' Ring the bell ', 'Ada') is 201, 'Ada claims the bell'
+quest = board[0]
+check quest.status is 'open', 'omitted status defaults to open'
+check create('Find the key', 'Ada') is 409 and board.length is 1, 'one card for Ada'
+check read('nope') is 400, 'bad id'
+check read('000000000000000000000000') is 404, 'valid id with no match'
+check read(quest.id) is 200, 'Ada can still read her card'
+check edit(quest, 'done', yes) is 200 and quest.title is 'Ring the bell', 'patch keeps title'
+check edit(quest, 'nope', yes) is 400 and quest.status is 'done', 'bad patch leaves done intact'
+copy = {quest...}
+edit copy, 'nope', no
+check copy.status is 'nope', 'unchecked patch skips the enum'
+copy = {status: 'done'}
+check copy.title is missing, 'replacement loses the title'
+present quest.hero, quest.title, quest.status
+present 'ok: checkpoint-4-6'
 ```
 
-The checkpoint is the keeper's rules as data: cast, enum, default, duplicate key, replacement versus a validated set. The curls against MongoDB are what prove the index actually exists. Both have to agree.
+![](checkpoint:checkpoint-4-6)
+
+Try changing just the `yes` in the rejected edit to `no`. Which check stops the program? Restore it. Change the 409 branch to 400. Why does a different check fail this time? The program lets you rehearse the decisions. The driver output and the requests are your evidence about the real keeper.
 
 ## Where it breaks
 
@@ -437,65 +492,107 @@ The checkpoint is the keeper's rules as data: cast, enum, default, duplicate key
 
 ### Cast error
 
-An id that is not 24 hex characters throws before the find. `GET /quests/new` will do this the moment you add an HTML form at that path, and `GET /quests/nope` does it today. The stack names `CastError` and the path `_id`. If your error handler treats every throw as 500, the client sees a server failure for a typo in the URL.
+A visitor shows you a receipt from the old counter, `/quests/1`. The parameter is a string, just like the new ones. It doesn’t have the 24 hexadecimal characters needed for this ObjectId lookup. Mongoose calls the conversion a **cast**. Look for `CastError` and the path `_id`. Check the 400 branch before you touch the database.
 
-Branch on `err.name is 'CastError'` and send 400. Do not catch it by converting every exception into 404. A down database is not a missing quest. Also do not "fix" it by skipping `findById` whenever the string looks short and then falling off the end of the handler without a response. That is a hang. Send the 400.
-
-A separate bug wears the same name. You stored ids as strings you invented, and you are querying `_id` with them, or you are querying a field called `id` that is not stored. The cast succeeds only when the string is 24 hex characters. Your old `1`, `2`, `3` identifiers will cast-fail, correctly, because they are not ObjectIds. Use the `_id` the database assigned.
+A 404 with `quest not found` is different. Compare the id in the URL to the one in the receipt and check the database name in the driver output. A 404 with `No such path` came from the fallback. Check the method and the router mount. If you get 500, try `/health` and inspect the server terminal. A running Express process can answer a health check even when a database operation fails.
 
 ### Duplicate key
 
-`E11000`, which you read as `error.code is 11000`, is a conflict. The second hero with the same name failed because `hero` is unique. It is a 409, not an explosion, and not a `ValidationError`. If you only handle `ValidationError`, this one falls through to 500 and the log looks like MongoDB is broken. MongoDB did the thing you asked: it refused the write.
+If the second application produces 500, check that you compared `err.code` to the **number** `11000`. A search for `ValidationError` won’t catch a database conflict. If the first one produces 409, see who was already on the board. Restarting the server gives that hero no new rights.
 
-If the second insert succeeds, the index is missing. `unique: yes` in the schema file does not rewrite documents already stored, and it does nothing until the index build runs. Restart the process so the model connects and builds indexes, or create the index through the driver runner from last session. Read the build error first. If it reports duplicate keys, identify the conflicting practice records, resolve the duplicate and verify the index before retrying.
+What if both were accepted? Compare the actual stored names, including capitalization. Check the database name, then look for the unique index with the driver. Did you start the right server? Did it wait for initialization? If the index build itself fails because old documents share a name, leave them alone. Choose a fresh practice database and verify the index there before repeating the experiment.
 
-Do not catch `11000` and then `create` again with the same hero. The second try fails the same way. Answer 409 and stop.
+One more clue is a collision between two apparently unassigned cards. Inspect the field itself. A sparse index skips an absent key. Two stored empty strings still compare equal. Find the line that skips blank heroes before the model sees them.
 
 ### Update strips fields
 
-A partial replacement can drop fields. A separate problem arises when an update omits `runValidators` and saves an invalid value. You can see the drop in the shell: after a replace, `title` is gone and `status` is whatever the body contained. You can see the skip when `status` is `nope` and the document saved anyway, because update validators never ran.
+If a PATCH shows the old status but a fresh read shows the new one, check `returnDocument`. If the bad status survives a fresh read, check `runValidators`. If the title vanished, look for a replacement. Three symptoms, three places to look.
 
-Stop passing the raw body. Copy the allowed paths into a new object. Call `findByIdAndUpdate` with `{ new: yes, runValidators: yes }`. If a form sends only the title, the status must still be on the document afterward. Curl the `GET` and look. If you truly meant to replace, require every field and reject the request before the write when one is missing. An update that returns the pre-image because you forgot `new: yes` is a cousin: the database may be right while the response is the old document. Read the document back with `findById` when you are unsure which of the two you returned.
+See the last two failures yourself without weakening the live route. In B, save this as a temporary `keeper-compare.mamba` in the same project. Confirm the database name with the read-only check first. This program creates its own unassigned practice document, uses only the id it receives and removes that document in `regardless`. It takes no id from you.
+
+```mamba
+grab 'dotenv/config'
+grab mongoose from 'mongoose'
+grab Quest from './quest-model.mamba'
+
+compare = ->
+  scratch = waitForIt Quest.create title: 'Practice copy'
+  id = scratch._id
+  attempt
+    waitForIt Quest.findByIdAndUpdate id, {status: 'nope'}
+    changed = waitForIt Quest.findById id
+    present changed.title, changed.status
+    waitForIt Quest.findOneAndReplace {_id: id}, {status: 'done'}
+    replaced = waitForIt Quest.findById id
+    present replaced.title, replaced.status
+  regardless
+    waitForIt Quest.findByIdAndDelete id
+
+attempt
+  waitForIt mongoose.connect process.env.MONGODB_URI
+  waitForIt Quest.init()
+  waitForIt compare()
+regardless
+  waitForIt mongoose.disconnect()
+```
+
+Run `npx mamba --strict keeper-compare.mamba`. Expect `Practice copy nope` on the first line and `undefined done` on the second. The unchecked update changed one field. The unchecked replacement kept the id and lost the title. With validation enabled, an incomplete replacement can fail instead. If you ever offer a true full replacement, build a complete document from approved fields, require the title and validate the replacement.
+
+![](checkpoint:compare)
+
+Run `npx mamba --strict keeper-check.mamba` one last time. Look for one more quest than the starting count, the same Ada id and no leftover practice copy. Leave the comparison program out of the commit.
 
 ## Your turn
 
-1. `npm install mongoose`. Put the schema and model in `quest-model.mamba`; it replaces `quests-model.mamba`, and it exports the Mongoose model and nothing else. Delete the array and its functions. Write `.env` with `MONGODB_URI`, add `.env` to `.gitignore`, and connect from `process.env.MONGODB_URI` before `listen`, started with `npx mamba server.mamba`.
-2. In `quests-router.mamba`, use `grab Quest from './quest-model'` and call `Quest.create`, `Quest.find`, `Quest.findById`, `Quest.findByIdAndUpdate`, and `Quest.findByIdAndDelete` from the handlers. Every call is awaited.
-3. Teach the error handler the three names: `CastError` to 400, code `11000` to 409, `ValidationError` to 400.
-4. Create a quest with no `status` in the body. Read it back. The stored status is `open`.
-5. Create a second quest with the same hero. Confirm 409, then confirm the collection has one such document.
-6. Curl a non-hex id and confirm 400. Curl a hex id you never inserted and confirm 404.
-7. Patch `status` to `done` and confirm `title` remains. Patch `status` to `nope` and confirm 400 and that the stored status did not change.
-8. In a branch you do not commit, try `findOneAndReplace` with a partial body once, observe the dropped title, and revert.
-
-If validation never runs, you are calling an update without `runValidators`, or you are writing with the driver and bypassing the model. Stay on the model methods above until you can say which line rejected the bad status.
+1. Close the code and draw the trip from the JSON title to a stored document and back to a card. Mark where the stored `_id` becomes a public `id` and where the URL parameter goes back into a lookup. Open the files and check your drawing.
+2. Send a title containing three spaces, then a number, then a good title with status `nope`. Predict all three 400 bodies. Which mistake did the route catch before the model? Verify the count.
+3. Send a PATCH with only `{"id":"1"}` to your card. Then send `{"title":" Ring the bell ","id":"1"}`. Explain why the first edit fails and the second can succeed without changing the address.
+4. Create two new practice cards with no hero at the same time on the board. Give one a blank hero string, leave the field out of the other and inspect both stored documents. Read each back before removing just those two by their issued ids.
+5. Give a classmate your original two paper cards. Ask them to identify the one field the index sees and predict the result if the first job is marked `failed`. Leave the live card at `done`.
 
 ### Full-stack build, chapter 4: add a persistence boundary
 
-The minimal `fullstack-lab` has no models or database. After completing this lesson, add a model for fictional notes or quests, using the validation and storage boundaries you just learned. Choose the stored fields, calculated values and references before writing the model. Record that design in `FULLSTACK-BUILD.md`.
+Switch to the separate `~/projects/fullstack-lab` starter from 4.1. If you’re waiting for that starter, keep this exercise with your setup notes and continue to the guild quest.
 
-Test a valid record, invalid input and a missing identifier. If you begin with an in-memory store, restart the process and confirm the test record disappears. If you choose MongoDB, use a dedicated practice database and repeat the restart test. A passing memory-store test does not prove database indexes or transactions.
+Add a server-side model for fictional notes or quests. Start the models row of `FULLSTACK-BUILD.md` before writing it. For example, store a note’s text, calculate its character count when asked and leave the author reference out until you have authors. Which value would go stale if you stored it separately and somebody edited the text?
 
-Keep database access on the server. The existing greeting should still work without exposing configuration to the browser.
+Give the model a way to create and find a record. Test a real sentence, a blank one and a lookup for an absent id. Record the results and the commands. Stop the process, start again and look for the successful id. If you chose an array, expect it to be gone. If you chose MongoDB, use a separate local practice database for this project and confirm the record survives. A memory test can’t tell you whether a database index exists.
+
+Keep the model and its connection settings out of the browser code. Run the starter tests and visit the greeting again. Save the results beside your design, then return to `~/projects/guild-door`.
 
 ## The quest
 
 ![](diagram:session-4-6/fig3-evidence)
 
-Write `KEEPER.md` beside `quest-model.mamba`. Include the schema, in a fence, and then the evidence from your own curls:
+Write `KEEPER.md` beside the model. Paste your schema in a code block. Add a small table with a row for each question below. Give the request, the observed status, the response detail that settled it and what you found in storage.
 
-- The request that omitted `title`, the status code, and a `mongosh` find that shows nothing new was inserted.
-- The `_id` you created, the `GET` that returned it, and the `status` value that defaulted to `open`.
-- The second create with the same hero, the `409`, and the `code` you branched on.
-- The bad id that returned 400, and the well-formed missing id that returned 404.
-- The update options you passed, and a sentence that says what `findOneAndReplace` did to the fields you left out.
+- What stopped the application with no title? Include the before and after counts from the driver.
+- Which stored `_id` became the public `id`? Include the default status and the read after restart.
+- Which two addresses gave 400 and 404? Which one reached a lookup?
+- What did each PATCH return? Give both update options and the result of a fresh read. Add a sentence about the missing title in the replacement experiment.
+- Could Ada accept the second job? Include the HTTP status, MongoDB’s error code, the actual index and the count of her quests.
+- Which address stopped working after you removed the spare card? Which address kept working?
 
-The file should let a reader see that validators and the unique index are different mechanisms. One never reaches the collection. The other reaches MongoDB and comes back as `11000`. Commit the model, the router, the error handler, and `KEEPER.md`.
+End with a sentence for Ada in ordinary language. Then tell the guild which rule it would have to reconsider to let her take another job.
+
+Commit `quest-model.mamba`, `quests-router.mamba`, `server.mamba`, the read-only check, package files, any ignore-file change and your notes. Keep `.env` private.
+
+### What does the client know?
+
+For this optional test, make sure the guild server is running in A. In the Kofu [Models and collections guide](https://kofu.codecomeup.com/docs/models/), follow **Ask for the saved status** in a separate Kofu project. The program creates a card without a hero. It edits the card using the same PATCH route you tested for Ada. Cover the last two lines of the result. What would you expect the local copy to say?
+
+![](checkpoint:card)
+
+Read the line that calls `sync`. It stores the response in `reply`. Look for the next line that actually asks Kofu to refresh the model. The exercise removes its own card at the end. Ada’s quest stays on the board.
 
 ## Side quests
 
-The unique index you just asked MongoDB to build has a write cost worth reading about while the collection is small, and an ODM is not a different database: the documents are still documents once the calls start looking like objects.
+Read MongoDB’s [introduction to indexes](https://www.mongodb.com/docs/manual/indexes/). Sketch the work of adding a named quest when the collection already has an index on `_id` and another on `hero`. Which entry can the database skip for a quest with no hero? Explain the extra write cost to someone who only sees the faster search.
+
+Take a card from the HTTP list and find its document with `keeper-check.mamba`. Circle every difference in the two displays. Find the function responsible for choosing which fields a visitor sees. How could you change a label for visitors while leaving every stored record in place?
 
 ## Before next session
 
-Next session the server sends HTML. Seven routes, one resource, the name of the seven is INDUCES. The model you just wrote stays. The controller will render pages and redirect after a successful `POST`, because a browser form is not a JSON client. Read the routing guide's note about route order, and the method-override page, especially the part where a string getter reads the query and the part where a body field is only visible after `express.urlencoded`. Arrive knowing that `/quests/new` must be registered before `/quests/:id`, or the word `new` will be handed to `findById` and you will get the `CastError` you just learned, on a page that should have been a form. Stop the server with Ctrl-C when you are done. MongoDB stays up on its own.
+Stop the guild server with Ctrl-C. Keep MongoDB available and leave Ada’s record in `guild_keeper`. Next time the guild gets seven page routes, remembered as INDUCES. A browser will ask for an empty form at `GET /quests/new`. Imagine sending the word `new` to today’s `findById`. What status would you see?
+
+Read the Express [routing guide](https://expressjs.com/en/guide/routing.html) and [method-override guide](https://expressjs.com/en/resources/middleware/method-override.html). Draw the order you’d try for `/quests/new` and `/quests/:id`. Then find where a string getter looks for an override and which parser would have to run first if you wanted to read it from a form body.

@@ -2,147 +2,125 @@
 title: Heregex
 section: docs
 tier: fancy
-description: A regular expression written between triple slashes may be spread over several lines with spaces and comments, and may have values interpolated into it, so a long pattern can be read one piece at a time.
+description: Write a pattern across multiple lines, keep meaningful spaces and hashes, and interpolate fixed choices or literal labels.
 sessions: [3.19]
 go-deeper: ["MDN: Regular expressions — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions", "Book: 09 Regular Expressions", "Reference: Strings, ranges and regular expressions"]
 ---
 # Heregex
 
-A *regular expression* is a pattern for matching text, written between slashes: `/cats?/i` matches "cat" or
-"cats" in either case. Real patterns grow long, and a long pattern on one line is unreadable by anyone,
-including the person who wrote it. A *heregex* (a "here regex", after heredoc strings) is the same pattern
-between triple slashes, `///…///`, where spaces and line breaks are ignored and `#` starts a comment. You
-can lay the pattern out one piece per line, say what each piece is for, and interpolate values with `#{}`.
-It is still a regular expression underneath, with all the subtlety that implies.
+A **heregex** is a regular expression between triple slashes. Use the extra room to put a rule and its explanation on the same line. A shelf label like `BK-042` has two useful parts, the department and a three-digit number. Keep the leading zero so you can print the label again.
 
-> **If you already know JavaScript:** a heregex without interpolation compiles to an ordinary regex
-> literal with the whitespace and comments stripped; with interpolation it compiles to
-> `RegExp('…' + value + '…', 'flags')`.
+```mamba
+shelf = ///
+  ^ ([A-Z]{2})   # department code
+  -              # printed separator
+  (\d{3}) $      # keep all three digits
+///
+present shelf.source
+hit = shelf.exec 'BK-042'
+present hit[1], hit[2] if hit?
+```
+
+The output is `^([A-Z]{2})-(\d{3})$` followed by `BK 042`. The layout and comments have gone, and the two pairs of parentheses still capture the fields in order.
 
 ## Syntax
 
 | Form | Meaning |
 |---|---|
-| `/// pattern ///flags` | a regex; whitespace between pieces is dropped |
-| `# comment` inside | ignored up to the end of the line |
-| `#{expr}` inside | the value is spliced into the pattern text |
-| `\ ` (backslash, space) | a space that is part of the pattern |
-| flags `g i m s u y d v` | every JavaScript flag is accepted, on heregexes and plain regexes alike |
+| `/// pattern ///i` | Lay out a pattern and match without regard to case |
+| `# comment` outside a character class | Ignore the rest of this line |
+| `#{expression}` | Insert a value into the pattern when it is built |
+| `[ ]` or `\x20` | Match one ordinary space |
+| `\t`, `\s` | Match one tab, or any one whitespace character |
+| `\x23` | Match a literal hash |
+
+Between pieces, ordinary spaces and line breaks are formatting. Spaces inside a character class count. A literal tab in the pattern can also count, so use spaces to lay it out and spell a required tab as `\t`. Put the closing `///` on a new line after a comment. Anything on the same line after the comment marker belongs to the comment.
 
 ## Readable alternative
 
-For a short pattern the plain `/…/` literal is shorter and just as clear. The heregex is for the pattern
-that needs explaining, and the comments are the explanation.
+The plain regex for the shelf is short enough to read at a glance. Use the same examples to compare both versions when you change the layout.
 
 ```mamba
-# a plain literal for a short pattern
-present /^cats?$/i.test 'Cats'
-
-# fancy: heregex: the pattern is laid out one piece per line, with comments and an interpolated word (https://mambascript.org/docs/fancy/heregex)
-word = 'cat'
-plural = ///
-  ^ #{word}   # the word itself
-  s? $        # an optional plural
-///i
-present [plural.test('Cats'), plural.test('dog')]
+plain = /^([A-Z]{2})-(\d{3})$/
+spread = ///
+  ^ ([A-Z]{2}) -
+  (\d{3}) $
+///
+present plain.source is spread.source
+present plain.flags is spread.flags
+forEvery label in ['BK-042', 'bk-042', 'BK-42']
+  present label, plain.test(label), spread.test label
 ```
-It prints `true` and then `[ true, false ]`. The agent skill writes the comment shown above every heregex.
+
+The first two lines are `true`. Both forms accept only `BK-042`. Add `i` to the end of one pattern. The bodies still match, but the flags differ and the lowercase example now separates them.
 
 ## Examples
 
+**Build a choice from known fragments.** Two departments share a shelf. Their codes are controlled by the program.
+
 ```mamba
-word = 'cat'
-plural = ///
-  ^ #{word}   # the word itself
-  s? $        # an optional s
+codes = ['BK', 'AR']
+shelf = ///
+  ^ (#{codes.join '|'})   # one of our two codes
+  - (\d{3}) $             # fixed-width number
 ///i
-present plural.source
+present shelf.source, shelf.flags
+present _.map ['BK-042', 'ar-010', 'ZZ-001'], (label) -> shelf.test label
 ```
-It prints `^cats?$`: this is the pattern the engine actually sees, with every space and comment gone.
+
+You’ll see `^(BK|AR)-(\d{3})$ i` and `[ true, true, false ]`. The vertical bar is meant to be active pattern syntax. The parentheses keep both choices subject to the same anchors and number rule. Changing `codes` later won’t change this regex. Build it again to use the new codes.
+
+A fixed pattern like the first shelf example compiles to a regex literal. With a runtime value like `codes.join '|'`, MambaScript builds the pattern using `RegExp`. In either case `.source` shows the body, and `.flags` shows the options.
+
+**Keep punctuation literal.** A visiting department has the printed code `A+B`. Here the plus belongs to the label.
 
 ```mamba
-email = ///
-  ^ [^@\s]+     # the local part: anything but @ and whitespace
-  @             # the at sign
-  [^@\s]+       # the domain
-  \. [a-z]{2,}  # a dot and a top-level domain
-  $
-///i
-present (email.test addr forEvery addr in ['ada@guild.org', 'not an email'])
+code = 'A+B'
+escapeCode = (text :: String) :: String -> text.replace /[.*+?^${}()|[\]\\]/g, '\\$&'
+loose = /// ^ #{code} - \d{3} $ ///
+exact = /// ^ #{escapeCode code} - \d{3} $ ///
+forEvery label in ['A+B-042', 'AAAB-042']
+  present label, loose.test(label), exact.test label
 ```
-It prints `[ true, false ]`. Each line of the pattern is one idea, and the comment beside it is what a
-reader needs.
 
-```mamba
-price = ///
-  \$ (\d+) \. (\d{2})   # dollars, a dot, exactly two cents digits
-///
-present '$12.50'.match(price)[1..2]
-date = ///
-  ^ (\d{4})  # year
-  - (\d{2})  # month
-///
-present '2026-12'.match(date)[1..2]
-```
-It prints `[ '12', '50' ]` and then `[ '2026', '12' ]`: the capture groups work as in any regex.
-
-```mamba
-units = ['kg', 'lb']
-weight = ///^ (\d+) \s* (#{units.join '|'}) $///
-present '12 kg'.match(weight)[1..2]
-```
-It prints `[ '12', 'kg' ]`. The list of units is interpolated into the pattern, so adding a unit means
-adding to the list, not editing the pattern.
+The rows end in `false true` and `true false`. The raw plus repeats the preceding `A`. The helper adds a backslash before each regex metacharacter for this position, between an anchor and a dash. Inserting inside a character class has different rules. If you only need to check two codes for equality, use `is` directly.
 
 ## Where it breaks
 
-**A space is not a space.** Whitespace is dropped, so `/// hello world ///` matches "helloworld". A space
-that belongs in the pattern can be written `\ ` for a literal space or `\s` for any whitespace character.
+**The label lost a space.** A space in the layout disappears. A space in the value inserted later survives. The same timing explains why an inserted hash can survive as well.
 
 ```mamba
-spaced = /// ^ hello \  world $ ///
-present [spaced.test('hello world'), spaced.source]
+label = '# Art'
+joined = /// ^ \x23 Art $ ///
+printed = /// ^ \x23 [ ] Art $ ///u
+inserted = /// ^ #{label} $ ///
+present joined.test label
+present printed.test label
+present inserted.test label
+present joined.test '#Art'
 ```
-It prints `[ true, '^hello\\ world$' ]`.
 
-**`#` starts a comment, even when you meant the character.** To match a literal `#`, escape it: `\#`. The
-same goes for `#{`, which would start an interpolation.
+The results are `false`, `true`, `true` and `true`. In a plain regex you can write `/# Art/` directly. In a heregex `\#` and a backslash followed by a space work without Unicode mode, but those escapes are invalid with `u` or `v`. The hex forms `\x23` and `\x20` work across these modes.
+
+**A flag changed what the dots match.** Compare a line break and an emoji.
 
 ```mamba
-hashtag = /// \# (\w+) ///
-present '#mamba'.match(hashtag)[1]
+present /// ^ a . b $ ///.test 'a\nb'
+present /// ^ a . b $ ///s.test 'a\nb'
+present /// ^ . $ ///.test '😀'
+present /// ^ . $ ///u.test '😀'
 ```
-It prints `mamba`.
 
-**Interpolated text is pattern text, not literal text.** A value spliced in is read by the regex engine, so a
-`.` or `+` in it means what it means in a pattern. Escape user-supplied text before interpolating it.
+The results are `false`, `true`, `false` and `true`. The `s` flag allows a dot to cross a line break. The `u` flag lets a dot consume a whole Unicode code point. This emoji uses two UTF-16 code units.
 
-```mamba
-escape = (text) -> text.replace /[.*+?^${}()|[\]\\]/g, '\\$&'
-raw = 'a.b'
-loose = ///^ #{raw} $///
-exact = ///^ #{escape raw} $///
-present [loose.test('axb'), exact.test('axb'), exact.test('a.b')]
-```
-It prints `[ true, false, true ]`: the unescaped `.` matched any character.
-
-**Every flag works, and only real flags.** `s` lets `.` cross a line break, `u` reads Unicode code points,
-`d` records match indices; an unknown letter after the closing slashes is MS1017.
-
-```mamba
-present [///a . b///.test('a\nb'), ///a . b///s.test('a\nb'), ///^ . $///u.test('😀')]
-```
-It prints `[ false, true, true ]`.
+Both literal forms recognize `d g i m s u v y`. The JavaScript runtime must also support the option. Use each letter only once and choose at most one of `u` and `v`. Duplicate flags such as `gg` can produce MS1017. An unknown letter may instead be reported as an unexpected token after the closing slashes.
 
 ## In the course
 
-- 3.19 Regular expressions ([/learn/3-19-regular-expressions/](/learn/3-19-regular-expressions/)): patterns
-  from the first `/…/` to a commented heregex with interpolation.
+[3.19 Regular Expressions](/learn/3-19-regular-expressions/) tests a one-line command pattern and its commented equivalent against the same inputs.
 
 ## Go deeper
 
-- MDN: [Regular expressions guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions)
-  and the [flags](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/flags).
-- Smooth MambaScript, chapter 09 Regular Expressions ([/book/09-regular-expressions/](/book/09-regular-expressions/)).
-- Reference: [Strings, ranges and regular expressions](/docs/reference/#strings-ranges-and-regular-expressions);
-  Hard Parts: [Regular expressions](/docs/hard-parts/regular-expressions/); Basics: [Strings](/docs/basics/strings/).
+- MDN’s [regular expressions guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions) and [flag reference](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/flags)
+- Smooth MambaScript, [chapter 9, Regular Expressions](/book/09-regular-expressions/)
+- [Strings, ranges and regular expressions](/docs/reference/#strings-ranges-and-regular-expressions), [Regular expressions](/docs/hard-parts/regular-expressions/) and [Strings](/docs/basics/strings/)

@@ -16,6 +16,8 @@ reg = parseRegistry()
 examples = (p forEvery p in reg.available when p.template is 'T-EXAMPLE')
 checked = 0
 files = 0
+gallery = fs.readFileSync path.join(sources.PUBLIC, 'examples', 'index.html'), 'utf8'
+images = make Set()
 
 forEvery p in examples
   repo = p.repo
@@ -26,6 +28,12 @@ forEvery p in examples
   # Compilation is a build check; public examples never expose repository inventories.
   html = fs.readFileSync path.join(sources.PUBLIC, p.url.replace(/^\//, ''), 'index.html'), 'utf8'
   g.check not html.includes('class="code-tour"'), "#{p.id}: repository inventory exposed"
+  preview = html.match(/<figure class="example-figure"><img src="(\/assets\/examples\/[a-z-]+\.svg)\?[^"]+"[^>]* alt="[^"]+">/)
+  g.check preview? and gallery.includes(preview[0].split('>')[1] + '>'), "#{p.id}: missing shared illustration or alternative text"
+  if preview?
+    g.check fs.existsSync(path.join(sources.PUBLIC, preview[1])) and not images.has(preview[1]), "#{p.id}: missing or repeated illustration"
+    images.add preview[1]
+  g.check html.includes('data-run="/assets/src/examples/'), "#{p.id}: missing runnable example"
   checkJs = path.join repo, 'check.js'
   resolvable = no
   attempt

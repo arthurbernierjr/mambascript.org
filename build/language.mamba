@@ -1,0 +1,42 @@
+# Publish language pages with permanent redirects to the lab while keeping the full teaching build testable.
+grab fs from 'node:fs'
+grab path from 'node:path'
+grab assert from 'node:assert/strict'
+source = 'public'
+out = 'language-dist'
+lab = 'https://codecomeup.com'
+sessions = JSON.parse fs.readFileSync('public/save-sessions.json', 'utf8')
+assert.equal sessions.length, 79
+redirects = JSON.parse fs.readFileSync('public/redirects.json', 'utf8')
+fs.rmSync out, {recursive: yes, force: yes}
+exclude = ['learn', 'assets/src/learn', 'assets/live/learn']
+fs.cpSync source, out, {recursive: yes, filter: (item) -> path.relative(source, item) not in exclude}
+forEvery entry in fs.readdirSync(out, {recursive: yes}) when entry.endsWith('.html') or entry is 'sitemap.xml'
+  file = path.join out, entry
+  html = fs.readFileSync file, 'utf8'
+  html = html.replace /href="\/learn\//g, 'href="https://codecomeup.com/learn/'
+  html = html.replaceAll 'href="https://mambascript.org/learn/', 'href="https://codecomeup.com/learn/'
+  html = html.replace /<url>\s*<loc>https:\/\/mambascript\.org\/learn\/[^<]*<\/loc>[\s\S]*?<\/url>/g, '' if entry is 'sitemap.xml'
+  fs.writeFileSync file, html
+forEvery name in ['search-index.json', 'save-sessions.json']
+  file = path.join out, name
+  records = JSON.parse fs.readFileSync(file, 'utf8')
+  forEvery item in records when item.url.startsWith '/learn/'
+    item.url = lab + item.url
+  fs.writeFileSync file, JSON.stringify records
+runners = JSON.parse fs.readFileSync('public/runner-sources.json', 'utf8')
+forEvery key in Object.keys runners when key.includes '/learn/'
+  delete runners[key]
+fs.writeFileSync path.join(out, 'runner-sources.json'), JSON.stringify runners
+
+# Directory index fallback also works on static hosts that do not read redirects.json.
+forward = (url) ->
+  assert.match url, /^\/learn\/([a-z0-9-]+\/)?$/
+  target = lab + url
+  redirects[url] = target
+  directory = path.join out, url
+  fs.mkdirSync directory, {recursive: yes}
+  fs.writeFileSync path.join(directory, 'index.html'), "<!doctype html><html lang=\"en\"><title>Learn at Code Come Up</title><link rel=\"canonical\" href=\"#{target}\"><meta http-equiv=\"refresh\" content=\"0;url=#{target}\"><a href=\"#{target}\">Continue to the lesson at Code Come Up</a></html>"
+forward '/learn/'
+forward session.url forEvery session in sessions
+fs.writeFileSync path.join(out, 'redirects.json'), JSON.stringify redirects

@@ -6,9 +6,11 @@ description: Build a mental model of a Kofu application from its smallest compon
 ---
 # Kofu field guide
 
-Kofu 2.0.2 is a framework written in MambaScript. A framework coordinates when your application code runs. You supply a page, a description of what should appear and functions to handle changes. Kofu coordinates rendering, navigation and communication with the server.
+Kofu 2.0.3 is a framework written in MambaScript. A framework coordinates when your application code runs. You supply a page, a description of what should appear and functions to handle changes. Kofu coordinates rendering, navigation and communication with the server.
 
-Use Node.js 24 and run `npm install --save-exact mambascript@2.0.2 @codecomeup/kofu@2.0.2` in an empty project. Each example runs separately. The imports select different parts of the same Kofu package. Short lines labeled “Example in context” show calls from the implementation, including internal helpers. Start with [the Todo walkthrough](/docs/reference/inside-kofu/) for the complete sequence.
+Try [the live examples](https://kofu.codecomeup.com/examples/) in your browser, or follow a task from a click to a saved record in [the Todo walkthrough](/docs/reference/inside-kofu/).
+
+[Create the fullstack starter](#cli-and-scaffolding) with Node.js 22.15 or newer. In that project, save the collection, store and routing examples one at a time in `try.mamba` beside `package.json`. Run each with `npx mamba try.mamba`. The server action needs its own file. The short “Example in context” lines show calls inside Kofu and depend on surrounding code.
 
 ## Components
 
@@ -96,7 +98,9 @@ page = findPage '/tasks/7'
 present page.params.id
 ```
 
-The matcher converts the path value to the integer 7. Try a nonnumeric ID and inspect the validation failure. A parent layout can show the matching child with `Outlet @props`. Use `Link` for navigable links or `router.navigate` after a successful edit. A replacement navigation edits the current history entry. A normal navigation lets Back return to it.
+The matcher converts the path value to the integer 7. Change `/tasks/7` to `/tasks/tea` and run the file again. Expect `Invalid route parameters.` before the print statement runs.
+
+A parent layout can show the matching child with `Outlet @props`. Use `Link` for navigable links or `router.navigate` after a successful edit. A replacement navigation edits the current history entry. A normal navigation lets Back return to it.
 
 PRACTICE-routing
 
@@ -148,7 +152,15 @@ PRACTICE-mongo
 
 REFERENCE-starter
 
-**Scaffolding** creates the initial project files. In a terminal, `npx @codecomeup/create-kofu-app@2.0.2 coffee --template basic` creates the smaller shell. The `fullstack` template also supplies a greeting action. Run `cd coffee` and `npm install`. Set `PORT` in the project’s local `.env` file before starting the server.
+**Scaffolding** creates the initial project files. Choose a folder where `coffee` doesn’t already exist. Use `fullstack` for the greeting exercise. The smaller `basic` template gives you a counter instead.
+
+```bash
+npx @codecomeup/create-kofu-app@2.0.3 coffee --template fullstack
+cd coffee
+npm install
+```
+
+Save `PORT=3000` in a new file named `.env` beside `package.json`. Run `npm run dev` and open the address printed in the terminal. If that port is busy, choose another in `.env` and start again.
 
 | Location or command | What to expect |
 |---|---|
@@ -159,7 +171,7 @@ REFERENCE-starter
 | `npm install`, then `npm run dev` | Install project dependencies and run the development build. Refresh after a rebuild. |
 | `npm run build`, then `npm start` | Produce assets and run the built server with the required runtime configuration. |
 
-The development command uses the local port and supplies temporary session settings. Check your edit on the page by pressing **Say hello** after each refresh. Change the reply inside the `greet` function, below the comment lines that start with `#`.
+The development command supplies temporary session settings. With the original starter files, look for **Hello from Kofu.** Press **Say hello** to see **Hello again.** In `api/greeting.server.mamba`, change only `'Hello again.'` to `'Welcome back.'`. Save, wait for the rebuild and refresh. The first heading should stay the same. Click again to see your edit. Stop the server with Ctrl+C.
 
 A built server started with `npm start` needs three settings. `PORT` selects its listening port. `KOFU_ORIGIN` is the exact address visitors use, including the scheme, host and any nonstandard port, without a page path. `KOFU_SESSION_KEY` is a persistent secret generated from at least 32 random bytes. Set these in the server environment. Keep the key out of version control and browser code. If startup reports an invalid URL, check `KOFU_ORIGIN` before editing your routes.
 

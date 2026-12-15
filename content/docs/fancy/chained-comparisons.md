@@ -2,149 +2,95 @@
 title: Chained comparisons
 section: docs
 tier: fancy
-description: Write a range test the way mathematics does, lo < x < hi, with the middle value computed once; and learn why mixing directions, or ending the chain with is, says something other than it looks.
+description: Test a range with one expression, choose which endpoints count and predict which calls run.
 sessions: [3.1, 3.7, 3.15]
 go-deeper: ["MDN: Comparison operators — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators#relational_operators", "Book: 02 Basic MambaScript", "Reference: Operators"]
 ---
 # Chained comparisons
 
-A *chained comparison* puts one value between two tests: `18 <= age < 65` asks whether `age` is at least
-18 *and* under 65, in one breath. The compiler turns the chain into two comparisons joined by `and`, and
-the shared middle value is computed only once, so a function call in the middle runs a single time. The
-form reads well when the operators all point the same way and the chain is a range. It reads badly, and
-means something unexpected, when the operators point in different directions or when `is` joins the chain.
+A room reserved from hour 9 until hour 12 should be free for the next group at 12. Write `9 <= hour < 12`. A **chained comparison** tests each neighbouring pair, so the opening hour counts and the closing hour does not. Every pair must pass.
 
-> **If you already know JavaScript:** `a < b < c` is `a < b && b < c` with `b` cached in a temporary when
-> it is an expression. JavaScript's own `a < b < c` compares a boolean to `c`, which is why the chain is
-> not something you have seen before.
+> **If you already know JavaScript:** JavaScript would compare the boolean result of `9 <= hour` with `12`. MambaScript compares `hour` with both limits and joins the checks with logical AND.
 
 ## Syntax
 
-| Form | Meaning |
+| Form | Test |
 |---|---|
-| `lo < x < hi` | `lo < x and x < hi` |
-| `lo <= x <= hi` | both ends included |
-| `a > b > c` | descending: `a > b and b > c` |
-| `a < f() < b` | `f()` runs once; the chain compares its one result on both sides |
-| `a is b is c` | `a is b and b is c` (every comparison word can chain) |
-| `a < b < c < d` | any length; each neighbouring pair becomes one test |
-| `not (a < b < c)` | negate the whole chain with parentheses |
+| `low < x < high` | Both endpoints excluded |
+| `low <= x <= high` | Both endpoints included |
+| `high >= x > low` | Descending order, only the high endpoint included |
+| `a < b < c < d` | Three adjacent pairs in increasing order |
+| `a is b is c` | All equal by strict comparison |
+| `a isnt b isnt c` | Each adjacent pair differs. The ends can still match. |
+| `not (low <= x < high)` | Outside the whole range |
 
-Every comparison operator joins a chain: `<`, `<=`, `>`, `>=`, `is`, `isnt`, `aint`, `==` and `!=` (the
-last two are strict as well). There is no loose equality to chain.
+Use a chain for ordered values. Check the units and types first. Two strings use text order, so `'10' < '2'` is true. See [types and coercion](/docs/hard-parts/types-and-coercion/) before using values from a text field.
 
 ## Readable alternative
 
-Two comparisons and an `and`. It is one word longer and nobody has to know the chaining rule to read it.
-Use it whenever the two tests point in different directions.
+For a peak in a series, the middle value must exceed both neighbours. A chain like `before < peak > after` works, but two comparisons make it easier to identify the value under test.
 
 ```mamba
-age = 25
-# fancy: chained-comparisons: the two tests share the middle value, so this reads lo <= age and age < hi (https://mambascript.org/docs/fancy/chained-comparisons)
-present 18 <= age < 65
+isPeak = (before, peak, after) ->
+  peak > before and peak > after
 
-# the plain form says the same thing
-present age >= 18 and age < 65
+present isPeak 3, 8, 5
+present isPeak 3, 8, 8
 ```
-It prints `true` twice. The agent skill writes the comment above when a chain mixes directions, has more
-than two tests, or ends in `is` or `isnt`; a plain `lo < x < hi` range needs none.
+
+This prints `true`, then `false`. A tie with either neighbour rules out a peak. The two outside readings can be in either order.
 
 ## Examples
 
-```mamba
-age = 25
-present 18 <= age < 65
-present 0 < age <= 17
-present 1 < 2 < 3 < 4 < 5
-```
-It prints `true`, `false` and `true`.
+### Share a boundary between two bookings
 
 ```mamba
-lo = 1
-hi = 5
-present (lo < n < hi forEvery n in [0, 1, 3, 5, 6])
-present (lo <= n <= hi forEvery n in [0, 1, 3, 5, 6])
-```
-It prints `[ false, false, true, false, false ]` and `[ false, true, true, true, false ]`: the
-difference between `<` and `<=` at each end is exactly the two boundary values.
-
-```mamba
-calls = 0
-roll = -> calls += 1; 4
-present [1 <= roll() <= 6, calls]
-```
-It prints `[ true, 1 ]`. The die was rolled once, not twice; the compiler saved its result and compared
-the saved value on both sides.
-
-```mamba
-grade = (score) ->
+room = (hour) ->
   consider
-    when 90 <= score <= 100 then 'A'
-    when 80 <= score < 90 then 'B'
-    when 70 <= score < 80 then 'C'
-    otherwise 'F'
-present (grade s forEvery s in [95, 85, 72, 10])
-word = 'mamba'
-present 'a' <= word < 'n'
+    when 9 <= hour < 12 then "music"
+    when 12 <= hour < 15 then "art"
+    otherwise "free"
+
+forEvery hour in [8, 9, 11, 12, 15]
+  present hour, room(hour)
 ```
-It prints `[ 'A', 'B', 'C', 'F' ]` and `true`. Ranges of scores are the natural home of the chain, and
-the last line checks whether the lowercase word falls between `'a'` and `'n'` using UTF-16 code unit order.
+
+This prints `8 free`, `9 music`, `11 music`, `12 art` and `15 free`. At noon the first range ends exactly where the second begins.
+
+### Count how often a reading is taken
+
+```mamba
+readings = [7, 20]
+read = -> readings.shift()
+limit = ->
+  present "checked limit"
+  10
+
+present 0 < read() < limit()
+present readings
+```
+
+The output is `checked limit`, `true`, then `[ 20 ]`. The call to `read()` removed just one value. Both comparisons used that same `7`. Writing `0 < read() and read() < limit()` would consume a second reading for the upper check. To expand this chain safely, store the reading in a variable first.
 
 ## Where it breaks
 
-**`is` at the end of a chain joins the chain.** `1 < 2 is yes` does not ask whether the comparison is
-true. It compiles to `1 < 2 and 2 is yes`, and `2 is yes` is false. The same happens with `isnt`. To
-compare the result of a chain, wrap the chain in parentheses, or drop the `is yes` entirely, since the
-chain already is a yes-or-no value.
+**An extra comparison changes the question.** In `1 < x < 10 is yes`, the last test is `10 is yes`, which fails. Drop `is yes`. To reverse the whole answer, use `not (1 < x < 10)`. Without parentheses, `not` applies to the first operand.
 
-```mamba
-x = 5
-present 1 < x < 10 is yes
-present (1 < x < 10) is yes
-present 1 < x < 10
-```
-It prints `false`, `true` and `true`.
+**Check the spelling of inequality.** In MambaScript 2.0.3, `2 isnt 3 isnt 3` gives `false` because the last pair matches. Repeating `aint` instead gives `true`. The second comparison compares the first boolean result with `3`. Use `isnt` for chains. The symbolic spellings `==` and `!=` also chain and use strict comparison.
 
-**Mixed directions are legal and mean the pairwise tests, not a range.** `5 > 3 < 4` is
-`5 > 3 and 3 < 4`, which is true, and tells the reader nothing about where `5` sits relative to `4`. A
-chain only reads as a range when every operator points the same way.
+**Pairwise inequality can miss a repeat.** The test `2 isnt 3 isnt 2` passes. To check that three values are all different, also compare the first and third.
 
-```mamba
-present 5 > 3 < 4
-present 1 < 3 > 2
-present 1 < 2 > 1
-```
-It prints `true`, `true` and `true`; none of these is a range test.
+## Your turn
 
-**`not` needs parentheses to cover the chain.** `not 1 < 2 < 3` applies `not` to the `1` first. Write
-`not (1 < 2 < 3)`.
+Change the readings to `[0, 7]`. Will the message from `limit()` appear? Run the example, then change only the first `<` to `<=` and run it again.
 
-```mamba
-present not (1 < 2 < 3)
-present not (3 < 2 < 1)
-```
-It prints `false` and then `true`.
-
-**`is` chains compare neighbours, nothing more.** `a is b is c` is true only when all three are the same
-value; `1 is 1 is 2` is false because `1 is 2` fails. It does not mean "`a is b` equals `c`".
-
-```mamba
-present 1 is 1 is 1
-present 1 is 1 is 2
-present 3 is [1, 2, 3].length is 3
-```
-It prints `true`, `false` and `true`.
-
-**The middle value is cached, the ends are not.** Each operand runs at most once. If an earlier comparison fails, the rest of the chain is skipped. A chain of four values has two shared operands.
+**Check your answer.** With zero excluded, the first comparison fails and the chain stops. You see `false` and `[ 7 ]`. Including zero lets the upper check run, so you see `checked limit`, `true` and `[ 7 ]`.
 
 ## In the course
 
-- 3.1 Mana Basics ([/learn/3-1-mana-basics/](/learn/3-1-mana-basics/)): comparison operators and the
-  first `if`.
-- 3.7 Words instead of symbols ([/learn/3-7-words-instead-of-symbols/](/learn/3-7-words-instead-of-symbols/)):
-  `is`, `isnt` and why there is nothing loose to chain.
-- 3.15 Types and coercion ([/learn/3-15-types-and-coercion/](/learn/3-15-types-and-coercion/)): what
-  `<` does to strings and mixed types before it compares.
+- [3.1 Mana Basics](/learn/3-1-mana-basics/) gives you a reputation ladder. Try a score on each side of a threshold.
+- [3.7 Words Instead of Symbols](/learn/3-7-words-instead-of-symbols/) covers the words for equality and inequality.
+- [3.15 Types and Coercion](/learn/3-15-types-and-coercion/) explains why converting score text matters before comparing it.
 
 ## Go deeper
 

@@ -17,11 +17,11 @@ A **compiler** translates what you write into JavaScript. Browsers and a program
 
 ```text
 node -v
-npm install --global mambascript@2.0.2
+npm install --global mambascript@2.0.3
 mamba -v
 ```
 
-Look for `2.0.2`. If the command is missing, reopen the terminal and try `mamba -v` again. You can also [install the compiler in a project](/docs/reference/mambascript-guide/) and use `npx mamba` inside it.
+Look for `2.0.3`. If the command is missing, reopen the terminal and try `mamba -v` again. You can also [install the compiler in a project](/docs/reference/mambascript-guide/) and use `npx mamba` inside it.
 
 ## A first program
 

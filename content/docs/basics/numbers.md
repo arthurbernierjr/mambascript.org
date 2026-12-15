@@ -2,145 +2,168 @@
 title: Numbers
 section: docs
 tier: basics
-description: How to write whole numbers, decimals, very large numbers and numbers in other bases, and the arithmetic you can do with them.
-sessions: [3.1, 3.15]
+description: Read numeric literals, divide whole amounts, format results and choose between Number and BigInt.
+sessions: [3.1, 3.15, 11.2]
 go-deeper: ["YDKJS: Types & Grammar ch2 — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch2.md", "MDN: Number — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number", "Book: 02 Basic MambaScript"]
 ---
 # Numbers
 
-A number is written the way you would write it on paper: `42`, `3.5`, `-7`. Long numbers may take an underscore between groups of digits so they stay readable (`1_000_000`), and a whole number that must never be rounded takes an `n` at the end (`9_007_199_254_740_993n`). The usual arithmetic signs work: `+ - * /`, `%` for the remainder of a division, and `**` for powers.
+Seven runners arrive for a relay. Each team needs three. You have enough for two teams and one runner left over. The division `7 / 3` gives you a single number. How do you get those two answers out of it?
 
-> **If you already know JavaScript:** these are JavaScript numbers (IEEE 754 doubles) and BigInts. Write `0.5` with a leading zero. The compiler drops digit separators. For powers, 2.0.0 and 2.0.1 use `Math.pow`. Version 2.0.2 emits native `**`, so `2n ** 3n` gives `8n`.
+Write ordinary numbers as `42`, `-7` or `0.5`. The usual arithmetic works on all three. For exact whole numbers beyond the safe range of an ordinary number, put an `n` after the digits to make a **BigInt**.
+
+> **If you already know JavaScript** — MambaScript uses JavaScript’s floating-point numbers and BigInts. Write a digit before the decimal point. The compiler removes digit separators. Version 2.0.3 emits native `**` for powers.
 
 ## Syntax
 
 | Form | Example | Value |
 |---|---|---|
 | Whole number | `42`, `-7` | 42, −7 |
-| Decimal | `3.5`, `0.25` (never `.25`) | 3.5, 0.25 |
-| Exponent | `2.5e-2`, `3e8` | 0.025, 300000000 |
+| Decimal | `3.5`, `0.25` | 3.5, 0.25 |
+| Power of ten | `2.5e-2`, `3e8` | 0.025, 300000000 |
 | Digit separators | `1_000_000`, `0b1010_1010` | 1000000, 170 |
 | Hexadecimal, binary, octal | `0xFF`, `0b1010`, `0o17` | 255, 10, 15 |
-| Big whole number (BigInt) | `10n`, `0xFFn`, `9_007_199_254_740_993n` | exact, any size |
+| BigInt | `10n`, `0xFFn` | 10n, 255n |
 
-Operators, from the ones that bind tightest: `**` (power), then `* / %`, then `+ -`. Compound forms update a variable in place: `total += price`, `hp -= damage`, `count *= 2`. `Math` holds the rest: `Math.floor`, `Math.round`, `Math.max`, `Math.sqrt`, `Math.random`.
+Powers (`**`) bind more tightly than multiplication, division and remainder (`*`, `/`, `%`). Addition and subtraction (`+`, `-`) come last. Use parentheses to change the grouping. For example, `2 + 3 * 4` gives `14` and `(2 + 3) * 4` gives `20`.
 
 ## Examples
 
-```mamba
-present 42, 3.5, 2.5e-2, 0xFF, 0b1010, 0o17
-present 1_000_000
-```
-Prints `42 3.5 0.025 255 10 15` and then `1000000`. The separators and the other bases are for the person reading the source; the value is the same number.
+### Count full teams and reserves
 
 ```mamba
-present 7 + 2, 7 - 2, 7 * 2, 7 / 2
-present 7 % 3, Math.floor(7 / 3)
-present 2 ** 10
+runners = 7
+teamSize = 3
+teams = Math.floor runners / teamSize
+reserves = runners % teamSize
+present teams, reserves
+present teams * teamSize + reserves is runners
 ```
-Prints `9 5 14 3.5`, then `1 2`, then `1024`. Division gives a decimal; for "how many whole times" use `Math.floor`, and for "what is left over" use `%`.
+
+This prints `2 1` and `true`. For these positive counts, `Math.floor` rounds the quotient down to the number of full teams. The remainder operator `%` tells you how many runners are left. Try eight runners and then nine. Which answer changes on the eighth arrival? Which changes on the ninth?
+
+### Read the same number in different ways
 
 ```mamba
-hp = 100
-hp -= 30
-hp -= 80
-present hp
-present Math.max hp, 0
+present 16, 0x10, 0b10000, 0o20, 2 ** 4
+present 1_000, 1e3
+present Number('1000'), Number '1_000'
 ```
-Prints `-10` and then `0`. Compound assignment reads as "take 30 off hp"; `Math.max` clamps a value that must not go below zero.
+
+The first line prints five copies of `16`. The next prints `1000 1000`. The last prints `1000 NaN`. The compiler understands underscores between digits in your source. The runtime reader `Number` receives the actual characters of a string, including any underscores. If a form accepts only decimal digits, check the spelling on the form before converting it.
+
+### Update the available places
 
 ```mamba
-price = 4.25
-quantity = 3
-subtotal = price * quantity
-tax = subtotal * 0.08875
-present subtotal, tax
-present "total: $#{(subtotal + tax).toFixed 2}"
+places = 12
+places -= 7
+places += 2
+present places
+requests = 9
+present Math.max 0, places - requests
+present places
 ```
-Prints `12.75 1.1315625` and then `total: $13.88`. `toFixed 2` rounds to two decimal places and gives back text, which is what you want for display.
+
+You get `7`, `0` and `7`. The first two updates reserve seven places and release two. `places += 2` means `places = places + 2`. The call to `Math.max` shows how many places would remain if you filled as many requests as possible. You’d have to assign that result to `places` to change it.
+
+### Keep a count separate from its label
 
 ```mamba
 orders = [
-  {item: "tea", quantity: 2, price: 2.5}
-  {item: "cake", quantity: 1, price: 4.75}
-  {item: "soup", quantity: 3, price: 3.2}
+  {item: 'tea', quantity: 2, cents: 250}
+  {item: 'cake', quantity: 1, cents: 475}
+  {item: 'soup', quantity: 3, cents: 320}
 ]
 
 total = 0
 items = 0
 forEvery order in orders
-  total += order.quantity * order.price
+  total += order.quantity * order.cents
   items += order.quantity
 
-present "#{items} items, $#{total.toFixed 2}, average $#{(total / items).toFixed 2}"
-present Math.round(total), Math.floor(total), Math.ceil(total)
+label = (total / 100).toFixed 2
+present total, typeof total
+present "#{items} items, $#{label}", typeof label
+present Math.floor(7.5), Math.round(7.5), Math.ceil 7.5
 ```
-Prints `6 items, $19.35, average $3.23` and then `19 19 20`. Running totals, an average, and the three ways to turn a decimal into a whole number (nearest, down, up).
+
+The till prints `1935 number` and `6 items, $19.35 string`. Counting in whole cents keeps this sum exact. `toFixed 2` makes text with two decimal places for the receipt. Add one more tea and check that the stored total rises by `250`.
+
+The final line gives `7 8 8`. `Math.floor` rounds down, `Math.round` takes the nearest integer with ties toward positive infinity, and `Math.ceil` rounds up. Replace all three examples of `7.5` with `-7.5`. You’ll get `-8 -7 -7`.
+
+### Did we lose a share?
+
+Three friends hold one share each. Sera formats each person’s percentage and gets three copies of the same number. Add the labels on paper. What happened to the last hundredth?
+
+```mamba
+holdings = [1, 1, 1]
+add = (sum, count) -> sum + count
+total = _.reduce holdings, add, 0
+show = (count) -> present (100 * count / total).toFixed 2
+show count forEvery count in holdings
+present total
+```
+
+Each label reads `33.33`. The three labels add up to `99.99`. The count still says `3`. Formatting produces text for the reader. Keep the original counts for your next calculation.
+
+In [The Noble Houses](/learn/11-2-the-noble-houses/), track Bran’s eight million shares across the columns. Which number changed when his percentage fell?
 
 ## Where it breaks
 
-**A decimal needs a digit before the point.** `.5` is a syntax error; write `0.5`:
+**A leading dot.** Both parsers reject `.5` as a number. Write `0.5`. The zero makes the decimal point unambiguous.
 
-```text
-app.mamba:1:8  SyntaxError  unexpected '.'
-```
+**The displayed result hides a difference.** Many decimal fractions have no exact binary representation. Inspect both the sum and its label.
 
 ```mamba
-half = 0.5
-present half * 2
+sum = 0.1 + 0.2
+present sum, sum is 0.3
+present sum.toFixed(2), typeof sum.toFixed(2)
+present 10 + 20 is 30
 ```
-Prints `1`. A leading `.` on a line means "continue the previous expression" in MambaScript, so a bare `.5` cannot be a number.
 
-**Decimals are approximate.** `0.1 + 0.2` is not exactly `0.3`, because the runtime stores numbers in binary and some decimals have no exact binary form. Compare money in cents, or round before comparing:
+This prints `0.30000000000000004 false`, `0.30 string` and `true`. Formatting a value for display leaves the original sum untouched. See [Numbers and precision](/docs/hard-parts/numbers-and-precision/) for comparing measurements and choosing a useful tolerance.
 
-```mamba
-present 0.1 + 0.2
-present 0.1 + 0.2 is 0.3
-present (0.1 + 0.2).toFixed(2) is "0.30"
-cents = 10 + 20
-present cents is 30
-```
-Prints `0.30000000000000004`, `false`, `true`, `true`. The Hard Parts page on [numbers and precision](/docs/hard-parts/numbers-and-precision/) has the whole story.
-
-**Whole numbers are exact only up to about 9 quadrillion.** Beyond the safe integer range, some whole numbers silently round to a neighbor. BigInt represents integers exactly. Keep the operands of arithmetic operations in the same numeric type:
+**Two large integers can look equal.** Every integer from `-Number.MAX_SAFE_INTEGER` through `Number.MAX_SAFE_INTEGER` has a distinct, exact representation as an ordinary number. Beyond those limits some neighboring integers round to the same value.
 
 ```mamba
 present Number.MAX_SAFE_INTEGER
-present 9007199254740993
-present 9007199254740993n
-present 10n * 10n
-present typeof 10n
+present 9_007_199_254_740_993
+present 9_007_199_254_740_993n
+present 2n ** 3n, 7n / 2n, -7n / 2n
 ```
-Prints `9007199254740991`, `9007199254740992` (rounded), `9007199254740993n` (exact), `100n`, `bigint`. Under `--strict`, `10n + 1` is a type error (MS2007) because the operands have different numeric types. In 2.0.0 and 2.0.1, use repeated multiplication for BigInt powers. Version 2.0.2 also supports `2n ** 3n`, which gives `8n`.
 
-**Text that is not a number becomes `NaN`, and `NaN` is not even equal to itself.** Check with `Number.isNaN`:
+You get `9007199254740991`, `9007199254740992`, `9007199254740993n` and `8n 3n -3n`. BigInt division discards the fractional part toward zero. Keep both operands in the same numeric type. Under `--strict`, `10n + 1` produces error `MS2007`. Write `10n + 1n` for a BigInt sum. On versions 2.0.0 and 2.0.1 use repeated multiplication for BigInt powers because those versions call `Math.pow`.
+
+**Conversion can accept too much or too little.** Check the entire field when the whole answer matters.
 
 ```mamba
-present Number("42"), Number("forty-two")
-present NaN is NaN
-present Number.isNaN Number("forty-two")
-present parseInt("42px"), parseFloat("3.5 kg")
-present 1 / 0, -1 / 0
+present Number(''), Number '42px'
+present parseInt('42px', 10), parseFloat '3.5 kg'
+present 1 / 0, -1 / 0, 0 / 0
+present Number.isNaN(NaN), Number.isFinite Infinity
 ```
-Prints `42 NaN`, `false`, `true`, `42 3.5`, `Infinity -Infinity`. `parseInt` and `parseFloat` read the leading number and ignore the rest; `Number` wants the whole text to be a number.
 
-**The remainder of a negative number is negative.** `-7 % 3` is `-1`, not `2`. For a wrap-around index, add the length before taking the remainder:
+Expect `0 NaN`, `42 3.5`, `Infinity -Infinity NaN` and `true false`. The prefix readers stop at the first character they can’t use. `Number` takes the entire string and treats empty or whitespace-only text as zero. Check for a blank first when zero and an unanswered field mean different things. For a result you can use as a count, also check that it’s a whole number in your allowed range.
+
+**A negative remainder can point outside a list.** The remainder takes the sign of the dividend. With a positive list length, take the remainder, add the length and take the remainder again.
 
 ```mamba
-present -7 % 3
-present ((-7 % 3) + 3) % 3
+length = 3
+offset = -7
+present offset % length
+present (offset % length + length) % length
 ```
-Prints `-1` then `2`.
+
+You get `-1` and `2`. The second answer is a usable index in a three-item list. Check for an empty list before doing this. A remainder with a divisor of zero gives `NaN` for ordinary numbers.
 
 ## In the course
 
-- 3.1 Mana Basics: Variables, Data Types, Operators, and Control Flow (/learn/3-1-mana-basics/)
-- 3.15 Types and coercion: `is` is strict, truthiness, `NaN`, why `==` also compares strictly (/learn/3-15-types-and-coercion/)
+- [3.1 Mana Basics](/learn/3-1-mana-basics/) introduces values, arithmetic and control flow.
+- [3.15 Types and Coercion](/learn/3-15-types-and-coercion/) checks a score before adding a bonus.
 
 ## Go deeper
 
-- You Don't Know JS: Types & Grammar, chapter 2 "Values" — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch2.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
-- MDN: Number — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number; BigInt — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/BigInt
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
-- The Hard Parts: Numbers and precision (/docs/hard-parts/numbers-and-precision/)
-- Reference: Numbers (/docs/reference/#numbers)
+- [You Don't Know JS, Types & Grammar, chapter 2, Values](https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch2.md). You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0.
+- MDN on [Number](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number) and [BigInt](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/BigInt)
+- [Smooth MambaScript, chapter 2](/book/02-basic-mambascript/)
+- [Numbers in the reference](/docs/reference/#numbers) and [Types and coercion](/docs/hard-parts/types-and-coercion/)

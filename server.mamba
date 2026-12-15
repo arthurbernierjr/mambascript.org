@@ -7,7 +7,7 @@ grab fs from 'fs'
 grab crypto from 'crypto'
 
 PORT = Number(process.env.PORT ? 31999)
-PUBLIC = path.join __dirname, 'public'
+PUBLIC = path.join __dirname, (if process.argv[2] is 'language' then 'language-dist' otherwise 'public')
 RAW_SRC = path.join(PUBLIC, 'assets', 'src') + path.sep
 
 readJson = (file :: String) ->
@@ -107,6 +107,6 @@ app.use (err, req, res, next) ->
   res.sendFile path.join(PUBLIC, '404.html'), (e) -> res.end() if e
 
 unless module.parent
-  app.listen PORT, -> present "mambascript.org running on http://localhost:#{PORT}"
+  app.listen PORT, process.env.HOST, -> present "mambascript.org running on http://localhost:#{PORT}"
 
 share {app, PAGE_CSP, INLINE_BOOT}

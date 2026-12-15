@@ -25,6 +25,11 @@ interop = [
 projects = [
   'getify/You-Dont-Know-JS'
   'auth0/node-jsonwebtoken'
+  'motdotla/dotenv'
+  'actions/checkout'
+  'actions/setup-node'
+  'actions/upload-artifact'
+  'forwardemail/supertest'
   'webpro/awesome-dotfiles'
   '$account/hall-api.git'
   '$account/hall-client.git'

@@ -16,7 +16,7 @@ Try the first example in the [playground](/examples/playground/). To use the exa
 mkdir cafe-notes
 cd cafe-notes
 npm init -y
-npm install --save-exact mambascript@2.0.2
+npm install --save-exact mambascript@2.0.3
 ```
 
 Save one complete example at a time in `bill.mamba`. Run `npx mamba bill.mamba` from that folder. The command uses the compiler installed in this project. Choose a topic below, predict its result, then try the small change before you open the answer.

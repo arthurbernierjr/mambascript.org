@@ -8,39 +8,66 @@ go-deeper: ["YDKJS: Get Started ch1 — https://github.com/getify/You-Dont-Know-
 ---
 # Start here
 
-MambaScript is a programming language that reads like short English sentences: `forEvery order in orders`, `panic 'no port given'`, `if user exists then welcome user`. You write a `.mamba` file, the `mamba` command turns it into JavaScript (the language every web browser and the Node runtime already understand) and runs it. You never have to look at the JavaScript, but it is always there, and these pages show it next to every example so nothing is hidden.
+MambaScript lets you write instructions such as `forEvery order in orders` and `if user exists then welcome user`. The compiler turns those instructions into JavaScript. The `mamba` command can run that JavaScript with Node.js or show you what it generated.
 
-> **If you already know JavaScript:** every construct on these pages compiles to plain JavaScript you can read; the "If you already know JavaScript" aside on each page names the equivalent in one or two sentences, and the compiled output sits beside each example.
+## Your first program
 
-## Syntax
-
-The whole language rests on four habits. Each has its own page; this one shows them together.
-
-| Habit | What it means | Page |
-|---|---|---|
-| Indentation makes blocks | the lines indented under `if`, `forEvery` or a function belong to it; there are no braces | [Indentation](/docs/basics/indentation/) |
-| Words instead of symbols | `is`, `and`, `not`, `yes`, `nothing` where other languages use `===`, `&&`, `!`, `true`, `null` | [Words instead of symbols](/docs/basics/words-instead-of-symbols/) |
-| First assignment declares | `score = 0` creates `score`; there is no declaration keyword | [Variables](/docs/basics/variables-and-assignment/) |
-| Everything is an expression | an `if`, a loop or an `attempt` can be the value you assign or return | [if, unless, otherwise](/docs/basics/if-unless-otherwise/) |
-
-How to read these docs: the docs come in three tiers. **Language Basics** (this tier, 31 pages) covers everything you need to write a complete program; read them in order the first time, then use them as a lookup. **The Hard Parts** are the places where a sentence has to slow down: scope, `this`, coercion, asynchrony, generators. **Fancy Stuff** holds the powerful forms that are harder to read; the style guide asks you to put a comment above each one. Every page has the same shape: a plain summary, the syntax, runnable examples with their compiled JavaScript, the ways it breaks, the course sessions that use it, and where to go deeper.
-
-Save the first example below as `hello.mamba`. Install the compiler, then try the commands that follow.
-
-```bash
-npm install -g mambascript     # needs Node 18 or newer, nothing else
-mamba hello.mamba              # run a file
-mamba -c -p hello.mamba        # print the JavaScript it becomes
-mamba init my-app              # start a project
-mamba                          # an interactive prompt (type a line, see its value)
-```
-
-## Examples
+Open the [playground](/examples/playground/), replace the sample with this line and select **Run**.
 
 ```mamba
 present "Hello, Mamba"
 ```
-Prints `Hello, Mamba`. `present` is the word for "show this on the screen"; it takes any number of values.
+
+Look for `Hello, Mamba` in the output. Change the greeting and run it again. `present` displays one or more values.
+
+### Run a file on your computer
+
+The compiler needs Node.js 18 or newer. Choose Node.js 22.11 or newer if you plan to try the [web starters](/docs/basics/project-templates/) too. Check your version with `node -v`. The terminal commands here use Bash.
+
+Open a terminal in the folder where you keep your projects. Make a new practice folder and install MambaScript 2.x there. The last command lets this Bash session find the project's `mamba` and `mambascript` commands.
+
+```bash
+mkdir mamba-practice
+cd mamba-practice
+npm init -y
+npm install mambascript@2
+export PATH="$PWD/node_modules/.bin:$PATH"
+```
+
+When you open a new Bash terminal, return to `mamba-practice` and repeat the `export` line. You can also use `npx mamba` inside the folder. If you prefer the browser, the first four programs work in the playground.
+
+Save the greeting above as `hello.mamba` in your practice folder. Run these commands there.
+
+```bash
+mamba -v
+mamba hello.mamba
+```
+
+Expect a 2.x version, such as `MambaScript 2.0.1`, and then `Hello, Mamba`. To see the generated JavaScript without running the file, use `mamba -c -p hello.mamba`.
+
+> **If you already know JavaScript**, select the JavaScript tab beside a MambaScript example to see what the compiler generated.
+
+### Two optional next steps
+
+- Type `mamba` to open an interactive prompt. Try `1 + 1`, then type `.exit` to return to the shell.
+- Run `mamba init my-app` to create a command-line project in a new folder. Follow the [command line guide](/docs/basics/command-line/) for dependency setup before starting a project.
+
+## Syntax
+
+These four patterns help you read the examples below.
+
+| Habit | What it means | Page |
+|---|---|---|
+| Indentation makes blocks | lines indented under `if`, `forEvery` or a function form its body | [Indentation](/docs/basics/indentation/) |
+| Words instead of symbols | `is`, `and`, `not`, `yes`, `nothing` where other languages use `===`, `&&`, `!`, `true`, `null` | [Words instead of symbols](/docs/basics/words-instead-of-symbols/) |
+| First assignment declares | `score = 0` creates `score` without a declaration keyword | [Variables](/docs/basics/variables-and-assignment/) |
+| Blocks can produce values | an `if`, a loop or an `attempt` can be the value you assign or return | [if, unless, otherwise](/docs/basics/if-unless-otherwise/) |
+
+Start with [Language Basics](/docs/basics/). The Hard Parts covers topics such as scope and asynchronous work. Fancy Stuff collects more advanced forms. Each page links to related course sessions and further reading.
+
+## Examples
+
+Try one program at a time. In the terminal, replace the contents of `hello.mamba`, save it and run `mamba hello.mamba` again.
 
 ```mamba
 player = "Ava"
@@ -72,6 +99,8 @@ present ava.name, ava.hp, ava.alive()
 ```
 Prints `Ava -10 false`. A `blueprint` describes what every player has and can do; `make` builds one; `@name` is "this player's name".
 
+Use Node.js for this last program. It asks the operating system to read a file that does not exist.
+
 ```mamba
 grab {readFile} from "fs/promises"
 
@@ -86,7 +115,7 @@ loadMenu = (file) ->
 menu = waitForIt loadMenu "menu-that-does-not-exist.txt"
 present menu.length
 ```
-Prints a warning `no menu: ENOENT` and then `0`. `grab` pulls a function in from a library, `waitForIt` pauses until a slow operation finishes, and `attempt` / `onFail` handles what goes wrong. This is a realistic shape for a real program, and every word in it is on one of the pages below.
+Prints a warning `no menu: ENOENT` and then `0`. `grab` pulls a function in from a library, `waitForIt` pauses until a slow operation finishes, and `attempt` / `onFail` handles what goes wrong. The empty list `[]` lets the program print a length even when reading fails.
 
 ## Where it breaks
 
@@ -96,7 +125,14 @@ Prints a warning `no menu: ENOENT` and then `0`. `grab` pulls a function in from
 app.mamba:2:3  SyntaxError  this line is indented but nothing opened a block
 ```
 
-The fix is to line the second line up with the first, or to end the first line with something that opens a block (`->`, `then`, `:`, `if …`). The [Indentation](/docs/basics/indentation/) page has the full rules.
+Line the second line up with the first if both should always run. For a condition, put the body under `if` like this.
+
+```mamba
+if yes
+  present 2
+```
+
+This prints `2`. To write it on one line, use `if yes then present 2`. A line ending in `then` needs a statement on that same line. The [Indentation](/docs/basics/indentation/) page has the full rules.
 
 **Reading a local variable before its first assignment gives `missing`.** Reading a completely undeclared name directly can throw a `ReferenceError`. Variables exist from the top of the function they are assigned in, so reading one before its first assignment gives `missing` (undefined) rather than stopping the program:
 

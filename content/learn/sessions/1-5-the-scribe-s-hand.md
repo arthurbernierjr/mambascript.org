@@ -1,9 +1,9 @@
 ---
 title: The Scribe's Hand
 subtitle: The Shell as a Language, and the Setup Script You Can Read
-hook: "Your dotfiles repo ships a seven-line setup script, and you can read every line of it. The full one has branches, a loop and a function, and you cannot read those yet. Today you learn the shell's sentence shapes one at a time, write down what each will print before you run it, and then assemble the script that sets up a new machine in one command."
+hook: "Your dotfiles script knows one shell. What happens if the next machine uses another? Write a prediction, test it and build a setup script you can explain line by line."
 read: 55
-artifact: "The full setup.sh in github.com/YOU/dotfiles, assembled from six miniatures you ran first, executable, committed, pushed, and proven on a fresh clone; plus a git_branch function in both rc files that puts the current branch in your prompt"
+artifact: "A full setup.sh assembled from five small scripts and tested on a fresh clone of your dotfiles, plus a sixth experiment that shows the current branch in both shell prompts"
 diagrams:
   - fig1-model
   - fig2-diagnosis
@@ -24,13 +24,13 @@ Today the shell stops being a list of commands and becomes a small language. It 
 
 > *The scribe did not write the spell. The scribe wrote the instructions for casting it, one line at a time, in a hand so plain that a stranger could follow them in the dark. The adventurer watched the scribe test every line on a scrap before it went into the book. "Why not write it all at once?" "Because the book will be read by someone who cannot ask me what I meant."*
 
-The box on this page is the same shell as Session 1.1's, with Session 1.4's pretend GitHub behind it, and it has a limit you need to know before you start: it reads one line at a time and does not know `if`, `case`, `while` or functions. It can run the variables, the bracket test, the short `&&` form, the files the loop reads, and the Git output the function wraps, and it can rehearse the fresh clone. The four sentence shapes themselves run on your machine, in your real terminal. That is not a gap in the lesson. It is the line between rehearsal and the real thing, drawn exactly where it falls, and every miniature below says which side of it you are on.
+**Use the right terminal.** Run the simulator boxes here. They start fresh each time, and their pretend GitHub, global settings and key commands stay here. The simulator can read one command at a time. It can show you the inputs to a loop, but the loop itself, `if`, `case` and functions need your own terminal. The numbered lab collects the local steps in order.
 
 ## The idea
 
 A shell script is a text file of commands that the shell reads top to bottom, exactly as if you had typed them. Session 1.2 gave you the shebang, `chmod +x`, `$(...)`, the arrows, and `&&`. Everything today is one of five additions to that, and every one of them is something you already do in English when you give instructions: name a thing, check a condition, choose between cases, repeat for each item, and give a routine a name.
 
-The method is the same for all six miniatures. Read the miniature. Write one line in a file called `predictions.txt` saying what you think it will print. Run it. Compare. A correct prediction means you can read the construct. A wrong one is better, because the difference between what you expected and what the shell did is the exact piece you were missing, and you find it in one minute instead of in a fifty-line script at midnight. The box runs the parts it can; the rest is three commands on your own machine, and the expected output is printed under each so you can check yourself.
+Start with `mkdir -p ~/dev-environment-practice/shell && cd ~/dev-environment-practice/shell` and `touch predictions.txt`. For each miniature, write one line in that file **before** reading the answer. Run the example, then mark the prediction and explain any surprise. A wrong prediction gives you a specific line to investigate while the script is still small. If you work through the numbered lab as you read, tick off each experiment there once.
 
 ![](diagram:session-1-5/fig1-model)
 
@@ -38,7 +38,7 @@ The method is the same for all six miniatures. Read the miniature. Write one lin
 
 `RC=.zshrc` stores the text `.zshrc` under the name `RC`. No spaces around the `=`; `RC = .zshrc` is a command called `RC` with two arguments, and the shell will tell you it cannot find it. `$RC` reads the value back, and `"$RC"` reads it back as one word even if the value contains spaces, which is why every path in the full script is wrapped in double quotes. Single quotes stop the dollar sign from working at all, so `'$RC'` is the three characters `$`, `R`, `C`, and nothing else.
 
-Two variables are already set when any terminal opens. `$HOME` is your home folder, the thing `~` expands to. `$SHELL` is the path of your login shell: `/bin/zsh` on a Mac, `/bin/bash` on Ubuntu and WSL, `/bin/bash` in the box. Session 1.1 had you print it; today the script reads it to make a decision. Two more matter inside a running script. `$0` is the name the script was started as, `./setup.sh` or `../dotfiles/setup.sh`, whatever you typed. `dirname` strips the last part of a path, so `dirname "$0"` is the folder the script lives in, written the way you typed it. `$(cd "$(dirname "$0")" && pwd)` turns that into an absolute path, and the `cd` inside `$(...)` happens in a copy of the shell, so it does not move you. That line is how the full script finds its own files no matter which folder you run it from.
+Check these two variables before you begin. `$HOME` is your home folder, the thing `~` expands to. `$SHELL` usually names your login shell, which can differ from the one running now. The box reports `/bin/bash`. Use `echo "$SHELL"` to predict what the script will choose on your machine. Session 1.1 had you print it; today the script reads it to make a decision. Two more matter inside a running script. `$0` is the name the script was started as, `./setup.sh` or `../dotfiles/setup.sh`, whatever you typed. `dirname` strips the last part of a path, so `dirname "$0"` is the folder the script lives in, written the way you typed it. `$(cd "$(dirname "$0")" && pwd)` turns that into an absolute path, and the `cd` inside `$(...)` happens in a copy of the shell, so it does not move you. That line is how the full script finds its own files no matter which folder you run it from.
 
 The first miniature, `m1.sh`, three lines under the shebang:
 
@@ -70,13 +70,13 @@ On your Mac the two lines of `./m1.sh` read `Your shell is /bin/zsh` and `I woul
 
 ### The question: `if`, the bracket, and the short form
 
-The shell's question is a command whose exit status is the answer. Every command returns a number when it finishes, zero for success and anything else for failure; `echo $?` prints the last one. `[ -f ~/.zshrc ]` is a command, spelled with an opening bracket, whose only job is to return zero if that path is an existing file and one if it is not. `-d` asks the same about a folder. The bracket is a command name, which is why it needs a space after it and a space before the closing `]`; glue it to `-f` and the shell goes looking for a program called `[-f`. The simulator in the last session used this short form in its temporary home folder:
+The shell's question is a command whose exit status is the answer. Every command returns a number when it finishes, zero for success and anything else for failure; `echo $?` prints the last one. `[ -f ~/.zshrc ]` is a command, spelled with an opening bracket, whose only job is to return zero if that path is an existing file and one if it is not. `-d` asks the same about a folder. The bracket is a command name, which is why it needs a space after it and a space before the closing `]`; glue it to `-f` and the shell goes looking for a program called `[-f`. Try this short form in your terminal.
 
 ```bash
-[ -f ~/.zshrc ] && cp ~/.zshrc ~/.zshrc.backup
+[ -f ~/.zshrc ] && echo "found ~/.zshrc"
 ```
 
-Read it as "if the file exists, then copy it". `&&` runs the right side only when the left side succeeded. `||` is its mirror: `[ -f ~/.zshrc ] || echo "no rc file"` runs the right side only when the left side failed. In `a && b || c`, the shell runs `c` if either `a` or `b` fails. Use `if` when the choice should depend only on `a`. The long form says the same sentence with room for more than one command on each side:
+Read it as "if the file exists, announce it". `&&` runs the right side only when the left side succeeded. `||` is its mirror: `[ -f ~/.zshrc ] || echo "no rc file"` runs the right side only when the left side failed. In `a && b || c`, the shell runs `c` if either `a` or `b` fails. Use `if` when the choice should depend only on `a`. The long form says the same sentence with room for more than one command on each side:
 
 ```bash
 #!/bin/bash
@@ -126,6 +126,8 @@ echo "$SHELL" | grep bash
 echo $?
 ```
 
+![](checkpoint:which-shell)
+
 `grep` with a word prints the line if it contains that word and returns zero, or prints nothing and returns one, so those two pairs are the two supported shells checked by hand: the simulator reports Bash and takes the second branch. In the full script the branch does not `echo`; it sets `RC`, and the rest of the script uses `$RC` without caring which shell picked it.
 
 ### The existence check: `command -v`
@@ -147,7 +149,6 @@ That is `m4.sh`, and `if` is exactly the shape from `m2.sh` with a different que
 which code
 echo $?
 which zsh
-echo $?
 type code
 which code > /dev/null && echo "code is here"
 which zsh > /dev/null || echo "no zsh on this machine"
@@ -175,7 +176,7 @@ wc -l < three.txt
 cat < three.txt
 ```
 
-`wc -l` counts lines, and `3` is the number of times the loop body will run. On your machine the output is `installing ritwickdey.LiveServer`, `installing eamodio.gitlens`, `installing pkief.material-icon-theme`, one per line. Swap the `echo` for `code --install-extension "$line"` and you have the script's loop; the quotes around `$line` are the variable rule from the first miniature.
+`wc -l` counts newline characters. Here every line ends with one, so you’ll see `3`. Check for `installing ritwickdey.LiveServer`, `installing eamodio.gitlens` and `installing pkief.material-icon-theme`, in that order. Now remove the final newline from a copy of the file and try again. `read` sets the variable but returns failure at the end of that last, unfinished line. The full script adds `|| [ -n "$extension" ]` so a nonempty final id still gets its turn. It skips blank lines and gives each installer its own empty input from `/dev/null` so it can’t eat the next id.
 
 ### The name: a function for the prompt
 
@@ -220,6 +221,8 @@ cd ~/lantern
 echo "[$(git branch 2>/dev/null)]"
 ```
 
+![](checkpoint:branch-name)
+
 Inside the repository `git branch` lists the branches with a star on the current one; the page's Git does not know `--show-current`, so the box shows the list and your machine shows the single name. Outside, `git branch` prints `fatal: not a git repository` and `2>/dev/null` swallows it, which is the empty pair of brackets. That silence is what the prompt shows in `~`, and the name is what it shows in `~/dotfiles`.
 
 What you should be able to draw on a napkin: a script is lines, top to bottom. A variable is a name for a string and `$` reads it. A test is a command whose exit status is the answer, `if` acts on it, and `&&` is the one-line `if`. `case` picks the first matching pattern. `while read` runs the body once per line of a file. A function gives lines a name. Every one of those is a thing you predicted and ran before it went into the script.
@@ -228,7 +231,7 @@ What you should be able to draw on a napkin: a script is lines, top to bottom. A
 
 One script, the full `setup.sh`, assembled from five of the six miniatures and run on a fresh clone of your own dotfiles. The sixth, the function, went into your rc files, and the script makes practice copies of those. The simulator rehearses the clone with its own short script; the full script runs on your machine, and that run is the demonstration.
 
-Run this script with Bash from your dotfiles repository. It copies the configuration to a separate practice file and preserves existing editor settings. Review the extension list before running it. The `set -e` line stops the script when a standalone command fails. `exit 1` explicitly stops on an unsupported shell.
+Read the script before you run it. It refreshes the practice copy from Session 1.4, leaves your startup files alone and only copies editor settings when the destination is missing. Save any changes you made to the practice copy elsewhere first. Review your extension list. Each entry authorises an installation. Keep one id per line and save the file with LF line endings. `set -e` stops the script on a failed standalone command. If an install fails, check the last id, correct it and rerun. `exit 1` stops explicitly on an unsupported shell.
 
 ```bash
 #!/bin/bash
@@ -247,12 +250,16 @@ mkdir -p ~/projects
 echo "Copying practice shell configuration..."
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-# Pick the rc file for the shell this machine uses: zsh on a Mac, bash on WSL and Linux
+# Pick the rc file for the configured login shell.
 case "$SHELL" in
   */zsh) RC=.zshrc ;;
   */bash) RC=.bashrc ;;
   *) echo "Unsupported shell" >&2; exit 1 ;;
 esac
+if [ -L "$HOME/$RC.practice" ] || [ -d "$HOME/$RC.practice" ]; then
+  echo "Check the practice path before copying." >&2
+  exit 1
+fi
 if [ -e "$HOME/$RC.practice" ]; then
   echo "Replacing practice copy of $RC"
 fi
@@ -262,7 +269,7 @@ echo "Practice copy ready: ~/$RC.practice"
 echo "Copying VS Code settings..."
 VSCODE_DIR="$HOME/Library/Application Support/Code/User"
 [ -d "$HOME/.config/Code/User" ] && VSCODE_DIR="$HOME/.config/Code/User"
-if [ -d "$VSCODE_DIR" ] && [ ! -e "$VSCODE_DIR/settings.json" ]; then
+if [ -d "$VSCODE_DIR" ] && [ ! -e "$VSCODE_DIR/settings.json" ] && [ ! -L "$VSCODE_DIR/settings.json" ]; then
   cp "$SCRIPT_DIR/vscode/settings.json" "$VSCODE_DIR/settings.json"
   echo "VS Code settings updated."
 else
@@ -272,8 +279,9 @@ fi
 
 echo "Installing VS Code extensions..."
 if command -v code > /dev/null 2>&1; then
-  while IFS= read -r extension; do
-    code --install-extension "$extension"
+  while IFS= read -r extension || [ -n "$extension" ]; do
+    [ -n "$extension" ] || continue
+    code --install-extension "$extension" < /dev/null
   done < "$SCRIPT_DIR/vscode/extensions.txt"
   echo "Extensions installed."
 else
@@ -286,11 +294,11 @@ echo "Review the practice copy, then source it in your terminal."
 echo "Welcome to the new world."
 ```
 
-Read it with the miniatures beside it. The first block is Session 1.2: `echo` and `mkdir -p`, the same two lines the short script had. `SCRIPT_DIR` is the variables miniature's last idea: the folder the script lives in, absolute, so `"$SCRIPT_DIR/$RC"` is a real path whether you ran it from `~/dotfiles` or from `~`. The `case` is `m3.sh` with `RC=` where the `echo` was. If neither Bash nor Zsh matches, it stops with a message. The `if` borrows the file check from `m2.sh`. Here `-e` detects an existing practice copy before we refresh it. Your normal startup file stays separate.
+Read it with the miniatures beside it. The first block is Session 1.2: `echo` and `mkdir -p`, the same two lines the short script had. `SCRIPT_DIR` is the variables miniature's last idea: the folder the script lives in, absolute, so `"$SCRIPT_DIR/$RC"` is a real path whether you ran it from `~/dotfiles` or from `~`. The `case` is `m3.sh` with `RC=` where the `echo` was. If neither Bash nor Zsh matches, it stops with a message. The `if` borrows the file check from `m2.sh`. Here `-e` detects an existing practice copy before we refresh it. Your normal startup file stays separate. The `-L` test detects a symbolic link, a path that points somewhere else. The guard stops if the practice path is a link or directory. In the loop, `continue` jumps straight to the next line.
 
 The VS Code block is one short form and one long one. `VSCODE_DIR` starts as the Mac path. The `[ -d ... ] &&` line is the one-line `if`: it switches paths only if `$HOME/.config/Code/User` exists. WSL often keeps settings on the Windows side instead. Then the longer `if` checks that the directory exists and that `settings.json` is absent before copying, and the quotes around the variable matter here because the Mac path has a space in `Application Support`. The last block is `m4.sh` wrapped around `m5.sh`: ask whether `code` exists quietly, and if it does, loop over the extension list, one `code --install-extension` per line. If it does not, say so and move on, because a script that stops halfway leaves a machine half set up.
 
-Now the fresh clone. The point of a setup script is that it works on a machine that has nothing but Git and your repository, and the closest thing you have to that machine is a second clone in a folder you then delete. The box does it with the short script, because that is the one its shell can run:
+A fresh clone answers a surprisingly useful question. Did everything the script depends on actually make it into Git? It shares your machine’s installed tools and settings, but it gets only the files you pushed. Start with this shorter rehearsal on the page.
 
 ```bash term=fresh-clone
 git config --global user.name "Aria the Adventurer" && git config --global user.email "aria@example.com" && git config --global init.defaultBranch main
@@ -300,11 +308,11 @@ cd ~ && mkdir dotfiles && cd dotfiles && git init -q
 printf '# shell config\nalias gs="git status"\nalias gl="git log --oneline --graph"\nmkdir -p ~/projects\necho "Welcome back, $(whoami)."\n' > .zshrc
 cp .zshrc .bashrc
 mkdir -p vscode && printf 'ritwickdey.LiveServer\neamodio.gitlens\npkief.material-icon-theme\n' > vscode/extensions.txt
-printf '#!/bin/bash\necho "=== Starting Dev Environment Setup ==="\nmkdir -p ~/projects\n[ -f ~/.zshrc ] && cp ~/.zshrc ~/.zshrc.backup\ncp .zshrc ~/.zshrc\necho "Shell config copied."\necho "=== Setup Complete ==="\n' > setup.sh
+printf '#!/bin/bash\necho "=== Starting Dev Environment Setup ==="\nmkdir -p ~/projects\n[ -e ~/.zshrc.practice ] && exit 1\ncp .zshrc ~/.zshrc.practice || exit 1\necho "Practice shell config copied."\necho "=== Setup Complete ==="\n' > setup.sh
 chmod +x setup.sh
 printf '# Dotfiles\n' > README.md
 git add . && git commit -q -m "Dotfiles with the short setup script"
-gh repo create dotfiles --public --source=. --remote=origin --push
+gh repo create dotfiles --private --source=. --remote=origin --push
 # the fresh clone: a second copy, as a new machine would get it
 cd ~ && git clone git@github.com:adventurer-dev/dotfiles.git fresh-check
 cd fresh-check
@@ -312,14 +320,14 @@ ls -la
 ls -la ~ | grep rc
 bash setup.sh
 ls -la ~ | grep rc
-source ~/.zshrc
+source ~/.zshrc.practice
 gs
 cd ~
 ```
 
-Three things to watch. Before the script runs, `ls -la ~ | grep rc` shows only the box's own `.bashrc`; after it, there is a `.zshrc` too, copied out of the clone. `source ~/.zshrc` prints the welcome line and makes `gs` a command, and `gs` answers with *Your branch is up to date with 'origin/main'* because the clone set up its tracking on its own. And the clone is run with `bash setup.sh` rather than `./setup.sh`, because the page's pretend Git does not carry the executable bit through a clone; real Git does, and `ls -la setup.sh` in your own fresh clone shows `-rwxr-xr-x` without you touching it. That is one more line on your list of things only the real machine can prove.
+Watch the two directory listings. The box starts with `.bashrc`. The script adds `.zshrc.practice`. Once you load that copy, `gs` reports the clone’s branch and upstream. The box uses `bash setup.sh` because its pretend Git loses the executable bit. Real Git remembers it. In your own clone, `test -x setup.sh && echo executable` proves you can run it. Other permission bits can vary.
 
-On your machine, compare the practice copy made in step 9 with the one made from the fresh clone in step 11. If you completed Session 1.4, you should see `Replacing practice copy` on both runs. Load only the file for your current shell. To keep these settings across sessions, review the aliases and prompt, then merge just the lines you want into your own startup file. Keep your original tool configuration and private settings on your machine.
+On your machine, compare the practice copy with the file in the fresh clone in step 11. Load only the file for your current shell. To keep these settings across sessions, review the aliases and prompt and merge just the lines you want into your own startup file. Keep private settings on your machine.
 
 ## Where it breaks
 
@@ -356,19 +364,19 @@ You wrote a `case` and left the `;;` off the end of a branch. The shell reads th
 
 ## Your turn
 
-Everything from here is on your machine. Make a scratch folder inside the practice tree from Session 1.1, and keep a predictions file in it; every step writes a prediction with `>>` before it runs anything.
+Everything from here is on your machine. Make a scratch folder inside the practice tree from Session 1.1, and keep a predictions file in it; write one prediction for each of the six miniatures. If you’ve already tried a miniature, check your notes and move on.
 
 1. `mkdir -p ~/dev-environment-practice/shell && cd ~/dev-environment-practice/shell`, then `touch predictions.txt`. `pwd` prints `/Users/YOU/dev-environment-practice/shell` or `/home/YOU/dev-environment-practice/shell`.
 2. `code m1.sh`, type the variables miniature, then `echo "m1: two lines, my shell path and my home folder" >> predictions.txt`. `chmod +x m1.sh && ./m1.sh` prints `Your shell is /bin/zsh` (or `/bin/bash`) and `I would copy .zshrc to /Users/YOU/.zshrc` (or `/home/YOU/.zshrc`). `echo "[$RC]"` prints `[]`.
 3. `code m2.sh`, the `if` miniature. Write which sentence you expect into `predictions.txt`. `chmod +x m2.sh && ./m2.sh` prints `found ~/.zshrc, would back it up` if `~/.zshrc` exists, and `no ~/.zshrc, nothing to back up` otherwise. Then the short form at the prompt: `[ -f ~/.zshrc ] && echo yes || echo no` prints the matching word.
-4. `code m3.sh`, the `case` miniature. Predict the branch. `chmod +x m3.sh && ./m3.sh` prints `zsh, so the rc file is .zshrc` on a Mac and `bash, so the rc file is .bashrc` on Ubuntu and WSL. Delete one `;;`, run it, and read `syntax error near unexpected token ')'` with its line number; put the `;;` back.
+4. `code m3.sh`, the `case` miniature. Predict the branch. `chmod +x m3.sh && ./m3.sh` prints `zsh, so the rc file is .zshrc` when `$SHELL` ends in `/zsh` and `bash, so the rc file is .bashrc` when it ends in `/bash`. Delete the first `;;`, run it, and read `syntax error near unexpected token ')'` with its line number; put the `;;` back.
 5. `code m4.sh`, the `command -v` miniature. Predict. `chmod +x m4.sh && ./m4.sh` prints `code is here: /usr/local/bin/code` (the path varies; `/usr/bin/code` on Ubuntu). If it prints `no code command`, Session 1.1's `code` command is not on your PATH, and that is worth fixing now rather than in Unit 2.
 6. `printf 'ritwickdey.LiveServer\neamodio.gitlens\npkief.material-icon-theme\n' > three.txt`, then `code m5.sh`, the loop. Predict three lines. `chmod +x m5.sh && ./m5.sh` prints `installing ritwickdey.LiveServer`, `installing eamodio.gitlens`, `installing pkief.material-icon-theme`.
-7. Run `cd ~/dotfiles && git pull`. If there are no new commits, expect `Already up to date.` `code .zshrc` and `code .bashrc`: replace the plain prompt lines in each with the `git_branch` function and the prompt that calls it, zsh syntax in one file and bash syntax in the other. Write the sixth prediction, `echo "m6: main in the prompt inside ~/dotfiles, nothing in ~" >> ~/dev-environment-practice/shell/predictions.txt`. Load the reviewed file directly with `source ./.zshrc` (or `source ./.bashrc` in Bash). The prompt reads `~/dotfiles main $`. `cd ~` and the branch disappears from it. Return to the repository with `cd ~/dotfiles`, then commit: `git commit -am "Add git_branch to the prompt"`. Stay here for the next step; this is the repository that owns `setup.sh`.
-8. `code setup.sh` and replace the short script with the full one from the demonstration, read line by line. `chmod +x setup.sh` is already in Git's memory from last session; `ls -la setup.sh` shows `-rwxr-xr-x` to confirm.
+7. Run `cd ~/dotfiles && git status`. On a clean `main`, run `git pull --ff-only`. If there are no new commits, expect `Already up to date.` `code .zshrc` and `code .bashrc`: replace the plain prompt lines in each with the `git_branch` function and the prompt that calls it, zsh syntax in one file and bash syntax in the other. Write the sixth prediction, `echo "m6: main in the prompt inside ~/dotfiles, nothing in ~" >> ~/dev-environment-practice/shell/predictions.txt`. Load the reviewed file directly with `source ./.zshrc` (or `source ./.bashrc` in Bash). The prompt reads `~/dotfiles main $`. `cd ~` and the branch disappears from it. Return to the repository with `cd ~/dotfiles`, then commit: `git commit -am "Add git_branch to the prompt"`. Stay here for the next step; this is the repository that owns `setup.sh`.
+8. `code setup.sh` and replace the short script with the full one from the demonstration, read line by line. Check `test -x setup.sh && echo executable`. If it stays quiet, run `chmod +x setup.sh`. Update the Quick start in your README to explain the shell choice, practice copy and editor changes.
 9. Run `./setup.sh`. Look for `Practice copy ready: ~/.zshrc.practice` on Zsh or `Practice copy ready: ~/.bashrc.practice` on Bash. Inspect the editor settings and extension messages. If the script reaches its welcome line, review the practice copy and run `source ~/.zshrc.practice` or `source ~/.bashrc.practice` as appropriate.
-10. `git add setup.sh && git commit -m "Add the full setup script" && git push` prints the `main -> main` line from last session.
-11. The fresh clone: `cd ~ && git clone git@github.com:YOU/dotfiles.git fresh-check && cd fresh-check`, then `ls -la setup.sh` shows `-rwxr-xr-x` without a `chmod`, and `./setup.sh` prints the same transcript as step 9, with a message about replacing the practice copy. Check `pwd` and `git status`. Return to `~/dotfiles` to keep working. Once you’ve verified the test clone contains no unique work, you can move `~/fresh-check` to the trash.
+10. Review `git diff`, then push the two commits. `git add setup.sh README.md && git commit -m "Add the full setup script" && git push` prints the `main -> main` line from last session.
+11. Pick an unused folder name and replace `YOU` with your username. Run `cd ~ && git clone git@github.com:YOU/dotfiles.git fresh-check && cd fresh-check`. Verify `pwd`, `git status` and `test -x setup.sh && echo executable`. Run `./setup.sh`. Expect the practice copy to be replaced. Settings copied in step 9 will now be skipped. Run `diff .bashrc ~/.bashrc.practice` for Bash or `diff .zshrc ~/.zshrc.practice` for Zsh. Silence and `echo $?` reporting zero mean the files match. Return to `~/dotfiles`. Keep the clone until you are sure it holds no unique work.
 12. `code --list-extensions | grep -i liveserver` prints `ritwickdey.LiveServer`. That one line is what Session 2.1 checks first.
 
 Go back through `predictions.txt` and mark each line right or wrong. Wrong ones are the ones to reread above; right ones are the constructs you own.
@@ -380,8 +388,8 @@ Go back through `predictions.txt` and mark each line right or wrong. Wrong ones 
 One deliverable: the full `setup.sh` in `github.com/YOU/dotfiles`, committed and pushed, run once on a fresh clone, with the `git_branch` function and the branch-aware prompt in both rc files. Evidence:
 
 - `git log --oneline` in `~/dotfiles` shows `Add the full setup script` and `Add git_branch to the prompt` above last session's commits, and `origin/main` on the top one.
-- `ls -la setup.sh` shows `-rwxr-xr-x`, and the file on GitHub, opened in the browser, has the `case`, the three `if` blocks and the `while` loop.
-- A screenshot, `prompt-with-branch.png`, of your terminal in `~/dotfiles` with `main` in the prompt and, below it, `cd ~` with no branch shown.
+- `test -x setup.sh && echo executable` prints `executable`. Open the pushed script and point out the shell choice, file checks, CLI check and loop.
+- A screenshot, `prompt-with-branch.png`, of your terminal in `~/dotfiles` with `main` in the prompt and, below it, `cd ~` with no branch shown. Keep it in your practice folder and crop out private details before sharing.
 - `~/dev-environment-practice/shell/predictions.txt` with six lines, each marked right or wrong by hand.
 - `ls -d ~/projects` prints the folder, and `code --list-extensions` lists every id in `vscode/extensions.txt`.
 
@@ -389,15 +397,15 @@ Paste the repository URL into your journal under the one from last session. It i
 
 ## Side quests
 
-Read the command-line guide and find a command that prints output without writing a file. Predict which stream it uses, then redirect the output to your practice folder and compare.
+Find the print option in the MambaScript command-line guide. Return to `cd ~/projects/mamba-toolcheck` and predict which stream carries the compiled greeting. Try `npx mamba -c -p hello.mamba > ~/dev-environment-practice/shell/greeting.js` using an unused output name. Open the file. How does its content differ from the output of `npx mamba hello.mamba`?
 
 ## Before next session
 
-Run the loop. `git pull` when you sit down, `git push` when you stand up, and open a terminal in a folder that is not a repository at least once just to watch the branch vanish from the prompt. If you still have the independent lab from last session open, you can add the Git settings comparison to your README after checking the example for private information, and it belongs on its own branch with its own pull request.
+Start each session with `git status`. Pull on a clean branch and push reviewed commits. Try a folder outside Git to watch the branch disappear. In a new shell you’ll need to load your practice copy again unless you’ve merged the prompt into your startup file.
 
 Read the GNU manual's page on [conditional constructs](https://www.gnu.org/software/bash/manual/html_node/Conditional-Constructs.html) once, slowly, for ten minutes. You will meet `elif` and the double-bracket `[[` there; neither is in your script, and now you can tell why they are not needed yet. Then spend ten minutes in someone else's dotfiles from the awesome-dotfiles list, reading only the setup script, and count how many of its lines are the six shapes from today. Most of them will be.
 
-Two facts carry into Unit 2. Your `setup.sh` created `~/projects`, and that folder is the home of the next unit’s projects, one folder and one repository each, never nested inside another. [Session 2.1](/learn/2-1-the-skeleton-frame/) opens by creating the first of them, `~/projects/html-css-foundations`, with `mkdir`, `git init` and `gh repo create`, so nothing else needs to exist there yet. And the Live Server extension your loop installed is the tool 2.1 picks up first; `code --list-extensions | grep -i liveserver` is its opening check.
+Take two things into Unit 2. Your script prepared `~/projects`. Inside it, [Session 2.1](/learn/2-1-the-skeleton-frame/) creates `html-css-foundations` beside the toolcheck folder. And `code --list-extensions | grep -i liveserver` should find Live Server, the tool that will put your first page in a browser.
 
 Next time: Unit 2, The Skeleton Frame. HTML, the document every page starts with, and a repository under `~/projects` that holds every page of the unit. Nothing is left running between sessions; there is no server yet to stop. The scribe's book is written in a hand you can read.
 

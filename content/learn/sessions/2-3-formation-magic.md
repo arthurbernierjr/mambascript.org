@@ -15,18 +15,18 @@ docs:
 say:
   - "flex is one axis: justify-content moves along it, align-items moves across it, and direction decides which way is which"
   - "grid is both axes at once: name the areas, then point each element at its name"
-  - "repeat(auto-fit, minmax(280px, 1fr)) wraps by itself; a media query is for when the layout actually changes shape"
+  - "auto-fit counts columns that fit, including the gaps, and min(280px, 100%) lets one column shrink on a phone"
   - "write the phone first; a min-width query adds a layout for that width and everything wider"
   - "grid places the regions; flex arranges what is inside a region"
 ---
 
 ## The hook
 
-The pages you shipped last session have color, type, space, and a hover. They also have one shape. Everything stacks, top to bottom, as wide as the window. That is what a browser does with a document when nobody has told it otherwise. Open any site you actually use. The navigation is a row. The cards sit beside each other and drop to the next line when they run out of room. A sidebar keeps the main story company. Shrink the window and the row becomes a stack, on purpose, not by accident. That rearrangement is layout, and it is the difference between a styled document and a page.
+The pages you shipped last session have color, type, space, and a hover. They also have one shape. The links already share a line. The potions are still stacked, one long shelf with one bottle per row. That is what a browser does with a document when nobody has told it otherwise. Open any site you actually use. The navigation is a row. The cards sit beside each other and drop to the next line when they run out of room. A sidebar keeps the main story company. Shrink the window and the row becomes a stack, on purpose, not by accident. That rearrangement is layout, and it is the difference between a styled document and a page.
 
 > *The company had learned to stand in a line. Then the captain drew a shape in the dirt: a front, two flanks, a reserve behind. The same people. A different formation. When the ground got narrow, the flanks folded in behind the front and the company was a line again, and nobody had to be told twice, because the narrow shape had been the first one they practiced.*
 
-Two systems do this work, and they are not rivals. **Flexbox** lays items out along one direction, a row or a column, and is how you build a bar, a centered hero, a card's insides. **Grid** lays items out along both directions at once, and is how you build the page: header, navigation, story, sidebar, footer, each in a named place. Before either existed, people stretched floats and tables into jobs they were not made for, and wrote articles about centering a box. Centering a box is three declarations now. You will measure them.
+Two systems do this work, and they are not rivals. **Flexbox** lays items out along one direction, a row or a column, and is how you build a bar, a centered hero, a card's insides. **Grid** lays items out along both directions at once, and is how you build the page: header, navigation, story, sidebar, footer, each in a named place. Before either existed, people stretched floats and tables into jobs they were not made for, and wrote articles about centering a box. Centering a box is three declarations now. You will use them in the hero.
 
 Then the window. Phones, tablets, laptops, and the occasional ultrawide. A page that only works at the width of your monitor is a page that works for you. The approach is **mobile-first**: the rules you write with no query are the small screen, and a query adds rules for a wider screen. The narrow formation is the one you practice first. By the end of today the potion shop's cards sit in a grid, the about page survives a phone, and you have a formation drill of your own.
 
@@ -131,7 +131,7 @@ The string is the picture. Repeating `header` across the first row makes the hea
 
 ![](diagram:session-2-3/fig3-auto-fit)
 
-As many 280-pixel columns as will fit, each one growing to share the row, and the next card moving down when another 280 will not. Fig 3 draws the plain form, `minmax(280px, 1fr)`, and that is the one to say out loud. The `min(280px, 100%)` wrapped around the minimum is the guard for a phone: a plain 280 cannot shrink, so on a viewport narrower than 280 plus the container's padding the one column a phone gets is wider than the phone, and the page grows a horizontal scrollbar. `min()` takes the smaller of its two values, so the minimum is 280 where there is room for 280 and the full width of the container where there is not. `auto-fit` collapses tracks that have no card, so two cards on a wide screen grow to fill the row. `auto-fill` keeps the empty tracks, so two cards stay 280-ish and the rest of the row is blank columns. For a card grid you want `auto-fit`. You will feel the difference the first time a single card stretches the full width and you did not expect it; that is fit, doing what it was told.
+As many 280-pixel columns as will fit, each one growing to share the row, and the next card moving down when another 280 will not. Count the gaps too. At the usual 16px root size, two columns need `280 + 24 + 280`, or 584 pixels of space **inside the grid**. At 583 you get one. That is the fit step in Fig 3. The `min(280px, 100%)` wrapped around the minimum is the guard for a phone: a plain 280 cannot shrink, so on a viewport narrower than 280 plus the container's padding the one column a phone gets is wider than the phone, and the page grows a horizontal scrollbar. `min()` takes the smaller of its two values, so the minimum is 280 where there is room for 280 and the full width of the container where there is not. `auto-fit` collapses tracks that have no card, so two cards on a wide screen grow to fill the row. `auto-fill` keeps the empty tracks, so two cards stay 280-ish and the rest of the row is blank columns. For a card grid you want `auto-fit`. You will feel the difference the first time a single card stretches the full width and you did not expect it; that is fit, doing what it was told.
 
 Which one, then. A navigation bar, a centered hero, a cluster of badges in a row: flex. The skeleton of the page, equal columns that stay equal, a region that must sit in a particular cell: grid. A wrapping row of cards can be either; the `auto-fit` line is grid, and it is the one to reach for. The honest answer is both, on the same page. Grid decides where the regions are. Flex decides how the things inside a region line up. Fig 5, in the demonstration, is that sentence drawn.
 
@@ -147,6 +147,9 @@ The viewport line from Session 2.1 is what makes this true on a phone. Without `
 .page {
     display: grid;
     grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr auto auto;
+    min-height: 100vh;
+    gap: 1rem;
     grid-template-areas:
         "header"
         "nav"
@@ -158,6 +161,7 @@ The viewport line from Session 2.1 is what makes this true on a phone. Without `
 @media (min-width: 768px) {
     .page {
         grid-template-columns: 200px 1fr;
+        grid-template-rows: auto 1fr auto auto;
         grid-template-areas:
             "header header"
             "nav    main"
@@ -169,6 +173,7 @@ The viewport line from Session 2.1 is what makes this true on a phone. Without `
 @media (min-width: 1024px) {
     .page {
         grid-template-columns: 200px 1fr 200px;
+        grid-template-rows: auto 1fr auto;
         grid-template-areas:
             "header header header"
             "nav    main   aside"
@@ -178,6 +183,8 @@ The viewport line from Session 2.1 is what makes this true on a phone. Without `
 ```
 
 Read it from the top. Every screen gets the stack. A viewport at least 768 pixels wide also gets the two-column version, and keeps getting it as the window grows, until 1024, where the three-column version replaces the template. The query does not say "only tablets." `min-width: 768px` means "768 and up," and the next query overrides it when the window gets there. That is why the order of the queries matters. Write them smallest first.
+
+Keep the five `grid-area` assignments. Replace the desktop `.page` rule with the block above. Count the strings in each map and point to the row with the story. That row gets `1fr` so the story takes the spare height. Leave `auto 1fr auto` on the stack and the nav takes it instead.
 
 `max-width` queries are the other direction, desktop rules undone for phones. They work, and you will see them, including in demos that stack a nav by overriding a row. Prefer `min-width`. A base that is already the phone does not need to be undone.
 
@@ -288,7 +295,7 @@ body {
 
 Two flex containers, one inside the other. The `nav` places the brand and the list. The `ul` places the links. On a phone both are columns, centered. At 768 and up the nav becomes a row with the brand pinned left and the list pinned right, and the list itself becomes a row. Nested flex is the normal way a bar is built. Change `justify-content` in DevTools to `center`, then `flex-end`, then `space-around`, and watch only the main axis move.
 
-The stage measures that difference. `space-between` opens a gap between the brand and the links. `center` closes it, because the two groups are now one centered cluster with nothing telling them to separate.
+The stage measures the space between the brand and the list in a row with room to spare. It leaves the bar’s `gap` at zero for the experiment. Predict which setting spends the extra space between them and which puts it on the outside. Your own file keeps its `1rem` gap either way.
 
 ```html stage=navbar
 <nav id="bar" aria-label="Quest board navigation example">
@@ -307,6 +314,7 @@ bar = document.getElementById "bar"
 brand = bar.querySelector ".brand"
 list = bar.querySelector "ul"
 bar.style.display = "flex"
+bar.style.width = "500px"
 bar.style.alignItems = "center"
 bar.style.padding = "12px 16px"
 bar.style.background = "#16161A"
@@ -325,6 +333,11 @@ bar.style.justifyContent = "space-between"
 present "space-between, pixels between brand and links:", split()
 bar.style.justifyContent = "center"
 present "center, pixels between brand and links:", split()
+bar.style.width = "100%"
+bar.style.flexWrap = "wrap"
+bar.style.gap = "12px"
+list.style.flexWrap = "wrap"
+list.style.justifyContent = "center"
 present "ok: navbar"
 ```
 
@@ -402,9 +415,9 @@ h1 {
 }
 ```
 
-Resize the window slowly. Columns appear and disappear with no query anywhere near `.card-grid`. Change `280px` to `150px` and watch the wrap happen later. Change `auto-fit` to `auto-fill` with only two cards in the grid and watch the empty tracks stay. Put the two cards back on `auto-fit` and watch them grow. That is the difference, and it is the reason the requirement later in this session says `auto-fit`.
+Resize the window slowly. Watch the grid in DevTools as its **own** width crosses 584 pixels. Change `280px` to `150px`. How many cards now share a row at 584? Restore `280px`. At 900 pixels of grid width, leave just two cards in place and switch `auto-fit` to `auto-fill`. The empty third column keeps its seat. Switch back to `auto-fit` and the two cards share the row again. Restore all six.
 
-The stage forces the widths so you can see the count without dragging the window.
+The stage uses a smaller shelf, a 140px minimum and an 8px gap. Will four fit at 640? What about three at 300? Run it, check your count and look at the final grid, fitted back into this panel.
 
 ```html stage=cards
 <div id="quests">
@@ -431,10 +444,14 @@ grid.style.width = "640px"
 present "container 640px, columns on the widest row:", columns()
 grid.style.width = "300px"
 present "container 300px, columns on the widest row:", columns()
+grid.style.width = "100%"
+grid.style.gridTemplateColumns = "repeat(auto-fit, minmax(min(140px, 100%), 1fr))"
 present "ok: cards"
 ```
 
-`_.countBy` receives the cards first and a callback that returns each card's row coordinate. It groups equal coordinates into counts; `_.values` extracts those counts and `_.max` finds the widest row. The stage has cards, so this maximum is defined. `_` is MambaScript's shipped Underscore library here, never a throwaway variable. The compiler loads it for a module when it sees the free `_` name. In the interactive REPL, `_` instead holds the last result; use `stdlib.countBy` there.
+![](checkpoint:cards)
+
+If the script looks unfamiliar, read the geometry. Cards on the same row have the same top edge. `_.countBy` counts cards at each height, and `_.max` picks the largest count. You can check it by eye. Your page needs only the CSS.
 
 **Walkthrough 3: the holy grail, measured.** The file is `holy-grail.html`, and building it is Exercise 1; the stage here only proves the shape. Five regions, one parent, the areas from Fig 2, and the CSS is the named-areas block from the idea, the one with `.page-header { grid-area: header; }` and its four siblings. On your machine the parent is `min-height: 100vh` and each region has its own background so the shape is obvious. The stage is the same shape in a shorter frame, and the script checks the two facts that matter: the header is as wide as the page, and the nav ends to the left of the main, with a six-pixel gap.
 
@@ -451,7 +468,7 @@ present "ok: cards"
 ```mamba live=grail
 page = document.getElementById "page"
 page.style.display = "grid"
-page.style.gridTemplateColumns = "90px 1fr 90px"
+page.style.gridTemplateColumns = "25% 1fr 25%"
 page.style.gridTemplateRows = "auto 1fr auto"
 page.style.gridTemplateAreas = "\"header header header\" \"nav main aside\" \"footer footer footer\""
 page.style.minHeight = "240px"
@@ -468,10 +485,12 @@ headerBox = page.querySelector("header").getBoundingClientRect()
 navBox = page.querySelector("nav").getBoundingClientRect()
 mainBox = page.querySelector("main").getBoundingClientRect()
 present "header width", Math.round(headerBox.width), "page width", Math.round pageBox.width
-present "header spans the page:", Math.abs(headerBox.width - pageBox.width) < 8
-present "nav sits left of main:", navBox.right <= mainBox.left + 1
+present "header spans the page:", Math.abs(headerBox.width - pageBox.width) < 1
+present "gap between nav and main:", Math.round(mainBox.left - navBox.right), "px"
 present "ok: grail"
 ```
+
+![](checkpoint:grail)
 
 The responsive version of this file is Exercise 2. Do not start it from the desktop string. Start it from the single column, and let the queries add the flanks.
 
@@ -509,7 +528,7 @@ row.style.padding = "0"
 row.style.margin = "0"
 present "display:flex on the parent, the items share a row:", oneRow row
 fake = document.getElementById "fake"
-fake.style.width = "240px"
+fake.style.width = "100%"
 fake.style.gridTemplateColumns = "1fr 1fr"
 present "columns declared, display still block, one row:", oneRow fake
 fake.style.display = "grid"
@@ -531,14 +550,14 @@ present "ok: broken"
 
 `html-css-foundations`, Live Server on, the device toolbar open (Cmd+Shift+M on a Mac, Ctrl+Shift+M everywhere else, or the icon of a phone in the DevTools corner). Drag the width as you go. A layout you have not watched resize is a layout you have not finished.
 
-**Exercise 1: the holy grail (20 minutes).** `holy-grail.html` and `holy-grail.css`. A parent with five children: header, nav, main, aside, footer. Desktop is Fig 2: `200px 1fr 200px`, three rows `auto 1fr auto`, the areas string from the idea, `min-height: 100vh`, a gap, and a distinct background on each region so you can see the cells. The nav holds a list of at least four links. The main holds a heading and two paragraphs. The aside holds a short list of news. Checkpoint: the footer sits at the bottom of the viewport when the main is only two lines, which is the `1fr` row doing its job.
+**Exercise 1: the holy grail (20 minutes).** `holy-grail.html` and `holy-grail.css`. Reset `box-sizing` and set `body { margin: 0; }` so a full-height page fits. Give the parent `class="page"` and its five direct children the matching classes, from `<header class="page-header">` through `<footer class="page-footer">`. Use the desktop map below Fig 2 to start. `200px 1fr 200px`, three rows `auto 1fr auto`, the areas string from the idea, `min-height: 100vh`, a gap, and a distinct background on each region so you can see the cells. The nav holds a list of at least four links. The main holds a heading and two paragraphs. The aside holds a short list of news. Checkpoint: the footer sits at the bottom of the viewport when the main is only two lines, which is the `1fr` row doing its job.
 
-**Exercise 2: the same page, three widths (20 minutes).** Replace the desktop-only template with the mobile-first stack from the idea. Under 768, one column, in the order header, nav, main, aside, footer. At 768, nav on the left spanning the main and the aside, header and footer across both columns. At 1024, the full grail. No horizontal scrollbar at 320, at 768, or at 1024. Text still readable. Checkpoint: drag slowly through 768 and 1024 and name, out loud, which query just started applying.
+**Exercise 2: the same page, three widths (20 minutes).** Replace the desktop-only template with the mobile-first stack and matching row sizes from the idea. Keep the region classes and their area assignments. Under 768, one column, in the order header, nav, main, aside, footer. At 768, nav on the left spanning the main and the aside, header and footer across both columns. At 1024, the full grail. No horizontal scrollbar at 320, at 768, or at 1024. Text still readable. Checkpoint: at 767, 768, 1023 and 1024, count columns and read the active rule. You should get one, two, two, three.
 
 **The formation drill (the rest of the session).** `formation.html` and `formation.css`. A portfolio of quests you have actually finished in this path: the journal, the quest log, the dotfiles, the guild board, the about page, the potion shop. Six cards minimum.
 
 1. A navigation bar in flex: the name on the left, the links on the right, from 768 up. Below that, both stack and center.
-2. A hero, centered on both axes, `min-height: 50vh`, one sentence and your name.
+2. A hero, centered on both axes, `min-height: 50vh`, one sentence and your name. If the name sits beside the sentence, check the default flex direction. Put them in a column or center a single wrapper holding both.
 3. A grid of at least six cards, `repeat(auto-fit, minmax(min(280px, 100%), 1fr))`, so requirement 9 holds without a query.
 4. Each card is a flex column. The title, one sentence, a reward or a status, and the status pinned to the bottom with `margin-top: auto`.
 5. A footer with centered text.
@@ -566,7 +585,7 @@ Before Session 2.4, on `html-css-foundations`:
 - `layout-demo.html`, the bar and the wrapping card grid.
 - `holy-grail.html`, correct at the three widths, footer at the bottom of a short page.
 - `formation.html`, the ten requirements, checked at 320, 768, and 1024.
-- `potion-shop.html`: the three cards in a `repeat(auto-fit, minmax(min(280px, 100%), 1fr))` grid instead of a stack, checked at 320. Set `display: grid` and the column rule on the cards’ parent. At 320 pixels, expect one column.
+- `potion-shop.html`: the three cards in a `repeat(auto-fit, minmax(min(280px, 100%), 1fr))` grid instead of a stack, checked at 320. Set `display: grid` and the column rule on `.shelf`, the cards’ parent. Trade the old bottom margins for `gap` so you only pay for the space once. At 320 pixels, expect one column.
 - `about-me.html` responsive: a flex or a grid where a column used to be, and at least one `min-width` query. Confirm you can read the text and reach every link on a phone.
 
 Play [Grid Garden](https://cssgridgarden.com/) through. The frogs were flex. The garden is grid, and the properties it drills are the ones in Fig 2. Then read the [transitions guide](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_transitions/Using_CSS_transitions) and the [BEM overview](https://css-tricks.com/bem-101/). Transitions are how a hover stops being a snap. BEM is how a stylesheet stays readable once more than one person, including you next month, has to find a rule. Both are the next session. Twenty-five minutes for the two readings.
@@ -575,16 +594,16 @@ Budget two to three hours if the drill did not get finished. Push before you sto
 
 ## Side quests
 
-Find the static starter in the project templates guide. Which file should hold your card grid rules, and which should hold the markup for each card?
+Read just **Static structure** in Project templates. No install today. If the quest board were the starter’s home page, which file would get `.card-grid`, which would get the six articles, and which would wrap the page with the shared head?
 
 ## Before next session
 
-Finish the garden. If a level asks for a line number and an area name, you already have both: Fig 2 is that level.
+Finish the garden. If a level asks for a line number, turn on the grid overlay in DevTools on your three-column page. Count the vertical edges, including the two outside ones. Three columns, four lines. The header runs from line 1 to line 4.
 
-Spend ten minutes resizing a site you respect, with the device toolbar, from 320 to 1440. Watch the nav. Watch the cards. Decide whether they used a query or whether the columns simply stopped fitting. You can tell: a query changes the shape at a specific width, all at once, and `auto-fit` changes the count whenever another minimum fits.
+Spend ten minutes resizing a site you respect, with the device toolbar, from 320 to 1440. Watch the nav. Watch the cards. Decide whether they used a query or whether the columns simply stopped fitting. A sudden jump could be either. Inspect the winning rule for the container. Is it inside a media query? Does it say `auto-fit`? Sometimes you find both.
 
 Next time: Enchantments. Transitions, transforms, images that do not break the grid you just built, and a naming scheme so the stylesheet can grow. The formation stays. It learns to move.
 
-> **Say:** "Flex is one axis: justify-content moves along it, align-items moves across it, and direction decides which way is which. Grid is both axes at once: name the areas, then point each element at its name. repeat(auto-fit, minmax(280px, 1fr)) wraps by itself; a media query is for when the layout actually changes shape. Write the phone first; a min-width query adds a layout for that width and everything wider. Grid places the regions; flex arranges what is inside a region."
+> **Say:** "Flex is one axis: justify-content moves along it, align-items moves across it, and direction decides which way is which. Grid is both axes at once: name the areas, then point each element at its name. Auto-fit counts the columns that fit, gaps included. The smaller of 280 pixels and 100 percent lets a single column shrink on a phone. Write the phone first; a min-width query adds a layout for that width and everything wider. Grid places the regions; flex arranges what is inside a region."
 
 Same company. A formation, and a narrower one they already knew. The ground can change width now. The line still holds.

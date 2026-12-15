@@ -2,185 +2,155 @@
 title: inheritsFrom and super
 section: docs
 tier: basics
-description: Building a new blueprint on top of an existing one, keeping everything it has, changing what needs changing, and calling up to the original with super.
+description: Reuse a parent blueprint’s setup, override a method and choose which arguments to forward with super.
 sessions: [3.4, 3.10]
 go-deeper: ["YDKJS: Objects & Classes ch3 — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/objects-classes/ch3.md", "MDN: extends — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/extends", "Book: 08 Object orientation"]
 ---
 # inheritsFrom and super
 
-When one kind of thing is a special case of another, you do not describe it from scratch. `blueprint Dog inheritsFrom Animal` says a dog is an animal with some differences: it inherits the methods and shared defaults of `Animal`, can add its own, and can replace (override) the ones that should behave differently. Inside an overriding method or constructor, `super` calls the version from the blueprint above, so the new behaviour can build on the old instead of repeating it.
+Every character has health. A mage also has mana. `blueprint Mage inheritsFrom Character` lets the mage use the character’s methods, add new ones and **override** a method by defining one with the same name. Inside an override, `super` runs the parent version with the same receiver.
 
-> **If you already know JavaScript:** `inheritsFrom` is `extends` (the word `extends` still works); `super name` in a constructor is `super(name)`, `super()` in a method calls the parent's method of the same name, and bare `super` forwards all the arguments; the output uses an `extends$` helper over prototypes, so a subclass of `Error` must set `@message` itself.
+## When to use inheritance
+
+Ask whether your new object could stand in for the parent. A mage can go into a party of characters and answer the same `getStatus()` call. That makes `Mage` a good candidate for inheritance. An inventory belongs to a character. Give the character an `@inventory` property to hold it. This is called **composition**.
+
+> **Coming from JavaScript?** The compiler links prototypes. In MambaScript, `super()` inside a method calls the matching parent method **and forwards the arguments**. Inside a constructor it calls the parent constructor.
 
 ## Syntax
 
 | Form | Meaning |
 |---|---|
-| `blueprint Child inheritsFrom Parent` | `Child` inherits methods and shared defaults from `Parent` |
-| `constructor: (a, @b) ->` + `super a` | run the parent's constructor with `a`; keep `b` for the child |
-| `method: -> super() + " more"` | forward this call’s arguments to the parent’s `method` and build on the result |
-| `method: -> super` | call the parent's `method` with the same arguments this one received |
-| `method: -> super a, b` | call it with chosen arguments |
-| a method with the same name as the parent's | overrides it; without `super`, the parent's version is not run |
-| `child areYouA Parent` | `yes`: an instance belongs to every blueprint in its chain |
-| `Child.staticName` | the child copies the parent’s own enumerable static properties when it is defined |
-
-A child without a constructor uses the parent's. A chain may be as long as it needs (`Puppy inheritsFrom Dog inheritsFrom Animal`), and each `super` goes exactly one level up.
+| `blueprint Mage inheritsFrom Character` | Make the parent’s methods and shared defaults available to a mage |
+| No constructor in the child | Forward construction arguments to the parent |
+| `super name, 80` in a constructor | Run the parent’s setup with these two values |
+| `getStatus: -> super() + " ready"` | Extend the parent’s result |
+| `takeDamage: (amount) -> super` | Forward the arguments just as `super()` would |
+| `super amount / 2` | Choose a different value to send to the parent |
+| `mage areYouA Character` | Check for the parent’s prototype in the chain |
 
 ## Examples
 
-```mamba
-blueprint Animal
-  constructor: (@name) ->
-  speak: -> "#{@name} makes a sound"
+Run these examples separately. Before each `super` call, name the method you expect the parent to run and the arguments you expect it to receive.
 
-blueprint Dog inheritsFrom Animal
-  speak: -> "#{@name} barks"
-
-blueprint Cat inheritsFrom Animal
-
-present (make Dog "Rex").speak()
-present (make Cat "Tom").speak()
-```
-Prints `Rex barks` and `Tom makes a sound`. `Dog` overrides `speak`; `Cat` adds nothing and inherits both the constructor and the method.
+### Set up the character before adding mana
 
 ```mamba
-blueprint Animal
-  constructor: (@name) ->
-  describe: -> "an animal named #{@name}"
+blueprint Character
+  constructor: (@name :: String, @hp :: Number) ->
+  getStatus: -> "#{@name} has #{@hp} HP"
 
-blueprint Dog inheritsFrom Animal
-  constructor: (name, @trick) ->
-    super name
-  describe: -> super() + " that can #{@trick}"
+blueprint Mage inheritsFrom Character
+  constructor: (name :: String, mana :: Number = 100) ->
+    super name, 80
+    @mana = mana
+  getStatus: -> super() + " and #{@mana} mana"
 
-rex = make Dog "Rex", "sit"
-present rex.describe()
-present rex.name, rex.trick
-present rex areYouA Dog, rex areYouA Animal, (make Animal "x") areYouA Dog
+merlin = make Mage "Merlin"
+present merlin.getStatus()
+present merlin areYouA Mage, merlin areYouA Character
 ```
-Prints `an animal named Rex that can sit`, `Rex sit`, `true true false`. The child's constructor hands `name` up with `super name` and keeps `trick`; `super()` in `describe` fetches the parent's sentence and extends it.
+
+This prints `Merlin has 80 HP and 100 mana` and `true true`. The constructor calls `super name, 80` to put `name` and `hp` on Merlin. The override calls `super()` to get the character’s description. Both calls work on the same instance.
+
+Try `make Mage "Merlin", 25` and predict which number changes. The second argument to `Mage` means mana. The second argument to `Character` means health. That’s why this constructor sends two explicit values to the parent. If you forward the original arguments with `super()`, that 25 will become Merlin’s health too.
+
+### Forward the original damage or choose a new amount
 
 ```mamba
-blueprint Animal
-  constructor: (@name) ->
-  speak: -> "#{@name} makes a sound"
-  @kingdom: "animalia"
+blueprint Monster
+  constructor: (@hp :: Number) ->
+  takeDamage: (amount :: Number) :: Number ->
+    @hp = Math.max 0, @hp - amount
 
-blueprint Dog inheritsFrom Animal
-  speak: -> super() + " (woof)"
+blueprint Boss inheritsFrom Monster
+  takeDamage: (amount :: Number) :: Number ->
+    super()
+    @enraged = @hp < 50
+    @hp
 
-blueprint Puppy inheritsFrom Dog
-  speak: ->
-    parentSentence = super()
-    parentSentence.replace "woof", "yip"
+blueprint ArmoredMonster inheritsFrom Monster
+  takeDamage: (amount :: Number) :: Number ->
+    super amount / 2
 
-present (make Puppy "Bit").speak()
-present Puppy.kingdom
+boss = make Boss 100
+guard = make ArmoredMonster 100
+present boss.takeDamage 60
+present boss.enraged
+present guard.takeDamage 60
 ```
-Prints `Bit makes a sound (yip)` and `animalia`. Each `super` climbs one level: `Puppy` asks `Dog`, which asks `Animal`. Each child copies the static property when its blueprint runs.
+
+This prints `40`, `true` and `70`. Both children use the inherited setup. For these nonnegative hits the boss forwards `60`, then checks its **updated** health against a fixed threshold of 50 HP. The guard passes `30` explicitly. Bare `super` would forward the same arguments as `super()`. Empty parentheses do not discard the caller’s arguments.
+
+Why does the boss end with `@hp`? The parent promises to return the remaining HP. Without that last line, the boss would return the value assigned to `@enraged`, a boolean. A caller expecting a number would lose the result even though the health change worked.
+
+### Let one method work across a whole party
 
 ```mamba
-blueprint Shape
-  constructor: (@name) ->
-  area: () :: Number -> 0
-  describe: -> "#{@name} with area #{@area().toFixed 1}"
+blueprint Character
+  constructor: (@name :: String) ->
+  role: -> "traveller"
+  label: -> "#{@name} the #{@role()}"
 
-blueprint Circle inheritsFrom Shape
-  constructor: (@radius) ->
-    super "circle"
-  area: -> Math.PI * @radius * @radius
+blueprint Healer inheritsFrom Character
+  role: -> "healer"
 
-blueprint Rect inheritsFrom Shape
-  constructor: (@w, @h) ->
-    super "rect"
-  area: -> @w * @h
+blueprint Guide inheritsFrom Character
 
-shapes = [make Circle(1), make Rect(2, 3), make Shape("blob")]
-present shape.describe() forEvery shape in shapes
+party = [make Healer("Elara"), make Guide("Bo")]
+introduce = (member) -> present member.label()
+introduce member forEvery member in party
 ```
-The parent promises a `Number` so its children can return fractional areas. Without the annotation the checker infers `Int` from `0`, which is too narrow for a rectangle with fractional dimensions.
 
-Prints `circle with area 3.1`, `rect with area 6.0`, `blob with area 0.0`. `describe` lives once in `Shape` and calls `@area()`, which each child supplies; this is the pattern that makes a list of mixed shapes easy to handle.
+This prints `Elara the healer` and `Bo the traveller`. Both calls find `label` on the parent prototype. Inside it, `@role()` starts the lookup on the current party member. The healer supplies a replacement, while the guide uses the inherited role.
+
+### Check what a child gets from a static property
 
 ```mamba
-blueprint AppError inheritsFrom Error
-  constructor: (@message, @status = 500) ->
-    @name = "AppError"
+blueprint Character
+  @limit: 4
+  @roster: []
 
-blueprint NotFound inheritsFrom AppError
-  constructor: (what) ->
-    super "#{what} not found", 404
-    @name = "NotFound"
+blueprint Mage inheritsFrom Character
 
-blueprint Forbidden inheritsFrom AppError
-  constructor: -> super "not allowed", 403
-
-handle = (err) ->
-  if err areYouA AppError
-    "#{err.status} #{err.name}: #{err.message}"
-  otherwise
-    "500 unexpected: #{err.message}"
-
-forEvery fail in [(-> panic make NotFound "order 7"), (-> panic make Forbidden), (-> nothing.name)]
-  attempt
-    fail()
-  onFail err
-    present handle err
+Character.limit = 6
+Mage.roster.push "Merlin"
+present Character.limit, Mage.limit
+present Character.roster.length, Mage.roster is Character.roster
 ```
-Prints `404 NotFound: order 7 not found`, `403 AppError: not allowed`, `500 unexpected: Cannot read properties of null (reading 'name')`. A family of errors with a shared shape; `areYouA AppError` catches the whole family at once. Note that `AppError` stores `@message` itself in its constructor; see the `Error` example below for why.
+
+This prints `6 4` and `1 true`. When the child is defined, MambaScript copies the parent’s own enumerable static properties with string keys. Reassigning the parent’s number later leaves the copy alone. For the roster, both properties point to the same list. Adding Merlin through `Mage` changes the list you see through `Character` too.
 
 ## Where it breaks
 
-**A child constructor that does not call `super` leaves the parent's setup undone.** The parent's properties are never set:
+**A custom constructor takes over setup.** Defining a child constructor switches off automatic forwarding. Call `super` yourself when you need the parent’s initialization. A parameter written as `@name` assigns the property before the first line of the constructor body. If the parent also sets `@name`, it can overwrite that value. Pass a plain parameter and assign any child-specific value after `super`.
+
+**An override can skip a rule.** Replacing `takeDamage` completely would skip the parent’s lower bound on health. Call the parent first when later work depends on the result. Within `takeDamage` use `super()`. The default parser rejects `super.takeDamage()` with `MS1117`. To read a property of a result, call the method first, as in `super().length`.
+
+**An inherited list is still shared.** A parent member such as `loot: []` gives every descendant access to one list. Create `@loot = []` in the parent constructor for a fresh list per monster.
+
+**The built-in `Error` needs special care.** Calling it through `super text` leaves the instance’s message empty in MambaScript 2.0.3. Store the message yourself.
 
 ```mamba
-blueprint Animal
-  constructor: (@name) ->
-  speak: -> "#{@name} makes a sound"
+blueprint QuestError inheritsFrom Error
+  constructor: (@message :: String) ->
+    @name = "QuestError"
 
-blueprint Robot inheritsFrom Animal
-  constructor: (@model) ->
-
-r = make Robot "RX"
-present r.name, r.speak()
+attempt
+  panic make QuestError "Quest already complete"
+onFail err
+  present err areYouA Error, "#{err}"
 ```
-Prints `undefined undefined makes a sound`. Methods are inherited regardless, but `name` was never assigned. Call `super` (with the arguments the parent expects) whenever you write a constructor in a child.
 
-**`super` into `Error` does not set `message`.** The compiled call into the built-in `Error` sets nothing on the new object, so a subclass that relies on `super "text"` has an empty message:
-
-```mamba
-blueprint BadError inheritsFrom Error
-  constructor: (text) ->
-    super text
-
-blueprint GoodError inheritsFrom Error
-  constructor: (@message) ->
-    @name = "GoodError"
-
-present (make BadError "lost").message is ""
-e = make GoodError "found"
-present e.message, e areYouA Error, "#{e}"
-```
-Prints `true` and `found true GoodError: found`. Assign `@message` (and `@name`) yourself when inheriting from `Error`; `areYouA Error` and `panic` work as expected.
-
-**An override without `super` replaces, it does not extend.** If the parent's method did bookkeeping (counting, logging, validating), an override that forgets `super()` silently drops it. Decide on purpose: replace, or call `super()` and add to it.
-
-**Call `super` before reading a property of its result.** For example, `super().length` reads the length of the returned value. `super.speak()` is an error (MS1117); inside `speak` write `super()`, and to reach a *different* parent method write `Animal::describe.call this`, a Fancy-tier form ([prototype patching](/docs/fancy/prototype-patching/)).
-
-**Both `super` and `super()` forward the arguments this method received.** In a constructor with a different parameter list, pass the arguments explicitly (`super name`), as the examples above do.
-
-**Mutable defaults can be shared across the hierarchy.** A list declared as a shared default in the parent is one list for every instance of every child. Create per-instance values in the constructor, as the [Blueprints](/docs/basics/blueprints/) page shows.
+This prints `true QuestError: Quest already complete`. The prototype link supplies the error type and its text formatting. The constructor supplies the two properties used in that text.
 
 ## In the course
 
-- 3.4 Objects and Orcs: Object-Oriented Programming (/learn/3-4-objects-and-orcs/)
-- 3.10 Blueprints and `@`: `blueprint`, `constructor: (@x) ->`, `inheritsFrom`, `super`, statics (/learn/3-10-blueprints-and/)
+- [3.4 Objects and Orcs](/learn/3-4-objects-and-orcs/) extends a character’s status and checks a boss’s health after each hit.
+- [3.10 Blueprints and @](/learn/3-10-blueprints-and/) tests constructors, overrides and statics.
 
 ## Go deeper
 
-- You Don't Know JS: Objects & Classes, chapter 3 "Classy Objects" (inheritance) — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/objects-classes/ch3.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
-- MDN: extends — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/extends; super — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/super
-- Smooth MambaScript: 08 Object orientation (/book/08-object-orientation/)
-- The Hard Parts: Prototypes (/docs/hard-parts/prototypes/); Error handling design (/docs/hard-parts/error-handling-design/)
-- Reference: `inheritsFrom` → `extends`, `super` (/docs/reference/#inheritsfrom-extends-super)
+- [Blueprints](/docs/basics/blueprints/), [Prototypes](/docs/hard-parts/prototypes/), [Error handling design](/docs/hard-parts/error-handling-design/) and the [inheritance reference](/docs/reference/#inheritsfrom-extends-super)
+- [Smooth MambaScript, chapter 8, Object orientation](/book/08-object-orientation/)
+- Kyle Simpson, [You Don’t Know JS, Objects & Classes, chapter 3](https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/objects-classes/ch3.md) (CC BY-NC-ND 4.0)
+- MDN on [extends](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/extends) and [super](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/super)

@@ -22,12 +22,12 @@ docOrNote = (name :: String) :: String ->
   if U.fileExists docFile(name) then readDoc name otherwise "# Coming\n\nThis page is generated from `docs/#{name}` in the compiler repository, which is being written.\n"
 readme = -> U.read path.join(sources.COMPILER, 'README.md')
 repoLink = (rel :: String) :: String ->
-  return 'https://github.com/arthurbernierjr/mambascript.org/blob/mambascript2.0/build/compiler-content/docs/unsupported.md' if rel is 'docs/unsupported.md'
-  "#{site.links.compiler}/blob/codex/2.x/#{rel}"
+  return 'https://github.com/arthurbernierjr/mambascript.org/blob/release/build/compiler-content/docs/unsupported.md' if rel is 'docs/unsupported.md'
+  "#{site.links.compiler}/blob/release/#{rel}"
 
 compilerSource = (rel :: String, extra = {}) ->
   sourceCard {
-    attribution: 'Generated from the compiler repository at build time; the text is the compiler\'s own documentation.'
+    attribution: extra.attribution ? 'Generated from the compiler repository at build time; the text is the compiler\'s own documentation.'
     from: [{label: rel, href: repoLink(rel)}]
     license: extra.license ? 'MIT (the compiler and its documentation)'
     status: extra.status ? 'reproduced verbatim'
@@ -82,9 +82,9 @@ keywordRows = ->
     group = consider
       when word in modern then GROUPS.modern
       when word in classic then GROUPS.classic
-      when kind is 76 then GROUPS.js
+      when names[kind] is 'RESERVED' then GROUPS.js
       otherwise GROUPS.shared
-    sameAs = (w forEvery w in byKind[kind] when w isnt word and kind isnt 76)
+    sameAs = (w forEvery w in byKind[kind] when w isnt word and names[kind] isnt 'RESERVED')
     rows.push [code(word), names[kind], (if sameAs.length then (code(w) forEvery w in sameAs).join(' ') otherwise ''), group]
   rows.sort (a, b) -> a[3].localeCompare(b[3]) or a[0].localeCompare(b[0])
   rows
@@ -92,10 +92,15 @@ keywordRows = ->
 keywordsMarkdown = ->
   T = syntaxTables()
   intro = """
-  Every word the lexer reserves, generated from the compiler's syntax tables (`src/syntax-tables.mamba`,
-  compiled into `lib/syntax-tables.js`). Two words that share a token kind compile identically:
-  `bail` is `break`, `otherwise` is `else`, `nothing` is `null`. JavaScript's own reserved words are
-  usable only as member names and object keys.
+  The lexer reads each word and assigns it a **token**, a label the parser can
+  recognize. Look up `bail` and `break`. Both get the token `BREAK`, so either
+  one can leave a loop. The **Same as** column lists other spellings with
+  that token. A blank cell can still have an equivalent expression.
+
+  The compiler groups several unrelated words under `RESERVED`. Use those
+  names for properties, as in `ticket.class`, and choose a different
+  [variable name](/docs/reference/reserved-words/). The list comes from
+  `src/syntax-tables.mamba`.
 
   ## Reserved words (#{Object.keys(T.KEYWORD_KIND).length})
 
@@ -107,7 +112,9 @@ keywordsMarkdown = ->
   #{mdTable ['Word', 'Used in'], [[code('own'), 'forEvery own key of object'], [code('from'), 'grab … from, share … from, forEvery x from iterable, yield from'], [code('module'), 'module Name (a namespace)']]}
   ## Compile-time macros
 
-  Any identifier that starts with one of these names is a macro.
+  The compiler replaces each exact spelling below with a value. For example,
+  `present __LINE__` on the first line prints `1`. Adding a suffix like
+  `__LINE__X` creates an ordinary name. See [Macros](/docs/fancy/macros/).
 
   #{mdTable ['Macro', 'Becomes'], [[code('__LINE__'), 'the line number'], [code('__FILENAME__'), 'the file name'], [code('__DATE__'), 'the compile date'], [code('__TIME__'), 'the compile time'], [code('__DATETIMEMS__'), 'the compile time in milliseconds'], [code('__MAMBA_VERSION__'), 'the compiler version']]}
   """
@@ -119,21 +126,45 @@ operatorsMarkdown = ->
   T = syntaxTables()
   ref = section readDoc('reference.md'), 'Operators'
   rows = T.PRECEDENCE_HIERARCHY.map (ops, i) ->
-    cls = T.BINARY_OP_CLASS[ops[0]]
+    classes = Array.from make Set (T.BINARY_OP_CLASS[op].replace(/Op$/, '') forEvery op in ops)
     notes = []
-    notes.push 'right associative' if (op forEvery op in ops when op in T.RIGHT_ASSOC_OPS).length
-    notes.push 'chainable' if (op forEvery op in ops when op in T.CHAINABLE_COMPARISON_OPS).length
-    notes.push "negatable with `not`" if (op forEvery op in ops when op in T.NEGATABLE_OPS).length
-    notes.push 'operands swapped (`o has k` is `k of o`)' if (op forEvery op in ops when op in T.SWAPPED_OPS).length
-    [i + 1, (code(op) forEvery op in ops).join(' '), cls.replace(/Op$/, ''), notes.join(', ')]
+    describe = (set, label) ->
+      matches = (code(op) forEvery op in ops when op in set)
+      return unless matches.length
+      notes.push if matches.length is ops.length then label otherwise "#{matches.join ' '} #{label}"
+    describe T.RIGHT_ASSOC_OPS, 'group from the right'
+    describe T.CHAINABLE_COMPARISON_OPS, 'can be chained'
+    describe T.NEGATABLE_OPS, 'accept a preceding `not`'
+    notes.push '`o has k` means `k of o`' if 'has' in ops
+    [i + 1, (code(op) forEvery op in ops).join(' '), classes.join(', '), notes.join('. ')]
   compound = (code("#{op}=") forEvery op in T.COMPOUND_ASSIGN_OPS).join ' '
   """
+  Try these four lines in the [playground](/examples/playground/).
+
+  ```mamba
+  count = 0
+  present count orElse 8
+  present count or 8
+  present 2 + 3 * 4
+  ```
+
+  Expect `0`, `8` and `14`. The default in `orElse` applies only to
+  `nothing` or `missing`. The default in `or` also replaces zero.
+  Put parentheses around `2 + 3` and the last answer becomes `20`.
+
+  ## Translating expressions
+
+  The examples below show fragments and their JavaScript equivalents.
+  They assume names such as `dog` and `Animal` already exist.
+
   #{shiftHeadings ref.body, -1}
 
   ## Precedence
 
-  Lowest first, generated from the compiler's tables (`PRECEDENCE_HIERARCHY`). Operators on one row
-  bind equally; word and symbol spellings on the same row compile to the same JavaScript.
+  Higher levels group first, so multiplication takes priority over addition.
+  Operators on the same row have equal priority but can do different jobs.
+  For example, `is` tests equality and `isnt` tests inequality.
+  The compiler’s `PRECEDENCE_HIERARCHY` supplies the levels.
 
   #{mdTable ['Level', 'Operators', 'Node', 'Notes'], rows}
   ## Compound assignment
@@ -145,32 +176,135 @@ operatorsMarkdown = ->
 
 reservedMarkdown = ->
   T = syntaxTables()
-  ref = section readDoc('reference.md'), 'Reserved words'
   words = T.RESERVED_WORDS.slice().sort()
   """
-  #{ref.body}
+  A reserved word already has a job in MambaScript. Use `blueprint` to define
+  a class. The compiler recognizes `class` too, so neither spelling works as a
+  variable name.
 
-  ## The complete list (#{words.length})
+  ## Keep the key, rename the variable
 
-  Generated from `lib/syntax-tables.js` (`RESERVED_WORDS`).
+  Object keys are an exception. Suppose a ticket API sends a field called
+  `class`. Keep the API’s spelling in the object and call the local variable
+  `seatClass`.
 
-  #{(code(w) forEvery w in words).join ' '}
+  ```mamba
+  ticket = {'class': 'Economy'}
+  seatClass = ticket.class
+  present seatClass
+  ```
 
-  Contextual, usable as a name elsewhere: #{(code(w) forEvery w in T.CONTEXTUAL_WORDS).join ' '}.
+  This prints `Economy`. In `ticket.class`, the dot tells the parser to look for
+  a property name. Writing `ticket['class']` reads the same field.
+
+  ## Reserved names (#{words.length})
+
+  Avoid these exact spellings for variables and parameters. The list comes from
+  the compiler’s `RESERVED_WORDS` table. See [Keywords](/docs/reference/keywords/)
+  for the role each word plays.
+
+  #{(code(w) forEvery w in words).join ', '}.
+
+  The compiler also replaces [macros](/docs/fancy/macros/) such as `__LINE__`
+  with values at compile time. Avoid those names for variables too.
+
+  ## Contextual words
+
+  Each of these words can serve as a variable name or as part of a language
+  construct.
+
+  #{(code(w) forEvery w in T.CONTEXTUAL_WORDS).join ', '}
+
+  Here `from` does both jobs in the same program.
+
+  ```mamba
+  from = 'Oak Park'
+  forEvery stop from ['Lake Street', 'Union Station']
+    present from + ' to ' + stop
+  ```
+
+  In the loop header, `from` introduces the stops to visit. In the body, `from`
+  still holds the starting point. The first line printed is `Oak Park to Lake Street`.
+
+  In `forEvery own key of ticket`, `own` skips inherited properties.
+  In `module App.Models`, `module` introduces a namespace.
   """
 
 errorsMarkdown = ->
   D = diagnostics()
-  ref = section readDoc('reference.md'), 'Error messages'
   codes = Object.keys(D.CATALOGUE).sort()
   entries = codes.map (c) -> "### #{c}\n\n#{escapeHtml D.CATALOGUE[c]}\n"
   """
-  #{ref.body}
+  Start with the file, line and column in the first line of the diagnostic. The
+  underline points to the part the compiler is asking about. Read the explanation
+  and the suggested repair when one is available. The last part of the `See` link
+  is the code. For example, `#ms2001` means MS2001.
+
+  ## Find the missing number
+
+  Save two lines in `app.mamba`, ending the second with a newline. Leave the
+  rest of the file empty. A third line containing an expression could finish
+  the addition and give you a different result.
+
+  ```text
+  total = 0
+  total = 1 +
+  ```
+
+  Run `mamba app.mamba` with the default parser. Look for the plus sign at
+  line 2, column 11.
+
+  ```text
+  app.mamba:2:11  SyntaxError  the right side of + is missing
+
+    1 | total = 0
+  > 2 | total = 1 +
+      |           ^
+
+    + needs a value on both sides; the line ends right after it.
+
+    Fix: add the right operand after +, or remove the operator.
+
+    See https://mambascript.org/docs/reference/errors#ms1107
+  ```
+
+  With `mamba --parser peg app.mamba`, the fallback parser reaches the end
+  of this file at line 3, column 1 and reports MS1900. It may point somewhere
+  different and omit a suggested fix. Try the default parser for more detail.
+
+  Change the second line to `total = 1 + 2`, then add `present total` on a new
+  line. Run it again. Both parsers now print `3`.
+
+  ## Read a type diagnostic
+
+  Replace the file with `score :: Number = "10"` and put `present score` on
+  the next line. By default the checker warns about the string and the program
+  prints `10`. With `mamba --strict app.mamba`, MS2001 stops the program
+  before it prints a score. Use `score :: Number = 10` for arithmetic.
+
+  For editor output, run `mamba --strict --json app.mamba` on the broken file.
+  Read the array on standard error. Each entry describes a diagnostic, with
+  fields such as `code`, `file`, `line`, `column`, `headline`, `why` and `see`.
+  Fields such as `endColumn` and `fix` can be absent. Set `NODE_DISABLE_COLORS=1`
+  for plain terminal output.
+
+  ## Two mistakes that can still run
+
+  **MS2011.** In `emit value: 2 unless ok`, the condition controls the
+  field value and the function still runs. To skip the call, put
+  `unless ok` on its own line and indent `emit {value: 2}` beneath it.
+
+  **MS2013.** The rightmost loop in a chain of postfix loops runs first.
+  Write `(cell forEvery cell in row forEvery row in grid)` so the row
+  exists by the time you need its cells.
+
+  Both mistakes warn by default and stop a strict build.
 
   ## Every code
 
-  One entry per code in the compiler's catalogue (`lib/diagnostics.js`, #{codes.length} codes). The
-  compiler's `See` links land on these anchors: `https://mambascript.org/docs/reference/errors#ms1107`.
+  These #{codes.length} entries come from the installed compiler’s diagnostic
+  catalogue. The examples above are short reproductions. Your own diagnostic
+  can include more detail about the names and values in your file.
 
   #{entries.join '\n'}
   """
@@ -183,7 +317,22 @@ breakingMarkdown = ->
     parent = (x forEvery x in heads.slice(0, i) when x.level < h.level).pop()
     parts.push "## #{parent?.text ? 'Release'}\n\n#{h.body}"
   parts.push 'No release has a "Breaking" section in CHANGELOG.md yet.' unless parts.length
-  "Every \"Breaking\" section of the compiler's CHANGELOG.md, newest first.\n\n" + parts.join('\n')
+  """
+  Moving a project to 2.0? Check the [reserved names](/docs/reference/reserved-words/)
+  first. For example, rename a variable called `missing` to `missingCount`.
+  A property such as `report.missing` can keep its name.
+
+  ## Check a strict build
+
+  In a project with 2.0.3 installed, run `npx mamba --strict -p app.mamba`
+  with your own filename. This prints the translation without running the app.
+  Version 2.0.2 added checks for a condition on the last field of a call
+  and for reversed postfix loops. See [MS2011 and MS2013](/docs/reference/errors/#ms2011).
+
+  The entries below reproduce the sections marked “Breaking” in the compiler
+  changelog. They describe the release named in each heading.
+
+  """ + "\n" + parts.join('\n')
 
 unsupportedMarkdown = ->
   parts = []
@@ -201,7 +350,7 @@ unsupportedMarkdown = ->
   | `let` / `const` output | every variable is a hoisted `var`, declared once at the top of its scope |
   | `==` / `!=` (loose equality) | there is no loose equality: `is` and `isnt` are always strict |
   | `a[1..2] = x` (splice assignment) | `a.splice 1, 2, x...` |
-  | BigInt `**` | unsupported (`**` compiles to `Math.pow`) |
+  | Mixed numeric types in powers | Use two BigInts or two Numbers. In 2.0.3, `2n ** 3n` gives `8n`. Mixing `2n` and `3` fails at runtime. |
   """
   parts.push legacy
   "What the compiler does not do, where it is going, and how to spell the JavaScript idioms it leaves out.\n\n" + parts.join('\n\n')
@@ -235,7 +384,18 @@ coverageMarkdown = (ctx) ->
       out.push "#{line.replace(/\|\s*$/, '')} | #{links or '—'} | #{lessonLinks or '—'} |"
       keepGoing
     out.push line
-  out.join '\n'
+  intro = """
+  Start with the **Feature** column. For a question about numbers, find
+  **Numbers, BigInt, separators**. **Specs** names the tests, **Example**
+  names a program to inspect and **Site** links to related explanations.
+  A dash in **Course** means the site found no linked lesson for that row.
+
+  The commands and file paths below assume a checkout of the compiler source.
+  The matrix checks that the named files and headings exist. Run the tests
+  separately to check behavior. For multi-file builds see
+  [Incremental projects](/docs/reference/#incremental-projects).
+  """
+  out.join('\n').replace /^# Coverage matrix\n/, "# Coverage matrix\n\n#{intro}\n"
 
 jestMarkdown = ->
   s = section readme(), 'Using with Node and Jest'
@@ -251,39 +411,97 @@ benchTsMarkdown = ->
     extra = "\n\n## Output of `npm run bench:ts`\n\n" + (("### #{path.basename f}\n\n```text\n#{U.read(f).slice(0, 4000)}\n```\n") forEvery f in files).join('\n') if files.length
   "#{s.body}#{extra}"
 
+cliMarkdown = ->
+  commands = section(readDoc('reference.md'), 'Command line').body
+  """
+  Both commands come with the same [MambaScript installation](/docs/reference/mambascript-guide/#before-you-type).
+  Use `mamba` for everyday runs and builds. Use `mambascript` to inspect
+  individual stages. The short flags have different meanings.
+
+  Save `present 2 + 3` in `bill.mamba` and run these from the project folder.
+
+  ```bash
+  npx mamba bill.mamba
+  npx mamba -p bill.mamba
+  npx mambascript -p -i bill.mamba
+  ```
+
+  The first command prints `5`. The second prints JavaScript. The third
+  shows a syntax tree starting with `Program`. Only the first runs the bill.
+
+  ## More options in 2.0.3
+
+  | Command | What to expect |
+  |---|---|
+  | `npx mamba -c --esm bill.mamba -o dist` | Write an ES module. Use `--cjs` for CommonJS. |
+  | `npx mamba --strict --json -p bill.mamba` | Report diagnostics as an array on standard error. Type errors stop translation. |
+  | `npx mamba --parser peg -p bill.mamba` | Compare the fallback parser with the default fast parser. |
+  | `npx mambascript --tokens -i bill.mamba` | Inspect the fast parser’s token stream. |
+
+  ## Flag tables
+
+  #{commands}
+  """
+
+# The package comparisons include historical output. Keep their older
+# observations legible while correcting the migration advice for 2.0.2.
+comparisonPage = (file) ->
+  markdown = docOrNote(file)
+    .replace /a splat after\s+`super`\s+does not compile/, '`super args...` forwards the values in `args`'
+    .replace 'and a splat after `super`\ndoes not compile', 'and `super args...` forwards the values in `args`'
+    .replace 'guards the value, not the call (an open bug)', 'guards only the value (MS2011 in 2.0.3)'
+    .replace '`a?.b` repeats the chain instead of caching it, so a getter runs twice.', 'In 2.0.3, `user?.profile?.name` caches the intermediate value. A getter for `profile` runs once.'
+    .replace 'compiles to a test, and evaluates the object chain twice', 'checks for an absent value'
+    .replace 'the roadmap with the ES2020 target.', 'the roadmap with the ES2020 target.\n\n**Update for 2.0.3.** The output below is historical. The current compiler saves `user.profile` in a temporary variable, so a getter runs once.'
+  {markdown, rel: 'docs/' + file, status: 'Comparison with migration notes for 2.0.3', attribution: 'The compiler documentation supplies the comparison. The migration notes reflect MambaScript 2.0.3.'}
+
+# Readers can follow a regression through the original test notes without
+# mistaking a resolved defect for today's compiler behaviour.
+testArchive = (file, update) ->
+  rel = 'docs/tests/' + file
+  raw = U.read path.join(sources.SITE, 'build', 'compiler-content', rel)
+  raw = raw.replace /^- .*coffee-script#1274: .*$/m, '- Issue #1274 checked whether `[] = a()` preserves the call.'
+  introduction = """
+  > **Test archive · December 5, 2026.** Counts, skipped tests and proposed fixes below describe that revision. Run `npm test` in a compiler checkout for current results and `npm run coverage` for the reference matrix.
+  >
+  > **In 2.0.2** — #{update}
+
+  """
+  markdown = raw.replace /^(#[^\n]+\n+)/, (heading) -> heading + introduction + '\n\n'
+  {markdown, rel, status:'Historical test notes with a 2.0.3 update', attribution:'Adapted from the test suite documentation.'}
+
 GENERATORS =
   'R-INDEX': (ctx) -> {markdown: readDoc('reference.md'), rel: 'docs/reference.md', wide: yes}
   'R-KEYWORDS': (ctx) -> {markdown: keywordsMarkdown(), rel: 'src/syntax-tables.mamba', status: 'generated from the built tables'}
   'R-OPERATORS': (ctx) -> {markdown: operatorsMarkdown(), rel: 'docs/reference.md', status: 'the "Operators" section plus the precedence tables'}
-  'R-ERRORS': (ctx) -> {markdown: errorsMarkdown(), rel: 'lib/diagnostics.js', status: 'the "Error messages" section plus every code in the catalogue'}
-  'R-CLI': (ctx) -> {markdown: section(readDoc('reference.md'), 'Command line').body, rel: 'docs/reference.md', status: 'the "Command line" section'}
+  'R-ERRORS': (ctx) -> {markdown: errorsMarkdown(), rel: 'lib/diagnostics.js', status: 'Verified examples and every code in the compiler catalogue', attribution: 'The compiler supplies the diagnostic catalogue. The examples show how to read its messages.'}
+  'R-CLI': (ctx) -> {markdown: cliMarkdown(), rel: 'docs/reference.md', status: 'Command line tables with examples', attribution: 'The compiler supplies the flag tables. The examples show the two commands side by side.'}
   # The package manual can contain an old example version. Readers comparing
   # their installed compiler with this page need the actual build version.
   'R-API': (ctx) ->
-    api = shiftHeadings section(readDoc('reference.md'), 'API').body, -1
+    api = U.read path.join(__dirname, 'compiler-api.md')
     row = "| `VERSION` | | `'#{ctx.version}'` |"
     markdown = api.replace /^\| `VERSION` \|.*$/m, row
-    {markdown, rel: 'docs/reference.md', status: 'the "API" section'}
-  'R-ENV': (ctx) -> {markdown: section(readDoc('reference.md'), 'Environment variables').body, rel: 'docs/reference.md', status: 'the "Environment variables" section'}
-  'R-RESERVED': (ctx) -> {markdown: reservedMarkdown(), rel: 'src/syntax-tables.mamba', status: 'the "Reserved words" section plus the built table'}
+    {markdown, rel: 'docs/reference.md', status: 'Compiler API and examples', attribution: 'The package exports these functions. The examples show what each stage returns.'}
+  'R-ENV': (ctx) -> {markdown: section(readDoc('reference.md'), 'Environment variables').body + '\n\n' + U.read(path.join(__dirname, 'environment.md')), rel: 'docs/reference.md', status: 'the "Environment variables" section'}
+  'R-RESERVED': (ctx) -> {markdown: reservedMarkdown(), rel: 'src/syntax-tables.mamba', status: 'Verified examples and compiler word lists', attribution: 'The compiler supplies the names. The examples show where you can use them.'}
   'R-UNSUPPORTED': (ctx) -> {markdown: unsupportedMarkdown(), rel: 'docs/unsupported.md', status: 'reviewed compiler limitations'}
   'R-BREAKING': (ctx) -> {markdown: breakingMarkdown(), rel: 'CHANGELOG.md', status: 'the "Breaking" sections'}
-  'R-VS-TS': (ctx) -> {markdown: readDoc('vs-typescript.md'), rel: 'docs/vs-typescript.md'}
   # Keep the three version-bearing output samples aligned with this build.
   # Preserve historical migration advice and all non-version output.
   'R-FEATURES': (ctx) ->
     marker = /^(compiled by MambaScript |\/\/ Generated by MambaScript )\d+\.\d+\.\d+$/gm
     markdown = docOrNote('features.md').replace marker, (line, prefix) -> prefix + ctx.version
     {markdown, rel: 'docs/features.md', wide: yes}
-  'R-VS-CS': (ctx) -> {markdown: docOrNote('vs-coffeescript.md'), rel: 'docs/vs-coffeescript.md'}
-  'R-VS-ICED': (ctx) -> {markdown: docOrNote('vs-iced-coffeescript.md'), rel: 'docs/vs-iced-coffeescript.md'}
-  'R-TESTS': (ctx) -> {markdown: docOrNote('tests/README.md'), rel: 'docs/tests/README.md'}
-  'R-TESTS-LEGACY': (ctx) -> {markdown: docOrNote('tests/legacy-language.md'), rel: 'docs/tests/legacy-language.md'}
-  'R-TESTS-LEGACY-TYPES': (ctx) -> {markdown: docOrNote('tests/legacy-types-and-repl.md'), rel: 'docs/tests/legacy-types-and-repl.md'}
-  'R-TESTS-CLASSIC': (ctx) -> {markdown: docOrNote('tests/classic.md'), rel: 'docs/tests/classic.md'}
-  'R-TESTS-LANG': (ctx) -> {markdown: docOrNote('tests/lang.md'), rel: 'docs/tests/lang.md'}
-  'R-TESTS-CORPORA': (ctx) -> {markdown: docOrNote('tests/corpora.md'), rel: 'docs/tests/corpora.md'}
-  'R-TESTS-GATES': (ctx) -> {markdown: docOrNote('tests/gates.md'), rel: 'docs/tests/gates.md'}
+  'R-VS-CS': (ctx) -> comparisonPage 'vs-coffeescript.md'
+  'R-VS-ICED': (ctx) -> comparisonPage 'vs-iced-coffeescript.md'
+  'R-TESTS': (ctx) -> testArchive 'README.md', 'Start with Language conformance to see how a source example becomes an assertion. For a bug you can reproduce, check the current suite before relying on a historical skip.'
+  'R-TESTS-LEGACY': (ctx) -> testArchive 'legacy-language.md', 'Both parsers preserve the call in [] = fn() and {} = fn(). Set MAMBA_OPTIMISE=on to exercise the optimiser.'
+  'R-TESTS-LEGACY-TYPES': (ctx) -> testArchive 'legacy-types-and-repl.md', 'The checker tests constructor arity and method return types. REPL tests write and clear history in a temporary file.'
+  'R-TESTS-CLASSIC': (ctx) -> testArchive 'classic.md', 'Caching and manual prototype tests now run. The examples suite checks compilation. Run an example separately to check its output.'
+  'R-TESTS-LANG': (ctx) -> testArchive 'lang.md', 'The MS1117 test now runs. The compiler rejects super.x.y() and accepts super().x.y().'
+  'R-TESTS-CORPORA': (ctx) -> testArchive 'corpora.md', 'The book runner checks output under both parsers. The Object.groupBy case runs only when the host supplies that method.'
+  'R-TESTS-GATES': (ctx) -> testArchive 'gates.md', 'Parser parity compares source offsets with no per-file exemptions. CI also runs an optimised build with warnings enabled.'
   'R-COVERAGE': (ctx) -> {markdown: coverageMarkdown(ctx), rel: 'docs/coverage.md', status: 'extended with Site and Course columns: documentation and lessons for each feature', wide: yes}
   'BENCH': (ctx) -> {markdown: readDoc('perf.md'), rel: 'docs/perf.md'}
   'BENCH-TS': (ctx) -> {markdown: benchTsMarkdown(), rel: 'docs/vs-typescript.md', status: 'the "Speed" section'}
@@ -337,6 +555,6 @@ renderGeneratedPage = (ctx, page) ->
   panic make Error("no generator for #{page.id}") unless make$?
   spec = make$ ctx
   lead = if page.id is 'R-INDEX' then visualIndex() otherwise ''
-  compilerDocPage ctx, page, spec.markdown, spec.rel, {status: spec.status, wide: spec.wide, headingShift: spec.headingShift, beforeBody: (if page.id is 'BENCH' then benchmarkHighlights(spec.markdown) otherwise lead)}
+  compilerDocPage ctx, page, spec.markdown, spec.rel, {attribution: spec.attribution, status: spec.status, wide: spec.wide, headingShift: spec.headingShift, beforeBody: (if page.id is 'BENCH' then benchmarkHighlights(spec.markdown) otherwise lead)}
 
 share {benchmarkHighlights, renderGeneratedPage, GENERATORS, keywordRows, coverageMarkdown, errorsMarkdown, quotesHeading}

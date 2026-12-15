@@ -7,59 +7,68 @@ artifact: "quest-log.html + quest-log.mamba: a Quest class, a form that adds car
 docs:
   - /docs/basics/functions-and-defaults/
   - /docs/hard-parts/this/
-  - /docs/basics/project-templates/
+  - /docs/basics/command-line/
+  - /docs/basics/standard-library/
   - /docs/fancy/soak-chains/
 say:
-  - "the DOM is the live tree, not the file"
+  - "the DOM is the live tree the browser builds from HTML"
   - "select, then check for nothing, then change"
   - "textContent for text, innerHTML only for markup you wrote"
-  - "one listener on the parent hears every child, even the ones born later"
+  - "one listener on the parent can handle bubbling clicks from children added later"
   - "Call preventDefault when your handler replaces the browser's form submission"
 ---
 
 ## The hook
 
-For four sessions your spells have gone off inside a training dungeon. You cast `calculateDamage` and a number came back. You built a `Boss` with three phases and watched it fight in a console. Powerful, controlled, and completely invisible to anyone who is not reading a terminal.
+Two adventurers post a job called “Find the Lost Artifact”. You finish one. Which card disappears? If your code looks up a quest by its title, you may send the wrong adventurer home.
 
-Today you walk out of the dungeon.
+Today you’ll give each quest an identity, build its card and follow a click all the way back to the matching object. Then you’ll change the rule so a completed quest stays in the log until someone clears it.
 
-The web page in front of you is a world. Every heading, every button, every list item in it is an object your compiled MambaScript can reach, read, and rewrite while someone is looking at it. Click a button and a title changes colour. Type a quest into a form and a card appears below it. Press a key and something moves. The page stops being a document and becomes an application, and the thing that makes the difference is about two dozen methods on one object called `document`.
-
-> *You spent four sessions learning the spells. The DOM is the world. Today you cast them on something real.*
-
-Two warnings before we start, because they are the two ways this session goes wrong. First: the DOM is **not your HTML file**. It is the browser's live copy, built from the file once, and your script edits the copy. Reload, and the copy is rebuilt from the file as if you had never touched it. Second: nearly every bug this week comes from one of two places: you asked for an element that was not there yet, or you let a form do what forms do by default, which is reload the page. Both show up as "my code does nothing". By the end of the session you will recognise both on sight.
-
-One more thing about this page. Every demo below runs **live**: the HTML is rendered as a small stage under its code panel, and pressing **Run live** executes the script against that stage, right here, with the console under it. In your own project, `document` means the whole page. On this page, each stage is a fenced-off corner, and `document` inside a demo means that corner, so a demo cannot knock over the lesson around it. The code you see is the code you would write; only the corner is smaller.
+Each **Run live** button starts a fresh, isolated page inside the lesson. Its `document` belongs to that stage. The console keeps recording clicks and keystrokes while you experiment. Rerun a stage to start over.
 
 ## The idea
 
-Five ideas today, in the order you use them: the tree, selecting from it, changing it, adding to it, and listening to it.
+### Read the tree
 
-**The DOM is a tree, and `document` is the root.** When the browser loads your HTML it parses the text once and builds a tree of **nodes**: one object per element, nested the way the tags nest. That tree is the Document Object Model. Your script never sees the file. It sees the tree.
+The browser parses your HTML into a tree of objects called the **Document Object Model** (DOM). The tree also includes text nodes. Here’s the path to one list item in the first demo, leaving out its siblings.
 
+`document → html → body → … → ul#quest-list → li → “Save the Village”`
 
-Hold the picture: the file on the left is text; the tree on the right is objects. `document` is the top of the tree and your way in. Everything you do today starts with `document.` and a method that walks down from there.
+Change the text and you’ll see the result immediately. Reload the page and the browser builds the tree again from the saved file. Any edits held only in memory disappear.
 
-**Three selectors, and only one of them returns a list.** You have to find a node before you can change it.
+| Select with | Result | If there are no matches |
+| --- | --- | --- |
+| `document.getElementById "quest-list"` | One element by its bare ID | `nothing` |
+| `document.querySelector ".message"` | First CSS match | `nothing` |
+| `document.querySelectorAll ".message"` | All matches in a static NodeList | A list of length 0 |
 
+A static NodeList keeps its original membership even after you add a new element. Read its `length`, loop through it or use `Array.from` to make an array. For a required element, check the result right after selecting it. A clear message naming a missing ID beats an error several lines later.
 
-`document.getElementById("quest-list")` takes a bare id (no `#`) and returns one element, or `nothing`. `document.querySelector(".message")` takes any CSS selector and returns the **first** match, or `nothing`. `document.querySelectorAll(".message")` takes any CSS selector and returns **all** matches as a **NodeList**, which is array-like: it has `length`, you can index it, `forEach` works, but `map`, `filter` and `reduce` do not until you convert it with `Array.from(list)`. Two of the three can hand you `nothing`, so the habit is: select, check, then change.
+### Change the tree
 
-**Four dials on every element.** Once you hold a node, you turn one of four dials.
+- Put user input into `textContent` to display it literally. Setting this property replaces the element’s children, so give the label its own element if it sits beside a button.
+- `innerHTML` parses markup. Use it only for trusted markup you wrote.
+- Use `classList.add`, `remove`, `toggle` and `contains` to work with CSS classes. For an inline setting, `title.style.fontSize` uses the property’s camelCase name.
+- A boolean attribute such as `disabled` takes effect by being present. Set `button.disabled = no` or remove the attribute to re-enable it. The string `"false"` in the attribute still leaves the button disabled.
 
+`document.createElement "li"` makes an element in memory. Give it text, attach it with `list.appendChild item` and remove it with `item.remove()`.
 
-`textContent` reads or replaces the text inside; whatever you put in is shown as text, tags and all, which makes it safe for anything a user typed. `innerHTML` parses what you give it as HTML; use it for markup you wrote yourself and never for user input, because untrusted markup can create unsafe elements and event handlers. `classList` has `add`, `remove`, `toggle` and `contains`; it changes which CSS rules apply, and lets the stylesheet do the styling. `style` writes one inline rule on one element, with camelCase names (`fontSize`, not `font-size`). Everything else, `disabled`, `href`, `src`, `data-*`, goes through `setAttribute` and `removeAttribute`.
+### Follow a click
 
-**New nodes are made in memory, then placed.** `document.createElement("li")` makes an element that is not on the page yet. Set its text and classes, then `parent.appendChild(li)` puts it in the tree, and only then is it visible. `element.remove()` takes it out again. Building a card is just this several times: make a `div`, make an `h3` and a `p`, append them to the `div`, append the `div` to its container.
+`list.addEventListener "click", handler` asks the browser to call your function with an event. A click can **bubble** from the element you clicked to its ancestors. This lets you put one listener on a container and handle clicks from cards you add later. That’s **event delegation**.
 
-**Events are how the page talks back.** A click, a keypress, a form submit, typing in a box: each is an **event**, and `element.addEventListener("click", handler)` asks the browser to call your function when it happens. The handler receives an **event object**: `event.target` is the element it happened on, `event.key` is the key pressed, and `event.preventDefault()` cancels whatever the browser was going to do about it, which for a form submit is reload the page.
+| Step in a click | Value to inspect |
+| --- | --- |
+| A player clicks Complete | `event.target` is the clicked element |
+| The click bubbles to the board | `event.currentTarget` is the board listening for clicks |
+| The handler finds the card | `event.target.closest ".card"` |
+| The handler finds the quest | Convert `card.dataset.id` to a number and match that ID |
 
+Other events carry different information. On `keydown`, read `event.key`. For a form, listen for `submit` so the button and Enter take the same path. Call `event.preventDefault()` first when handling the submission locally. Otherwise the browser may navigate away and lose your in-memory changes.
 
-Some events **bubble**. For example, a click on an `li` fires on the `li`, then its `ul`, then `body`, then `document`. That is why **delegation** works: one listener on the parent hears every child, including children that did not exist when the listener was attached. A selector run at startup can miss later children. Attach a listener to their parent and ask `event.target.matches(".complete-btn")` which child it was.
+### Load the compiled script
 
-> **Say:** "The DOM is the live tree, not the file. Select, then check for null, then change. textContent for text, innerHTML only for markup you wrote. One listener on the parent hears every child, even the ones born later. Call preventDefault when your handler replaces the browser's form submission."
-
-A word on where the script goes, because today is the first time a `.js` file is linked to a page. This is the whole skeleton of a page that uses one:
+This is the shell for your final page. Add the form, counter and controls in the quest below. Use a `div` for a container that holds card elements.
 
 ```html
 <!doctype html>
@@ -69,20 +78,20 @@ A word on where the script goes, because today is the first time a `.js` file is
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Quest Log</title>
     <link rel="stylesheet" href="style.css">
-    <script src="app.js" defer></script>
+    <script src="quest-log.bundle.js" defer></script>
   </head>
   <body>
     <h1>Quest Log</h1>
-    <ul id="quest-list"></ul>
+    <div id="quest-list"></div>
   </body>
 </html>
 ```
 
-The browser runs a `<script>` tag the moment it reaches it, so a regular script in `<head>` without `defer` can run before the body exists. Selectors for body elements then return `nothing` or an empty list. `defer` tells the browser to download the file now but run it only after the whole tree is built, which is exactly when your selectors start working. The older habit, a plain `<script src="app.js"></script>` as the last thing in `<body>`, works for the same reason; `defer` in `<head>` is the modern one, and the one this unit uses. Use the compiled output name in the script tag: `character-creator.js` or `quest-log.js` today, and `app.js` for the game in 3.6. Keep the corresponding `.mamba` file as your source.
+A plain external script in the head can run before the browser has built the body. `defer` lets it download early and run after parsing. The relative path here points to the bundle you’ll build in this folder. Keep editing the `.mamba` source.
 
 ## The demonstration
 
-Four stages. Each has its HTML (the markup of that corner), the script, and a **Run live** button. The console appears under the script and keeps logging while you click and type in the stage.
+Four working stages lead to a fifth where you’ll diagnose two bugs. Compare what you see with the console after each action.
 
 The stages share one small stylesheet, so you can see what each class does before you use it:
 
@@ -103,7 +112,7 @@ The stages share one small stylesheet, so you can see what each class does befor
 
 ### 1. Select and change
 
-The markup is the tree from the corresponding demonstration. The script turns every dial once.
+How many messages match? What will the selector for a missing class print? Will the button still work?
 
 ```html stage=playground
 <h3 id="main-title">DOM Playground</h3>
@@ -112,7 +121,7 @@ The markup is the tree from the corresponding demonstration. The script turns ev
   <p class="message">First message</p>
   <p class="message">Second message</p>
 </div>
-<button id="change-btn">Click Me</button>
+<button type="button" id="change-btn">Click Me</button>
 <ul id="quest-list">
   <li>Defeat the Goblin King</li>
   <li>Find the Lost Artifact</li>
@@ -124,8 +133,9 @@ The markup is the tree from the corresponding demonstration. The script turns ev
 title = document.getElementById "main-title"
 subtitle = document.querySelector "#subtitle"
 messages = document.querySelectorAll ".message"
-present "title:", title, "| subtitle:", subtitle
-present "messages:", messages, "| is it an array?", Array.isArray messages
+panic "Check main-title and subtitle" unless title and subtitle
+present "title:", title.id, "| subtitle:", subtitle.id
+present "messages:", messages.length, "| is it an array?", Array.isArray messages
 present "a selector that matches nothing:", document.querySelector ".no-such-class"
 title.textContent = "Welcome, Adventurer!"
 subtitle.innerHTML = "Your quest <strong>begins now</strong>."
@@ -135,8 +145,9 @@ present "subtitle classes:", subtitle.className, "| has big?", subtitle.classLis
 title.style.color = "#E8D800"
 title.style.letterSpacing = "0.04em"
 btn = document.getElementById "change-btn"
-btn.setAttribute "disabled", "true"
-present "button disabled attribute:", btn.getAttribute "disabled"
+panic "Missing change-btn" unless btn
+btn.disabled = yes
+present "button disabled:", btn.disabled
 forEvery msg, index in messages
   msg.textContent = "Quest Log Entry ##{index + 1}"
   msg.style.color = if index is 0 then "#2FD48F" otherwise "#E8D800"
@@ -146,7 +157,7 @@ present "quest texts via Array.from + _.pluck:", texts
 present "ok: playground"
 ```
 
-Press **Run live** and look up at the stage before you read the console. The title changed, the subtitle grew and turned yellow, the button went grey, both messages were renamed. Now read the console: `title` prints as `<h3#main-title>`, because it *is* an element, not a string. `messages` is a `NodeList(2)`, and `Array.isArray` prints `false` (MambaScript’s `no`), so the example explicitly converts the result to an array before extracting each `textContent` with `_.pluck`. And `.no-such-class` printed `null` (MambaScript’s `nothing`), the honest answer for "nothing matched". Inspect the stage with DevTools if you like: the HTML of this page on disk has not changed. Only the tree did.
+Look for “Welcome, Adventurer!”, a larger highlighted subtitle and a disabled button. The message count is 2. `Array.isArray` prints `false` for the NodeList. The missing selector prints `null`, the runtime spelling of `nothing`. The console here can show an element as `{}`, so the example prints IDs, counts and text explicitly.
 
 ### 2. Make and place
 
@@ -163,19 +174,22 @@ Elements are created in memory and placed with `appendChild`; `remove()` takes t
 
 ```mamba live=builder
 questList = document.getElementById "build-list"
+panic "Missing build-list" unless questList
 newQuest = document.createElement "li"
 newQuest.textContent = "Slay the Dragon"
 newQuest.classList.add "highlight"
-present "in memory, not on the page yet:", newQuest, "| parent:", newQuest.parentElement
+present "in memory, not on the page yet:", newQuest.textContent, "| parent:", newQuest.parentElement
 questList.appendChild newQuest
-present "appended. parent now:", newQuest.parentElement
+present "appended. parent now:", newQuest.parentElement.id
 more = ["Explore the Dark Cave", "Collect 10 Herbs", "Escort the Merchant"]
-forEvery text in more
+appendQuest = (text :: String) ->
   li = document.createElement "li"
   li.textContent = text
   questList.appendChild li
+appendQuest text forEvery text in more
 present "list items now:", questList.children.length
 container = document.getElementById "build-container"
+panic "Missing build-container" unless container
 createCard = (title :: String, description :: String) ->
   card = document.createElement "div"
   card.classList.add "card"
@@ -184,6 +198,7 @@ createCard = (title :: String, description :: String) ->
   p = document.createElement "p"
   p.textContent = description
   deleteBtn = document.createElement "button"
+  deleteBtn.type = "button"
   deleteBtn.textContent = "Delete"
   deleteBtn.addEventListener "click", ->
     card.remove()
@@ -199,9 +214,11 @@ present "cards:", container.children.length, "· press Delete on one of them"
 present "ok: builder"
 ```
 
-These DOM callbacks use `->` because they close over named elements and state; none needs to capture `@`. Their event API ignores the returned value, so let the last expression stand. A guard such as `return unless text` still matters: it stops the handler before an empty card is added.
+![](checkpoint:builder)
 
-Two things to notice in the console. Before `appendChild`, `newQuest.parentElement` is `nothing`: the element existed, fully configured, and nothing on the page knew about it. After, its parent is `<ul#build-list>`. And the delete handler is a closure from Session 3.2 wearing a new hat: each button's arrow function closed over its own `card`, so `card.remove()` always removes the right one. Press Delete on a card and watch the count.
+The new item starts with a `null` parent. After attachment, its parent’s ID is `build-list`. Check for seven items and two cards. Delete the first card. Which card survives?
+
+Each call to `createCard` creates a separate closure over its own `card` and `title`. The click handler uses `->` because it reads those names directly. It doesn’t need to capture `@`.
 
 ### 3. Listen
 
@@ -210,7 +227,7 @@ A click, the event object, a keypress, delegation on a list, and a form handled 
 ```html stage=events
 <h3 id="ev-title">Press things</h3>
 <div class="row">
-  <button id="ev-btn">Click Me</button>
+  <button type="button" id="ev-btn">Click Me</button>
   <span id="ev-key" class="tag">press a key</span>
 </div>
 <ul id="ev-list">
@@ -232,6 +249,7 @@ keyTag = document.getElementById "ev-key"
 list = document.getElementById "ev-list"
 form = document.getElementById "ev-form"
 input = document.getElementById "ev-input"
+panic "Check the event stage IDs" unless title and btn and keyTag and list and form and input
 clicks = 0
 btn.addEventListener "click", ->
   clicks += 1
@@ -244,7 +262,7 @@ document.addEventListener "keydown", (event) ->
 list.addEventListener "click", (event) ->
   return unless event.target.matches "li"
   event.target.classList.toggle "highlight"
-  present "toggled:", event.target.textContent, "| target:", event.target, "| listener on:", event.currentTarget
+  present "toggled:", event.target.textContent, "| target:", event.target.tagName, "| listener on:", event.currentTarget.id
 form.addEventListener "submit", (event) ->
   event.preventDefault()
   text = input.value.trim()
@@ -258,14 +276,14 @@ present "listeners attached:", 4, "· click the button, press keys, click list i
 present "ok: events"
 ```
 
-Run it, then: click the button a few times and watch the title; click inside the stage and press some keys (`Escape` prints a line); click any list item to highlight it; type a quest and press Enter. Now click the quest you just added. It highlights, and the console names it, even though it did not exist when the listener was attached. That is delegation. The line that prints `target` and `currentTarget` shows the two ends of the bubble: `target` is the `li` you clicked, `currentTarget` is the `ul` the listener lives on.
+Run it, then: click the button a few times and watch the title; click inside the stage and press some keys (`Escape` prints a line); click any list item to highlight it; type a quest and press Enter. Now click the quest you just added. It highlights, and the console names it, even though it did not exist when the listener was attached. That is delegation. The line that prints `target` and `currentTarget` shows the two ends of the bubble: `target` is the `li` you clicked, `currentTarget` is the `ul` with ID `ev-list`. The expected labels are `LI` and `ev-list`. Try spaces alone. The handler trims the input and stops before it adds a row.
 
 ### 4. The whole loop: form → state → render
 
 Everything above, assembled into the Interactive Quest Board: a form with a difficulty select, colour-coded cards, Complete buttons via delegation, and a counter that stays honest because it is derived from an array of quest objects, never from the screen.
 
 ```html stage=quest-board
-<p class="counter" id="qb-count">0 quests</p>
+<p class="counter" id="qb-count" aria-live="polite">0 quests</p>
 <form id="qb-form">
   <label for="qb-name">Quest name</label>
   <input type="text" id="qb-name" placeholder="Quest name" required>
@@ -287,6 +305,7 @@ nameInput = document.getElementById "qb-name"
 difficultySelect = document.getElementById "qb-difficulty"
 board = document.getElementById "qb-board"
 count = document.getElementById "qb-count"
+panic "Check the quest board IDs" unless form and nameInput and difficultySelect and board and count
 quests = []
 nextId = 1
 createQuestCard = (quest) ->
@@ -299,6 +318,7 @@ createQuestCard = (quest) ->
   tag.classList.add "tag"
   tag.textContent = quest.difficulty
   done = document.createElement "button"
+  done.type = "button"
   done.textContent = "Complete"
   done.classList.add "complete-btn"
   row = document.createElement "div"
@@ -313,9 +333,10 @@ updateCounter = ->
   count.textContent = "#{n} quest#{if n is 1 then "" otherwise "s"}"
 addQuest = (name :: String, difficulty :: String) ->
   quest =
-    id: nextId++
+    id: nextId
     name: name
     difficulty: difficulty
+  nextId += 1
   quests.push quest
   board.appendChild createQuestCard quest
   updateCounter()
@@ -328,13 +349,15 @@ form.addEventListener "submit", (event) ->
   nameInput.focus()
   present "added: #{name} (#{difficultySelect.value}) · quests in state: #{quests.length}"
 board.addEventListener "click", (event) ->
-  return unless event.target.matches ".complete-btn"
-  card = event.target.closest ".card"
+  button = event.target.closest ".complete-btn"
+  return unless button
+  card = button.closest ".card"
   return unless card
   id = Number card.dataset.id
-  quest = _.find quests, (q) -> q.id is id
+  matchesId = (candidate) -> candidate.id is id
+  quest = _.find quests, matchesId
   return unless quest
-  quests = _.filter quests, (q) -> q.id isnt id
+  quests = _.reject quests, matchesId
   card.remove()
   updateCounter()
   present "completed: #{quest.name} · quests in state: #{quests.length}"
@@ -343,14 +366,17 @@ addQuest "Collect 10 Herbs", "easy"
 present "ok: quest-board"
 ```
 
-Add a quest of each difficulty, complete one, and watch the counter. Three design choices are doing the work. `createQuestCard` is the single place that knows what a card looks like, so the seed quests and the form use the same function. The `quests` array is the state and the board is a view of it: every handler changes the array first and then makes the DOM match, `updateCounter` reads `quests.length` and never counts cards on screen, and `data-id` on each card is the bridge back from a click to the object it belongs to. A number computed from the state cannot drift from the state; a number read off the screen can, and 3.6 shows what that looks like. And the Complete handler is one listener on the board using `event.target.closest(".card")` to find the card that owns the button, which is the delegation pattern you will use in the lab. Note what is *not* here: no `innerHTML`, because the quest name came from a person.
+![](checkpoint:quest-board)
+
+Start with two cards. Add “Lost Key” twice, once easy and once legendary. Complete the legendary one. The counter should move from 2 to 4 to 3. Is the easy one still there? Try a name containing `<em>hello</em>`. You should see the brackets.
+
+Every card has a numeric quest ID stored as a string in `dataset`. Convert it back with `Number`. `_.find` returns the first match or `nothing`, so the handler checks before reading the quest. `_.reject` keeps the quests that fail that same ID test. The handler removes the card and derives the new count from the array.
+
+This board removes a completed quest immediately. Your own log will keep it around, which means the counter will need a new rule.
 
 ## Where it breaks
 
-**Null, and the reload.**
-
-Two failures account for most of this week's hours. Neither is a logic error. One is timing: you asked for an element before the tree had it. The other is a default you forgot to cancel: a form did what forms do.
-
+One selector is wrong and one handler forgets to cancel the browser’s default action. Find both before pressing Run live.
 
 ```html stage=broken
 <h3 id="br-title">Nothing happens</h3>
@@ -386,55 +412,73 @@ present "type something and press Add"
 present "ok: broken"
 ```
 
-Run it, then type a word and press **Add**. The handler runs, the `li` is appended, and then a red line appears in the console: in your own page, that is the moment the browser reloads. The `li` you just added, every variable, every card, all gone, and the page looks exactly as it did when it loaded. This stage stops the reload and tells you instead, because reloading the lesson is the one thing a stage is not allowed to do; your own `quest-log.html` will not be so kind. Change the submit callback to `(event) ->` and add `event.preventDefault()` as its first line and the list keeps what you typed.
+The missing ID gives `null`. Writing `textContent` then raises a TypeError. Check the selector first. The heading actually has ID `br-title`. If the spelling is correct, check script timing and whether the element has been created yet.
 
-The first failure is worth reading closely too. `getElementById("main-titel")` is `nothing`, and the error is not "no such element"; it is `TypeError: Cannot set properties of null (setting 'textContent')` (or `Cannot read properties of null` when you read instead of assign), which points at the line that *used* the null, not the line that *made* it. When you see that message, look one line up for the selector. The same message with a correct id means the script ran before the body was parsed: move the `<script>` to the end of `<body>` or add `defer`.
-
-The two-line rule for the week:
-
-- **Select, check, change.** If a selector can return `nothing`, your code must survive `nothing`, and the `<script>` tag must come after the markup it selects (or carry `defer`).
-- **Call `event.preventDefault()` first when your code handles submission locally.** That keeps the browser from navigating away while you validate and update the page.
-
-> **Note:** Founder-brain shortcut: "my code does nothing" is almost never true. It ran, and then either it crashed on a `nothing` three lines later or the page reloaded and erased the evidence. Open the console before you touch the code.
-
+Now type a word and press **Add**. The new item appears, followed by a warning that the stage blocked navigation. The stage simulates submission so you can inspect this mistake. On a standalone page the browser can navigate away and rebuild an empty list. In your own copy, change the callback to `(event) ->` and put `event.preventDefault()` first. Try Enter and the button. Both should add exactly one item each.
 
 ### Compile the source the browser will load
 
-The browser does not execute a `.mamba` file directly. Write the Character Creator in `character-creator.mamba` and run `npx mamba --strict -c character-creator.mamba` after editing it. For the Quest Log, use `npx mamba --strict -c quest-log.mamba`. If your source uses `_`, follow the bundling instructions below and load the matching bundle in your HTML. The Run panels already perform this translation; your own repository must do it too.
+Work in `~/projects/mamba-fundamentals`, where you installed MambaScript in 3.1. Install the bundler once with `npm install --save-dev esbuild`. The standard library `_` brings in a module dependency. Bundling includes that dependency so the browser can load one file. The live panels have already done this step.
 
-Treat the generated file as an output, and make every behavioral correction in the MambaScript source. A fix typed only into generated JavaScript disappears on the next compile. Before publishing, compile again, load the page through a local HTTP server, and check that the browser requests the correct JavaScript path. A working source file and a stale output file can disagree; the Network panel tells you which output the visitor actually received. Commit the source and whichever generated output your static hosting workflow needs.
+For the Character Creator, save `character-creator.mamba` and link `<script src="character-creator.bundle.js" defer></script>` in `character-creator.html`. After each source change, run both commands in order.
+
+```bash
+npx mamba --strict -c character-creator.mamba
+npx esbuild character-creator.js --bundle --platform=browser --outfile=character-creator.bundle.js
+```
+
+For the Quest Log use the script tag in the HTML shell above and run this pair.
+
+```bash
+npx mamba --strict -c quest-log.mamba
+npx esbuild quest-log.js --bundle --platform=browser --outfile=quest-log.bundle.js
+```
+
+Only reload after both commands succeed. Open the HTML file in the browser or use your editor’s local preview. In DevTools, check the Network panel for the exact bundle name. A missing file suggests a path problem. A `require is not defined` error often means the page loaded the intermediate CommonJS file. Make fixes in the MambaScript source so the next compile preserves them.
 
 ## Your turn
 
-Two builds. The first is a prediction exercise; the second is the Character Creator, where last session's classes meet today's DOM.
+**1. DOM detective (10 minutes).** Start the Character Creator with a labelled input, an empty card container and a deferred script. Predict the results of finding the input by ID, finding a misspelled ID and reading the empty input’s `value`. Print each result. Use `JSON.stringify input.value` to make the empty string visible. Append a paragraph and set its `textContent`. Compile, bundle and reload. How does `null` differ from `""`?
 
-**1. DOM detective (10 minutes).** Predict a selector finding one element, a selector finding none, reading an input value, changing `textContent`, and appending a newly created element. Then try each in your own MambaScript browser file, compile it and reload its HTML. The lesson’s live stage isolates its document and console, so the browser’s global DevTools selector is not a reliable way to reach inside that stage. For the browser console, inspect the compiled JavaScript. Keep source edits in the `.mamba` file and write down the observed difference between an absent element and an empty input value.
+**2. Character Creator (25 minutes).** Build on those files.
 
-**2. The Character Creator (25 minutes).** In `character-creator.html` + `character-creator.mamba`: a form with a name input, a class select (Warrior, Mage, Healer, Thief) and a level number input (`min="1" max="50"`). On submit, build a `Character` with a blueprint whose constructor sets `hp`, `mp` and `attack` from the chosen class (reuse the numbers from your `rpg-classes.mamba` if you like) and gives each character an `id` from a module-level counter (`nextId = 1` at the top of the file, `@id = nextId++` in the constructor), then render it as a `.card` with every stat visible. Each card has an **Attack Dummy** button that shows a damage number on the card (random within a range based on `attack`) and a **Delete** button that removes the card. Keep every created character in an array as well as on the screen. Use delegation: one listener on the card container, `event.target.matches(".attack-btn")` / `.matches(".delete-btn")`, and `closest(".card")` to find the card. Success looks like: two characters of different classes on screen with correct stats, the Attack button writes a number into the right card, Delete removes only its own card, and the array's length matches the number of cards.
-
-> **Tip:** Give each card a `data-id` attribute when you create it (`card.dataset.id = character.id`) so a click can find the matching object in your array with `_.find`. Values in `dataset` are strings, so compare `Number card.dataset.id` with the numeric ID. That is the bridge between the DOM and your state, and you will build it again in every framework.
+1. Add a form with labelled fields for name, class (Warrior, Mage, Healer or Thief) and level. Use a required number input with `min="1" max="50"`. Call `event.preventDefault()` first on submit, trim the name and read the level with `Number levelInput.value`.
+2. Create a `Character` blueprint. Reuse the stats from 3.4 where you can. Set HP, MP and attack for each class. Start `nextId = 1` outside the blueprint. Assign `@id = nextId` in the constructor, then increment `nextId`. Store each character in an array.
+3. Make a `.card` showing the name, class, level and stats. Set `card.dataset.id = character.id`. Give **Attack Dummy** and **Delete** separate classes and `type="button"`. Listen once on the container. Use `closest` to find the action button and its card, convert the ID and find the character.
+4. Test two characters of different classes. Attack should show a random number from 1 through that character’s attack on just its card. Delete should remove only the chosen card and its matching object. Compare the array length with the visible card count. Try invalid levels 0 and 51 too.
 
 ## The quest
 
 > *The Guild Master slams a thick, empty ledger onto the counter. "Our quest tracking system is down," she growls. "Adventurers are losing track of their assignments. I need a new system before the next party sets out. It needs to track quest names, priority levels, completion status, and it needs to look good. Oh, and make it so I can clear out all the finished quests with one button. I am not scrolling through pages of completed jobs."*
 
-**The To-Do Quest Log.** Create `quest-log.html` and `quest-log.mamba` and build the Guild's new system.
+**The To-Do Quest Log.** Save the shell above as `quest-log.html`. Build the behaviour in `quest-log.mamba` and the styles in `style.css`.
 
-1. A form that adds quests: a name input and a priority select (Low, Medium, High, Urgent). `preventDefault()` first.
-2. A `Quest` class with `id` (the same `nextId++` counter as the Character Creator), `name`, `priority`, `completed` (starts `no`) and `createdAt` (`(make Date()).toLocaleString()`), plus a `render()` method that builds and returns the card element. Keep every quest in an array.
-3. Each quest is a `.card` showing name, priority and timestamp, with the border coloured by priority (your own `.low/.medium/.high/.urgent` classes in your stylesheet).
-4. **Mark Complete** toggles `quest.completed`, toggles the `completed` class on the card (strikethrough), and re-renders the counter. **Delete** removes the card and the object from the array.
-5. A counter that reads "X active quests" and updates after every add, complete and delete. Derive it from your array (`(_.reject quests, (quest) -> quest.completed).length`), not from a separate number.
-6. **Clear Completed** removes every completed quest at once: filter the array, then remove each matching card (`document.querySelectorAll ".completed"` followed by a `forEvery` loop calling `card.remove()`).
-7. **Event delegation** on the quest container for every button. Do not attach a listener to each card.
+1. Add a form with a labelled name input, a priority selector (Low, Medium, High or Urgent) and a submit button. Put a counter with `aria-live="polite"` and a **Clear Completed** button outside the form. Check the required elements before attaching listeners.
+2. A `Quest` instance has a unique numeric ID, name, priority, `completed` starting at `no` and `createdAt` from `(make Date()).toLocaleString()`. Write its `render` method first. Return a card with the ID in `dataset`, visible name, priority and date, and buttons for **Mark Complete** and **Delete**. Use `type="button"` on both. Choose lowercase priority values for the `.low`, `.medium`, `.high` and `.urgent` border styles. Print priority in words too.
+3. On submit, prevent navigation first, reject a blank trimmed name and add the new object to an array. Append its card. Derive the active count from the array using `isDone = (quest) -> quest.completed` and `active = _.reject quests, isDone`. Show `active.length` after every change, including the initial empty state.
+4. One listener on the list handles both card buttons. Find the quest by ID. Toggle its `completed` flag, the card’s `.completed` class and the label between **Mark Complete** and **Undo**. Style completed names with a line through them. Delete removes the object and the card.
+5. Give **Clear Completed** its own listener. Keep the active quests in the array. Select completed cards within the list with `list.querySelectorAll ".card.completed"`, then remove each one. Refresh the counter.
 
-Hints that save an hour: write `render()` first and call it with a hard-coded quest so you see a card before you touch the form; give each card `data-id` so the delegated handler can find the right `Quest` in the array; and if a button click does nothing, log `event.target` and read what it actually is (often the text node's parent, which is why `closest(".card")` beats `parentElement.parentElement`).
+Test with two quests called “Lost Key” and a third called “Map”. Compare each step with this trace.
 
-Stretch goals, in order of difficulty: a search input that hides cards whose name does not include the search text (listen to the `input` event, toggle `.hidden`); a **Sort by priority** button that re-appends the cards in priority order (`appendChild` on an element already in the tree *moves* it); saving the array to `localStorage` as JSON on every change and rebuilding the cards from it on load; and drag-and-drop reordering with the HTML Drag and Drop API. Push to `mamba-fundamentals`, turn on GitHub Pages for it (Settings → Pages → Deploy from a branch → `main` → `/ (root)`, as in 2.5), and open `quest-log.html` under your Pages address in an incognito window. The repo has no `index.html`, so its root URL is a 404; the page lives at its own file name.
+| Action | Cards | Active |
+| --- | --- | --- |
+| Add all three | 3 | 3 |
+| Complete the second Lost Key | 3 | 2 |
+| Undo that completion | 3 | 3 |
+| Complete both Lost Keys | 3 | 1 |
+| Clear Completed twice | 1 | 1 |
+| Delete Map | 0 | 0 |
+
+Compile and bundle once more. Commit your reviewed HTML, stylesheet, MambaScript source, browser bundles and package files. Keep `node_modules/` ignored. Push to your practice repository with the visibility you chose in 3.1. Open `quest-log.html` locally and add, complete and clear a quest.
+
+Want to share the result? Keep the practice repository private if you chose that route. Start a separate empty folder outside it. Copy only `quest-log.html`, `style.css` and `quest-log.bundle.js`. Open the copied page and repeat the test. Review all three files, including the compiled text, for private details. Follow [2.5](/learn/2-5-the-character-sheet-forge/) to publish the reviewed copy in its own repository if you’re comfortable making those files public. Open the full address ending in `/quest-log.html` in a private window and repeat the test there.
+
+For a stretch, filter visible cards with a search field or sort by priority. Moving an existing card with `appendChild` preserves its ID. Should a search change the number of active quests?
 
 ## Side quests
 
-The linked MambaScript reference pages go deeper than one session can. Read them in this order; each one is a short reference sheet with code that runs in the page.
+Try one small change in your own copy before the Arena.
 
 ### Distinguish optional interface data from a broken selector
 
@@ -442,18 +486,10 @@ A soak chain stops an access when its receiver is absent. Use it for a genuinely
 
 ## Before next session
 
-The live panels bundle the standard library into their isolated stage. In your own browser project, free `_` use emits a module dependency; a raw compiled CommonJS file needs a bundler to resolve it. Install the bundler with `npm install --save-dev esbuild` in the project you set up in 3.1, compile with `npx mamba --strict -c quest-log.mamba`, then run `npx esbuild quest-log.js --bundle --platform=browser --outfile=quest-log.bundle.js` and load `quest-log.bundle.js` from HTML. Repeat with `app.js` and `app.bundle.js` for a game. `_.pluck` reads fields, and `_.filter`/`_.find` receive the collection first. This shipped `_.find` returns `nothing` for an unmatched search; never read `.name` without ensuring that the quest exists.
+Test your local or published log once by keyboard. Explain why a newly added card responds to the list listener. Follow the click path above and compare it with MDN’s [Introduction to events](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Events).
 
-Four things, and the fourth is the one that matters most.
+Plan your game for [3.6, The Arena](/learn/3-6-the-arena/). Choose Memory, Whack-a-Mole, Quiz, a simple RPG battle or another game of similar size. Sketch the HTML, the CSS classes you’ll toggle, the state, two events, a blueprint and your win, loss and restart rules. Bring this plan to the next session. You’ll use a separate project folder and repeat the compile and bundle steps with `app.mamba`.
 
-First, finish the Quest Log if it did not get done in the session, and deploy it. A link you can send someone is the artifact.
-
-Second, open DevTools on any site you use daily, pick an element with the inspector, and change its `textContent` from the console. Then reload and watch it come back. Do that once and "the DOM is not the file" is yours for good.
-
-Third, read MDN's [Introduction to events](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Events) through the section on event bubbling. You have the picture from the corresponding demonstration; the page gives you the vocabulary (`capture`, `stopPropagation`) you will meet in interviews.
-
-Fourth, **plan your game**. Session 3.6 is the Unit 3 project: you build and deploy a browser game in one session, and the people who finish are the people who arrive with a plan. Pick one: Memory Card Game, Whack-a-Mole, Quiz Game, Simple RPG Battle, or your own idea at that size. Then write down, on paper or in a text file: the HTML elements you need; the CSS classes you will toggle; the MambaScript state (what variables describe the game at any moment); the events you will listen for; and the classes, if any. Half a page is enough. Have it open when you start 3.6.
-
-> **Say:** "The DOM is the live tree, not the file. Select, then check for null, then change. textContent for text, innerHTML only for markup you wrote. Make it in memory, place it with appendChild. One listener on the parent hears every child, even the ones born later. Call preventDefault when your handler replaces the browser's form submission."
+> **Say:** "The DOM is the live tree, not the file. Select, then check for null, then change. textContent for text, innerHTML only for markup you wrote. Make it in memory, place it with appendChild. One listener on the parent can handle bubbling clicks from children added later. Call preventDefault when your handler replaces the browser's form submission."
 
 Say it once more without reading it. If it comes out in your own words, you are ready for the Arena.

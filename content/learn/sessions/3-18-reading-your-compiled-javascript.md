@@ -1,7 +1,7 @@
 ---
 title: Reading Your Compiled JavaScript
-subtitle: mamba -c -p, var hoisting, cache$, accum$, this$, the helpers
-hook: "Open the JavaScript your program became and read it line by line; nothing in it is magic."
+subtitle: Follow a return, a collected loop, a saved score and a bound callback
+hook: "East earned a replay. Why did the booth read the score twice?"
 read: 55
 artifact: "compiled-reading.md plus source/output fixtures with annotated helper behavior"
 docs:
@@ -10,405 +10,345 @@ docs:
   - /docs/fancy/tagged-templates/
   - /docs/reference/api/
 say:
-  - "Start with a small source fixture and its output from the same compiler version."
-  - "Compare both parsers with identical options, then connect the generated assignments and returns to observable source behavior."
+  - "I can find where a value enters the generated JavaScript and follow it to the result."
+  - "I can count how many times a call runs, even when two versions print the same verdict."
 ---
 
 ## The hook
 
-A stack trace points at an accum$ array you never wrote. Another function contains this$ and a helper whose name looks generated. The compiler has not hidden a second program from you; it has made your source semantics explicit in JavaScript. Today you read that translation without treating every generated temporary as a new language feature. You will connect source expressions to assignments, returns, cached evaluations and bound receivers, then use that map to explain an actual result.
+East scores three. The replay booth has one rule for this round. Scores strictly between one and five get a replay. The light turns green. A moment later the scorekeeper leans over the desk. “I got two requests for that score. Did somebody press the button twice?”
+
+You have two versions of the rule. Yesterday’s said `1 < readScore() < 5`. Today’s says `1 < readScore() and readScore() < 5`. Both give the green light for three. You could stare at that light all evening and never learn which version ran.
+
+Put one mark on paper for every request you expect each version to make. Try it again for a score of one. Keep both guesses. By the time you leave the booth you’ll have a way to settle the argument, even if the button is in another room.
 
 ## The idea
 
-Start with a small source fixture and its output from the same compiler version. Identify user names first, generated names second and runtime operations third. Ask what semantic problem each generated piece solves: collecting values, evaluating an operand once, preserving a receiver or linking prototypes. Generated spelling is an implementation detail, so do not assert exact temporary names in application tests. Assert behavior, then use the output to understand why that behavior occurs.
+A **compiler** translates the program you wrote into another language. Here the result is JavaScript. When you run a MambaScript file, Node executes that JavaScript. You can stop after translation and read what Node would get. That’s handy when one short line hides a decision about how many times to call a function.
 
-Before opening the reference laboratory, make the prediction below in your own notes. Keep the prediction when it is wrong and add the correction beside it. A corrected prediction is evidence of a changed model; replacing it with the answer hides the part you need to practice.
+We’ll also give the scorekeeper a log. Writing to the log is a **side effect**, a change you can observe after the call finishes. The score is the function’s **return value**. A function can return the same score every time and still change the log on every call. Our test needs to see both.
 
-Before compiling, mark every source expression that can have a side effect. Predict how many times it should execute. Mark the final value of each function and every place @ must remain stable. Now inspect the output and locate the assignments or helper calls that preserve those promises. If a temporary appears, explain what would go wrong if the original expression were repeated instead. That explanation matters more than memorizing a helper name.
+Open a note called `compiled-reading.md`. Give your first prediction two columns, “light” and “requests.” Leave room for one short line of JavaScript underneath. Your job in the booth is to point to the part of that line that accounts for each mark on your paper.
 
 ## The demonstration
 
-The following reading laboratory brings the relevant language rules and complete examples into one place. Work through one example at a time. For each, identify its inputs, the value it returns and any state it changes. The linked reference pages in Side quests remain available when you need a shorter lookup later.
+<span id="reading-laboratory-reading-the-compiled-javascript"></span><span id="syntax"></span>
 
-### Reading laboratory: reading the compiled javascript
+### Make a recording small enough to follow
 
-MambaScript does not run by itself. The compiler turns each `.mamba` file into a JavaScript file that the browser or Node actually executes, and that file is yours to read: `mamba -c -p app.mamba` prints it. The output is deliberately plain and regular, so that once you know a dozen generated names and the handful of helpers, you can read any of it, which is the fastest way to answer "what does this construct really do", to understand a stack trace, and to see why a surprise happened. Use the JavaScript tab on a runnable example to compare the source and its output.
+Use a fresh folder inside the project from [Modules](/learn/3-17-modules/) with MambaScript installed locally. The commands below use `npx` to find the project’s tools. If you have a global installation you can use `mamba` in place of `npx mamba`. On the page, choose the **JavaScript** tab above a source example to read the translation. The **Run** button at the checkpoint lets you check the whole replay in the browser.
 
-> **If you already know JavaScript:** the output is ES5-style: `var` declarations hoisted to the top of each function, `function` expressions (no arrows, no `class`, no `let`/`const`), constructors and prototype assignments for blueprints, loops for comprehensions and null checks for existence tests, with native `async`/`await`, generators, template literals (for tagged templates only), `import`/`export` (in ESM mode), BigInt and `Map`/`Set` left as they are. Helpers (`extends$`, `isOwn$`, `objectWithoutKeys$`) are emitted once per file, only when used.
-
-### Syntax
-
-| Command | What it shows |
-|---|---|
-| `mamba -c -p file.mamba` | the JavaScript, printed instead of written |
-| `mamba -c -p --esm file.mamba` | the same with `import`/`export` output |
-| `mamba -c -p --no-typecheck file.mamba` | without the type walk (same output, no warnings) |
-| `mamba -c file.mamba -o lib` | write `.js` files into a folder |
-| `mamba -c --json file.mamba` | diagnostics as JSON on standard error, for editors |
-| `mambascript --js --bare -i file.mamba` | the fine-grained compiler; `--parser peg` for the fallback parser |
-| `mambascript --tokens -i file.mamba` | the token stream |
-| `mambascript --parse -i file.mamba` | the syntax tree |
-| `--source-map`, `--source-map-file FILE` | a source map, for stack traces that point at `.mamba` lines |
-
-### Examples
+Save this example as `read.mamba`. We’ll call a tiny program with fixed inputs a **fixture**. Every run starts with an empty event list. That gives you a fair comparison when you change one line.
 
 ```mamba
-# declarations are collected at the top of each function; the first assignment is the declaration
-greet = (name :: String) :: String ->
-  message = "hello #{name}"
-  if name.length > 4 then message += '!'
-  message
-present greet 'Sera'
-present greet 'Kestrel'
+events = []
+readScore = ->
+  events.push 'read'
+  3
+inside = 1 < readScore() < 5
+present inside, events
 ```
-Prints `hello Sera` and `hello Kestrel!`. In the output, `var greet;` sits at the top of the file and `var message;` at the top of `greet`; the interpolation is `'hello ' + name`, and the trailing `message` has become `return message;`.
+
+Run these commands from the folder containing the file. The first tells you which compiler you’re using. Put that version in your note. The second checks types strictly, compiles with CommonJS settings and prints the JavaScript in the terminal. The last runs the source. Which command should show you the request log?
+
+```bash
+npx mamba --version
+npx mamba -c -p --strict --cjs read.mamba
+npx mamba --strict read.mamba
+```
+
+<span id="examples"></span><span id="reading-a-whole-file"></span>
+
+Here’s the middle command’s output with MambaScript 2.0.3. The semicolons, braces and extra names belong in your inspection notes. Leave `read.mamba` as written.
+
+```javascript
+// Generated by MambaScript 2.0.3
+var cache$, events, inside, readScore;
+var present = console.log;
+events = [];
+readScore = function () {
+  events.push('read');
+  return 3;
+};
+inside = 1 < (cache$ = readScore()) && cache$ < 5;
+present(inside, events);
+```
+
+Start at the bottom. You already know what `present` does. Its two arguments tell you what to look for. Find the assignment to `inside` just above it. Cover that line for a moment and trace the other argument, `events`, from the top.
+
+The first `var` line lists names available in this scope. JavaScript treats a `var` declaration as available from the start of its containing function or script. People call this **hoisting**. You can see the compiler putting the declarations together here. The assignments still run in order. At the first `var` line there’s no list to push into. You get one at `events = [];`. Then the program assigns a function to `readScore`. Does that put a mark in the log? Look for the first place we actually call the function.
+
+<span id="the-generated-names"></span>
+
+### Spend one score twice
+
+Uncover the `inside` line. Read the part in parentheses first. Calling `readScore()` adds one entry to the log. The final `3` in the source became `return 3;`. That detail matters. The list operation also has a result, the new length of the list. If you took the three away, the first call would give you one instead.
+
+The assignment `cache$ = readScore()` stores the three. In JavaScript an assignment expression also gives back the value it just stored. So the left comparison can use the three immediately. It asks whether one is smaller than three. Yes. The `&&` means “and.” The right side now asks whether the saved three is smaller than five. Yes again. Count the pairs of parentheses after `readScore` on that line. Both comparisons had a number to use. Only one had to ask the scorekeeper for it.
+
+![](trace:replayScore)
+
+The run prints `true [ 'read' ]`. Check that against both columns of your guess. A **temporary** like `cache$` gives the compiler a place to keep a value for later use. You can recognize this one by following the assignment and the next read, even if your copy has a number after the dollar sign.
+
+<span id="using-the-output-to-debug"></span><span id="where-it-breaks-2"></span>
+
+### Reproduce the complaint
+
+Make a copy called `twice.mamba`. Replace just the line that sets `inside` with `inside = 1 < readScore() and readScore() < 5`. Print its translation and run the copy. You should see `inside = 1 < readScore() && readScore() < 5;` in the translation and `true [ 'read', 'read' ]` in the terminal. There’s your second request. One button press was enough.
+
+Now change the final three in each reader to one. The left comparison fails. JavaScript already knows the answer to the whole “and” question, so it skips the right side. This is called **short-circuiting**. Both logs contain a single entry. If one had been your only test score, you could have let the faulty version back into the booth.
+
+| Score returned each time | Replay? | Requests with the chain | Requests with two calls |
+|---|---|---|---|
+| 1 | No | 1 | 1 |
+| 3 | Yes | 1 | 2 |
+| 5 | No | 1 | 2 |
+
+Try five before you read on. Can a red light still cost two requests? Point to the comparison that had to succeed for the second request to go out. Then restore three in `read.mamba`.
+
+### Follow a ticket back to the caller
+
+The announcer needs words. Save this as `branch.mamba` and run it in the same way. With the JavaScript tab closed, put your finger on each possible exit from `ticket`. How can a function with no written `return` give you two different answers?
 
 ```mamba
-# a comprehension and a tail-position loop compile to the same collecting function
-squares = (n * n forEvery n in [1, 2, 3])
-present squares
-tens = (xs :: Number[]) :: Number[] ->
-  forEvery x in xs
-    x * 10
-present tens [1, 2]
+ticket = (score :: Number) :: String ->
+  inside = 1 < score < 5
+  if inside
+    'replay'
+  otherwise
+    'hold'
+present ticket 3
+present ticket 5
 ```
-Prints `[ 1, 4, 9 ]` and `[ 10, 20 ]`. Both become `function (accum$) { for (…) { accum$.push(…); } return accum$; }.call(this, [])`: `accum$` is the array being built.
+
+Open the translation. Find `var inside;` inside the function. Each call gets its own local variable. This time the comparison reads `score` twice. The caller has already supplied a number, so the function can simply read that parameter each time. There’s no call in the middle to repeat.
+
+Both arms of the final decision contain a `return`. This is an **implicit return**. The conditional supplies the function’s result because it comes last. For three, trace `return 'replay';` back to `present(ticket(3));`. That’s how the word gets onto the screen. Repeat for five and you’ll get `hold`. Printing happens in the caller, after the ticket is ready.
+
+Try adding an indented line containing `'done'` below the decision, aligned with `if`. Which words reach the screen now? Even if your compiler removes unused expressions, the important evidence is the new `return 'done';` and the two identical results. Undo that line so the ticket carries the verdict again.
+
+### Build the replay reel
+
+For a short test reel the projectionist wants frames one, four and nine. The rule is to square each round number. Save this as `loops.mamba`. Before you run it, decide what the projectionist gets if there are no rounds.
 
 ```mamba
-# existence checks and soaks become typeof guards and null checks
-reportName = (user) ->
-  name = user?.profile?.name ? 'anon'
-  "#{name} is #{if user? then 'known' otherwise 'unknown'}"
-present reportName {profile: {name: 'Sera'}}
-present reportName nothing
+frames = (rounds :: Number[]) :: Number[] ->
+  forEvery n in rounds
+    n * n
+present frames [1, 2, 3]
+present frames []
 ```
-Prints `Sera is known` and `anon is unknown`. `user?` is `null != user` (with a `typeof` guard when the name might be undeclared), `?.` chains into nested `null !=` tests, and `? 'anon'` is a conditional expression on the same test.
+
+The first result is `[ 1, 4, 9 ]`. Find `accum$.push(n * n);` in the output. An **accumulator** holds results as we work through the input. Draw three empty boxes, then fill a box for each push. The loop index `i$` starts at zero, so the second trip reads `rounds[1]`, which is two. The second box gets four.
+
+Look above the loop for `return function (accum$)` and below it for `.call(this, []);`. That last line calls the little function right away and supplies a fresh empty array. Within that function, `return accum$;` hands the filled array back. The outer return hands it to the caller. Follow the same route with no rounds. The loop skips every push, but the empty array still makes the trip. That explains the second result, `[]`.
+
+We asked for a value by leaving the loop last. To see the difference, put an indented `rounds.length` after the loop at the same depth as `forEvery`. The two answers are now `3` and `0`. Search the translation for `push` again. Restore the collecting version before moving on.
+
+### Let West run the announcement
+
+East has the winning ticket, but the microphone at East has stopped working. West offers to play the announcement. Save this as `announcements.mamba`. Read the last three lines first. Which side will you hear each time?
 
 ```mamba
-# a blueprint is a constructor function and prototype assignments; inheritsFrom adds extends$ and __super__
-blueprint Animal
-  constructor: (@name) ->
-  speak: -> "#{@name} makes a sound"
-blueprint Dog inheritsFrom Animal
-  speak: -> super() + ' (woof)'
-present (make Dog 'Rex').speak()
+booth =
+  label: 'East'
+  callback: -> => @label
+desk = {label: 'West', announce: booth.callback()}
+present desk.announce()
+booth.label = 'East finals'
+present desk.announce()
 ```
-Prints `Rex makes a sound (woof)`. The output has `function Animal(param$) { this.name = param$; }`, `Animal.prototype.speak = function () {…}`, and for `Dog` a call to the `extends$` helper followed by `Dog.__super__.speak.apply(this, arguments) + ' (woof)'`.
+
+Read the two arrows as two moments. First, `booth.callback()` runs a method on the East booth. The object to the left of the dot is the **receiver** of that call. The ordinary arrow introduces the method. Its result is another function, a **callback** the desk can run later. The bound arrow `=>` lets that function keep the receiver from the moment it was made.
+
+![](trace:replayDesk)
+
+Trace `this` into the generated function that takes `this$`. Follow `this$.label` back out. West can call `desk.announce()` and still get `East`. The second result settles a subtler question. If the callback had saved a copy of the word “East,” changing the label would make no difference. You hear `East finals` because the callback kept the booth and looks up its label each time.
+
+Replace only `=>` with `->`. The new callback uses the receiver supplied at playback. Both announcements now say `West`. Calling through a desk with a different label makes this a much better test than calling both functions on the same object. See [the rules for @](/docs/hard-parts/this/) if you need to trace another receiver.
+
+### Find a helper by following its argument
+
+Sometimes the interesting operation lives below the last line of the main program. The judge wants their name on a separate slip. The public board gets the remaining fields. Try this in `board.mamba`.
 
 ```mamba
-# a realistic one: an order report, with every kind of lowering in a dozen lines
-struct Order
-  customer :: String
-  total :: Float
-  shipped :: Boolean
-
-report = (orders :: Order[]) :: Int ->
-  pending = _.reject orders, (order :: Order) -> order.shipped
-  printShipping = (order :: Order) :: () -> present "#{order.customer} gets free shipping"
-  printShipping order forEvery order in pending when order.total > 100
-  unless pending.length
-    present 'everything has shipped'
-  pending.length
-
-orders = [
-  {customer: 'Sera', total: 160, shipped: no}
-  {customer: 'Bran', total: 40, shipped: no}
-  {customer: 'Kestrel', total: 500, shipped: yes}
-]
-present report orders
+ticket = {side: 'East', frame: 9, judge: 'Zee'}
+{judge, board...} = ticket
+present judge, board
 ```
-Prints `Sera gets free shipping` and `2`. In the output: the `struct` has vanished; `pending` is an `_.reject` call with a predicate that reads `order.shipped`; free use of `_` adds a module binding for the bundled library; the `forEvery … when` is an indexed `for` with `i$` and `length$` and `if (!(order.total > 100)) continue;`; `unless` is `if (!pending.length)`; `present` is declared once as `var present = console.log` at the top of the file.
 
-### The generated names
+Find `objectWithoutKeys$` in the translation. At the call site, look at the list containing `'judge'`. At the definition, find the test for a key missing from that list. The helper copies the other own enumerable string keys and their values into a new object. The result is `Zee { side: 'East', frame: 9 }`. Add `present ticket.judge` to verify the original still has its judge.
 
-The compiler often uses `$` in generated names and may append a number. Your own identifiers can include `$` too. Follow where each name is assigned and read to understand its role.
+A helper does a job when called. A temporary holds a value. Both names can end in `$`. You can tell them apart here by asking which one gets called and which one holds the ticket. The [prototypes guide](/docs/hard-parts/prototypes/) follows another helper, `extends$`, used when a blueprint inherits from a parent.
 
-| Name | Meaning |
-|---|---|
-| `cache$`, `cache$1`, … | a value the compiler had to read more than once, stored so that it is evaluated only once: the array of a `forEvery`, the object of a destructuring, a soak's base |
-| `i$`, `length$` | the index and the length of an indexed `for` loop over a list or a range |
-| `accum$` | the array a comprehension or collected loop pushes into |
-| `param$` | a parameter written as `@name`, assigned to `this.name` on entry |
-| `ref$` | the temporary of a destructuring default (`null != (ref$ = o.a) ? ref$ : 1`) |
-| `e$` | the `catch` parameter; your `onFail e` name is assigned from it so that it is function scoped |
-| `this$`, `instance$` | the captured `this` of a `=>` function; `instance$` for a bound method in a constructor |
-| `super$` | the parent passed into a blueprint's wrapping function |
-| `name$` | a renamed export in ESM output (`share {PORT: 3000}` becomes `PORT$ = 3000; export {PORT$ as PORT}`) |
-| `Child.__super__` | the parent prototype, set by `extends$`; `super` calls go through it |
+<span id="reading-laboratory-implicit-calls"></span><span id="syntax-2"></span><span id="readable-alternative"></span><span id="examples-2"></span>
 
-Look for support bindings near the top of the file and helper functions near the bottom.
+### Recover a missing round number
 
-| Helper | Emitted for |
-|---|---|
-| `isOwn$(o, p)` | `forEvery own k of obj`, and inside `extends$` |
-| `extends$(child, parent)` | `inheritsFrom`: copies statics, links prototypes, sets `__super__` |
-| `objectWithoutKeys$(obj, keys)` | `{a, rest...} = obj` (object rest) |
-| `_module_` | the `module Name` namespace form (prepended by `mamba`) |
-| `var _ = require('mambascript/stdlib')` | any use of the `_` standard library |
-| `var present = console.log, complain = console.warn` | `present` / `complain`, unless you define them yourself |
-
-Spread and rest use the platform: `f xs...` is `f.apply(null, Array.from(xs))`, `(first, rest...) ->` slices `arguments`, `{a..., b: 1}` is `Object.assign({}, a, {b: 1})`, powers use `Math.pow(a, b)` in 2.0.0 and 2.0.1 or native `a ** b` in version 2.0.2, `x in [1, 2]` is `x === 1 || x === 2`, `list[1..2]` is `list.slice(1, +2 + 1 || 9e9)` (the `9e9` stands in for "to the end" when the upper bound is `-1`), and `"a #{b}"` is `'a ' + b`.
-
-Two commands, two wrappers. `mamba -c` emits a bare file (its top-level `var`s are module-scoped in Node anyway) and wraps only a program with a top-level `waitForIt`, in `(async function () { … }.call(this))`. The fine-grained `mambascript --js` wraps every program in `void function () { … }.call(this);` unless you pass `--bare`, which is how the compiler guarantees that a script's top-level names cannot leak into the global object when the file is loaded as a plain script.
-
-### Reading a whole file
-
-Start at the header comment to identify the compiler version. In ES module output, look for imports. Next find any variable declarations and output bindings such as `present`. Follow the program body and look below it for helper functions. A program with a top-level `waitForIt` is wrapped in `(async function () { … }.call(this))` in CommonJS output and left flat, with a real top-level `await`, in ESM output.
-
-Inside a function the same pattern repeats: one `var` line for the function's names, then the body, with `return` placed on the last expression (pushed into each branch of a trailing `if`, each `case` of a trailing `consider`, both blocks of a trailing `attempt`). A statement in value position (`x = if …`, `x = consider …`, `x = attempt …`) becomes either a conditional expression or the construct wrapped in `function () { … }.call(this)` so that it can return. That wrapper, and the `accum$` one, are the two places where a stack trace will show an anonymous function you did not write.
-
-Compiled line numbers do not match source lines, because declarations move up and single lines expand. A source map (`--source-map-file`) fixes stack traces in Node and the browser; `mamba app.mamba` installs one for the running process.
-
-### Using the output to debug
-
-**"My function returned an array."** Look for `accum$`: a loop was in tail position and got collected. Add `return`.
-
-**"The variable kept its old value."** Look at the `var` line of the enclosing function: if the name is not there, the assignment wrote to an outer variable (no shadowing). A parameter or `do (x) ->` puts it on the inner line.
-
-**"`@` was undefined / was the global object."** Find the call. A bare `f()` has no explicit receiver. A callback API may supply a different one; the [`@` rules page](/docs/hard-parts/this/) explains, and a bound arrow may introduce `this$` or `instance$`. An explicit `bind` remains a method call.
-
-**"The postfix `if` did not guard the call."** `save name: n if ok` compiles to `save({name: ok ? n : void 0})`: the condition went into the value. Braces move it back out.
-
-**"Two parsers disagree."** `mambascript --js --bare --parser peg -i file.mamba` compiles with the fallback parser; the project tests for identical output, and a difference is a bug worth reporting with the smallest file that shows it.
-
-**"The error message points at the wrong place."** Read the frame in the diagnostic (`file:line:col`, the underlined span, the paragraph, the `Fix:` block and the `See` link to `/docs/reference/errors#msNNNN`). An MS1101 ("indented line without an opener") almost always means the previous line's indentation, not this one's.
-
-### Where it breaks
-
-**Type checking and strict execution are separate.** The compiler’s `--strict` flag controls type errors. ES modules always execute in strict mode. CommonJS output does not automatically add a strict-mode directive. A backtick literal becomes a call to `eval`, so it cannot switch the enclosing function into strict mode.
-
-**Backtick literals are `eval`.** `` `0xFF & ~0x0F` `` compiles to `eval('0xFF & ~0x0F')`: a direct eval that sees your locals and defeats optimisation. A function expression inside needs parentheses. Use it for a lesson about a JavaScript-only behaviour, not for speed.
-
-**Blueprints are ES5 constructors, not `class`.** That is why `inheritsFrom Array` does not give a real array, why there are no `#private` fields or `get`/`set`, and why `new.target` has no spelling. See [Prototypes](/docs/hard-parts/prototypes/).
-
-**`=>` is a function, not an arrow.** `arguments` inside it is its own; the `this` is captured through `this$`. Use `(args...) =>` for the rest.
-
-**Types leave no trace, including their checks.** An annotation is verified at compile time only; the output has no run-time guard. Validate input at the boundary if the shape matters at run time.
-
-**Numbers may print differently.** `3000` can appear as `3e3`, `1_000_000` as `1000000`; hex and binary literals become decimal. The values are identical.
-
-**Generated names are not stable across edits.** `cache$1` can become `cache$2` when a line is added. Never reference a generated name from a backtick literal.
-
-### Reading laboratory: implicit calls
-
-An *implicit call* is a function call written without parentheses: `present total` instead of
-`present(total)`. The function name comes first, a space, then the arguments separated by commas, and the
-call runs to the end of the line. Objects passed this way may drop their braces too (`listen port: 3000`),
-and the arguments may continue on indented lines below the call. The result reads like an instruction:
-`save order`, `greet 'Ada', '?'`. The cost is that the compiler, not you, decides where the call ends,
-and it always decides "as far as possible".
-
-> **If you already know JavaScript:** `greet 'Ada', '?'` is `greet('Ada', '?')`; `listen port: 3000` is
-> `listen({port: 3000})`; a function name on its own, `present greet`, passes the function as a value, as it
-> would in JavaScript, and never calls it.
-
-### Syntax
-
-| Form | Meaning |
-|---|---|
-| `f a, b` | `f` called with `a` and `b`; the arguments run to the end of the line |
-| `f a, key: 1, other: 2` | a trailing object without braces becomes the last argument |
-| `f` then indented `key: value` lines | the object continues below the call |
-| `f(` then indented arguments then `)` | arguments one per line, no commas needed |
-| `list.sort (a, b) -> a - b` | a function written last is the last argument |
-| `f (g 2), 3` | parentheses around one argument keep it one argument |
-| `f` on its own | not a call: the function itself, as a value |
-| `f()` | a call with no arguments; without the parentheses nothing is called |
-
-A string glued to a name with no space, `tag"text"`, is not an implicit call but a
-[tagged template](/docs/fancy/tagged-templates/).
-
-### Readable alternative
-
-Whitespace calls are the everyday form. Add parentheses when a nested call needs a visible boundary,
-when you chain beyond a callback, or when the unwrapped version would make a reader count arguments.
-Keep braces around object arguments so a later postfix condition cannot silently change their meaning.
+The last slip should say “six points, round four.” Run this little program as `slip.mamba`. Can you find the four in the first line of generated calls? If the number is still there, why doesn’t it show up on the slip?
 
 ```mamba
-listen = (options) -> "listening on #{options.host}:#{options.port}"
-# fancy: implicit-calls: the object has no braces and the call has no parentheses (https://mambascript.org/docs/fancy/implicit-calls)
-present listen host: 'localhost', port: 3000
-
-# the plain form says the same thing
-present listen({host: 'localhost', port: 3000})
+replay = (score, round) -> [score, round]
+double = (value :: Number) :: Number -> value * 2
+present replay double 3, 4
+present replay (double 3), 4
 ```
-It prints `listening on localhost:3000` twice. The agent skill writes the comment above when it leaves
-a call brace-less and parenthesis-free in a place where a reader would have to stop and count.
 
-### Examples
-
-```mamba
-greet = (name :: String, punctuation :: String = '!') :: String -> "hello #{name}#{punctuation}"
-present greet 'Ada'
-present greet 'Ada', '?'
-present Math.max 3, 9, 4
-```
-It prints `hello Ada!`, `hello Ada?` and `9`. Each call runs to the end of its line, so
-`present greet 'Ada', '?'` is one `present` call whose single argument is one `greet` call with two
-arguments.
-
-```mamba
-present [3, 1, 2].sort (a, b) -> a - b
-present [1, 2, 3].map (n) -> n * 2
-total = [1, 2, 3].reduce ((sum, n) -> sum + n), 0
-present total
-```
-It prints `[ 1, 2, 3 ]`, `[ 2, 4, 6 ]` and `6`. A function written as the last argument needs no
-parentheses; a function that is *not* the last argument (the `reduce` callback, followed by the `0`)
-uses a pair here to make the end of its body explicit to the reader.
-
-```mamba
-listen = (options) -> "#{options.host}:#{options.port}"
-present listen
-  host: 'localhost'
-  port: 3000
-present listen host: 'guild.example', port: 80
-```
-It prints `localhost:3000` and `guild.example:80`. The object continues below the call on indented lines,
-one member per line, no braces and no commas, and the brace-less object on one line is the other spelling
-of the same call.
-
-```mamba
-blueprint Order
-  constructor: (@customer, @items = []) ->
-  add: (name :: String, price :: Number) ->
-    @items.push {name, price}
-    @
-  total: -> _.reduce @items, ((sum, item) -> sum + item.price), 0
-
-order = make Order 'Ada'
-order.add 'rice', 12
-order.add 'beans', 8
-present "#{order.customer} owes #{order.total()}"
-```
-It prints `Ada owes 20`. `make Order 'Ada'`, `order.add 'rice', 12` and the string in `present` are all
-implicit calls; this is the everyday shape, where the arguments are short values and the line ends where
-the thought ends.
-
-### Where it breaks
-
-**A call inside a call swallows every argument after it.** `f g 2, 3` means `f(g(2, 3))`: the inner call
-takes the `3`, because an implicit call runs to the end of the line, and the outer call receives one
-argument. Parenthesise the inner call, or its arguments, to keep the `3` for `f`.
-
-```mamba
-f = (a, b) -> [a, b]
-g = (x :: Number) :: Number -> x * 10
-present f g 2, 3
-present f g(2), 3
-present f (g 2), 3
-```
-It prints `[ 20, undefined ]`, then `[ 20, 3 ]` twice. `g(2)` with no space is a complete value;
-`(g 2)` with the space is the same value in parentheses.
-
-**A name alone is a value, not a call.** `present h` prints the function; `present h()` prints what it
-returns. Forgetting the parentheses on a call with no arguments does not call anything, and the
-program carries on with a function where it expected a result.
-
-```mamba
-h = -> 'ran'
-present h
-present h()
-```
-It prints `[Function: h]` and then `ran`.
-
-**A space before a minus turns subtraction into a call.** `x -1` is read as `x(-1)`, because a name
-followed by a space and an argument-shaped thing is an implicit call. `x - 1` and `x-1` are both
-subtraction. Keep the spaces on both sides of an operator, or on neither.
-
-```mamba
-x = 5
-present x - 1
-present x-1
-attempt
-  present x -1
-onFail e
-  present e.message
-```
-It prints `4`, `4` and then `x is not a function`.
-
-**A chain after a brace-less callback attaches to the callback's body.** `.map (n) -> n * 2` followed by
-an indented `.filter` line attaches the `.filter` to `2`, so the program fails with `2.filter is not a
-function`. Wrap the callback in parentheses to show where the callback ends
-and where the next call begins.
-
-```mamba
-doubled = [1, 2, 3]
-  .map((n) -> n * 2)
-  .filter((n) -> n > 2)
-present doubled
-```
-It prints `[ 4, 6 ]`.
-
-**A trailing comma does not continue a call.** `f 1,` with the `2` on the next indented line is an
-error (`this line is indented but nothing opened a block`, MS1101). Put the arguments on one line or
-inside parentheses, one per line.
-
-```mamba
-f = (a, b) -> [a, b]
-present f(
-  1
-  2
-)
-```
-It prints `[ 1, 2 ]`.
-
-**A trailing condition after a brace-less object guards the value, not the call.** `save name: 'x' if
-ready` always calls `save`. The rule and its fix (braces) are on the
-[postfix forms](/docs/fancy/postfix-forms/) page.
+The first slip says `[ 6, undefined ]`. In `present(replay(double(3, 4)));`, the four went to `double`, which uses only its first argument. The outer `replay` got six and nothing else. In `present(replay(double(3), 4));`, the closing parenthesis gives the four to `replay`. Now you get `[ 6, 4 ]`. Put the boundary around the call that finishes first.
 
 ### Checkpoint: compiled-reading
 
-This checkpoint makes a small part of the lesson executable. Read every assertion before pressing Run. The final ok line is reached only after those assertions pass; it is not a substitute for the independent quest below.
+The booth is ready for a rehearsal. Before pressing **Run**, say the verdict, the request count, the three frame numbers and the team you expect West to announce. A failed check stops the rehearsal at the first broken promise.
 
 ```mamba run=compiled-reading
-calls = 0
-nextValue = ->
-  calls += 1
+ticket = (inside :: Boolean) :: String ->
+  if inside
+    'replay'
+  otherwise
+    'hold'
+
+events = []
+readScore = ->
+  events.push 'read'
   3
-inside = 1 < nextValue() < 5
-panic 'comparison wrong' unless inside
-panic 'operand repeated' unless calls is 1
+inside = 1 < readScore() < 5
+panic 'wrong ticket' unless ticket(inside) is 'replay' and ticket(no) is 'hold'
+panic 'operand repeated' if events.length isnt 1
+present "Ticket #{ticket inside}, reads #{events.length}"
+
 squares = (n * n forEvery n in [1..3])
 panic 'collection wrong' unless squares.join(',') is '1,4,9'
-receiver =
-  label: 'arena'
+present "Replay frames #{squares.join ', '}"
+
+booth =
+  label: 'East'
   callback: -> => @label
-callback = receiver.callback()
-panic 'receiver lost' unless callback() is 'arena'
+callback = booth.callback()
+desk = {label: 'West', announce: callback}
+panic 'receiver lost' unless desk.announce() is 'East'
+present "West desk announces #{desk.announce()}"
 present 'ok: compiled-reading'
 ```
 
+You should see all four lines.
+
+```text
+Ticket replay, reads 1
+Replay frames 1, 4, 9
+West desk announces East
+ok: compiled-reading
+```
+
+![](checkpoint:compiled-reading)
+
+Find the one line you could change to make the count check fail while the ticket stays correct. In a local copy try that change. If you get `operand repeated`, explain why there’s no ticket line in the terminal this time.
+
+<span id="where-it-breaks-3"></span>
+
 ## Where it breaks
 
-Editing generated JavaScript repairs only the output copy and is lost on the next compile. Reading output from a different source revision can make a correct compiler look wrong. Optimization can remove obvious temporary values, so a missing helper is not automatically a missing behavior. Keep the exact source, compiler version and command together. When debugging a semantic mismatch, reduce the fixture until it proves one rule without the rest of the application around it.
+**The translation looks different from the page.** Check the filename and version first. A stale `.js` file can tell a perfectly good story about yesterday’s source. Print the file again with `-c -p`. The shorter `mamba` command and the longer `mambascript --js` also make different choices about an outer function. Use `mambascript --js --bare -i read.mamba` for an unwrapped view of this fixture.
+
+**A line number lands in unfamiliar code.** A single loop expanded to several JavaScript lines. Find the nearest name you wrote and trace its inputs. For a larger file, a source map connects generated locations to the source. You’ll find the command for writing one in [Reading the compiled JavaScript](/docs/hard-parts/reading-the-compiled-javascript/).
+
+**The checker passed, but the game is wrong.** `--strict` asks the compiler to stop on type errors. Both score readers returned numbers, so the checker had no reason to object. Your request count expresses something the type annotation doesn’t. Keep that check when you go back to the game.
 
 ## Your turn
 
-Compile a conditional-valued function, a collecting loop and a bound callback. Annotate the generated return, accumulator and receiver preservation in a separate note. Add a function call inside a chained comparison and count its executions with an event array. Compare the count before and after a refactor of the source. Use the compiler’s print option so you can inspect output without modifying the original source file.
+The projectionist wants a slow-motion round. Start fresh in `practice.mamba`. Write a function that returns `'slow'` for a score of exactly five and `'normal'` otherwise. Write a second function whose final loop adds ten to each frame. Give a booth a bound callback that reports the current speed, then let a second desk play it. Check the speeds at four and five, the frames for `[1, 4]` and the label after you change the original booth’s speed.
 
-Work in a new `.mamba` file. Keep the first implementation small enough to trace by hand, then run it with `mamba --strict` and the file name. After it works, change one boundary input and predict the new output before running again. For browser behavior, compile the source to the JavaScript file loaded by your HTML; do not paste raw MambaScript into DevTools and mistake a syntax error for a failed language rule.
+Now add an event list and a reader that logs one request and returns five. Use `1 < readScore() < 5` for the replay light. Write down the light and count. Replace the chain with a named local score and two comparisons joined with `and`. Can you preserve both answers? Try a version with two calls and compare all three logs. For five the light stays off in every version. Only the last version should log two requests.
+
+Print the JavaScript as you go. Mark the two exits from the speed function, the operation that adds eleven to the output list on the first trip and the saved receiver. Run `npx mamba --strict practice.mamba` after each edit. If the second desk ever announces its own speed, give the desks different values and trace the arrows again.
 
 ## The quest
 
-Create a four-fixture reading packet. Fixture one returns different values from branches. Fixture two collects transformed values from a loop. Fixture three preserves @ in a callback. Fixture four contains an expression whose evaluation must not be duplicated. For each fixture, include source, the command used, a short generated excerpt and a behavior assertion. Explain the generated mechanism in your own words. Then take one helper from the arena, reduce it to a standalone fixture and inspect it the same way. Do not paste a whole generated application and call it an explanation. Your evidence must let another learner reproduce the same behavior with the current compiler while tolerating harmless changes in temporary names. If you believe you found a compiler bug, record the minimal source and expected result first; a stack trace alone does not establish which semantics should have occurred.
+### Hand the booth to another operator
+
+Build a reading packet another learner can run without your game. Give each of the following four fixtures its own `.mamba` file. Use your own data. Each should stop with a useful message if its promise fails. For instance, a check like `panic 'read twice' if events.length isnt 1` can catch an error a correct verdict hides.
+
+1. Return a different ticket from each branch. Exercise both exits and identify where the caller receives each word.
+2. Collect transformed values from a loop. Test the ordinary reel and the empty reel. Show where the result starts and where it leaves.
+3. Hand a callback to a different receiver. Change the original object after making the callback. Explain how your result distinguishes a saved receiver from a saved string.
+4. Put a call between two comparisons. Count its effects and include an input that would expose a second read. Explain why a test with only the lower endpoint is weak.
+
+Then take one helper from your own arena and reduce it to a standalone example. Replace the screen, network or button with a small input and a visible result. If you need a starting point, give the projectionist a helper that keeps only playable frames with `_.filter`. Trace which arguments cross into the library. You won’t need the library’s entire implementation to explain the call.
+
+Save the version, the exact print and run commands, the expected result and the observed result for each file in `compiled-reading.md`. Quote just enough generated output to support your explanation. Label those excerpts so your partner knows where to make edits. As a final test, ask whether the checks would still pass if a new compiler called the accumulator `accum$2`.
+
+### From the booth to a Kofu build
+
+Follow [CLI and builds](https://kofu.codecomeup.com/docs/cli/) through the heading change. Find `h1('My desk')` in the translation of `Home.mamba`. Now find the line that makes the letters gold. If you’ve been scanning the JavaScript for a color, open the stylesheet instead.
+
+![](checkpoint:desk)
 
 ## Side quests
 
-Read [Reading the compiled JavaScript](/docs/hard-parts/reading-the-compiled-javascript/), [Implicit calls](/docs/fancy/implicit-calls/) when a specific rule needs a second pass. Choose the smallest example that answers your question, change one input and explain the result. The reference is a tool for resolving a question, not another checklist to scroll past.
+For another missing argument, open [Implicit calls](/docs/fancy/implicit-calls/). Try fixing `slip.mamba` by giving the doubled score its own name. Compare the argument lists with your parenthesized fix. Which version would you rather read over the phone to the projectionist?
 
 ### Trace the pieces of a tagged string
 
-A tag touches its string with no intervening space: it receives the fixed string pieces and each interpolated value separately. An ordinary call with a space receives the completed string instead. Compile both forms from the tagged-template reference and annotate their different arguments. Test adjacent interpolations, where empty text pieces still count, and explain why a tag can implement escaping only when its implementation deliberately does so. Read [trace the pieces of a tagged string](/docs/fancy/tagged-templates/) and save the result with this session’s artifact.
+Save this in `tag.mamba`. Count the spaces between the function name and the opening quote. Predict whether the first argument will be a finished message or a list of pieces.
+
+```mamba
+inspect = (first, values...) ->
+  present first, values
+score = 3
+inspect "East #{score}"
+inspect"East #{score}"
+inspect"#{score}#{score}"
+```
+
+The first call prints `East 3 []`. The next prints `[ 'East ', '' ] [ 3 ]`. The final call prints `[ '', '', '' ] [ 3, 3 ]`. In the translation, compare the ordinary addition of text and score with the backticks in the other two calls. A tag gets to decide how to handle each value. This one merely prints them. Read [Tagged templates](/docs/fancy/tagged-templates/) and explain why a tag named `escape` would still need code to do the escaping. Keep your trace with the packet.
 
 ### Compare the compiler through its programmatic API
 
-The compiler API lets a tool compile source without launching a command for every change. Use the documented `cs2js(source, options)` whole-pipeline entry point on the same small fixture with the fast parser and PEG parser, preserving all other options, including strict type checking and optimization. Compare the emitted strings and then run the output with an assertion on its result. Record the compiler version and options alongside your fixture: identical behavior on one example is useful evidence, while identical emitted text is the stricter parity check used throughout this course. Read [the compiler API reference](/docs/reference/api/) and save the result with this session’s artifact.
+A **parser** reads source and works out how the pieces fit together. MambaScript lets you choose between the default fast parser and a second one called PEG. Start by printing the same file twice. Keep every option except the parser fixed.
+
+```bash
+npx mamba -c -p --strict --cjs --parser fast read.mamba
+npx mamba -c -p --strict --cjs --parser peg read.mamba
+```
+
+For an exact comparison, try the [compiler API](/docs/reference/api/). Save this as `compare.mamba` in your local project and run `npx mamba --strict compare.mamba`. This is a Node exercise. Use only the trusted source you write here. The program executes the resulting JavaScript.
+
+```mamba
+grab MambaScript from 'mambascript'
+grab {runInNewContext} from 'node:vm'
+
+source = """
+  ticket = (score :: Number) :: String ->
+    if 1 < score < 5 then 'replay' otherwise 'hold'
+  verdict = ticket 3
+  """
+
+emit = (parser) ->
+  MambaScript.cs2js source, {
+    parser
+    typeCheck: 'error'
+    optimise: yes
+    modules: 'cjs'
+    bare: yes
+  }
+
+fast = emit 'fast'
+peg = emit 'peg'
+present MambaScript.VERSION
+present 'Identical text', fast is peg
+forEvery code in [fast, peg]
+  state = {}
+  runInNewContext code, state
+  panic 'bad verdict' unless state.verdict is 'replay'
+  present state.verdict
+panic 'different output' if fast isnt peg
+```
+
+The `emit` function builds a fresh options object for each run. `cs2js` returns JavaScript text. `bare: yes` leaves the tiny script’s variables visible in the new context, so we can inspect `state.verdict` after running each translation. Each run gets an empty object. A previous run can’t leave a passing answer there for the next one.
+
+Expect your compiler version, `Identical text true`, then `replay` twice. Change the score to five in the source string without changing the expected verdict. Even if the two parsers agree perfectly, the behavior check should fail. Update the expectation to `'hold'` and try again. Keep both results with your options. If you find a difference in the emitted text, save the smallest source that still shows it along with both outputs.
 
 ## Before next session
 
-This laboratory intentionally retains native array call/chaining examples when call-boundary parsing is the subject. For ordinary data work, use `_.map`, `_.filter` and `_.reduce` with the collection first; the order report already uses `_.reject` and a named printing action. Free `_` use adds the standard-library module binding. Compare both parser outputs with identical options and execute the result; generated identifiers alone do not prove behavior.
+Give the scorekeeper a one-sentence explanation for the extra request. Include a score that exposes the problem and one that hides it. Then close the JavaScript tab and try to draw the path from a single read to two comparisons from memory.
 
-Explain one generated temporary by the source-level promise it preserves. State why byte identity between parsers is useful for compiler verification but brittle as an application assertion. Save your fixtures with source as the editable authority and generated output clearly marked as inspection evidence. The final language workshop applies the same careful reading to regular-expression patterns.
-
-Your save point is the source file, the predictions and the evidence from the quest. Record which case failed first, what rule explained it and what changed. If you cannot explain the repair without reading the final code, repeat that case with different values before continuing. Commit the accepted source and notes in your own learning repository; keep generated inspection output clearly labeled so you know which file to edit next time.
+Save your source, assertions and marked excerpts together. The next visitor to the booth sends an arena command as text. In [Regular Expressions](/learn/3-19-regular-expressions/) you’ll decide how much of that text has to match before you let the command through.

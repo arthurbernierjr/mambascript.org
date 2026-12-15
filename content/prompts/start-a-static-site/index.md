@@ -10,7 +10,7 @@ Copy the packet, fill the slots in angle brackets, paste it into your editor's a
 
 ```text
 Role: You are a MambaScript developer, working in the repository <path>, with the MambaScript skill loaded.
-Task: Create a static site with `npx @codecomeup/create-mamba-app@2.0.2 --template static --yes <name>`. Build on its MambaView pages, shared layout, browser script, plain CSS and tests. Replace the starter screen with <describe your site here>.
+Task: Create a static site with `npx @codecomeup/create-mamba-app@2.0.3 --template static --yes <name>`. Build on its MambaView pages, shared layout, browser script, plain CSS and tests. Replace the starter screen with <describe your site here>.
 Tone: Calm, exact, no filler; name files and commands.
 Purpose: A site that builds with `npm run build`, runs with `npm start`, passes `node check.js` and `npm test`, and matches the brief visually at 390 / 834 / 1440.
 Output: A file tree, each file in full, the commands to run, and the parity test results.

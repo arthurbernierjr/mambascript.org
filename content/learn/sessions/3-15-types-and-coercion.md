@@ -1,492 +1,339 @@
 ---
 title: Types and Coercion
 subtitle: Strict equality, truthiness, NaN and numeric conversion
-hook: "Why does an empty score turn into zero? Learn which operations convert values, which compare them directly and how to recognize NaN."
+hook: "Aria scores twenty and earns five bonus points. Why does the preview say 205?"
 read: 55
-artifact: "score-input.mamba: explicit conversion and noncoercing comparisons"
+artifact: "score-input.mamba: a score reader that keeps zero and explains each rejection"
 docs:
   - /docs/hard-parts/types-and-coercion/
   - /docs/basics/numbers/
   - /docs/basics/values-and-types/
 say:
-  - "Keep raw input, converted value and validated domain value separate long enough to inspect them."
-  - "Converting a string to a number does not prove that the result is finite or valid for the application."
+  - "Which entries become impossible to tell apart once you convert them?"
+  - "Show me the line that lets a score of zero through and the line that protects the old score."
 ---
 
 ## The hook
 
-A player enters 20 points, your program adds 5, and the result is 205. The display did exactly what you asked: it joined a string and a number. Readable operators do not change the runtime’s value categories. Today you build an input boundary that turns text into a valid domain value before arithmetic starts. The interesting cases are not just nonsense text. Empty input, whitespace, zero, negative values, infinity and decimal precision each ask a different question.
+Aria’s final at North is under review. The board still shows 37 from the previous round. A judge types 20 into the correction form. Before posting it, she checks what Aria would get with a five-point bonus. The preview says **205**.
+
+You can reproduce the mistake without waiting for another match. Put this in `scratch.mamba` and run `npx mamba --strict scratch.mamba`. The quotes around `'20'` stand in for the text you get from the form’s input field.
+
+```mamba
+raw = '20'
+preview = raw + 5
+present raw, typeof raw
+present preview, typeof preview
+present raw - 5
+```
+
+Read the second word on each of the first two lines. You got `20 string` and `205 string`. The last line says `15`. If the computer can take five away, how did it get so confused when you asked it to add five?
+
+![](trace:bonusSlip)
+
+Now take the quotes off `20` and run it again. The preview says `25 number`. The subtraction still works. You’ve found a difference the judge can’t see by looking at the characters on the screen. Put the quotes back. A person using your form has no way to take them off.
 
 ## The idea
 
-Keep raw input, converted value and validated domain value separate long enough to inspect them. Number conversion answers whether text can be interpreted numerically; it does not decide whether the game accepts that number. Strict equality compares without converting, but arithmetic and truthiness have their own rules. NaN is still a number value according to typeof and is unequal to itself. A finite integer score requires more checks than typeof alone. A value can satisfy the runtime type while violating the game’s rules.
+A **type** tells you what kind of value you have. The string `'20'` holds two characters. The number `20` can take part in a sum. Both print as `20` on a line by themselves. Try writing the type next to the value whenever you trace a calculation today.
 
-Before opening the reference laboratory, make the prediction below in your own notes. Keep the prediction when it is wrong and add the correction beside it. A corrected prediction is evidence of a changed model; replacing it with the answer hides the part you need to practice.
+**Coercion** happens when an operation converts a value for you. Given a string and a number, `+` makes text out of the number and joins the two strings in order. It adds the character `5` to the end of `20`. Subtraction only does arithmetic here, so `-` converts the text to a number. Neither operation changes the value stored in `raw`. Add `present typeof raw` at the end to check.
 
-Predict the converted values of an empty string, whitespace, zero text and a word. Predict the truthiness of the raw string "0" and of its converted numeric value. Then predict typeof NaN and Number.isNaN on the raw text versus the converted result. Write down which operation answers which question. If two columns disagree, explain why instead of treating one as the “real” type.
+Here’s the rule from the judges. A correction replaces the score with a whole number from zero through a thousand. The bonus is just a preview. A blank slip means the judge still owes us an answer. A slip with a zero means Aria played the round and scored zero. Those two slips must lead to different decisions even if conversion gives us the same number.
+
+Fold a sheet of paper into three columns. On the left, write exactly what arrived, including any spaces inside the quotes. In the middle, write what `Number` would give you. On the right, write what the judge wants to happen. Start with `''`, `'   '`, `'0'`, `' 20 '` and `'twenty'`. Leave room for the next few disputed calls.
 
 ## The demonstration
 
-The following reading laboratory brings the relevant language rules and complete examples into one place. Work through one example at a time. For each, identify its inputs, the value it returns and any state it changes. The linked reference pages in Side quests remain available when you need a shorter lookup later.
+Use a fresh `scratch.mamba` for each experiment. The checkpoint puts the pieces together in one runnable program. Keep the table beside you so you can decide which checks have to happen while you still have the original text.
 
-### Reading laboratory: types and coercion
+<span id="reading-laboratory-types-and-coercion"></span><span id="syntax"></span><span id="examples"></span><span id="the-types"></span>
 
-Every value in a program has a *type*: it is a number, a piece of text, a truth value, and so on. At runtime a variable can hold values of different kinds over time. An annotation lets the compiler check a narrower contract before execution. *Coercion* is what happens when an operator receives a value of the wrong type and converts it rather than complaining: `'5' - 2` gives `3` because `-` wants numbers, and `'5' + 2` gives `'52'` because `+` prefers text. These conversions follow fixed rules, and the rules are learnable. MambaScript removes the single worst source of confusion, the loose equality operator, and keeps the rest exactly as the engine defines them, so that what you learn here is what every browser and server does.
+### Can you tell the slips apart?
 
-> **If you already know JavaScript:** the types, `typeof`, truthiness, `ToNumber`/`ToString`/`ToPrimitive` and relational comparison are JavaScript's. `is`/`isnt` are `===`/`!==`; the legacy `==` spelling also compiles to strict equality (`x?` compiles to the one legitimate `x != null`). `"#{x}"` compiles to `'' + x`, so interpolation asks `valueOf` first, where a template literal would call `toString`. Chained comparisons `a > b > c` mean `a > b and b > c`.
-
-### Syntax
-
-| Form | Meaning |
-|---|---|
-| `typeof v` | the type name: `'string'`, `'number'`, `'bigint'`, `'boolean'`, `'undefined'`, `'symbol'`, `'object'`, `'function'` |
-| `a is b`, `a isnt b` | strict equality: same type and same value, no conversion |
-| `Object.is a, b` | like `is`, except `NaN` equals itself and `0` differs from `-0` |
-| `x?` | `x` is neither `nothing` nor `missing` |
-| `a ? b`, `a orElse b` | `a` unless it is `nothing` or `missing`, then `b` |
-| `String v`, `Number v`, `Boolean v` | explicit conversion to each primitive type |
-| `not not v` | explicit conversion to a truth value |
-| `a < b < c` | chained comparison: `a < b and b < c`, each operand read once |
-| `'k' of o`, `o has 'k'`, `x in list` | key membership (two spellings) and array membership |
-
-### Examples
+`JSON.stringify` puts quotes around a string and shows escapes for characters like a tab. We’ll use it on the original strings so the first column stays visible even when somebody handed in a blank slip.
 
 ```mamba
-# the seven primitive types and object; nothing's historical oddity
-present typeof 'text', typeof 42, typeof 42n, typeof yes
-present typeof missing, typeof Symbol('tag'), typeof {}, typeof (->)
-present typeof nothing
-isNull = (v) -> not v and typeof v is 'object'
-present isNull(nothing), isNull({}), isNull 0
+slips = ['', '   ', '0', ' 20 ', 'twenty']
+forEvery raw in slips
+  value = Number raw
+  present JSON.stringify(raw), value, typeof value
 ```
-Prints `string number bigint boolean`, then `undefined symbol object function`, then `object` (the famous exception: `typeof nothing` claims to be an object), then `true false false`.
 
-```mamba
-# is compares strictly; nothing is converted
-present '1' is 1
-present nothing is missing
-present 0 isnt ''
-present [] is []
-list = [1]
-present list is list
-```
-Prints `false`, `false`, `true`, `false`, `true`. Primitives compare by value; objects compare by identity, so two separate empty arrays are not the same array.
+Cover the middle column of your own table and read the first three answers aloud. Each gives you `0 number` after the quoted text. Now imagine being handed just those three zeros. Which one would you post? You’d have to ask for the slips back.
 
-```mamba
-# + is the odd one out: a string on either side means concatenation
-present 1 + '2'
-present '3' - 1
-present '3' * '4'
-present yes + 1
-present '5' + 3 - 2
-present +'3' + +'4'
-```
-Prints `12`, `2`, `12`, `2`, `51` and `7`. `'5' + 3` is `'53'`, then `'53' - 2` is `51`: left to right, one operator at a time. Unary `+` is the explicit "make this a number".
-
-```mamba
-# exactly these values are falsy; everything else is truthy
-falsy = [missing, nothing, no, 0, -0, 0n, NaN, '']
-present _.some falsy, Boolean
-truthy = ['0', 'false', ' ', [], {}, -1, Infinity]
-present _.every truthy, Boolean
-present _.compact [0, 1, '', 'a', nothing]
-```
-Prints `false`, `true` and `[ 1, 'a' ]`. The string `'0'`, the string `'false'` and an empty array are all truthy; `_.compact` removes every falsy entry, including `0n`; use an existence predicate when zero must survive.
-
-```mamba
-# a realistic one: validating an order form, where every field arrives as text
-parsePrice = (text :: String) ->
-  return nothing if text.trim() is ''
-  value = Number text
-  return nothing unless Number.isFinite value
-  value
-
-readQuantity = (text :: String) ->
-  n = parseInt text, 10
-  if Number.isInteger(n) and n > 0 then n otherwise nothing
-
-form =
-  price: ' 12.50 '
-  quantity: '3 bags'
-  coupon: ''
-price = parsePrice form.price
-quantity = readQuantity form.quantity
-coupon = form.coupon or 'none'
-present [price, quantity, coupon]
-present parsePrice ''
-present parsePrice '12abc'
-total = if price? and quantity? then price * quantity otherwise 0
-present total
-```
-Prints `[ 12.5, 3, 'none' ]`, `null`, `null` and `37.5`. `Number ''` would give `0` (a trap), so the empty case is tested first; `parseInt` stops at the first bad character, which is what you want for `'3 bags'` and not what you want for a price.
-
-### The types
-
-There are seven *primitive* types, string, number, bigint, boolean, undefined (`missing`), symbol and null (`nothing`), and one compound type, object, which includes arrays, functions, dates, regular expressions, maps and everything else you can put a property on. `typeof` names them, with two quirks worth memorising: `typeof nothing` is `'object'` (a bug from the first version of the engine that can never be fixed), and `typeof` of a function is `'function'` even though functions are objects.
-
-Arrays are objects, so `typeof [1, 2]` is `'object'`; use `Array.isArray`. For the full picture of what an object is, `Object::toString.call v` yields a tag such as `'[object Array]'`, `'[object Null]'` or `'[object Date]'`, which is a useful diagnostic. Objects can customize that tag with `Symbol.toStringTag`.
-
-Values of a primitive type copy by value: `b = a` then `b += 1` leaves `a` alone. Objects copy by reference: two variables can point at the same array, and a function that receives an array receives the reference, so `arr.length = 0` empties the caller's array while `arr = [0]` only rebinds the local name.
-
-Primitives borrow methods from a wrapper object for the duration of one call (`'abc'.toUpperCase()`, `(255).toString 16`) without becoming objects. Creating the wrappers yourself with `make String 'x'` or `make Boolean no` is almost always a mistake: `typeof` says `'object'`, `is` no longer matches the primitive, and a `Boolean` object wrapping `no` is truthy.
-
-### Coercion, rule by rule
-
-**To string.** `String v` and the `+` operator with a string operand. Numbers print as expected (`1e21` becomes `'1e+21'`), `nothing` is `'null'`, `missing` is `'undefined'`, arrays join their elements with commas and drop `nothing` and `missing` inside (`String [1, [2, 3]]` is `'1,2,3'`, `String [nothing]` is `''`), and a plain object is `'[object Object]'` unless it defines `toString`.
-
-**To number.** `Number v`, unary `+`, and every arithmetic operator except `+`. `'42'` and `'  42  '` become `42`; `''` and `'   '` become `0` (the trap); `'42px'` becomes `NaN`; `yes` is `1`, `no` is `0`; `nothing` is `0` but `missing` is `NaN`; `'0x10'` is `16`. An ordinary array first becomes text. For instance, `[5]` becomes `'5'` and converts to `5`, while `[1, 2]` becomes `'1,2'` and converts to `NaN`. `parseInt` and `parseFloat` are different animals: they read the longest numeric prefix and ignore the rest, which is why `parseInt '42px'` is `42` and why you always pass the radix (`parseInt text, 10`).
-
-**To boolean.** The falsy list above is the complete rule. Nothing else is falsy: not `'0'`, not `[]`, not `{}`, not a function. `if value` tests this conversion; `not not value` and `Boolean value` make it explicit.
-
-**Objects to primitives.** When an object meets an operator, the engine asks it for a primitive. For `+` and arithmetic the hint is "default" or "number", and the object's `valueOf` is tried first, then `toString`; for `String v` the hint is "string" and `toString` goes first. An object may answer both questions differently, and `Symbol.toPrimitive` can take over both.
-
-```mamba
-priced =
-  valueOf: -> 40
-  toString: -> 'forty'
-present priced + 2
-present String priced
-present "#{priced}"
-```
-Prints `42`, `forty` and `40`. The last line is the MambaScript-specific wrinkle: `"#{x}"` compiles to `'' + x`, so interpolation asks with the "default" hint and gets `valueOf`. A JavaScript tagged template passes the interpolated value to its tag function, which decides how to use it. For ordinary objects, the conversion order matters when `valueOf` and `toString` produce different primitive values.
-
-**Relational comparison.** `<`, `>`, `<=`, `>=` compare two strings by UTF-16 code units (in order, so `'10' < '9'` is `yes` and `'B' < 'a'`) and anything else as numbers (`'42' < 50`). A comparison involving `NaN` is false in every direction, so `'x' < 1`, `'x' > 1` and `'x' >= 1` are all `no`. `nothing >= 0` is `yes` because `nothing` becomes `0` for relational operators. The default `sort` compares as strings: `[10, 9, 1].sort()` gives `[1, 10, 9]`; always pass a comparator for numbers.
-
-**`and` / `or` return an operand, not a boolean.** `'left' and 'right'` is `'right'`; `0 and 'x'` is `0`; `'' or 'default'` is `'default'`. This is why `name = input or 'anon'` works, and also why it replaces `0` and `''`. The existential default `input ? 'anon'` (or `input orElse 'anon'`) replaces only `nothing` and `missing`, so `0 ? 5` is `0`.
-
-### Why there is no loose equality
-
-Other languages in this family have a second equality operator that converts before comparing. Its rules are not transitive (`'' == '0'` is false while `0 == ''` and `0 == '0'` are both true), depend on the order of eight sub-rules, and let `[] == false` and `[1, 2] == '1,2'` be true. MambaScript does not have it. `is` is always strict, `isnt` is its negation, and the only "loose" test the language offers is `x?`, which compiles to a `!= null` check: it is `yes` for every value except `nothing` and `missing`.
-
-If a lesson is specifically about the loose rules, embedded JavaScript in backticks runs them: `` `'1' == 1` `` is `yes`. Nothing else in a MambaScript program will ever coerce for equality.
-
-`Object.is` is the third kind of sameness. It agrees with `is` except for two values: `Object.is NaN, NaN` is `yes` where `NaN is NaN` is `no`, and `Object.is 0, -0` is `no` where `0 is -0` is `yes`. `Array::includes`, `Map` and `Set` use a fourth, "same value zero", which finds `NaN` and treats `0` and `-0` as equal; `indexOf` uses strict equality and cannot find `NaN`.
-
-### Where it breaks
-
-**`NaN` is not equal to itself.** `notANumber is notANumber` is `no`; `[NaN].indexOf NaN` is `-1`. Test with `Number.isNaN v` (no conversion) rather than the global `isNaN`, which converts first and reports `isNaN 'text'` as `yes`.
-
-```mamba
-notANumber = 2 / 'two'
-present typeof notANumber
-present notANumber is notANumber
-present Number.isNaN notANumber
-present Number.isNaN 'text'
-present isNaN 'text'
-present [NaN].includes NaN
-present [NaN].indexOf NaN
-```
-Prints `number`, `false`, `true`, `false`, `true`, `true`, `-1`.
-
-**Chained comparisons mean what they say, which is not what the symbols mean elsewhere.** `3 > 2 > 1` is `yes` in MambaScript because it is `3 > 2 and 2 > 1`. In JavaScript the same characters give `no`: `3 > 2` is `true`, which becomes `1`, and `1 > 1` is false. Read `a < b < c` as the mathematical statement; it is compiled that way, with `b` evaluated once.
-
-**`+` with a string anywhere concatenates everything after it.** `1 + 2 + '3'` is `'33'` but `'1' + 2 + 3` is `'123'`. Convert first (`Number text`) when adding numbers that arrived as text.
-
-**Interpolation is not `toString`.** As shown above, `"#{x}"` asks `valueOf` first. For an object with a custom `Symbol.toPrimitive`, interpolation passes the hint `'default'` where `String x` passes `'string'`. When the text form matters, write `String x` or call the method you mean.
-
-**`Number ''` is `0`, and `Number nothing` is `0`.** A blank input field and `nothing` both turn into zero. In contrast, `Number missing` produces `NaN`. Check `text.trim() isnt ''` and `value?` before converting, as the order form above does.
-
-**`parseInt` reads a prefix and turns its argument into a string first.** `parseInt 0.0000005` is `5`, because the number prints as `5e-7`. `['1', '7', '11'].map parseInt` gives `[1, NaN, 3]`, because `map` passes the index as the radix. Use `_.map values, Number` for a plain conversion; the library map also supplies callback arguments, so `parseInt` still needs a wrapper with an explicit radix.
-
-**Symbols refuse implicit conversion.** `sym + ''` throws a `TypeError`; `String sym` gives `'Symbol(tag)'`.
-
-**`in` is array membership, `of` and `has` are key membership.** `2 in [1, 2, 3]` is `yes`; `'k' of obj` and `obj has 'k'` ask about keys, including inherited ones. Mixing them up is silent, because both return a boolean.
-
-**JSON is a conversion with its own rules.** `JSON.stringify` drops `missing`, functions and symbols from objects, turns them into `null` inside arrays, and writes `Infinity` and `NaN` as `null`; `toJSON` on an object replaces what it sees. Do not expect a round trip to preserve them.
-
-### Reading laboratory: numbers
-
-A number is written the way you would write it on paper: `42`, `3.5`, `-7`. Long numbers may take an underscore between groups of digits so they stay readable (`1_000_000`), and a whole number that must never be rounded takes an `n` at the end (`9_007_199_254_740_993n`). The usual arithmetic signs work: `+ - * /`, `%` for the remainder of a division, and `**` for powers.
-
-> **If you already know JavaScript:** these are JavaScript numbers (IEEE 754 doubles) and BigInts. Write `0.5` with a leading zero. The compiler drops digit separators. For powers, 2.0.0 and 2.0.1 use `Math.pow`. Version 2.0.2 emits native `**`, so `2n ** 3n` gives `8n`.
-
-### Syntax
-
-| Form | Example | Value |
+| Slip | Converted value | Decision |
 |---|---|---|
-| Whole number | `42`, `-7` | 42, −7 |
-| Decimal | `3.5`, `0.25` (never `.25`) | 3.5, 0.25 |
-| Exponent | `2.5e-2`, `3e8` | 0.025, 300000000 |
-| Digit separators | `1_000_000`, `0b1010_1010` | 1000000, 170 |
-| Hexadecimal, binary, octal | `0xFF`, `0b1010`, `0o17` | 255, 10, 15 |
-| Big whole number (BigInt) | `10n`, `0xFFn`, `9_007_199_254_740_993n` | exact, any size |
+| `''` | `0` | Ask for an answer |
+| `'   '` | `0` | Ask for an answer |
+| `'0'` | `0` | Post zero |
+| `' 20 '` | `20` | Post twenty |
+| `'twenty'` | `NaN` | Ask for a number |
 
-Operators, from the ones that bind tightest: `**` (power), then `* / %`, then `+ -`. Compound forms update a variable in place: `total += price`, `hp -= damage`, `count *= 2`. `Math` holds the rest: `Math.floor`, `Math.round`, `Math.max`, `Math.sqrt`, `Math.random`.
+Try a second pass with `present raw.trim().length` inside the loop. Trimming removes whitespace from both ends and gives you a new string. Reading its length counts what’s left. You should get `0`, `0`, `1`, `2` and `6`. You can now reject both blank slips with one test and still let the zero through. What will happen to a space between two digits? Try `'2 0'` before moving on.
 
-### Examples
+<span id="coercion-rule-by-rule"></span><span id="why-there-is-no-loose-equality"></span>
 
-```mamba
-present 42, 3.5, 2.5e-2, 0xFF, 0b1010, 0o17
-present 1_000_000
-```
-Prints `42 3.5 0.025 255 10 15` and then `1000000`. The separators and the other bases are for the person reading the source; the value is the same number.
+### Four different questions about zero
+
+The judge tries to help. “If there’s a score, post it. Otherwise keep the old one.” Which value should you test? Predict the last two lines before you run this.
 
 ```mamba
-present 7 + 2, 7 - 2, 7 * 2, 7 / 2
-present 7 % 3, Math.floor 7 / 3
-present 2 ** 10
+raw = '0'
+value = Number raw
+previous = 37
+present raw is value, raw isnt value
+present Boolean(raw), Boolean(value)
+present value exists
+present value or previous
+present value orElse previous
 ```
-Prints `9 5 14 3.5`, then `1 2`, then `1024`. Division gives a decimal; for "how many whole times" use `Math.floor`, and for "what is left over" use `%`.
+
+You get `false true`, `true false`, `true`, `37` and `0`. Here’s how each question earns its place.
+
+- **Are they equal?** `is` compares strictly. The string and the number have different types, so they compare unequal. `isnt` gives the opposite answer. Even the alternative spelling `==` compares strictly in MambaScript.
+- **Would the body of an `if` run?** `Boolean` shows you the answer. A nonempty string is **truthy**, so `if raw` runs even for `'0'` or a single space. Numeric zero is **falsy**, so `if value` skips the very score the judge wants to post.
+- **Did we get a value?** `exists` excludes `nothing` and `missing`. Zero passes. An empty string passes too. You still need the check on the trimmed text.
+- **When do we use the old score?** `or` takes the fallback whenever the left side is falsy. `orElse` only takes it for `nothing` or `missing`. Both return whichever value they select.
+
+Change the slip to `'twenty'`. Which fallback puts `37` on the board? Which one lets `NaN` through? Neither can tell the judge what went wrong. We’ll give that job to a function that reports a decision.
+
+<span id="reading-laboratory-numbers"></span><span id="syntax-2"></span><span id="examples-2"></span>
+
+### Meet the number that fails its own equality test
+
+Look again at `'twenty'` in the first experiment. `NaN` stands for “Not a Number”. It’s a special value of the number type. That’s why a program that checks only `typeof value is 'number'` can still put `NaN` on the board.
 
 ```mamba
-hp = 100
-hp -= 30
-hp -= 80
-present hp
-present Math.max hp, 0
+raw = 'twenty'
+value = Number raw
+present typeof value, value is value
+present Number.isNaN(raw), Number.isNaN(value)
+present value + 5
+present Number.isFinite(value), Number.isFinite Infinity
 ```
-Prints `-10` and then `0`. Compound assignment reads as "take 30 off hp"; `Math.max` clamps a value that must not go below zero.
+
+Expect `number false`, `false true`, `NaN` and `false false`. The first line explains why `value is NaN` can never catch this case. Even with the same value on both sides, strict equality gives you `no`. On the second line `Number.isNaN` inspects exactly what you pass in. The string is still text. Only the result of the conversion is `NaN`.
+
+Swap in `'Infinity'`. Both calls to `Number.isNaN` now give you `false`. The preview says `Infinity`. That’s the reason for the last line. A **finite** number excludes `NaN` and both infinities. Try `'2.5'` and you’ll find the next question the judge needs to ask. Can we give half a point?
+
+### Give the judge a useful answer
+
+Test one requirement at a time. To get a closer look, give each result its own column. Read the final expression as “zero is less than or equal to the value, and the value is less than or equal to a thousand”.
 
 ```mamba
-price = 4.25
-quantity = 3
-subtotal = price * quantity
-tax = subtotal * 0.08875
-present subtotal, tax
-present "total: $#{(subtotal + tax).toFixed 2}"
+slips = ['-1', '2.5', '1000', '1001', '20points']
+forEvery raw in slips
+  value = Number raw
+  finite = Number.isFinite value
+  whole = Number.isInteger value
+  inside = 0 <= value <= 1000
+  present raw, finite, whole, inside
 ```
-Prints `12.75 1.1315625` and then `total: $13.88`. `toFixed 2` rounds to two decimal places and gives back text, which is what you want for display.
+
+Find the row with `true false true`. The decimal is in range and finite. If you only checked the two ends of the range you’d accept it. Now find both rows with `true true false`. A negative score and a score one point above the limit fail the same rule.
+
+`Number.isInteger` already rejects infinities and `NaN`. Keeping the separate finite check lets you give a different reason to the person who typed `20points` and the person who typed `2.5`. If you combined those checks, which two instructions on the form would you have to combine?
+
+<span id="where-it-breaks-2"></span>
+
+### Does the whole slip count?
+
+One judge suggests `parseInt` because it has “integer” right there in the name. Try it on a disputed score. The second argument, ten, says to read digits in base ten.
 
 ```mamba
-orders = [
-  {item: "tea", quantity: 2, price: 2.5}
-  {item: "cake", quantity: 1, price: 4.75}
-  {item: "soup", quantity: 3, price: 3.2}
-]
-
-total = 0
-items = 0
-forEvery order in orders
-  total += order.quantity * order.price
-  items += order.quantity
-
-present "#{items} items, $#{total.toFixed 2}, average $#{(total / items).toFixed 2}"
-present Math.round(total), Math.floor(total), Math.ceil total
+forEvery raw in ['20points', '2.5', '1e2', '0x10', '020']
+  present raw, parseInt(raw, 10), Number raw
 ```
-Prints `6 items, $19.35, average $3.23` and then `19 19 20`. Running totals, an average, and the three ways to turn a decimal into a whole number (nearest, down, up).
 
-### Where it breaks
+For `'20points'` you get `20` and `NaN`. The first reader takes the leading digits and stops at the first letter. For `'2.5'` it stops at the point. You’d be silently changing a judge’s decision. Now read the last three rows. `Number` understands scientific notation, hexadecimal and leading zeros, so it gives you `100`, `16` and `20`.
 
-**A decimal needs a digit before the point.** `.5` is a syntax error; write `0.5`:
-
-```text
-app.mamba:1:8  SyntaxError  unexpected '.'
-```
+That leaves us a real choice. We can accept any nonblank text that converts to a finite whole number in range. Or we can insist on decimal digits on the slip itself. The checkpoint uses the first rule. Here’s how you could add the second.
 
 ```mamba
-half = 0.5
-present half * 2
+digitsOnly = (text :: String) -> /^[0-9]+$/.test text.trim()
+slips = ['20', ' 020 ', '2.0', '+2', '1e2', '0x10']
+forEvery raw in slips when digitsOnly raw
+  present JSON.stringify raw
 ```
-Prints `1`. A leading `.` on a line means "continue the previous expression" in MambaScript, so a bare `.5` cannot be a number.
 
-**Decimals are approximate.** `0.1 + 0.2` is not exactly `0.3`, because the runtime stores numbers in binary and some decimals have no exact binary form. Compare money in cents, or round before comparing:
+Only `"20"` and `" 020 "` print. The pattern starts at the beginning of the trimmed text (`^`), takes one or more (`+`) digits from `[0-9]` and must reach the end (`$`). Put this check after the blank check if you want a separate message for a slip with no answer. You still need to check the range. Try adding `'1001'` to the list.
+
+<span id="reading-laboratory-values-and-types"></span><span id="syntax-3"></span><span id="examples-3"></span>
+
+### Let the result carry the decision
+
+A helper that gives back zero for every bad slip would bring us right back to the three identical zeros. Instead we’ll give back a record. The field `ok` tells us which kind of record we got. That makes it a **tagged result**.
 
 ```mamba
-present 0.1 + 0.2
-present 0.1 + 0.2 is 0.3
-present (0.1 + 0.2).toFixed(2) is "0.30"
-cents = 10 + 20
-present cents is 30
+accepted = {ok: yes, value: 0}
+rejected = {ok: no, reason: 'blank'}
+explain = (result) ->
+  if result.ok then "Post #{result.value}" otherwise "Check #{result.reason}"
+
+present explain accepted
+present explain rejected
+present rejected.value is missing
 ```
-Prints `0.30000000000000004`, `false`, `true`, `true`. The Hard Parts page on [numbers and precision](/docs/hard-parts/numbers-and-precision/) has the whole story.
 
-**Whole numbers are exact only up to about 9 quadrillion.** Past `Number.MAX_SAFE_INTEGER` a plain number silently rounds; a BigInt (the `n` suffix) never does, but it cannot be mixed with plain numbers:
+Read the output as instructions for the desk. `Post 0` means replace the score, even if somebody scored more in the previous round. `Check blank` means leave the board alone. The final `true` shows why you need to read `ok` before you try to do arithmetic on `value`. On a rejection, there’s no such field.
 
-```mamba
-present Number.MAX_SAFE_INTEGER
-present 9007199254740993
-present 9007199254740993n
-present 10n * 10n
-present typeof 10n
-```
-Prints `9007199254740991`, `9007199254740992` (rounded), `9007199254740993n` (exact), `100n`, `bigint`. Under `--strict`, `10n + 1` is a type error (MS2007) because the operands have different numeric types. In 2.0.0 and 2.0.1, use repeated multiplication for BigInt powers. Version 2.0.2 also supports `2n ** 3n`, which gives `8n`.
+Change the condition to `if result.value`. Which instruction goes wrong? You should see `Check undefined` for the accepted zero. You just sent the program looking for a reason on a record that only has a score. Restore the tag check.
 
-**Text that is not a number becomes `NaN`, and `NaN` is not even equal to itself.** Check with `Number.isNaN`:
+<span id="where-it-breaks-3"></span>
 
-```mamba
-present Number("42"), Number "forty-two"
-present NaN is NaN
-present Number.isNaN Number "forty-two"
-present parseInt("42px"), parseFloat "3.5 kg"
-present 1 / 0, -1 / 0
-```
-Prints `42 NaN`, `false`, `true`, `42 3.5`, `Infinity -Infinity`. `parseInt` and `parseFloat` read the leading number and ignore the rest; `Number` wants the whole text to be a number.
-
-**The remainder of a negative number is negative.** `-7 % 3` is `-1`, not `2`. For a wrap-around index, add the length before taking the remainder:
-
-```mamba
-present -7 % 3
-present (-7 % 3 + 3) % 3
-```
-Prints `-1` then `2`.
-
-### Reading laboratory: values and types
-
-Everything a program handles is a value: the number `42`, the text `"Ava"`, the answer `yes`, a list of orders, a function. Every value has a type, which is the kind of thing it is, and the type decides what you can do with it: you can add two numbers, you can ask a text how long it is, you can call a function. MambaScript gives the special values plain names: `yes` and `no` for the two answers, `nothing` for "there is deliberately no value here", and `missing` for "nobody has put a value here yet".
-
-> **If you already know JavaScript:** the types are JavaScript's own (number, bigint, string, boolean, null, undefined, symbol, object, function); `yes`/`no` are `true`/`false`, `nothing` is `null` and `missing` is `undefined` (`void 0` in the output).
-
-### Syntax
-
-| Kind | Written as | Type name (`typeof`) |
-|---|---|---|
-| Number | `42`, `3.5`, `1_000_000`, `0xFF` | `number` |
-| Big whole number | `9_007_199_254_740_993n` | `bigint` |
-| Text (string) | `'single'`, `"double with #{value}"`, `"""heredoc"""` | `string` |
-| Answer (boolean) | `yes`, `no` (also `on`, `off`, `true`, `false`) | `boolean` |
-| No value, on purpose | `nothing` (also `null`) | `object` (an old quirk of the runtime) |
-| No value yet | `missing` (also `undefined`) | `undefined` |
-| List (array) | `[1, 2, 3]`, `["tea", "cake"]` | `object` |
-| Record (object) | `{name: "Ava", level: 3}` | `object` |
-| Function | `(a, b) -> a + b` | `function` |
-
-Two questions you can ask a value: `typeof value` gives the type name as text; `value areYouA Blueprint` asks whether it was built from a given blueprint (an array `areYouA Array`, a date `areYouA Date`). Optional type annotations (`age :: Int`) are a separate feature, covered in [Structs and types](/docs/basics/structs-and-types/).
-
-### Examples
-
-```mamba
-present typeof 42, typeof "Ava", typeof yes, typeof nothing, typeof missing
-```
-Prints `number string boolean object undefined`. The `object` for `nothing` is a thirty-year-old quirk of the runtime that every language built on it inherits; use `value is nothing` for that exact value and `value exists` to rule out both `nothing` and `missing`.
-
-```mamba
-order =
-  item: "tea"
-  quantity: 2
-  paid: no
-  note: nothing
-present typeof order
-present typeof order.item, typeof order.quantity, typeof order.paid
-present order.note is nothing, order.coupon is missing
-```
-Prints `object`, then `string number boolean`, then `true true`. A record's members each have their own type, and a member nobody set reads as `missing`.
-
-```mamba
-values = [1, "two", yes, nothing, missing, [3], {four: 4}, -> 5]
-forEvery value in values
-  present typeof value
-```
-Prints `number`, `string`, `boolean`, `object`, `undefined`, `object`, `object`, `function`, one per line. Lists and records both say `object`; use `Array.isArray value` to tell a list apart.
-
-```mamba
-describe = (value) ->
-  if value is nothing then "deliberately empty"
-  otherwise if value is missing then "never set"
-  otherwise if Array.isArray value then "a list of #{value.length}"
-  otherwise if typeof value is "function" then "something to call"
-  otherwise "a #{typeof value}: #{value}"
-
-present describe nothing
-present describe missing
-present describe [1, 2, 3]
-present describe present
-present describe "Ava"
-present describe 7
-```
-Prints `deliberately empty`, `never set`, `a list of 3`, `something to call`, `a string: Ava`, `a number: 7`. One function that sorts out the sample values; the chain of `if` / `otherwise if` / `otherwise` is itself the function's result.
-
-```mamba
-guild =
-  name: "Night Owls"
-  founded: 2024
-  members: ["Ava", "Bo"]
-  active: yes
-  motto: nothing
-report = (record) ->
-  forEvery key, value of record
-    kind = if value is nothing then "nothing" otherwise if Array.isArray value then "list" otherwise typeof value
-    present "#{key}: #{kind}"
-  return
-
-report guild
-```
-Prints `name: string`, `founded: number`, `members: list`, `active: boolean`, `motto: nothing`. Walking a record key by key and naming each value's kind is how you check data that arrived from somewhere else before you trust it. The `return` at the end stops the function from handing back the list the loop would otherwise collect.
-
-### Where it breaks
-
-**`typeof nothing` is `"object"`.** Testing for an empty value with `typeof` therefore cannot tell `nothing` from a record. Compare directly, or use `exists`:
-
-```mamba
-note = nothing
-present typeof note is "object"
-present note is nothing
-present note exists
-```
-Prints `true`, `true`, `false`. `exists` is `no` for both `nothing` and `missing`, which is almost always the question you meant to ask.
-
-**`nothing` and `missing` are different values, but most checks should treat them alike.** `nothing is missing` is `no`. The existence words (`exists`, `orElse`, `?=`) treat them the same on purpose:
-
-```mamba
-a = nothing
-b = missing
-present a is b
-present a exists, b exists
-present a orElse "default", b orElse "default"
-```
-Prints `false`, `false false`, `default default`. See [Comparisons](/docs/basics/comparisons/) for `is`, and [Booleans](/docs/basics/booleans/) for which values count as `no` in an `if`.
-
-**A number and a text that look alike are not the same value.** `"1"` is text, `1` is a number, and `is` never pretends otherwise:
-
-```mamba
-present "1" is 1
-present Number("1") is 1
-present "1" + 1
-present "3" * 2
-```
-Prints `false`, `true`, `11`, `6`. Adding text to anything joins text (`"1" + 1` is `"11"`), while `*`, `-` and `/` turn text into numbers first; convert on purpose with `Number`, `String` or `parseInt`, so nobody has to remember which operator does what.
-
-**Lists and records are compared by identity, not by contents.** Two lists with the same items are two different values:
-
-```mamba
-present [1, 2] is [1, 2]
-same = [1, 2]
-present same is same
-present _.isEqual [1, 2], [1, 2]
-```
-Prints `false`, `true`, `true`. To compare contents, compare item by item, or use `_.isEqual` from the [standard library](/docs/basics/standard-library/).
+![](trace:savedScore)
 
 ### Checkpoint: score-input
 
-This checkpoint makes a small part of the lesson executable. Read every assertion before pressing Run. The final ok line is reached only after those assertions pass; it is not a substitute for the independent quest below.
+The score reader below can also be called from a test, where somebody might hand it a number or even `nothing` by mistake. Look for the line that keeps those values away from `trim`. Then find the only assignment that changes the board after setup. Predict the score after each call to `post` before you press Run.
 
 ```mamba run=score-input
 parseScore = (raw) ->
-  return {ok: no, reason: 'blank'} unless typeof raw is 'string'
-  return {ok: no, reason: 'blank'} unless raw.trim().length > 0
-  value = Number raw
-  return {ok: no, reason: 'integer required'} unless Number.isFinite value
+  return {ok: no, reason: 'text required'} unless typeof raw is 'string'
+  text = raw.trim()
+  return {ok: no, reason: 'blank'} if text is ''
+  value = Number text
+  return {ok: no, reason: 'finite number required'} unless Number.isFinite value
   return {ok: no, reason: 'integer required'} unless Number.isInteger value
   return {ok: no, reason: 'range'} unless 0 <= value <= 1000
   {ok: yes, value}
-panic 'zero rejected' unless parseScore('0').value is 0
-forEvery raw in ['', ' ', 'word', '-1', '1.5', '20points', '1001']
-  panic 'invalid accepted' if parseScore(raw).ok
-panic 'string leaked' unless parseScore('20').value + 5 is 25
+
+score = 37
+post = (raw) ->
+  result = parseScore raw
+  score = result.value if result.ok
+  result
+
+blank = post '   '
+panic 'blank changed score' unless blank.reason is 'blank' and score is 37
+present "Blank | #{blank.reason}"
+
+zero = post '0'
+panic 'zero rejected' unless zero.ok and score is 0
+present "Zero | #{score}"
+
+accepted = post ' 20 '
+panic 'score leaked as text' unless accepted.ok and score is 20
+preview = score + 5
+panic 'bad bonus' if preview isnt 25
+present "Bonus preview | #{preview}"
+
+high = post '1001'
+panic 'range check' unless high.reason is 'range' and score is 20
+present "After 1001 | #{score}"
+
+forEvery raw in ['', nothing, 0, 'word', '-1', '1.5', '20points', 'Infinity']
+  panic 'invalid accepted' if post(raw).ok
+  panic 'score changed' if score isnt 20
+panic 'maximum rejected' unless parseScore('1000').value is 1000
 present 'ok: score-input'
 ```
 
+![](checkpoint:score-input)
+
+You should see `Blank | blank`, `Zero | 0`, `Bonus preview | 25`, `After 1001 | 20` and `ok: score-input`. Why twenty at the end? The preview gets its own number. Only the correction gets posted. And the last call to `parseScore` checks the maximum without ever reaching `post`.
+
+Copy the checkpoint into your scratch file. Replace `if result.ok` with `if result.value`. Which `panic` stops you first? Repair that line, then try removing the blank check. You’ve now seen two different ways for a zero to cause trouble. Write down which version loses a real zero and which invents one.
+
 ## Where it breaks
 
-A falsy fallback can replace a valid score of zero. parseInt can accept a numeric prefix while ignoring trailing text, which is unsuitable for a full-field validator unless that is explicitly the format. Number can turn empty text into zero, which is unsuitable when the empty field means “please answer”. Floating-point equality can fail for arithmetic that looks exact in decimal. Avoid correcting these with loose comparisons; define the input format and domain rules first.
+<span id="where-it-breaks-4"></span>
+
+**A whole round disappears.** Try the two versions of this report. Count the rounds in each answer before you look at the scores. The desk uses `nothing` for a round under review and `missing` for one that hasn’t arrived.
+
+```mamba
+scores = [0, nothing, 20, missing, 37]
+present _.compact scores
+present _.filter scores, (score) -> score exists
+```
+
+`_.compact` leaves `[ 20, 37 ]`. The second report keeps `[ 0, 20, 37 ]`. They give you the same total, but what happens when the announcer divides by the number of rounds? Check the divisor as well as the total. Both reports assume somebody has already validated the scores.
+
+**A decimal slips past the integer check.** Try `'2.00000000000000001'` in the checkpoint. The nearest representable number is `2`. By the time `Number.isInteger` runs, the tiny fraction is gone. A digits-only policy can reject the dot while it’s still visible. For a smaller experiment with the same limits, see [numbers and precision](/docs/hard-parts/numbers-and-precision/).
+
+**The display looks right until the next bonus.** If you replace the stored number with `"#{score} points"`, the next addition will join text again. Have the display read the score and build its own label. Print `typeof score` immediately after drawing the board to catch an accidental change.
 
 ## Your turn
 
-Write `parseScore raw` returning a tagged result. Reject blank text, non-finite values, non-integers and negative values; accept zero. Preserve the original text in your test cases, not in public logs containing real player data. Verify that arithmetic receives the numeric value only after success. Compare a whitespace-padded valid integer with an empty field, and decide whether trimming is part of your public input contract.
+Start `score-input.mamba` from a blank file. Cover the checkpoint and use your table to write `parseScore`. Keep the two result shapes. Write one test for a blank and one for zero before adding any more rules. Verify the reason for the blank, then check that adding five to the accepted zero gives the number five. Run `npx mamba --strict score-input.mamba` after each addition.
 
-Work in a new `.mamba` file. Keep the first implementation small enough to trace by hand, then run it with `mamba --strict` and the file name. After it works, change one boundary input and predict the new output before running again. For browser behavior, compile the source to the JavaScript file loaded by your HTML; do not paste raw MambaScript into DevTools and mistake a syntax error for a failed language rule.
+This time the judge wants a digits-only version. Accept spaces around a score and leading zeros. Reject signs, decimal points, letters and spaces between digits. Give a bad spelling its own reason. Which of the earlier reasons can a slip like `'-1'` reach now? Decide that before writing your next test. Keep the maximum at a thousand.
+
+Build a little table of test cases from `' 000 '`, `' 20 '`, `'2 0'`, `'2.0'`, `'1e2'`, `'0x10'`, `'1000'` and `'1001'`. Write your expected decisions by hand. Run the same slips through both versions. Find three disagreements and explain why each reader made its decision. If they agree on every slip, check which function your tests actually called.
 
 ## The quest
 
-Add a score-entry form to a copy of the arena. The handler reads text, validates it, then passes a number to the score updater. Invalid input leaves the previous score unchanged and shows a specific message. Use fictional test values covering blank text, whitespace, zero, a positive integer, a negative integer, a decimal, a numeric prefix followed by letters and an out-of-range value. Set a maximum score and test its exact boundary. Decide whether to accept `'1e2'` and `'0x10'`. Both convert to integers, so enforce a decimal-only spelling separately if required. Keep display formatting separate from numeric storage so a comma or unit label cannot reenter arithmetic accidentally. Your evidence includes the conversion table, the accepted result shape, the unchanged-state assertion on failure and a strict equality assertion that would fail if a string leaked through. Explain why a successful type annotation on the updater does not replace the form validator. Finally remove any fallback that silently turns failed conversion into zero.
+### Take over the correction desk
+
+Add a score-entry form to a copy of your arena. Give the input a visible label, a button to post the correction, a place for a message and a separate place for the bonus preview. Use a text input so you can inspect exactly the spellings you’re testing. Decide which reader the judges will use and write the rule beside the field. Include the maximum and an example that works.
+
+Give the form a trial run before you connect it to the board. Here’s a starting point for the body of your page. Leave the script below the controls so they’re ready when it runs.
+
+```html
+<form id="correction">
+  <label for="points">Corrected score</label>
+  <input id="points" type="text">
+  <button type="submit">Post score</button>
+</form>
+<p id="message" role="status"></p>
+<p>Score <span id="board">37</span></p>
+<p>With bonus <span id="preview">42</span></p>
+<script src="desk.js"></script>
+```
+
+Save the following in `desk.mamba` beside your page and run `npx mamba --strict -c desk.mamba`. The compiler writes `desk.js`. Open the page and type `20`. Press Enter in the field, then try the button. Both actions submit the form, so one listener can handle both.
+
+```mamba
+form = document.querySelector '#correction'
+field = document.querySelector '#points'
+message = document.querySelector '#message'
+
+form.addEventListener 'submit', (event) ->
+  event.preventDefault()
+  raw = field.value
+  message.textContent = "#{JSON.stringify raw} arrived as #{typeof raw}"
+```
+
+![](checkpoint:form)
+
+The message should say `"20" arrived as string`. Clear the field and try again. Can you see both quotes? If the page reloads, check that the script loaded and that the first line inside the listener ran. `event.preventDefault()` stops the browser from navigating away. The board and the preview haven’t changed yet.
+
+Bring your reader into `desk.mamba` above the listener. Keep the terminal tests in `score-input.mamba`. Replace the line that displays the raw text with a call to your reader and a decision based on the result. Let a failure explain how to correct the slip. Leave the previous score and its preview alone. On success pass the number to your updater, redraw both displays using `textContent` and clear any stale error. Recompile and reload after each change.
+
+Run one rehearsal without resetting the page. Start at 37. Record the message and the score you actually see after each step.
+
+| Submit in order | Score afterwards | What to check |
+|---|---|---|
+| Empty field, then three spaces | 37 both times | Both ask for an answer |
+| `'0'` | 0 | The error clears and the preview says 5 |
+| `' 20 '` | 20 | The preview says 25 |
+| `'-1'`, `'2.5'`, `'20points'` | 20 each time | Each message fits the failed rule |
+| `'1000'` | 1000 | The preview can say 1005 |
+| `'1001'` | 1000 | The old score survives the rejection |
+
+Now try `'1e2'` and `'0x10'`. Check each against the promise you made beside the field. If a different arena has a lower limit, change it in the reader and on the form and repeat the two tests at the edge.
+
+Give the updater a [numeric parameter](/docs/basics/structs-and-types/). Can that annotation tell whether a number came from an empty slip? Show a teammate two entries from your table that settle the question. Add a strict check on the stored score after a success and another after a failure. Remove any fallback that turns a failed read into zero.
+
+Keep only fictional slips in your evidence. Save your conversion table, a successful result record, your passing checks and the results of the browser run.
+
+### Follow a number through a URL
+
+Build the library in [Kofu’s Routes and loaders guide](https://kofu.codecomeup.com/docs/routing/). Open `/books/7?page=2`. That last character started out as text. Cover the bottom line of the page and predict what the program will get when it adds one.
+
+![](checkpoint:book)
+
+Now compare `/books/7` with `/books/7?page=`. Both look like requests with no page number. In the first, the field is absent and the loader picks page one. In the second, the field is present and blank. Kofu rejects it before the loader runs. Try `?page=0` as well. Should this particular library have a page zero? Decide where you’d enforce that rule.
 
 ## Side quests
 
-Read [Types and coercion](/docs/hard-parts/types-and-coercion/), [Numbers](/docs/basics/numbers/), [Values and types](/docs/basics/values-and-types/) when a specific rule needs a second pass. Choose the smallest example that answers your question, change one input and explain the result. The reference is a tool for resolving a question, not another checklist to scroll past.
+- In [Types and coercion](/docs/hard-parts/types-and-coercion/), look for the list containing `NaN`. Predict which of `in`, `includes` and `indexOf` can find it. What does each one compare?
+- In [Numbers](/docs/basics/numbers/), try writing a thousand with an underscore. Then put that spelling between quotes and try `Number`. Should the judges accept it?
+- In [Values and types](/docs/basics/values-and-types/), compare two lists of scores. Which check would you use to verify the contents of a saved report? Follow the links to [comparisons](/docs/basics/comparisons/), [booleans](/docs/basics/booleans/) and the [standard library](/docs/basics/standard-library/) to test a different fallback or filter.
 
 ## Before next session
 
-The coercion examples intentionally accept several kinds of input, so boundary parameters remain unannotated until runtime validation narrows the value. `_.compact` removes all falsy entries, including zero and empty text; it is not an absence-only filter. For absence-only filtering use `_.filter values, (value) -> value exists`. Nested plain-list content comparison uses `_.isEqual`, while identity stays `is`. The native `includes NaN` example is retained because its SameValueZero comparison differs from strict identity.
+Commit `score-input.mamba` and your rehearsal notes to your learning repository. Hand a teammate three slips marked `''`, `'0'` and `'twenty'`. Ask them to point to the first line where each decision becomes possible. Explain why a truthy string can become a falsy number and why checking `Number.isNaN` on the original text misses a failed conversion.
 
-Explain why typeof is insufficient for a valid score, why Number.isNaN does not perform conversion, and why a string containing zero is truthy. State your blank-input policy and your range policy as two separate sentences. The next workshop will make the same validated values available through an iterator, so the boundary must remain independent of how the values are consumed.
-
-Your save point is the source file, the predictions and the evidence from the quest. Record which case failed first, what rule explained it and what changed. If you cannot explain the repair without reading the final code, repeat that case with different values before continuing. Commit the accepted source and notes in your own learning repository; keep generated inspection output clearly labeled so you know which file to edit next time.
+Next time the announcer will ask for rounds one at a time. If the crowd leaves after the second round, how much of the remaining work does your program really need to do?

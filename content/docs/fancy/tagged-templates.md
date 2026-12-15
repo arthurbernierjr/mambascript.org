@@ -2,84 +2,87 @@
 title: Tagged templates
 section: docs
 tier: fancy
-description: Glue a string to a function name and the function receives the text in pieces, with every interpolated value handed over separately, so it can escape, translate or format them before they are joined.
+description: Give a function the fixed text and the original values of a message separately, then use those parts to format a receipt or build a query.
 sessions: [3.7, 3.18]
 go-deeper: ["YDKJS: ES6 & Beyond ch2 — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch2.md", "MDN: Template literals — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals#tagged_templates", "Book: 04 Data Structures", "Reference: Tagged templates"]
 ---
 # Tagged templates
 
-A *tagged template* is a string written directly after a value, with no space between them:
-`upper"hello #{name}"`. Instead of building the string, MambaScript calls the value (the *tag*) with the
-fixed pieces of text and, after them, each interpolated value on its own. The tag decides what to do:
-upper-case the values, escape them for HTML, turn them into database placeholders, or build an object
-instead of a string. It is a small feature with a large reach, and it is easy to miss when reading,
-because the only signal is the missing space.
+A receipt says “Table 4 owes 12.5.” Only the price needs two decimal places. Once you have the whole message, how can you tell which number was the price? A **tagged template** lets your function see the fixed words and the original values before anyone joins them.
 
-> **If you already know JavaScript:** `upper"hello #{name}"` compiles to the tagged template literal
-> `` upper`hello ${name}` ``. The tag receives the same `strings` array (with its `raw` property) and the
-> same `...values`.
+Put a function name right against a quoted string, as in `priced"Table 4 owes #{price}"`. The function is the **tag**. Its first argument is an array of text pieces. Each interpolation, the expression inside `#{}`, supplies another argument. A tag can return a string, an object or any other value.
 
 ## Syntax
 
-| Form | Meaning |
+| Form | What reaches the function |
 |---|---|
-| `tag"text #{value} more"` | call `tag` with `strings` (`['text ', ' more']`, plus `strings.raw`) and then `value` |
-| `tag'plain text'` | single quotes work too; there is nothing to interpolate, so `strings` has one piece |
-| `tag"""` … `"""` | a heredoc tag: indentation is stripped exactly as for a plain heredoc |
-| `obj.tag"…"`, `obj[key]"…"`, `f()"…"` | the tag may be a member, an index or the result of a call |
-| `tag "text"` (with a space) | not a tag: an ordinary call with one string argument |
+| `tag"text #{value} more"` | The pieces `['text ', ' more']` followed by the original `value`. |
+| `tag'plain text'` | One array with a single piece. Single quotes keep interpolation markers literal. |
+| `tag"""…"""` | The text of a multiline string with the usual indentation removed, split at interpolations. |
+| `obj.tag"…"`, `obj[key]"…"`, `pick()"…"` | The same arguments go to a method, a selected property or the function returned by `pick()`. |
+| `tag "text"` | The space makes an ordinary [implicit call](/docs/fancy/implicit-calls/) with one finished string. |
 
-Inside the tag, `strings` always has one more piece than there are values, even when a piece is empty:
-`tag"#{a}#{b}"` gives `strings` of `['', '', '']` and two values.
+For two interpolations, draw three gaps around them. Each gap contributes one text piece, even when there’s no text in it. In the JavaScript tab, `priced"Total #{price}"` becomes the native tagged template `` priced`Total ${price}` ``.
 
 ## Readable alternative
 
-Most of the time a plain interpolated string, or a named function taking the finished string, says the same
-thing and everybody can read it. Reach for a tag when the function needs the *values separately* from the
-text around them.
+For one number, call a formatter inside an ordinary string. Compare that with a tag for a receipt where every inserted value represents money.
 
 ```mamba
-money = (n) -> "$#{n.toFixed 2}"
+money = (n :: Number) :: String -> "$#{n.toFixed 2}"
 price = 12.5
-present "Jollof costs #{money price}"
+fee = 1
+present "Table 4 owes #{money price} plus #{money fee}"
 
-# fancy: tagged-templates: priced"…" receives the text pieces and the numbers apart, and formats the numbers (https://mambascript.org/docs/fancy/tagged-templates)
-priced = (strings, values...) ->
-  out = ''
-  forEvery piece, i in strings
-    out += piece
-    out += money values[i] if i < values.length
+priced = (pieces, values...) ->
+  out = pieces[0]
+  forEvery value, i in values
+    out += money value
+    out += pieces[i + 1]
   out
-present priced"Jollof costs #{price}"
+
+# fancy: tagged-templates: format only the inserted prices (https://mambascript.org/docs/fancy/tagged-templates/)
+present priced"Table 4 owes #{price} plus #{fee}"
 ```
-Both lines print `Jollof costs $12.50`. The agent skill writes the comment above whenever it uses a tag.
+
+Both lines print `Table 4 owes $12.50 plus $1.00`. The four stays in the first piece. The loop appends each formatted price and the piece immediately after it. The final piece is empty. Try making the table number an interpolation too. The formatter treats that number as money because the tag has no rule for table numbers. For mixed data, the first form makes it easy to choose what to format.
 
 ## Examples
 
-```mamba
-show = (strings, values...) -> {strings: Array.from(strings), raw: Array.from(strings.raw), values}
-present show"a #{1} b #{2} c"
-```
-It prints `{ strings: [ 'a ', ' b ', ' c' ], raw: [ 'a ', ' b ', ' c' ], values: [ 1, 2 ] }`: three pieces of
-text around two values.
+### Inspect the arguments
 
 ```mamba
-upper = (strings, values...) ->
-  out = ''
-  forEvery piece, i in strings
-    out += piece
-    out += String(values[i]).toUpperCase() if i < values.length
+show = (pieces, values...) ->
+  {text: Array.from(pieces), values}
+present show"a #{1} b #{2} c"
+present show'#{1}'
+```
+
+The first result has `text: [ 'a ', ' b ', ' c' ]` and `values: [ 1, 2 ]`. The numbers still have their numeric type. In the second result, `text` contains the literal `'#{1}'` and `values` is empty. The rest parameter `values...` collects every argument following the pieces into a list.
+
+### Change just the inserted words
+
+```mamba
+upper = (pieces, values...) ->
+  out = pieces[0]
+  forEvery value, i in values
+    out += String(value).toUpperCase()
+    out += pieces[i + 1]
   out
 name = 'ada'
 guild = 'night owls'
 present upper"welcome #{name} of the #{guild}"
 ```
-It prints `welcome ADA of the NIGHT OWLS`. Only the interpolated values are shouted; the fixed text is left
-alone, which a plain string could not do.
+
+You get `welcome ADA of the NIGHT OWLS`. Even if a player’s name is “welcome,” the opening word of the greeting stays lowercase. Try that change. The tag never has to search the completed message for a word to replace.
+
+### Return a query and values separately
 
 ```mamba
-sql = (strings, values...) ->
-  text = strings.reduce ((query, piece, i) -> query + piece + (if i < values.length then "$#{i + 1}" otherwise '')), ''
+sql = (pieces, values...) ->
+  text = pieces[0]
+  forEvery value, i in values
+    text += "$#{i + 1}#{pieces[i + 1]}"
   {text, values}
 id = 7
 status = 'paid'
@@ -88,78 +91,73 @@ present sql"""
   WHERE id = #{id} AND status = #{status}
   """
 ```
-It prints `{ text: 'SELECT * FROM orders\nWHERE id = $1 AND status = $2', values: [ 7, 'paid' ] }`. The
-values never touch the query text, which is how a database library keeps user input from being read as a
-command. The heredoc lost its indentation as usual.
+
+The `text` field contains `SELECT * FROM orders` on the first line and `WHERE id = $1 AND status = $2` on the second. The `values` field holds `[ 7, 'paid' ]`. Change `status` and see which field changes.
+
+This example just builds a record. A database driver that supports this placeholder syntax must receive the query and its values separately to bind them. Keep column and table names in the fixed text. A tag name alone does no validation or escaping.
+
+### Choose a tag at runtime
 
 ```mamba
-show = (strings, values...) -> Array.from strings
+show = (pieces) -> Array.from pieces
 formatters = {quiet: show, loud: show}
 pick = -> show
 which = 'loud'
 present [formatters.quiet"a", formatters[which]"b", pick()"c"]
 ```
-It prints `[ [ 'a' ], [ 'b' ], [ 'c' ] ]`: a member, an index and a call result can all be tags.
+
+The result is `[ [ 'a' ], [ 'b' ], [ 'c' ] ]`. All three expressions find the same function. The last one calls `pick` first and then uses its result as the tag.
 
 ## Where it breaks
 
-**A space turns the tag into a call.** `f "x"` is `f` called with the string `'x'`; `f"x"` is `f` called
-with a `strings` array. The two look alike and behave differently, which is the main reason the agent skill
-comments every tag.
+### One space changes the first argument
 
 ```mamba
-describe = (first) -> typeof first
+describe = (first) -> Array.isArray first
 present describe "x"
 present describe"x"
 ```
-It prints `string` and then `object`: the second call received the array of pieces.
 
-**Backticks are not templates.** `` tag`abc` `` is a syntax error with a hint (MS1132), because in
-MambaScript a backtick literal is [embedded JavaScript](/docs/fancy/embedded-javascript/). Write the string
-with double quotes.
+The first result is `false`. The second is `true`. The ordinary call got a string, while the tag got an array of pieces. A check with `typeof` alone would tell you only that the array is an object.
+
+### Backticks have another job in the source
+
+Writing `` tag`abc` `` gives [MS1132](/docs/reference/errors/#ms1132) with the fast parser. MambaScript uses backticks for [embedded JavaScript](/docs/fancy/embedded-javascript/). Use ordinary quotes for the tag, even when the JavaScript tab shows backticks.
 
 ```mamba
-tag = (strings) -> "tag saw #{strings[0]}"
+tag = (pieces) -> "tag saw #{pieces[0]}"
 present tag"abc"
 ```
-It prints `tag saw abc`. The same line with backticks around `abc` stops the compiler with MS1132 and the
-hint to write `tag"…"`.
 
-**Adjacent values leave empty pieces behind.** A tag that joins `strings` and `values` by index must not
-skip empty strings: `tag"#{1}#{2}"` has three pieces, all of them empty.
+This prints `tag saw abc`. With no insertions there’s still one text piece to read.
+
+### Empty pieces still count
 
 ```mamba
-show = (strings, values...) -> {strings: Array.from(strings), values}
+show = (pieces, values...) -> {text: Array.from(pieces), values}
 present show"#{1}#{2}"
 present show""
 ```
-It prints `{ strings: [ '', '', '' ], values: [ 1, 2 ] }` and then `{ strings: [ '' ], values: [] }`: even
-the empty template has one piece.
 
-**`raw` keeps the backslashes.** A tag that needs the text exactly as typed reads `strings.raw`; the cooked
-`strings` have already turned `\\` into one backslash.
+The first result has `text: [ '', '', '' ]` and `values: [ 1, 2 ]`. The second has `text: [ '' ]` and `values: []`. Filtering out empty pieces would lose the correspondence between the pieces and the values.
+
+### Raw text belongs to the generated template
 
 ```mamba
-show = (strings) -> [strings[0], strings.raw[0]]
-present show"back\\slash"
+lengths = (pieces) -> [pieces[0].length, pieces.raw[0].length]
+present lengths"\\"
+present lengths"\n"
 ```
-It prints `[ 'back\\slash', 'back\\\\slash' ]`: the cooked piece holds one backslash, the raw piece holds
-two.
+
+The first result is `[ 1, 2 ]`. Two backslashes reach the generated template. JavaScript interprets them as one in the first piece and keeps both in `pieces.raw[0]`. The second result on MambaScript 2.0.3 is `[ 1, 1 ]`. Look at the JavaScript tab. The compiler already turned `\n` into a line break. The tag sees the raw text of that generated template, so it can’t recover every character of the original source.
 
 ## In the course
 
-- 3.7 Words instead of symbols ([/learn/3-7-words-instead-of-symbols/](/learn/3-7-words-instead-of-symbols/)):
-  strings and interpolation, where the tag form is first mentioned as the one to look up here.
-- 3.18 Reading your compiled JavaScript ([/learn/3-18-reading-your-compiled-javascript/](/learn/3-18-reading-your-compiled-javascript/)):
-  the compiled tagged template is the one place `#{}` becomes `${}`.
+- [3.7 Words Instead of Symbols](/learn/3-7-words-instead-of-symbols/) introduces readable expressions inside strings.
+- [3.18 Reading Your Compiled JavaScript](/learn/3-18-reading-your-compiled-javascript/) compares ordinary interpolation with a tagged message.
 
 ## Go deeper
 
-- You Don't Know JS: ES6 & Beyond, chapter 2 "Syntax" (tagged template literals) —
-  https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch2.md. You Don't Know JS by
-  Kyle Simpson, CC BY-NC-ND 4.0.
-- MDN: [Template literals, tagged templates](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals#tagged_templates).
-- Smooth MambaScript, chapter 04 Data Structures ([/book/04-data-structures/](/book/04-data-structures/)):
-  strings and the functions that take them apart.
-- Reference: [Tagged templates](/docs/reference/#tagged-templates); Basics:
-  [Strings](/docs/basics/strings/).
+- Kyle Simpson’s [You Don’t Know JS, ES6 & Beyond, chapter 2](https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch2.md) covers tagged template literals. First edition, CC BY-NC-ND 4.0.
+- Read [MDN on tagged templates](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals#tagged_templates) for the JavaScript calling convention.
+- Explore [Smooth MambaScript, chapter 4](/book/04-data-structures/), the [tagged template reference](/docs/reference/#tagged-templates) and [strings](/docs/basics/strings/).

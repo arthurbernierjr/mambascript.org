@@ -138,7 +138,7 @@ navDrawer = (ctx, page) ->
 head = (ctx, model) ->
   title = model.docTitle
   # Social previews should end at a sentence or word boundary, even in long lessons.
-  # Match only punctuation before whitespace so 2.0.2 and file extensions stay intact.
+  # Match only punctuation before whitespace so 2.0.3 and file extensions stay intact.
   desc = (model.description ? site.homeTitle).replace(/\s+/g, ' ').trim()
   if desc.length > 160
     complete = desc.match /^(.{59,159}[.!?])(?=\s)/
