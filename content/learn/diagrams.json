@@ -3618,5 +3618,59 @@
         "Ask for 98 more. Expect 409. Read again to prove the pack still holds two."
       ]
     ]
+  },
+  "session-12-6/fig1-model": {
+    "title": "One path, two questions",
+    "mode": "flow",
+    "nodes": [
+      [
+        "GET /lessons",
+        "Read the current list. A new desk starts with an empty array."
+      ],
+      [
+        "POST /lessons",
+        "Send a title. The server checks it and assigns the next number."
+      ],
+      [
+        "GET /lessons",
+        "Ask again. The response now includes Tuesday."
+      ]
+    ]
+  },
+  "session-12-6/fig2-diagnosis": {
+    "title": "Follow a blank title to the point where work stops",
+    "mode": "diagnosis",
+    "nodes": [
+      [
+        "Read the body",
+        "Three spaces arrive as a string."
+      ],
+      [
+        "Trim the text",
+        "Zero characters remain. The reader requires at least one."
+      ],
+      [
+        "Reject the request",
+        "HTTP 400 reaches the caller. The push never runs."
+      ]
+    ]
+  },
+  "session-12-6/fig3-evidence": {
+    "title": "Three reads that can catch a stale count",
+    "mode": "evidence",
+    "nodes": [
+      [
+        "New app → 0",
+        "The summary starts empty."
+      ],
+      [
+        "Save Tuesday → 1",
+        "Ask again to catch a number calculated too early."
+      ],
+      [
+        "Reject a blank → 1",
+        "Count stored entries, including Tuesday, exactly once."
+      ]
+    ]
   }
 }

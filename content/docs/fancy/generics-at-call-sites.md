@@ -111,11 +111,11 @@ With `--strict` the compile fails; without it the message is a warning and the p
 `b is declared as Box<Int>, but this value is {value :: String}`, and `make Cell<Int> 'nope'` reports
 `expected Int, but this value is String` with the frame under the call.
 
-**Supply the type arguments.** In version 2.0.3, `first [1]` can pass through an incorrect `String` annotation. Write `first<Int> [1]` so the compiler can check the result. Use `make Cell<Int> 5` for the same reason.
+**Supply the type arguments.** In version 2.0.4, `first [1]` can pass through an incorrect `String` annotation. Write `first<Int> [1]` so the compiler can check the result. Use `make Cell<Int> 5` for the same reason.
 
-**Structural return types depend on your compiler version.** Version 2.0.3 accepts `pair<A, B> :: A * B -> {left :: A, right :: B}`. If an older release fails on that shape, use a concrete return type or upgrade when available.
+**Structural return types depend on your compiler version.** Version 2.0.4 accepts `pair<A, B> :: A * B -> {left :: A, right :: B}`. If an older release fails on that shape, use a concrete return type or upgrade when available.
 
-**Check the type inside a returned struct.** In version 2.0.3, `wrap<T> :: T -> Box<T>` makes `wrap<Int> 3` a `Box<Int>`. Assigning that result to `Box<String>` fails under `--strict`. Earlier releases can leave the placeholder unresolved.
+**Check the type inside a returned struct.** In version 2.0.4, `wrap<T> :: T -> Box<T>` makes `wrap<Int> 3` a `Box<Int>`. Assigning that result to `Box<String>` fails under `--strict`. Earlier releases can leave the placeholder unresolved.
 
 **The brackets must touch the name.** `first <Int> xs` with a space is a chained comparison, not a type
 argument: `a < b > c` compiles to `a < b and b > c`.

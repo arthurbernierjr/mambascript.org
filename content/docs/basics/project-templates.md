@@ -10,7 +10,7 @@ go-deeper: ["MDN: Express/Node introduction — https://developer.mozilla.org/en
 
 You’re building a quest board. Do you want to publish a list of titles, build a screen that asks a server for today’s list, or give another program a way to create quests? Those are three different starting points. A **template** gives you the first working version of a project, including its source files, commands and tests.
 
-The examples use `@codecomeup/create-mamba-app@2.0.3` from npm. The generator installs MambaScript in your project. If this is your first time running a command in a terminal, follow [Start here](/docs/basics/start-here/) first.
+The examples use `@codecomeup/create-mamba-app@2.0.4` from npm. The generator installs MambaScript in your project. If this is your first time running a command in a terminal, follow [Start here](/docs/basics/start-here/) first.
 
 Already working through [The Courier](/learn/4-8-the-courier/)? Keep your existing `guild-door` project. Chapter 5 uses the separate `fullstack-lab` you started in [4.1](/learn/4-1-the-runtime-beyond-the-browser/). You can jump straight to [Full-stack structure](#full-stack-structure) to trace a request.
 
@@ -37,24 +37,24 @@ Use Bash and start in your practice folder. If you’re still inside `cafe` from
 For a static page, run this command.
 
 ```bash
-npx @codecomeup/create-mamba-app@2.0.3 --template static --yes my-site
+npx @codecomeup/create-mamba-app@2.0.4 --template static --yes my-site
 ```
 
 For a screen and a server, use this one.
 
 ```bash
-npx @codecomeup/create-mamba-app@2.0.3 --template fullstack --yes my-web-app
+npx @codecomeup/create-mamba-app@2.0.4 --template fullstack --yes my-web-app
 ```
 
 For an API with two resources, try this in-memory example.
 
 ```bash
-npx @codecomeup/create-mamba-app@2.0.3 --template api --yes --no-mongo --resources notes,tags my-api
+npx @codecomeup/create-mamba-app@2.0.4 --template api --yes --no-mongo --resources notes,tags my-api
 ```
 
 Read the last command from left to right. `npx` runs the generator version after the final `@`. `--template api` chooses the project. `--yes` accepts defaults for the remaining questions. `--no-mongo` leaves out Mongoose. `--resources` supplies plural names separated by commas. `my-api` is the folder you’ll open. With `--yes` and no template flag, the default is `fullstack`.
 
-The generator normally installs dependencies. If you add `--skip-install`, run `npm install` inside the new folder before starting it. The installed generator exposes the commands `create-mamba-app` and `mamba-new`.
+The generator normally installs dependencies. If you add `--skip-install`, run `npm install` inside the new folder before starting it. The installed generator exposes the commands `create-mamba-app` and `mamba-new`. See the [generator options](/ecosystem/create-mamba-app/#which-options-matter) to choose the compiler version explicitly.
 
 ### Start your project
 
@@ -155,13 +155,13 @@ curl -i -H 'Content-Type: application/json' -d '{"name":"Ring the bell"}' http:/
 
 The first request checks the server. The second returns 200 and an empty array in a fresh store. The third returns 401 because you haven’t signed in. Compare those paths with `/api/quests` in the guild. Even two programs using Express can promise their callers quite different URLs and replies.
 
-Find `/notes` in `controllers/router.mamba`. Follow its import into `controllers/noteRouter.mamba`, then find `/list` and `/create` in `controllers/resources.mamba`. Which one includes `guards.bearer`? Look in `tdd/notes.spec.mamba` for a successful create using a fictional account. Read the generated README for the registration and login steps. The generator writes a random signing key to the ignored `.env`. Keep that file local. The example settings in `.env.example` leave the key blank.
+Find `/notes` in `controllers/router.mamba`. Follow its import into `controllers/noteRouter.mamba`, then find `/list` and `/create` in `controllers/resources.mamba`. Which one includes `guards.bearer`? Look in `tdd/notes.spec.mamba` for a successful create using a fictional account. For a second exercise, [write a test that keeps notes and tags separate](/ecosystem/create-mamba-app/#write-a-test-for-a-generated-api). Read the generated README for the registration and login steps. The generator writes a random signing key to the ignored `.env`. Keep that file local. The example settings in `.env.example` leave the key blank.
 
 Stopping the in-memory server discards its records. For a new project that uses MongoDB, replace `--no-mongo` with `--mongo` to include Mongoose and set `MONGO_URI` in the new project’s local configuration to point at a separate practice database. Both steps matter. `config/database.mamba` chooses the store at startup based on the URI. The guild course project uses a different variable, `MONGODB_URI`.
 
 ## Where it breaks
 
-**npm reports `ETARGET`.** Check the package name and requested version. You can check each release with `npm view @codecomeup/create-mamba-app@2.0.3 version` and `npm view mambascript@2.0.3 version`. The commands here pin the generator. Generated projects accept compatible compiler updates starting at 2.0.3 within 2.x.
+**npm reports `ETARGET`.** Check the package name and requested version. You can check each release with `npm view @codecomeup/create-mamba-app@2.0.4 version` and `npm view mambascript@2.0.4 version`. The commands here pin the generator. Generated projects accept compatible compiler updates starting at 2.0.4 within 2.x.
 
 **The folder is already in use.** Choose a fresh folder. To work on a project you already generated, enter it and use its npm scripts. Running the generator again won’t add a resource to your current application.
 

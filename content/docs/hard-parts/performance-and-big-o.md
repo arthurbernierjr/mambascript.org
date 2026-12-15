@@ -32,7 +32,7 @@ The middle column describes code you can inspect with `npx mamba --strict --cjs 
 | `list.shift()` | Remove the front and change later indices | Allow O(n) on a dense array |
 | `a ? b`, `a?.b`, `x?` | Test for null or undefined | Include any expression evaluated after the test |
 | `"#{a} and #{b}"` | Convert and combine values | Include conversion and the eventual string length |
-| `a ** b` | Exponentiation in MambaScript 2.0.3 output | Consider operand types and sizes, especially for BigInt |
+| `a ** b` | Exponentiation in MambaScript 2.0.4 output | Consider operand types and sizes, especially for BigInt |
 
 ## Examples
 

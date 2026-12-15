@@ -205,7 +205,7 @@ show title: 'Bell',
 show {title: 'Bell', coins: 12}
 ```
 
-The first call prints `2`. The comma after the first line separates two arguments here. The second prints `1`. Follow the [style guide](/docs/reference/style-guide/) and use braces around a record passed to a call. MambaScript 2.0.3 also accepts `quest = title: 'Bell'`. Braces make an inline record easier to spot.
+The first call prints `2`. The comma after the first line separates two arguments here. The second prints `1`. Follow the [style guide](/docs/reference/style-guide/) and use braces around a record passed to a call. MambaScript 2.0.4 also accepts `quest = title: 'Bell'`. Braces make an inline record easier to spot.
 
 ### Two different keys collide
 
@@ -234,7 +234,7 @@ present quest.reward.coins
 
 This prints `true false` and `30`. [Object.freeze](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/freeze) protects the outer object’s own fields. The nested reward remains mutable. Assigning a new title directly can fail silently in non-strict JavaScript or throw in strict mode, including ES modules. The compiler’s `--strict` flag checks types. JavaScript’s runtime strict mode is a separate setting.
 
-For a calculated value, use a method such as `describe` above. MambaScript 2.0.3 doesn’t provide getter and setter declarations or `#private` members. A leading underscore is a convention that leaves the field accessible.
+For a calculated value, use a method such as `describe` above. MambaScript 2.0.4 doesn’t provide getter and setter declarations or `#private` members. A leading underscore is a convention that leaves the field accessible.
 
 ## In the course
 

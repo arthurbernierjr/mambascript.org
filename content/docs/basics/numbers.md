@@ -12,7 +12,7 @@ Seven runners arrive for a relay. Each team needs three. You have enough for two
 
 Write ordinary numbers as `42`, `-7` or `0.5`. The usual arithmetic works on all three. For exact whole numbers beyond the safe range of an ordinary number, put an `n` after the digits to make a **BigInt**.
 
-> **If you already know JavaScript** — MambaScript uses JavaScript’s floating-point numbers and BigInts. Write a digit before the decimal point. The compiler removes digit separators. Version 2.0.3 emits native `**` for powers.
+> **If you already know JavaScript** — MambaScript uses JavaScript’s floating-point numbers and BigInts. Write a digit before the decimal point. The compiler removes digit separators. Version 2.0.4 emits native `**` for powers.
 
 ## Syntax
 

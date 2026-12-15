@@ -33,7 +33,7 @@ Give the lookup a precise promise. **Return** a letter if you find it. Return `n
 
 ## Examples
 
-Use a MambaScript 2.0.3 project with Node 24. Save **one complete example at a time** as `example.mamba` and run `npx mamba --strict example.mamba`. All the data is local. You won’t need a database or a server.
+Use a MambaScript 2.0.4 project with Node 24. Save **one complete example at a time** as `example.mamba` and run `npx mamba --strict example.mamba`. All the data is local. You won’t need a database or a server.
 
 ### Who decides whether Sera gets her letter?
 
@@ -362,7 +362,7 @@ Prints `from try`, `[ 'try', 'finally' ]`, `body` and `[ 1, 3 ]`. `keepGoing` in
 
 A bare `attempt` with neither handler nor cleanup swallows the error. With `regardless` and no `onFail`, the error propagates after cleanup. Use the second form when this layer can release a resource but the caller should choose the response.
 
-**A subtle return.** Look again at `inspectReply`. It uses `attempt` as a statement so the early `return` in `onFail` leaves the function. Try replacing the two lines `data = nothing` and `attempt` with `data = attempt`, then remove `data = ` from the line with `waitForIt`. Run the example. Why does 502 print twice? Inspect `npx mamba --strict -c -p example.mamba`. MambaScript 2.0.3 evaluates that expression in a small function of its own. The early return exits the small function and the outer function continues. Restore the original before moving on.
+**A subtle return.** Look again at `inspectReply`. It uses `attempt` as a statement so the early `return` in `onFail` leaves the function. Try replacing the two lines `data = nothing` and `attempt` with `data = attempt`, then remove `data = ` from the line with `waitForIt`. Run the example. Why does 502 print twice? Inspect `npx mamba --strict -c -p example.mamba`. MambaScript 2.0.4 evaluates that expression in a small function of its own. The early return exits the small function and the outer function continues. Restore the original before moving on.
 
 ## Building errors worth catching
 

@@ -14,6 +14,22 @@ ledger = require path.join(sources.CONTENT, 'learn', 'diagrams.json')
 # one receipt into dollars. The third keeps Bran’s bar the same length
 # while the total number of shares grows. Text also appears below each SVG.
 sketch = (key) ->
+  # Show the same handler boundary before and after a successful write.
+  if key is 'session-12-6/fig1-model'
+    return """
+      <svg viewBox="0 0 316 220" role="img" aria-label="Reading returns an empty list. Adding Tuesday returns one entry. Reading again returns the list containing Tuesday.">
+        <rect x="42" y="6" width="232" height="34" rx="17" stroke="var(--yellow)" fill="none"/>
+        <text x="158" y="28" fill="var(--yellow)">/lessons</text>
+        <g stroke="currentColor" opacity=".6" fill="none">
+          <path d="M158 40V53H75V68m-5 -6 5 6 5 -6M158 53H241V68m-5 -6 5 6 5 -6"/>
+          <rect x="3" y="73" width="144" height="81" rx="9"/><rect x="169" y="73" width="144" height="81" rx="9"/>
+          <path d="M241 154V173H75V155m-5 6 5 -6 5 6"/>
+        </g>
+        <text x="75" y="97" fill="var(--yellow)">GET · 200</text><text x="75" y="129">[ ]</text>
+        <text x="241" y="97" fill="#9de4ff">POST · 201</text><text x="241" y="129">1 · Tuesday</text>
+        <text x="158" y="201" fill="#9de4ff">Read again · one entry</text>
+      </svg>
+    """
   # A completed write and a missing reply are compatible. Read down the timeline.
   # Follow the same dated record. The open list is a view of the history.
   if key is 'session-12-5/fig1-model'

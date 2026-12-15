@@ -12,7 +12,7 @@ A shop sends one free-shipping notice. Its report returns two. Before changing t
 
 ## Syntax
 
-Use the commands below with the compiler on your path. For a local npm installation, prefix each command with `npx`. These examples use MambaScript 2.0.3.
+Use the commands below with the compiler on your path. For a local npm installation, prefix each command with `npx`. These examples use MambaScript 2.0.4.
 
 | Goal | Command |
 |---|---|
@@ -166,7 +166,7 @@ Look near the bottom for function definitions and near the top for library bindi
 | `_` | An unbound use such as `_.reject` brings in `mambascript/stdlib` via `require` in CommonJS or `import` in ES modules. |
 | `present`, `complain` | Output bindings to `console.log` and `console.warn` when used as built-ins. |
 
-Some translations use JavaScript directly. In 2.0.3 a plain spread call like `show xs...` can become `show.apply(void 0, Array.from(xs))`. A trailing rest parameter can slice `arguments`. An inclusive `xs[1..2]` can print as `xs.slice(1, 3)` because the JavaScript end index is exclusive. The power operator `**` can stay in the output.
+Some translations use JavaScript directly. In 2.0.4 a plain spread call like `show xs...` can become `show.apply(void 0, Array.from(xs))`. A trailing rest parameter can slice `arguments`. An inclusive `xs[1..2]` can print as `xs.slice(1, 3)` because the JavaScript end index is exclusive. The power operator `**` can stay in the output.
 
 ## Reading a whole file
 

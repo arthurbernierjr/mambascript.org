@@ -162,7 +162,7 @@ label = tags.p ->
 present empty.children.length, label.children.join('')
 ```
 
-In MambaScript 2.0.3 the first line reads `Decision: <img/> cannot contain children. Pass attributes only.` The second reads `0 #1 East`. Move the caption into a sibling element and leave the image’s `alt` text in its attributes.
+In MambaScript 2.0.4 the first line reads `Decision: <img/> cannot contain children. Pass attributes only.` The second reads `0 #1 East`. Move the caption into a sibling element and leave the image’s `alt` text in its attributes.
 
 **A condition hides only one attribute.** With [postfix forms](/docs/fancy/postfix-forms/), put braces around the attributes to make the whole tag conditional, as in `tags.p {className: 'ready'} if ready`. For a longer body put the `if` on its own line and indent the tag beneath it.
 

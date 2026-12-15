@@ -20,7 +20,7 @@ Sources identify public documentation and examples; this file is build data.
 | ID | URL | Template | Source |
 |---|---|---|---|
 | LEARN | /learn/ | T-PLAIN | content/learn/schedule.md (course schedule) |
-| LEARN-n.m | /learn/n-m-slug/ | T-SESSION | content/learn/sessions/n-m-slug.md (79 sessions; expanded from content/learn/schedule.md) |
+| LEARN-n.m | /learn/n-m-slug/ | T-SESSION | content/learn/sessions/n-m-slug.md (80 sessions; expanded from content/learn/schedule.md) |
 
 ### Docs: landing pages (4)
 | ID | URL | Template | Source |
@@ -192,4 +192,4 @@ Sources identify public documentation and examples; this file is build data.
 | BENCH-TS | /benchmarks/vs-typescript/ | T-PLAIN | docs/vs-typescript.md "Speed" + bench-ts output |
 
 ## Counts
-Global 7 · Learn 80 · Docs landing 4 · Basics 31 · Hard Parts 20 · Fancy 22 · Reference 28 · Book 16 · Examples 7 · Ecosystem 10 · Prompts 10 · Benchmarks 2 · **Total 237**.
+Global 7 · Learn 80 · Docs landing 4 · Basics 31 · Hard Parts 20 · Fancy 22 · Reference 28 · Book 16 · Examples 7 · Ecosystem 10 · Prompts 10 · Benchmarks 2 · **Total 238**.

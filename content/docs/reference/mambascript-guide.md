@@ -16,7 +16,7 @@ Try the first example in the [playground](/examples/playground/). To use the exa
 mkdir cafe-notes
 cd cafe-notes
 npm init -y
-npm install --save-exact mambascript@2.0.3
+npm install --save-exact mambascript@2.0.4
 ```
 
 Save one complete example at a time in `bill.mamba`. Run `npx mamba bill.mamba` from that folder. The command uses the compiler installed in this project. Choose a topic below, predict its result, then try the small change before you open the answer.
@@ -32,7 +32,7 @@ printFood = (food :: String) -> present label food
 printFood food forEvery food in foods when food isnt 'lettuce'
 ```
 
-Expect `special` and `pork chop` on separate lines. `when` filters the loop. `is` compares for equality. Prefer `isnt` for inequality. `aint` is its equivalent alias. `unless available` reads as “if available is false” for a Boolean. Both branches of a conditional can return values.
+Expect `special` and `pork chop` on separate lines. `when` filters the loop. `is` compares for equality. Prefer `isnt` for inequality. `aint` also compares two values, but repeating it changes how a [chain of comparisons](/docs/fancy/chained-comparisons/) works. `unless available` reads as “if available is false” for a Boolean. Both branches of a conditional can return values.
 
 REFERENCE-syntax
 
@@ -83,7 +83,7 @@ present project.build(files).emitted.join ', '
 present project.build(files).emitted.length
 ```
 
-Expect `2`, `price.mamba`, then `0`. These are file counts and a filename. Building writes nothing to disk and never runs the app. The `files` map supplies the complete project on every call. The `output` map contains JavaScript text keyed by the source filename. The `emitted` list tells you what changed. A failed build leaves the previous successful result available.
+Expect `2`, `price.mamba`, then `0`. These are file counts and a filename. Building writes nothing to disk and never runs the app. The `files` map supplies the complete project on every call. The `output` map contains JavaScript text keyed by the source filename. The `emitted` list tells you what changed. A failed build leaves the previous successful result available. [Change the return type and recover a failed build](/docs/hard-parts/modules-in-depth/#check-the-files-together) to see which caller needs attention.
 
 FIGURE-REBUILD
 
@@ -120,7 +120,7 @@ PRACTICE-map
 
 ## Type system
 
-`::` connects a name to a type. `String[]` means a list of strings. A `struct` describes fields that must exist together. A nullable type such as `String?` allows an absent value. An annotation helps the checker reason about a program. It does not convert incoming text to a number.
+`::` connects a name to a type. `String[]` means a list of strings. A `struct` describes fields that must exist together. A nullable type such as `String?` allows an absent value. An annotation helps the checker reason about a program. An incoming string still needs to be converted before you use it as a number.
 
 REFERENCE-types
 
@@ -218,13 +218,30 @@ price :: Int = 'Tea'
 present price
 ```
 
-Run `npx mamba --strict -p bill.mamba`. The compiler points to line 1, column 1. The headline says `price is declared as Int, but this value is String`. Its identifier is `MS2001`. If this field is the price in cents, change `'Tea'` to `250`. Repeat the command. You should now see JavaScript. Run the file without `-p` to see its result.
+Run `npx mamba --strict -p bill.mamba`. The compiler points to line 1, column 1. The headline says `price is declared as Int, but this value is String`. Its identifier is [MS2001](/docs/reference/errors/#ms2001). If this field is the price in cents, change `'Tea'` to `250`. Repeat the command. You should now see JavaScript. Run the file without `-p` to see its result.
 
 Without `--strict`, the default warning can appear alongside usable JavaScript. A syntax error still stops translation. A warning gives you a chance to correct an assumption before it becomes a bad total.
 
 REFERENCE-diagnostic
 
-Use `--json` for editor integration. Look up the diagnostic identifier in the [error catalog](/docs/reference/errors/). When reporting a problem, pare the file down to the smallest fictional example that still produces it.
+### Which part of the program should I change?
+
+Try one row at a time in `bill.mamba`. For MS2011 and MS2013, include the setup described below the table. Use `npx mamba --strict --json -p bill.mamba` to read the code, location and severity without running the file. The table uses MambaScript 2.0.4’s default parser.
+
+| Code | Source to inspect | What to change |
+|---|---|---|
+| [MS1108](/docs/reference/errors/#ms1108) | `present (1 + 2` | Look at column 9. The opening parenthesis needs a partner. Try `present (1 + 2)`. |
+| [MS1124](/docs/reference/errors/#ms1124) | `const total = 3` | The first assignment introduces the variable. Write `total = 3`. It can be reassigned later. |
+| [MS2001](/docs/reference/errors/#ms2001) | `total :: Int = '3'` | Use `3` for a count. Keep the quotes and choose `String` if the digits identify an item. |
+| [MS2011](/docs/reference/errors/#ms2011) | `add customer: 'Bo' if paid` | Choose whether the condition controls the call or the value. [Run both repairs](/docs/basics/command-line/#ms2011-and-a-call-that-still-runs). |
+| [MS2013](/docs/reference/errors/#ms2013) | `(cell forEvery row in grid forEvery cell in row)` | Write the outer loop last. See the example below. |
+| [MS3004](/docs/reference/errors/#ms3004) | `grab * from './price'` | Give the imported group a local name with `grab * as prices from './price'`. Running the program also requires the module. |
+
+For MS2011, use the complete order example linked above. For MS2013, put `grid = [[1, 2], [3]]` on the first line and `present` followed by the expression on the second. The compiler points to the final `row`. Read the loops from right to left. Which one gives `row` a value?
+
+Try the corrected second line, `present (cell forEvery cell in row forEvery row in grid)`. Run `npx mamba --strict bill.mamba`. Expect `[ [ 1, 2 ], [ 3 ] ]`. Each inner loop collects a row. The outer loop collects those lists. See [comprehensions](/docs/fancy/comprehensions/) to compare this order with an indented loop.
+
+Add `--parser peg` before the filename to compare diagnostics. For the unmatched parenthesis, `const` and missing `as` above, PEG reports [MS1900](/docs/reference/errors/#ms1900). For the three type-checking examples, both parsers report the same code. When sharing a diagnostic, include the compiler version, parser and the smallest input that reproduces the issue.
 
 PRACTICE-diagnostic
 

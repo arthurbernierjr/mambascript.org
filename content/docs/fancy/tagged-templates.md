@@ -149,7 +149,7 @@ present lengths"\\"
 present lengths"\n"
 ```
 
-The first result is `[ 1, 2 ]`. Two backslashes reach the generated template. JavaScript interprets them as one in the first piece and keeps both in `pieces.raw[0]`. The second result on MambaScript 2.0.3 is `[ 1, 1 ]`. Look at the JavaScript tab. The compiler already turned `\n` into a line break. The tag sees the raw text of that generated template, so it can’t recover every character of the original source.
+The first result is `[ 1, 2 ]`. Two backslashes reach the generated template. JavaScript interprets them as one in the first piece and keeps both in `pieces.raw[0]`. The second result on MambaScript 2.0.4 is `[ 1, 1 ]`. Look at the JavaScript tab. The compiler already turned `\n` into a line break. The tag sees the raw text of that generated template, so it can’t recover every character of the original source.
 
 ## In the course
 

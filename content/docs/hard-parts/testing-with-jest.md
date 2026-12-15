@@ -44,13 +44,13 @@ Here from [Guild Operations](/learn/8-3-guild-operations/)? Skip to [Can we take
 
 ### Give Jest a folder to search
 
-Use Bash and Node 24. Check `npm view mambascript@2.0.3 version` for `2.0.3` first. If it’s unavailable, skip the install. Both the [bottle race](#decide-what-a-passing-race-looks-like) and the [sprint exercise](#can-we-take-one-more-card) have examples you can run here. If you already have a disposable lab with MambaScript 2.0.3 and Jest 30.5.2 installed, compare its settings with the example below and use it for the tests. The first two suites run on your computer without starting a server. Start in a parent folder and pick an unused project name. Stop if `mkdir` fails.
+Use Bash, Node 24 and a new practice folder. The first two suites run locally without starting a server. If you already created a practice project with `mamba init` in MambaScript 2.0.4, you have the same Jest version and file matchers. Compare its settings with the example below before adding the test scripts.
 
 ```bash
 mkdir spend-lab && cd spend-lab
 npm init -y
 npm pkg set type=commonjs
-npm install --save-exact mambascript@2.0.3
+npm install --save-exact mambascript@2.0.4
 npm pkg set overrides.glob=14.0.6 overrides.minimatch=11.0.13
 npm install --save-dev --save-exact jest@30.5.2
 mkdir src tdd
@@ -280,7 +280,7 @@ Repeat the `> 1` mistake in `requireAmount` and run coverage again. The branch s
 
 ## Where it breaks
 
-**An ordinary run passes but coverage looks empty.** With Jest 30.5.2 and MambaScript 2.0.3 a file reused from the ordinary run can lack the extra counting code. Add `--no-cache` to the coverage command as above. If a line number looks impossible, match the failing name and received value to your source. The line may point into the generated JavaScript. In this CommonJS lab try `npx mamba --strict --bare --cjs --print src/amount.mamba | cat -n`. Compare the numbered output with the missing branch. In the course hall, use `app.mamba` in that command. Match the words around the condition too, since numbering can change between builds.
+**An ordinary run passes but coverage looks empty.** With Jest 30.5.2 and MambaScript 2.0.4 a file reused from the ordinary run can lack the extra counting code. Add `--no-cache` to the coverage command as above. If a line number looks impossible, match the failing name and received value to your source. The line may point into the generated JavaScript. In this CommonJS lab try `npx mamba --strict --bare --cjs --print src/amount.mamba | cat -n`. Compare the numbered output with the missing branch. In the course hall, use `app.mamba` in that command. Match the words around the condition too, since numbering can change between builds.
 
 **No tests found.** Check the working folder, the file suffix and `testMatch`. Run `npm test -- --listTests --runInBand` to see the paths Jest found.
 

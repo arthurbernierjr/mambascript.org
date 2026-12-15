@@ -24,13 +24,13 @@ Look for `Hello, Mamba` in the output. Change the greeting and run it again. `pr
 
 The compiler needs Node.js 18 or newer. Choose Node.js 22.11 or newer if you plan to try the [web starters](/docs/basics/project-templates/) too. Check your version with `node -v`. The terminal commands here use Bash.
 
-Open a terminal in the folder where you keep your projects. Make a new practice folder and install MambaScript 2.x there. The last command lets this Bash session find the project's `mamba` and `mambascript` commands.
+Open a terminal in the folder where you keep your projects. If you already used [Start here](/start/), return to `mamba-practice` and run just the final line below. Otherwise make a new practice folder and install MambaScript 2.0.4 there. The last command lets this Bash session find the project's `mamba` and `mambascript` commands.
 
 ```bash
 mkdir mamba-practice
 cd mamba-practice
 npm init -y
-npm install mambascript@2
+npm install --save-exact mambascript@2.0.4
 export PATH="$PWD/node_modules/.bin:$PATH"
 ```
 
@@ -43,7 +43,7 @@ mamba -v
 mamba hello.mamba
 ```
 
-Expect a 2.x version, such as `MambaScript 2.0.1`, and then `Hello, Mamba`. To see the generated JavaScript without running the file, use `mamba -c -p hello.mamba`.
+Expect `MambaScript 2.0.4` and then `Hello, Mamba`. To see the generated JavaScript without running the file, use `mamba -c -p hello.mamba`.
 
 > **If you already know JavaScript**, select the JavaScript tab beside a MambaScript example to see what the compiler generated.
 

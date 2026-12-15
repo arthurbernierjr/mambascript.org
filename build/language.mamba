@@ -6,7 +6,7 @@ source = 'public'
 out = 'language-dist'
 lab = 'https://codecomeup.com'
 sessions = JSON.parse fs.readFileSync('public/save-sessions.json', 'utf8')
-assert.equal sessions.length, 79
+assert.equal sessions.length, 80
 redirects = JSON.parse fs.readFileSync('public/redirects.json', 'utf8')
 fs.rmSync out, {recursive: yes, force: yes}
 exclude = ['learn', 'assets/src/learn', 'assets/live/learn']

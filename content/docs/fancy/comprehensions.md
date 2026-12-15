@@ -129,7 +129,7 @@ present _.flatten tens
 
 This prints `[ [ 10, 20 ], [ 30, 40 ] ]` and `[ 10, 20, 30, 40 ]`. The inner loop builds one list per row. Use `_.flatten` to remove every level of list nesting. If you need to keep deeper groups together, `.flat()` removes just one level by default.
 
-Reversing the loops in `(cell forEvery row in grid forEvery cell in row)` reads `row` too early. If there is no earlier binding, MambaScript 2.0.3 warns with MS2013 and `--strict` rejects it. Reusing a previously declared `row` can hide this mistake.
+Reversing the loops in `(cell forEvery row in grid forEvery cell in row)` reads `row` too early. If there is no earlier binding, MambaScript 2.0.4 warns with MS2013 and `--strict` rejects it. Reusing a previously declared `row` can hide this mistake.
 
 **A loop at the end of a function returns a list.** Even a loop that only prints contributes one `missing` value per iteration. Finish with a bare `return` to skip returning that list.
 

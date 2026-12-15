@@ -10,7 +10,7 @@ installed = process.env.GUIDE_MODULES or path.resolve(__dirname, '../node_module
 compiler = path.join installed, 'mambascript'
 kofu = path.join installed, '@codecomeup/kofu'
 unless fs.existsSync path.join(kofu, 'package.json')
-  panic make Error 'Install @codecomeup/kofu@2.0.3 and mambascript@2.0.3 in the guide test environment.'
+  panic make Error 'Install @codecomeup/kofu@2.0.4 and mambascript@2.0.4 in the guide test environment.'
 folder = path.join __dirname, '../content/docs/reference'
 expected =
   'inside-the-compiler': ['14','AssignOp total\nPlusOp MultiplyOp','12',/total = \(2 \+ 3\) \* 4;/,'0\n14']

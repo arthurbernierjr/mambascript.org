@@ -5,7 +5,7 @@ description: The MambaScript language documentation in three tiers, Language Bas
 ---
 # Docs
 
-Start with a question. How do you print a value, give a function a name or wait for a request? These pages show how to write each idea in MambaScript 2.0. You can start without knowing JavaScript. If you already use it, look for the comparison near the top of a page.
+Start with a question. How do you print a value, give a function a name or wait for a request? These pages show how to write each idea in MambaScript 2.0.4. You can start without knowing JavaScript. If you already use it, look for the comparison near the top of a page.
 
 For a guided project, follow the [course](/learn/). To work through programming concepts chapter by chapter, open [Smooth MambaScript](/book/). Come back here when you want to look up one feature.
 
@@ -35,6 +35,50 @@ if ready
   present 'the docs start here'
 ```
 It prints `the docs start here`. Change `yes` to `no` and run it again. This time the program skips the indented line.
+
+## Read one program
+
+A café has three orders. One already shipped. How much are the unshipped orders worth? Before you run the program, cross out that order and add up the other two by hand.
+
+```mamba
+orders = [
+  {item: 'tea', cents: 250, shipped: no}
+  {item: 'juice', cents: 400, shipped: yes}
+  {item: 'cake', cents: 325, shipped: no}
+]
+
+outstanding = (rows) ->
+  total = 0
+  forEvery order in rows when not order.shipped
+    total += order.cents
+  total
+
+present outstanding orders
+present outstanding []
+```
+
+Expect `575` and `0`. Each call starts a new total. Only orders still waiting to ship contribute to it. With an empty list the loop has no work to do and the initial zero becomes the answer.
+
+Open the **JavaScript** tab. Find these four details in the translated program.
+
+| In MambaScript | In the translation | Read more |
+|---|---|---|
+| `shipped: no` | `shipped: false` | [Booleans](/docs/basics/booleans/) |
+| `outstanding = (rows) ->` | A function that accepts `rows` | [Functions](/docs/basics/functions-and-defaults/) |
+| `when not order.shipped` | A check before the addition | [Filtering a loop](/docs/basics/forevery/) |
+| The final `total` inside the function | `return total` | [Expressions](/docs/hard-parts/everything-is-an-expression/) |
+
+Change the tea order’s `shipped` flag to `yes`. The first answer should decrease by 250. Now move `total = 0` above the function and align it with `outstanding`. Why does the second answer change? Both calls now use the same variable. Put it back inside the function and follow [Scope and closures](/docs/hard-parts/scope-and-closures/) to learn when sharing a value is useful.
+
+## Find the right reference
+
+| If you’re asking… | Open… |
+|---|---|
+| Which word or operator do I need? | [Keywords](/docs/reference/keywords/), [operators](/docs/reference/operators/) and [reserved words](/docs/reference/reserved-words/) |
+| Why did the compiler warn but still run my code? | [An MS2011 example](/docs/basics/command-line/#ms2011-and-a-call-that-still-runs) and the [error catalog](/docs/reference/errors/) |
+| How do I run a file or build a project? | [Command options](/docs/reference/cli/), [environment settings](/docs/reference/environment/) and [web starters](/ecosystem/create-mamba-app/) |
+| How do I check a change across several files? | [Project builds](/docs/hard-parts/modules-in-depth/#check-the-files-together) and the [compiler API](/docs/reference/api/) |
+| Can I use a familiar JavaScript feature? | [Unsupported syntax and alternatives](/docs/reference/unsupported/) and [migration from JavaScript](/docs/hard-parts/migrating-from-javascript/) |
 
 ## Where to start
 

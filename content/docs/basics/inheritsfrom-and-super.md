@@ -128,7 +128,7 @@ This prints `6 4` and `1 true`. When the child is defined, MambaScript copies th
 
 **An inherited list is still shared.** A parent member such as `loot: []` gives every descendant access to one list. Create `@loot = []` in the parent constructor for a fresh list per monster.
 
-**The built-in `Error` needs special care.** Calling it through `super text` leaves the instance’s message empty in MambaScript 2.0.3. Store the message yourself.
+**The built-in `Error` needs special care.** Calling it through `super text` leaves the instance’s message empty in MambaScript 2.0.4. Store the message yourself.
 
 ```mamba
 blueprint QuestError inheritsFrom Error

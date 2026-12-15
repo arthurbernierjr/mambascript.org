@@ -1,8 +1,8 @@
 {
-  "compilerVersion": "2.0.3",
-  "sourceCommit": "2b5ac7d3d70e0f1e714abfb4f3bd81c0baeb83e6",
+  "compilerVersion": "2.0.4",
+  "sourceCommit": "703963666e0fb65d2b80fd94ad0527253d31391c",
   "files": {
-    "LICENSE": "d173bef716dcb32b3fc1bdd92d1f8e59994ed5aa870a0a7a09c4683284a92660",
+    "LICENSE": "8a11f735b7ce220185027ea794d356c1e00e10c95a22df9632aa247ca3dd1f5a",
     "README.md": "9a2f549d493f6f07bd5c9105086cd3b1bb53f25ac28b2cad8a89ddd736d6c2e2",
     "book/README.md": "2e93a4745a5d0f0396d4104625b67a6cef006d559b7623cec8df00547d35d53d",
     "book/expected/00-Foreword.txt": "9f05da4cc46d0ca90010dbad53809128bf08aa0cd35d5da0f35d437e18c4ad3d",

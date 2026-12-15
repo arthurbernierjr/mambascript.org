@@ -23,7 +23,7 @@ say:
 
 ## The hook
 
-This adventure is self-paced: 79 sessions, in order. Three sessions a week give you a suggested 27-week route; one a day gives you 79 days. Choose the days yourself. For a route that includes every side quest, roughly 100 days can be a planning target, with more time wherever the work needs it. The week labels are map coordinates, not a clock chasing you. Today’s two guided labs take about 45 minutes beyond the reading. Save another hour or two for the independent build. A good place to take a break is right after your camp journal has three lines.
+This adventure is self-paced: 80 sessions, in order. Three sessions a week give you a suggested 27-week route; one a day gives you 80 days. Choose the days yourself. For a route that includes every side quest, roughly 100 days can be a planning target, with more time wherever the work needs it. The week labels are map coordinates, not a clock chasing you. Today’s two guided labs take about 45 minutes beyond the reading. Save another hour or two for the independent build. A good place to take a break is right after your camp journal has three lines.
 
 Welcome to the New World. You are here because you chose to be here, and that already makes you different from most people.
 

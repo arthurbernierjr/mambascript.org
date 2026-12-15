@@ -706,5 +706,14 @@
       "Score ten rows twice and identify missing evidence.",
       "Write repeatable setup instructions and a dated experiment."
     ]
+  },
+  "12-6": {
+    "summary": "For anyone who can write a function and wants to serve data, this workshop takes the tutor’s ledger behind the scenes. Ask Wardell to save Tuesday, catch a bad submission and use a second request to check what really changed.",
+    "outcomes": [
+      "Pair a method and path with a handler.",
+      "Validate a JSON body before changing a list.",
+      "Verify status codes and saved data over HTTP.",
+      "Explain which changes survive a restart."
+    ]
   }
 }

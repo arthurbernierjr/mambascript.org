@@ -70,7 +70,7 @@ This prints `tea`, `packed`, `cake`, `packed`, then `ready`. The semicolon keeps
 
 **A condition can guard more than you expect.** If `ready` is `no`, the line `if ready then start(); log()` skips both calls. If logging must always happen, move `log()` to its own line aligned with the `if`.
 
-**A separator needs a following statement.** In MambaScript 2.0.3, ending a file with `a = 1;` fails under both parsers, even with a final newline. The default parser reports MS1102. Two semicolons in a row, as in `a = 1;; b = 2`, also fail. Omit the punctuation at the end of a line.
+**A separator needs a following statement.** In MambaScript 2.0.4, ending a file with `a = 1;` fails under both parsers, even with a final newline. The default parser reports MS1102. Two semicolons in a row, as in `a = 1;; b = 2`, also fail. Omit the punctuation at the end of a line.
 
 ## Your turn
 

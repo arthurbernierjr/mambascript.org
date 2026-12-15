@@ -1,7 +1,7 @@
 ---
-title: Kofu 2.0.3
+title: Kofu 2.0.4
 section: ecosystem
-status: 2.0.3
+status: 2.0.4
 description: Trace a greeting from a Kofu server action to a MambaScript component, then build a quest board with state and stable keys.
 ---
 
@@ -79,10 +79,10 @@ How much can you learn from a single button? In each of these exercises, predict
 
 ## Build a working page
 
-Use Node.js 24 and a directory where `hello` doesn’t already exist. The commands require the 2.0.3 releases of the generator, Kofu and MambaScript. If npm reports a missing package or version, check the name and version it prints. You can trace the example below while waiting for a release.
+Use Node.js 24 and a directory where `hello` doesn’t already exist. These examples use version 2.0.4 of the generator, Kofu and MambaScript. Check the installed packages with `npm ls @codecomeup/kofu mambascript` after setup.
 
 ```bash
-npx @codecomeup/create-kofu-app@2.0.3 hello --template fullstack
+npx @codecomeup/create-kofu-app@2.0.4 hello --template fullstack
 cd hello
 npm install
 ```
@@ -118,6 +118,6 @@ Start with the smallest change that makes the problem appear. You can use these 
 
 ## Which starter do I need?
 
-The [Kofu starter](https://kofu.codecomeup.com/docs/) includes its own build command. For a smaller exercise, run `npx @codecomeup/create-kofu-app@2.0.3 counter --template basic` in the parent directory and repeat the setup in `counter`. Click **Count 0** once, then refresh. The count returns to zero. Both starters render the first page on the server. The basic counter keeps its clicks in the browser.
+The [Kofu starter](https://kofu.codecomeup.com/docs/) includes its own build command. For a smaller exercise, run `npx @codecomeup/create-kofu-app@2.0.4 counter --template basic` in the parent directory and repeat the setup in `counter`. Click **Count 0** once, then refresh. The count returns to zero. Both starters render the first page on the server. The basic counter keeps its clicks in the browser.
 
 The separate [MambaScript project templates](/docs/basics/project-templates/) include a React and Decision client with an Express endpoint at `/api/hello`. That’s the `fullstack-lab` used in the course. Keep the two projects in separate directories so you can follow each greeting to its own source.

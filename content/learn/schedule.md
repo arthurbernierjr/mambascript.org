@@ -2,7 +2,7 @@
 
 Build data for the course navigation, session pages and suggested weekly schedule.
 
-## 7. Session map (79 MambaScript sessions; 27 suggested weeks)
+## 7. Session map (80 MambaScript sessions; 27 suggested weeks)
 
 | Session | Week | Title | Subtitle | Hook |
 |---|---|---|---|---|
@@ -97,3 +97,4 @@ Build data for the course navigation, session pages and suggested weekly schedul
 | 12.3 | 26 | Sprint 3 — Harden | Test a Release Candidate and Restore a Practice Ledger | Bran had two lessons. We restored two lessons. Why is Thursday suddenly a hundred times more expensive? |
 | 12.4 | 26 | Sprint 4 — Polish | Give the Tutor a Way Back | Sera has never saved a lesson. Bran just marked his last one Paid. The ledger says All checked to both of them. What’s the smallest question the page could ask to tell them apart? |
 | 12.5 | 27 | Coronation Day | Show Tuesday, Defend the Result and Hand It Over | Bran marked a $30 lesson Paid. How much money did your app collect? You’ve got five minutes to show a reviewer exactly what happened. |
+| 12.6 | 27 | Your First Wardell API | Give the tutor a JSON endpoint | Bran saved Tuesday. Sera opened a second tab. How could she tell whether the server ever got the message? |

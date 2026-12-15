@@ -62,7 +62,7 @@ present __DATE__, __TIME__
 present typeof built, built > 0
 ```
 
-With compiler 2.0.3, the first line reads `Compiler 2.0.3`. The second gives the build date and local time. The last prints `number true`. Running the same compiled file tomorrow keeps all three lines unchanged. Running the source through the compiler again can change the stamps.
+With compiler 2.0.4, the first line reads `Compiler 2.0.4`. The second gives the build date and local time. The last prints `number true`. Running the same compiled file tomorrow keeps all three lines unchanged. Running the source through the compiler again can change the stamps.
 
 ## Where it breaks
 

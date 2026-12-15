@@ -18,7 +18,7 @@ Which number needs fixing? And if all three came from the same file, how could t
 2. **When?** Circle the line that reads the number.
 3. **Who owns it?** Underline the line that creates a new counter.
 
-> **If you already know JavaScript**, watch the difference between a named CommonJS property and a live ES module binding. MambaScript 2.0.3 also emits different code for `share {count}` and `share {start: count}`. You can predict all three readings from four lines of output.
+> **If you already know JavaScript**, watch the difference between a named CommonJS property and a live ES module binding. MambaScript 2.0.4 also emits different code for `share {count}` and `share {start: count}`. You can predict all three readings from four lines of output.
 
 ## Syntax
 
@@ -60,7 +60,7 @@ Use Node 24 and Bash. Make a fresh practice directory outside your apps. The two
 ```bash
 mkdir gate-lab && cd gate-lab
 npm init -y
-npm install --save-exact mambascript@2.0.3
+npm install --save-exact mambascript@2.0.4
 mkdir cjs esm
 printf '{"type":"commonjs"}\n' > cjs/package.json
 printf '{"type":"module"}\n' > esm/package.json
@@ -253,9 +253,63 @@ An import in a browser starts from a URL. A relative request such as `./gate.js`
 
 The hall takes a different route for the browser. During the build, webpack follows the client’s imports, uses a loader to compile MambaScript and writes a JavaScript bundle. The browser asks the web server for that bundle. Installing a Node hook on the server won’t teach the browser to run a raw `.mamba` file.
 
+## Check the files together
+
+A ticket costs 250 cents. Someone changes the pricing function to return the text `'free'`. The function’s new return type describes it correctly. What happens to the receipt, which still expects a number?
+
+Use `createProject` for a build tool that checks types across local CommonJS modules. In the top level of `gate-lab`, save the following as `tickets.mamba`. The strings inside the program supply both source files. You only need to save the outer program.
+
+```mamba
+grab {createProject} from 'mambascript'
+
+project = createProject()
+files = make Map()
+original = "cost = (tickets :: Int) :: Int -> tickets * 250\nshare {cost}"
+files.set 'price.mamba', original
+files.set 'bill.mamba', "grab {cost} from './price'\ncents :: Int = cost 2\npresent cents"
+present project.build(files).emitted.length
+
+files.set 'price.mamba', "cost = (tickets :: Int) :: String -> 'free'\nshare {cost}"
+attempt
+  project.build files
+onFail err
+  present err.message.split('\n')[0]
+
+files.set 'price.mamba', original
+restored = project.build files
+present restored.emitted.length, restored.output.size
+```
+
+Run `npx mamba --strict tickets.mamba`. You should see this result.
+
+```text
+2
+bill.mamba:2:1  TypeError  cents is declared as Int, but this value is String
+0 2
+```
+
+The first build produced two translations. The second stopped in **bill.mamba**, even though you changed **price.mamba**. The new public type forced a check of its caller. The failed attempt left the last successful build intact. Restoring the original source therefore required zero new translations and still returned two outputs. You never saw `500` because the build didn’t run the receipt.
+
+**Try a different change.** Replace `'price.mamba', original` on the line immediately above `restored` with `'price.mamba', original.replace('250', '300')`. This keeps the public type `Int`. Predict which translation will change. Expect `1 2` on the last line. Add `present restored.emitted` to identify the file.
+
+### Project API in 2.0.4
+
+| Call or value | Contract |
+|---|---|
+| `createProject()` | Start a build session with type errors enabled. Reuse the same object to benefit from earlier builds. |
+| `createProject {parser: 'peg'}` | Choose the fallback parser. Pass `'fast'` to select the default parser explicitly. |
+| `createProject {typeCheck: 'off'}` | Rebuild changed sources without checking imported types. The only other supported setting is `'error'`. |
+| `project.build files` | Pass the **complete** map every time. Use normalized names such as `sales/bill.mamba` and source strings. An omitted name removes that output. An import of a missing local module fails the build. |
+| `result.output` | A map of all current source names to CommonJS text. Your tool can write the corresponding `.js` files while preserving the directory layout. |
+| `result.emitted` | The names rebuilt by this call, including any callers that needed rechecking. |
+
+Use extensionless relative imports such as `grab {cost} from './price'` so that Node can find the emitted `price.js` beside `bill.js`. The builder follows static local `grab` and `share … from` statements. A dynamic `import()` or a handwritten `require` does not establish that relationship. Check external packages separately.
+
+When two files import each other, the checker treats them as a group. Declare the exported types explicitly and delay any reads that might run before a value is initialized. See the [compiler API](/docs/reference/api/) for the single-file calls and the [field guide](/docs/reference/mambascript-guide/) for a diagram of repeated builds.
+
 ## Where it breaks
 
-**The error names a file or package.** Compare the requested path with the actual file in the importer’s directory. MambaScript keeps the path string when compiling. If you move the statistics example to ESM in version 2.0.3, Node can report a missing `mambascript/stdlib`. Inspect the automatically generated import for `_`. In the file that defines `makeStats`, add `grab helpers from 'mambascript/stdlib.js'` at the top and use `helpers.reduce` in place of `_.reduce`.
+**The error names a file or package.** Compare the requested path with the actual file in the importer’s directory. MambaScript keeps the path string when compiling. If you move the statistics example to ESM in version 2.0.4, Node can report a missing `mambascript/stdlib`. Inspect the automatically generated import for `_`. In the file that defines `makeStats`, add `grab helpers from 'mambascript/stdlib.js'` at the top and use `helpers.reduce` in place of `_.reduce`.
 
 **The error names an export.** Change `count` to `total` in the two original entries, including both print lines. The CommonJS first column prints `undefined`. ESM rejects the missing name before either print runs. Restore the files. For your own code, check spelling and braces first. Use only one kind of share per file for predictable results. Two defaults trigger MS3003 in ESM. In CommonJS the second replaces the first, and a default following named shares triggers MS3003.
 

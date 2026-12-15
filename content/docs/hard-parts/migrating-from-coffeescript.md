@@ -233,7 +233,7 @@ present floorDiv(7, 2), floorDiv(-7, 2)
 present -7 % 3, mod(-7, 3)
 present 2 ** 10
 ```
-Prints `3 -4`, `-1 2` and `1024`. Group a signed base explicitly when moving code from CoffeeScript. MambaScript reads `-2 ** 2` as `(-2) ** 2`, which gives `4`. Write `-(2 ** 2)` for `-4`. Parentheses make the order clear in both languages. Version 2.0.3 supports two BigInt operands. Earlier 2.0 releases use `Math.pow`.
+Prints `3 -4`, `-1 2` and `1024`. Group a signed base explicitly when moving code from CoffeeScript. MambaScript reads `-2 ** 2` as `(-2) ** 2`, which gives `4`. Write `-(2 ** 2)` for `-4`. Parentheses make the order clear in both languages. Version 2.0.4 supports two BigInt operands. Versions 2.0.0 and 2.0.1 use `Math.pow`.
 
 **The reserved words.** `make = (x) -> …`, `share = …` or `{has}` in a pattern is MS1106 or MS1124. Rename, and run `mamba -c` over the tree: the parser names each one.
 
@@ -275,13 +275,13 @@ Unchanged for existing projects: `require('mambascript').register()`, `{MambaVie
 
 **`for x in list by -1` walks from the end.** It used to loop forever in 0.5; in 2.0 a negative step over a list walks backwards, and a step with the wrong sign for its range is empty rather than endless.
 
-**Chained callbacks.** In version 2.0.3, a leading dot on the next indented line continues the chain. To support 2.0.0 and 2.0.1 too, write `.map((x) -> x * 2)` before `.filter((x) -> x > 2)`.
+**Chained callbacks.** In version 2.0.4, a leading dot on the next indented line continues the chain. To support 2.0.0 and 2.0.1 too, write `.map((x) -> x * 2)` before `.filter((x) -> x > 2)`.
 
 **`name: forEvery …` in statement position is a label.** A line that in CoffeeScript built a one-member object and threw it away now labels the loop; as the last line of a function it is still an object, and `bail name` there is MS1131.
 
 **`get`/`set` in a class body.** Neither language has accessor syntax; `get size: ->` is a call to a function named `get`. Use a method or `Object.defineProperty`.
 
-**The PEG fallback.** Compare your program with `--parser peg`. Version 2.0.3 handles implicit calls on indented continuation lines in both parsers. For older versions, use `.join(', ')`.
+**The PEG fallback.** Compare your program with `--parser peg`. Version 2.0.4 handles implicit calls on indented continuation lines in both parsers. For older versions, use `.join(', ')`.
 
 ## In the course
 

@@ -35,7 +35,7 @@ Three questions will get you through the examples. **Which call starts the work?
 
 ## Examples
 
-Use Node 24 and MambaScript 2.0.3. Save one example at a time as `orders.mamba` in a practice project and run `npx mamba --strict orders.mamba`. Write your prediction before you run it. All the replies come from this file.
+Use Node 24 and MambaScript 2.0.4. Save one example at a time as `orders.mamba` in a practice project and run `npx mamba --strict orders.mamba`. Write your prediction before you run it. All the replies come from this file.
 
 ### How far does the call get?
 

@@ -37,7 +37,7 @@ Two more shortcuts to try in fresh files are `typed` for a value with a type and
 
 In an empty `.mamba` file, type `count :: Number = 'three'`. Choose **MambaScript: Check Current File** from the Command Palette. In **Problems**, select `MS2001` to jump to the mismatch. The quotes make `'three'` text. Replace it with `3` and check again. Editing clears the old message, so look for the new check's success message.
 
-Choose **MambaScript: Preview Generated JavaScript** to read the result beside your source. Both commands in extension 2.0.3 use the bundled compiler on the current file, including unsaved edits. Neither runs your application.
+Choose **MambaScript: Preview Generated JavaScript** to read the result beside your source. Both commands in extension 2.0.4 use the bundled compiler on the current file, including unsaved edits. Neither runs your application.
 
 ## Check a saved program
 

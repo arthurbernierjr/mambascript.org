@@ -76,7 +76,7 @@ The output is `checked limit`, `true`, then `[ 20 ]`. The call to `read()` remov
 
 **An extra comparison changes the question.** In `1 < x < 10 is yes`, the last test is `10 is yes`, which fails. Drop `is yes`. To reverse the whole answer, use `not (1 < x < 10)`. Without parentheses, `not` applies to the first operand.
 
-**Check the spelling of inequality.** In MambaScript 2.0.3, `2 isnt 3 isnt 3` gives `false` because the last pair matches. Repeating `aint` instead gives `true`. The second comparison compares the first boolean result with `3`. Use `isnt` for chains. The symbolic spellings `==` and `!=` also chain and use strict comparison.
+**Check the spelling of inequality.** In MambaScript 2.0.4, `2 isnt 3 isnt 3` gives `false` because the last pair matches. Repeating `aint` instead gives `true`. The second comparison compares the first boolean result with `3`. Use `isnt` for chains. The symbolic spellings `==` and `!=` also chain and use strict comparison.
 
 **Pairwise inequality can miss a repeat.** The test `2 isnt 3 isnt 2` passes. To check that three values are all different, also compare the first and third.
 

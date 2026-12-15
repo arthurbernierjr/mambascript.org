@@ -113,7 +113,7 @@ It prints `{ name: undefined }` and `Done`. The parentheses limit the first cond
 
 ## Where it breaks
 
-**Watch for an unbraced record.** In `save name: "Ada" if ready` the condition applies to the last field. MambaScript 2.0.3 warns with [MS2011](/docs/reference/errors/#ms2011) and still calls `save` in the default mode. With `--strict`, compilation stops. Use one of the explicit forms above.
+**Watch for an unbraced record.** In `save name: "Ada" if ready` the condition applies to the last field. MambaScript 2.0.4 warns with [MS2011](/docs/reference/errors/#ms2011) and still calls `save` in the default mode. With `--strict`, compilation stops. Use one of the explicit forms above.
 
 **Avoid stacking conditions.** In `tick() if ready unless paused` the last condition runs first. When paused, the program skips the check of `ready`. Preserve that order with a single condition, especially if either check calls a function.
 

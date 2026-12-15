@@ -58,7 +58,7 @@ renderListPage = (ctx, page) ->
   body = "<div class=\"groups\">#{groupCards ctx, pages, {describe: (p) -> LIST_DESCRIPTIONS[p.id] ? ''}}</div>"
   if page.id is 'ECO'
     cards = available.map (p) ->
-      badge = if p.id is 'ECO-KOFU' then '<span class="chip yellow">Kofu 2.0.3</span>' otherwise ''
+      badge = if p.id is 'ECO-KOFU' then '<span class="chip yellow">Kofu 2.0.4</span>' otherwise ''
       "<article class=\"ecosystem-card\">#{badge}<h2 id=\"tool-#{p.id.toLowerCase()}\"><a href=\"#{p.url}\">#{escapeHtml p.title}</a></h2><p>#{escapeHtml(LIST_DESCRIPTIONS[p.id] ? '')}</p></article>"
     body = "<div class=\"ecosystem-grid\">#{cards.join ''}</div>"
   if page.id is 'EX'

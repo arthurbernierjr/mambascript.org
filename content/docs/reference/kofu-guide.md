@@ -6,7 +6,7 @@ description: Build a mental model of a Kofu application from its smallest compon
 ---
 # Kofu field guide
 
-Kofu 2.0.3 is a framework written in MambaScript. A framework coordinates when your application code runs. You supply a page, a description of what should appear and functions to handle changes. Kofu coordinates rendering, navigation and communication with the server.
+Kofu 2.0.4 is a framework written in MambaScript. A framework coordinates when your application code runs. You supply a page, a description of what should appear and functions to handle changes. Kofu coordinates rendering, navigation and communication with the server.
 
 Try [the live examples](https://kofu.codecomeup.com/examples/) in your browser, or follow a task from a click to a saved record in [the Todo walkthrough](/docs/reference/inside-kofu/).
 
@@ -155,7 +155,7 @@ REFERENCE-starter
 **Scaffolding** creates the initial project files. Choose a folder where `coffee` doesn’t already exist. Use `fullstack` for the greeting exercise. The smaller `basic` template gives you a counter instead.
 
 ```bash
-npx @codecomeup/create-kofu-app@2.0.3 coffee --template fullstack
+npx @codecomeup/create-kofu-app@2.0.4 coffee --template fullstack
 cd coffee
 npm install
 ```

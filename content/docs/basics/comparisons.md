@@ -43,7 +43,7 @@ status = "waiting"
 present status isnt "paid"
 present status aint "paid"
 ```
-Prints `true` twice. Read both as "is not". Use `isnt` in your own code. You’ll also come across `aint` for a comparison between two values. Keep `aint` out of chains. In MambaScript 2.0.3, `2 isnt 3 isnt 3` checks both neighbours and gives `no`. With `aint` written twice, the second comparison takes the first answer and compares it with `3`, giving `yes`.
+Prints `true` twice. Read both as "is not". Use `isnt` in your own code. You’ll also come across `aint` for a comparison between two values. Keep `aint` out of chains. In MambaScript 2.0.4, `2 isnt 3 isnt 3` checks both neighbours and gives `no`. With `aint` written twice, the second comparison takes the first answer and compares it with `3`, giving `yes`.
 
 ```mamba
 level = 7

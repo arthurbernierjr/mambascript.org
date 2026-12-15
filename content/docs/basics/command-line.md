@@ -10,7 +10,7 @@ go-deeper: ["YDKJS: Get Started ch1 — https://github.com/getify/You-Dont-Know-
 
 You have a file called `hello.mamba`. Do you want to see the greeting, read the JavaScript that produces it or save that JavaScript for later? The same command can do all three. The options you type before the filename choose the job.
 
-Follow [Start here](/docs/basics/start-here/) to install `mambascript@2` and save `hello.mamba`. Work in that practice folder in Bash. Each time you open a terminal, run the first line below from the folder with your local installation. It tells Bash where to find the two commands that come with MambaScript.
+Follow [Start here](/docs/basics/start-here/) to install `mambascript@2.0.4` and save `hello.mamba`. Work in that practice folder in Bash. Each time you open a terminal, run the first line below from the folder with your local installation. It tells Bash where to find the two commands that come with MambaScript.
 
 ```bash
 export PATH="$PWD/node_modules/.bin:$PATH"
@@ -134,7 +134,7 @@ mamba entrance.mamba
 
 The first `mamba` command prints the translation. Look for the path to `seats.mamba`. The compiler kept that path for later. The next three commands **run** the program. Expect `gallery`, `porch` and `courtyard`, each with two seats. The temporary assignments on one Bash command don’t carry over to the next. `PRACTICE_ROOM` is an application setting. `MAMBA_TYPECHECK` tells the loader how to handle type errors.
 
-Now change just `2` in `seats.mamba` to `'two'`, including the quotes. In MambaScript 2.0.3, try each command separately. After each one, run `echo $?` immediately to read its exit status. Zero means the command reported success.
+Now change just `2` in `seats.mamba` to `'two'`, including the quotes. In MambaScript 2.0.4, try each command separately. After each one, run `echo $?` immediately to read its exit status. Zero means the command reported success.
 
 | Command | Prediction to check |
 | --- | --- |
@@ -184,7 +184,7 @@ mamba -c src/*.mamba -o lib
 mamba --strict -c src/*.mamba -o lib && echo "types ok"
 ```
 
-Look for `Hello, world!`, a passing test and `types ok`. Bash expands `src/*.mamba` to the two source filenames. The compile commands write `lib/index.js` and `lib/greeter.js`. Open `package.json` and look for `mambascript/jest`. That transform tells Jest how to compile the test you just ran. See [Testing with Jest](/docs/hard-parts/testing-with-jest/).
+Look for `Hello, world!`, a passing test and `types ok`. Bash expands `src/*.mamba` to the two source filenames. The compile commands write `lib/index.js` and `lib/greeter.js`. Open `package.json` and look for `mambascript/jest`. That transform tells Jest how to compile the test you just ran. Projects created with MambaScript 2.0.4 use Jest 30.5.2. The `overrides` section pins the packages that match test files. Updating the compiler leaves the settings in existing projects alone. See [Testing with Jest](/docs/hard-parts/testing-with-jest/).
 
 ### Compile a line of text
 
@@ -239,7 +239,7 @@ The numbers point to line 1, column 9. Finish the expression as `present (1 + 2)
 
 **A type error appears and the program still runs.** Try `seats :: Int = "two"` in a scratch file. The default checker warns about MS2001. With `--strict`, the same mismatch stops compilation with exit code 1. Use the number `2` if you meant to count seats.
 
-For tools that consume diagnostics, MambaScript 2.0.3 sends compile warnings and errors as a JSON array on standard error with `mamba -p --json`. A clean compile leaves that stream empty. Check the `severity` field for `warning` or `error`. Version 2.0.1 still prints warnings as text. Strict mode also catches ambiguous field guards (MS2011) and reversed loop dependencies (MS2013). The [2.0.3 web starters](/docs/basics/project-templates/) include `npm run check` for strict checks with both parsers.
+For tools that consume diagnostics, MambaScript 2.0.4 sends compile warnings and errors as a JSON array on standard error with `mamba -p --json`. A clean compile leaves that stream empty. Check the `severity` field for `warning` or `error`. Version 2.0.1 still prints warnings as text. Strict mode also catches ambiguous field guards (MS2011) and reversed loop dependencies (MS2013). The [2.0.4 web starters](/docs/basics/project-templates/) include `npm run check` for strict checks with both parsers.
 
 **Generated files land beside the source.** Add `-o lib` to the compile command to choose a directory. Keep `lib/` in `.gitignore` if your project rebuilds those files. The project created by `mamba init` already does this.
 
@@ -252,6 +252,52 @@ For a CommonJS file named `app.js` that loads MambaScript source, run `node -r m
 **The prompt gives `_` a different job.** In the REPL enter `1 + 1`, then `_ * 10`. You’ll see `20` because `_` holds the last value. Use `stdlib.first [7, 8, 9]` to call the library at the prompt. In a CommonJS file, write `_.first [7, 8, 9]`.
 
 **You want to run the file as a command.** In Bash, put `#!/usr/bin/env mamba` on the first line of `tally.mamba` and run `chmod +x tally.mamba`. With `mamba` on the path, `./tally.mamba 2 3` should print `5`.
+
+### MS2011 and a call that still runs
+
+A shop records one order even though the payment failed. Save this deliberately ambiguous program as `order.mamba` in the practice folder.
+
+```text
+orders = []
+add = (order) -> orders.push order
+paid = no
+add customer: 'Bo' if paid
+present orders.length
+```
+
+Run each command separately. Watch both the output and the exit status.
+
+| Command | What to check |
+|---|---|
+| `mamba order.mamba` | A warning and the count `1`. The call ran. |
+| `mamba -p order.mamba` | Look for `add({ customer: paid ? 'Bo' : void 0 })`. The question sits inside the argument. |
+| `mamba --strict --json -p order.mamba` | Exit status 1, no JavaScript and a diagnostic on standard error with code `MS2011`, severity `error` and line 4. |
+
+The parser reads the final `if` as part of the value for `customer`. An unpaid order still reaches `add`, with `missing` as the customer’s name. [MS2011](/docs/reference/errors/#ms2011) flags that ambiguity. A fix depends on the shop’s rule.
+
+**Should only paid orders enter the list?** Put the entire call under the condition.
+
+```mamba
+orders = []
+add = (order) -> orders.push order
+paid = no
+if paid
+  add {customer: 'Bo'}
+present orders.length
+```
+
+**Should every order enter the list, with a name recorded only after payment?** Make the field’s condition explicit.
+
+```mamba
+orders = []
+add = (order) -> orders.push order
+paid = no
+add {customer: ('Bo' if paid)}
+present orders.length
+present orders[0].customer
+```
+
+Run each replacement with `mamba --strict order.mamba`. The first prints `0`. The second prints `1` and `undefined`. Change `paid` to `yes` and try both again. Both now report one order, and the second prints `Bo`. Testing only a successful payment would have hidden the difference. See [decisions](/docs/basics/if-unless-otherwise/) for more examples.
 
 ## In the course
 

@@ -1,4 +1,4 @@
-# Serves public/ with Express 5 on port 31999: the same security headers the course site had,
+# Serves public/ with Express 5 with the same security headers the course site had,
 # the sandboxed runner document for the in-browser examples, the group redirects, clean URLs, and
 # the registry's 404 page with a real 404 status.
 grab express from 'express'
@@ -6,7 +6,14 @@ grab path from 'path'
 grab fs from 'fs'
 grab crypto from 'crypto'
 
-PORT = Number(process.env.PORT ? 31999)
+# sitePort reads the numeric directory above the checkout, including a
+# suffix such as "3000-demo". An explicit PORT wins, even zero in tests.
+sitePort = ->
+  folder = process.cwd().split(require('node:path').sep).at(-2) or ''
+  digits = folder.match /^([1-9][0-9]{3,4})(?:-|$)/
+  Number(process.env.PORT ? digits?[1] ? 31999)
+
+PORT = sitePort()
 PUBLIC = path.join __dirname, (if process.argv[2] is 'language' then 'language-dist' otherwise 'public')
 RAW_SRC = path.join(PUBLIC, 'assets', 'src') + path.sep
 
@@ -107,6 +114,6 @@ app.use (err, req, res, next) ->
   res.sendFile path.join(PUBLIC, '404.html'), (e) -> res.end() if e
 
 unless module.parent
-  app.listen PORT, process.env.HOST, -> present "mambascript.org running on http://localhost:#{PORT}"
+  app.listen PORT, (process.env.HOST or '127.0.0.1'), -> present "mambascript.org running on http://localhost:#{PORT}"
 
 share {app, PAGE_CSP, INLINE_BOOT}

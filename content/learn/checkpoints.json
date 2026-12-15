@@ -1978,5 +1978,17 @@
     "One hint changes the result",
     "The second tutor needed help. Identify what they couldn’t find before you change anything.",
     "Kofu · component exercise"
+  ],
+  "12.6-empty": [
+    "The browser shows an empty JSON array.",
+    "The desk is open",
+    "The brackets mean the server answered with an empty list.",
+    "Chromium · first GET"
+  ],
+  "12.6-saved": [
+    "A JSON array contains one object with id 1 and title Tuesday.",
+    "Tuesday is on the list",
+    "The array brackets enclose the saved object. The number has no quotes.",
+    "Chromium · GET after POST"
   ]
 }

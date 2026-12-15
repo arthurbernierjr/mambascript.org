@@ -83,6 +83,6 @@ forEvery page in rendered
     g.check not /^\/examples\/(?!playground\/|mambascript-cafe\/)[\w-]+\//i.test(target), "#{page.url} links to an unrelated example"
 g.check rendered.length >= lessons.length + docs.length, 'Build the site before inspecting published content'
 present "Checked #{rendered.length} rendered pages."
-g.check lessons.length is 79 and docs.length > 0, 'Missing course or docs sources'
+g.check lessons.length is 80 and docs.length > 0, 'Missing course or docs sources'
 present "Inspected #{lessons.length} lessons and #{docs.length} documentation pages."
 g.done 'Course and documentation links reviewed'

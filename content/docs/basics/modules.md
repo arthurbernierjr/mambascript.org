@@ -45,7 +45,7 @@ Use a new practice folder in Bash with Node 24. You’ll switch the folder’s m
 mkdir ticket-desk && cd ticket-desk
 npm init -y
 npm pkg set type=commonjs
-npm install mambascript@2
+npm install --save-exact mambascript@2.0.4
 ```
 
 Save the price calculation in **`seats.mamba`**. Predict which two names the next file will be able to read.
@@ -416,7 +416,7 @@ Now imagine the two lessons traded statuses. Both counts would agree. [Sprint 3]
 
 **The program cannot find a file.** Check the path from the file doing the loading. `./seats.mamba` is beside it. `../seats.mamba` is one directory up. A bare name such as `'express'` asks Node for a package. If you plan to run generated JavaScript directly with Node, change the relative source paths to `'./seats.js'` and `'./ticket.js'` and compile all three files. The compiler preserves your path strings. Keep the `.mamba` paths for the source exercise.
 
-**Node reports that it cannot find `mambascript/stdlib`.** In MambaScript 2.0.3, using the built-in `_` can generate an ES import without the `.js` extension. Node 24 can reject that path. An explicit `grab _ from 'mambascript/stdlib.js'` works, but binds the built-in name. To keep that name free, try this separate `helpers.mamba` file with `npx mamba --strict helpers.mamba`. Both module formats print `8`.
+**Node reports that it cannot find `mambascript/stdlib`.** In MambaScript 2.0.4, using the built-in `_` can generate an ES import without the `.js` extension. Node 24 can reject that path. An explicit `grab _ from 'mambascript/stdlib.js'` works, but binds the built-in name. To keep that name free, try this separate `helpers.mamba` file with `npx mamba --strict helpers.mamba`. Both module formats print `8`.
 
 ```mamba
 grab helpers from 'mambascript/stdlib.js'

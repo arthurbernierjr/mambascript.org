@@ -117,9 +117,9 @@ built = {[next()]: 'a', [next()]: 'b'}
 present built, n
 ```
 
-This prints `{ k1: 'a', k2: 'b' } 2`. In MambaScript 2.0.3, a pattern such as `{[next()]: value, rest...} = built` calls `next()` twice, once for the lookup and again to decide which field to omit. Save the key in a variable first so both steps use the same value.
+This prints `{ k1: 'a', k2: 'b' } 2`. In MambaScript 2.0.4, a pattern such as `{[next()]: value, rest...} = built` calls `next()` twice, once for the lookup and again to decide which field to omit. Save the key in a variable first so both steps use the same value.
 
-**Use a string key when gathering the rest.** In 2.0.3, a numeric key reads the value, but the rest operation compares it with string keys. Convert the number first to leave the selected field out.
+**Use a string key when gathering the rest.** In 2.0.4, a numeric key reads the value, but the rest operation compares it with string keys. Convert the number first to leave the selected field out.
 
 ```mamba
 players = {7: 'Ada', 9: 'Bo'}

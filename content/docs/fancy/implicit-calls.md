@@ -146,7 +146,7 @@ doubled = [1, 2, 3]
 present doubled
 ```
 
-This prints `[ 4, 6 ]`. The native methods here make the next dot easy to follow. Find `}).filter` in the output. The callback has closed and `filter` runs on the array returned by `map`. Version 2.0.3 also keeps this indented chain on the array with `.map (n) -> n * 2` and `.filter (n) -> n > 2`. The explicit boundaries help readers using older versions.
+This prints `[ 4, 6 ]`. The native methods here make the next dot easy to follow. Find `}).filter` in the output. The callback has closed and `filter` runs on the array returned by `map`. Version 2.0.4 also keeps this indented chain on the array with `.map (n) -> n * 2` and `.filter (n) -> n > 2`. The explicit boundaries help readers using older versions.
 
 ### A trailing comma leaves the line unfinished
 
@@ -164,7 +164,7 @@ You get `[ 1, 2 ]`. The final parenthesis closes `box` before its result goes to
 
 ### The condition guards the wrong thing
 
-With `save name: 'x' if ready`, the condition belongs to the last field. MambaScript 2.0.3 warns with [MS2011](/docs/reference/errors/#ms2011) and rejects the ambiguous form under `--strict`. Choose which action you mean.
+With `save name: 'x' if ready`, the condition belongs to the last field. MambaScript 2.0.4 warns with [MS2011](/docs/reference/errors/#ms2011) and rejects the ambiguous form under `--strict`. Choose which action you mean.
 
 ```mamba
 ready = no

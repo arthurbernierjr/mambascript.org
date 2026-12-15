@@ -324,7 +324,7 @@ breakingMarkdown = ->
 
   ## Check a strict build
 
-  In a project with 2.0.3 installed, run `npx mamba --strict -p app.mamba`
+  In a project with 2.0.4 installed, run `npx mamba --strict -p app.mamba`
   with your own filename. This prints the translation without running the app.
   Version 2.0.2 added checks for a condition on the last field of a call
   and for reversed postfix loops. See [MS2011 and MS2013](/docs/reference/errors/#ms2011).
@@ -429,7 +429,7 @@ cliMarkdown = ->
   The first command prints `5`. The second prints JavaScript. The third
   shows a syntax tree starting with `Program`. Only the first runs the bill.
 
-  ## More options in 2.0.3
+  ## More options in 2.0.4
 
   | Command | What to expect |
   |---|---|

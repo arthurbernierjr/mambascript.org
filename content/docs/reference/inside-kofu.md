@@ -8,7 +8,7 @@ description: Open a task list in two tabs. Follow the first page load, the check
 
 Your task is **Pick up coffee**. It looks like one row with a checkbox. Three places can have a copy of the answer to “is it done?” The browser remembers what it is showing. The server decides whose task it is. A database keeps the record after the browser closes.
 
-Kofu is a full-stack framework written in MambaScript. This guide follows **Kofu 2.0.3** and its full Todo application. The application supplies the MongoDB adapter and rules for editing tasks. Other Kofu applications can store their data differently.
+Kofu is a full-stack framework written in MambaScript. This guide follows **Kofu 2.0.4** and its full Todo application. The application supplies the MongoDB adapter and rules for editing tasks. Other Kofu applications can store their data differently.
 
 FIGURE-REQUEST
 

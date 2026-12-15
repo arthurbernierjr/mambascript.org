@@ -250,7 +250,7 @@ Choose **Start over** and enter two successes. Which one piece of state supplied
 
 ## Before next session
 
-There’s no next class to prepare for. Open your first program beside the ledger. Find a line you can explain now that you couldn’t have explained when you started. In a private retrospective, write what gave you trouble, who helped and what you can teach somebody else today.
+The demo is over. One optional workshop remains if you want to see how Wardell handles a save. Open your first program beside the ledger. Find a line you can explain now that you couldn’t have explained when you started. In a private retrospective, write what gave you trouble, who helped and what you can teach somebody else today.
 
 Then close the notes and hand somebody the keyboard.
 
