@@ -71,13 +71,14 @@ printf 'node_modules/\ncoverage/\n.env\n' > .gitignore
 npm init -y
 npm pkg set type=commonjs
 npm install --save-exact mambascript@2.0.3
-npm install --save-dev --save-exact jest@29.7.0
+npm pkg set overrides.glob=14.0.6 overrides.minimatch=11.0.13
+npm install --save-dev --save-exact jest@30.5.2
 npm pkg set scripts.test='jest --runInBand'
 npm pkg set scripts.test:watch='jest --watchAll --runInBand'
 npm pkg set scripts.test:coverage='jest --runInBand --coverage --no-cache'
 ```
 
-`npm pkg set` edits `package.json` for you. `--runInBand` runs the files in one process. Save this [Jest configuration](https://jestjs.io/docs/29.7/configuration) in `jest.config.cjs` at the project root. It’s JavaScript because Jest needs these instructions before it can read any MambaScript.
+`npm pkg set` edits `package.json` for you. The two `overrides` pin the tools that match file names against patterns like `*.test.mamba`. `--runInBand` runs the files in one process. Save this [Jest configuration](https://jestjs.io/docs/configuration) in `jest.config.cjs` at the project root. It’s JavaScript because Jest needs these instructions before it can read any MambaScript.
 
 ```js
 module.exports = {
@@ -181,7 +182,7 @@ share {formatCurrency}
 
 ### Red
 
-Run `npm test -- --noStackTrace`. This [reporting option](https://jestjs.io/docs/29.7/cli) leaves out the call stack so the differences are easy to see.
+Run `npm test -- --noStackTrace`. This [reporting option](https://jestjs.io/docs/cli) leaves out the call stack so the differences are easy to see.
 
 ![](checkpoint:red)
 
@@ -228,7 +229,7 @@ Run `npm run test:coverage`. Read across `All files`. The **statements** column 
 
 On this two-module example we saw 100 in all four columns. Bring back the `Math.abs` mistake for one run. Predict what will happen to the percentages and what will happen to the tests. Run coverage, compare, then repair and rerun. You can execute every line while printing the wrong sign.
 
-One detail matters in this setup. With MambaScript 2.0.3 and Jest 29.7 we saw **13 passes and zero coverage** when a coverage run reused files from a previous ordinary run. Our `test:coverage` command uses `--no-cache` so Jest compiles fresh with the extra counting code. Use that command before chasing missing tests. The report and stack can also point at lines of generated JavaScript. Look up the test by name if the line looks wrong.
+One detail matters in this setup. With MambaScript 2.0.3 and Jest 30.5.2 we saw **13 passes and zero coverage** when a coverage run reused files from a previous ordinary run. Our `test:coverage` command uses `--no-cache` so Jest compiles fresh with the extra counting code. Use that command before chasing missing tests. The report and stack can also point at lines of generated JavaScript. Look up the test by name if the line looks wrong.
 
 ![](checkpoint:cached)
 
@@ -286,13 +287,13 @@ For a promise, return it or use `waitForIt` in the test itself. An assertion ins
 
 ### It only passes alone
 
-Make each starting value, or **fixture**, fresh. Try an empty list inside each test or use `beforeEach` to create one. Use `afterEach` to restore a clock you replaced. `beforeAll` and `afterAll` are for work shared across the group, like opening and closing a connection. [Jest’s setup guide](https://jestjs.io/docs/29.7/setup-teardown) explains the order. Prefer a fixed date you supply to the function when you can. Midnight is an awkward time to debug yesterday’s test.
+Make each starting value, or **fixture**, fresh. Try an empty list inside each test or use `beforeEach` to create one. Use `afterEach` to restore a clock you replaced. `beforeAll` and `afterAll` are for work shared across the group, like opening and closing a connection. [Jest’s setup guide](https://jestjs.io/docs/setup-teardown) explains the order. Prefer a fixed date you supply to the function when you can. Midnight is an awkward time to debug yesterday’s test.
 
 ## Your turn
 
 ### Make a matcher sheet
 
-Try these two tests in `practice/matchers.spec.mamba` after creating `practice`. Run `npm test -- matchers`. Keep them as a [matcher reference](https://jestjs.io/docs/29.7/expect) or move the examples into `README.md` afterward. The counts below exclude these two.
+Try these two tests in `practice/matchers.spec.mamba` after creating `practice`. Run `npm test -- matchers`. Keep them as a [matcher reference](https://jestjs.io/docs/expect) or move the examples into `README.md` afterward. The counts below exclude these two.
 
 ```mamba
 it 'compares two receipts', ->
@@ -325,7 +326,7 @@ it 'sends one notice to the recipient', ->
 
 `0.1 + 0.2` comes out slightly above `0.3`. `toBeCloseTo` allows a small difference. Would you accept a “close enough” sign on a receipt?
 
-The second test passes a [recording function](https://jestjs.io/docs/29.7/mock-function-api) in place of a mail service. A **mock** lets us inspect the address and number of calls without sending anything. Make `deliver` call `send` twice. Which assertion fails? Restore it. Keep `deliver` real because that’s the decision we’re checking. We still have no evidence a mailbox received the notice.
+The second test passes a [recording function](https://jestjs.io/docs/mock-function-api) in place of a mail service. A **mock** lets us inspect the address and number of calls without sending anything. Make `deliver` call `send` twice. Which assertion fails? Restore it. Keep `deliver` real because that’s the decision we’re checking. We still have no evidence a mailbox received the notice.
 
 ### Try ten new claims
 

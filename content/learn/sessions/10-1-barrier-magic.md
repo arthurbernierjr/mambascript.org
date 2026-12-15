@@ -142,7 +142,7 @@ Check all three ignored paths came back. Only the account module crosses over. N
     "mongoose": "9.13.5"
   },
   "devDependencies": {
-    "mongodb-memory-server-core": "10.4.3",
+    "mongodb-memory-server-core": "12.0.0",
     "supertest": "7.3.2"
   }
 }

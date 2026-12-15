@@ -85,9 +85,12 @@ Expect `.env` to be ignored. Stop if Git tracks it. Use a shell without exported
 
 ```bash
 git switch -c add-tests
-npm install --save-dev --save-exact jest@29.7.0 supertest@7.3.2 mongodb-memory-server-core@10.4.3
+npm pkg set overrides.glob=14.0.6 overrides.minimatch=11.0.13
+npm install --save-dev --save-exact jest@30.5.2 supertest@7.3.2 mongodb-memory-server-core@12.0.0
 mkdir -p tests
 ```
+
+The hall has its own `package.json`, so it needs the same file matching tools as the dojo. The database helper starts a temporary MongoDB instance for the tests.
 
 If you’ve already created the branch, switch back with `git switch add-tests`. Keep the lockfile. The install you did in the practice project belongs to that project.
 
@@ -162,7 +165,7 @@ module.exports = {
 }
 ```
 
-Look at the two [setup options](https://jestjs.io/docs/29.7/configuration#setupfilesafterenv-array). Jest runs `tests/settings.mamba` first for each test file. Write that now.
+Look at the two [setup options](https://jestjs.io/docs/configuration#setupfilesafterenv-array). Jest runs `tests/settings.mamba` first for each test file. Write that now.
 
 ```mamba
 grab {randomBytes} from 'node:crypto'
@@ -242,7 +245,7 @@ afterAll ->
   return
 ```
 
-Read the [three hooks](https://jestjs.io/docs/29.7/setup-teardown) in order.
+Read the [three hooks](https://jestjs.io/docs/setup-teardown) in order.
 
 1. `beforeAll` starts one set for this file, connects, prepares the hall and waits for the listener. The library uses temporary disk space. It runs a real `mongod`.
 2. `beforeEach` asks [`hello`](https://www.mongodb.com/docs/manual/reference/command/hello/) for the set name. With the right database, host and name it clears just the four models. The indexes survive. The bare `return` discards the loop’s result.

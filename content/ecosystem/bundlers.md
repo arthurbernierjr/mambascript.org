@@ -75,7 +75,14 @@ The first command runs the source. The second prints the JavaScript the compiler
 
 ## Jest
 
-Install Jest with `npm install --save-dev jest@29`. In the practice folder’s root `package.json`, set the `test` script and add the `jest` property shown below. Keep the other properties and any other scripts.
+From the practice folder, pin the two packages that match file paths and install Jest.
+
+```bash
+npm pkg set overrides.glob=14.0.6 overrides.minimatch=11.0.13
+npm install --save-dev --save-exact jest@30.5.2
+```
+
+In the practice folder’s root `package.json`, set the `test` script and add the `jest` property shown below. Keep the other properties and any other scripts.
 
 ```json config
 {

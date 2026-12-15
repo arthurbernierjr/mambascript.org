@@ -4,7 +4,7 @@ section: docs
 tier: hard-parts
 description: Catch the difference between a number and a string, check a rejected promise, test two competing spends and decide what a sprint total can prove.
 sessions: [5.4, 7.1, 7.2, 7.4, 8.3, 12.3]
-go-deeper: ["Jest: Getting started — https://jestjs.io/docs/29.7/getting-started", "Jest: Expect — https://jestjs.io/docs/29.7/expect", "MDN: Testing — https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Testing", "Book: 10 Modularity"]
+go-deeper: ["Jest: Getting started — https://jestjs.io/docs/getting-started", "Jest: Expect — https://jestjs.io/docs/expect", "MDN: Testing — https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Testing", "Book: 10 Modularity"]
 ---
 # Testing with Jest
 
@@ -44,18 +44,19 @@ Here from [Guild Operations](/learn/8-3-guild-operations/)? Skip to [Can we take
 
 ### Give Jest a folder to search
 
-Use Bash and Node 24. Check `npm view mambascript@2.0.3 version` for `2.0.3` first. If it’s unavailable, skip the install. Both the [bottle race](#decide-what-a-passing-race-looks-like) and the [sprint exercise](#can-we-take-one-more-card) have examples you can run here. If you already have a disposable lab with MambaScript 2.0.3 and Jest 29.7.0 installed, compare its settings with the example below and use it for the tests. The first two suites run on your computer without starting a server. Start in a parent folder and pick an unused project name. Stop if `mkdir` fails.
+Use Bash and Node 24. Check `npm view mambascript@2.0.3 version` for `2.0.3` first. If it’s unavailable, skip the install. Both the [bottle race](#decide-what-a-passing-race-looks-like) and the [sprint exercise](#can-we-take-one-more-card) have examples you can run here. If you already have a disposable lab with MambaScript 2.0.3 and Jest 30.5.2 installed, compare its settings with the example below and use it for the tests. The first two suites run on your computer without starting a server. Start in a parent folder and pick an unused project name. Stop if `mkdir` fails.
 
 ```bash
 mkdir spend-lab && cd spend-lab
 npm init -y
 npm pkg set type=commonjs
 npm install --save-exact mambascript@2.0.3
-npm install --save-dev --save-exact jest@29.7.0
+npm pkg set overrides.glob=14.0.6 overrides.minimatch=11.0.13
+npm install --save-dev --save-exact jest@30.5.2
 mkdir src tdd
 ```
 
-Merge the following keys into `package.json`. Keep the dependency entries. Use one `scripts` object, replacing the starter `test` command.
+Jest uses file patterns to find your tests. The two `overrides` entries tell npm which versions of the pattern matchers to install. Keep them and the dependency entries when you merge these keys into `package.json`. Use one `scripts` object, replacing the starter `test` command.
 
 ```json
 {
@@ -73,7 +74,7 @@ Merge the following keys into `package.json`. Keep the dependency entries. Use o
 }
 ```
 
-Read [Jest’s configuration](https://jestjs.io/docs/29.7/configuration) in two steps.
+Read [Jest’s configuration](https://jestjs.io/docs/configuration) in two steps.
 
 1. **Discovery.** `testMatch` asks for files ending in `.spec.mamba` anywhere under this project’s `tdd` folder. `src/amount.mamba` won’t become a test by accident.
 2. **Loading.** When the test imports that file, `transform` sends both through `mambascript/jest`. In this CommonJS project the compiler handles `grab` and `share`. You don’t need a generated file beside the source.
@@ -155,7 +156,7 @@ Run `npm test -- --runInBand`. You should have eleven passes. Compare the two wa
 
 **Try it.** Replace `/not enough/` with `/empty/` just in the assertion. Run `npm test -- receipt --runInBand`. Look for the received message. Restore the pattern.
 
-[Jest waits for a promise you return](https://jestjs.io/docs/29.7/asynchronous). Here `waitForIt` makes the enclosing test asynchronous. If you remove it from the last line, MambaScript can still return the matcher’s promise implicitly. Move that line above a bare `return` and you’ve lost the wait. An assertion could now finish after the test. Keep the wait visible.
+[Jest waits for a promise you return](https://jestjs.io/docs/asynchronous). Here `waitForIt` makes the enclosing test asynchronous. If you remove it from the last line, MambaScript can still return the matcher’s promise implicitly. Move that line above a bare `return` and you’ve lost the wait. An assertion could now finish after the test. Keep the wait visible.
 
 ### What else came back?
 
@@ -279,7 +280,7 @@ Repeat the `> 1` mistake in `requireAmount` and run coverage again. The branch s
 
 ## Where it breaks
 
-**An ordinary run passes but coverage looks empty.** With Jest 29.7 and MambaScript 2.0.3 a file reused from the ordinary run can lack the extra counting code. Add `--no-cache` to the coverage command as above. If a line number looks impossible, match the failing name and received value to your source. The line may point into the generated JavaScript. In this CommonJS lab try `npx mamba --strict --bare --cjs --print src/amount.mamba | cat -n`. Compare the numbered output with the missing branch. In the course hall, use `app.mamba` in that command. Match the words around the condition too, since numbering can change between builds.
+**An ordinary run passes but coverage looks empty.** With Jest 30.5.2 and MambaScript 2.0.3 a file reused from the ordinary run can lack the extra counting code. Add `--no-cache` to the coverage command as above. If a line number looks impossible, match the failing name and received value to your source. The line may point into the generated JavaScript. In this CommonJS lab try `npx mamba --strict --bare --cjs --print src/amount.mamba | cat -n`. Compare the numbered output with the missing branch. In the course hall, use `app.mamba` in that command. Match the words around the condition too, since numbering can change between builds.
 
 **No tests found.** Check the working folder, the file suffix and `testMatch`. Run `npm test -- --listTests --runInBand` to see the paths Jest found.
 
@@ -339,7 +340,7 @@ In your sprint plan, name the evidence for each claim. A check against story IDs
 
 ## Go deeper
 
-- Read [Jest’s setup guide](https://jestjs.io/docs/29.7/getting-started) and [matcher reference](https://jestjs.io/docs/29.7/expect).
+- Read [Jest’s setup guide](https://jestjs.io/docs/getting-started) and [matcher reference](https://jestjs.io/docs/expect).
 - See [MDN’s testing overview](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Testing) for browser testing.
 - Review [Modularity](/book/10-modularity/) to choose what to expose for tests.
 - Consult the [compiler API](/docs/reference/#api), [environment variables](/docs/reference/#environment-variables), [error handling](/docs/hard-parts/error-handling-design/) and [asynchrony](/docs/hard-parts/asynchrony/).

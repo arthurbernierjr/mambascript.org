@@ -109,6 +109,8 @@ Use Node.js 24. This exercise uses MambaScript and Kofu 2.0.3. If npm reports `E
 
 We’ll use webpack so you can see the path from a source file to the browser and reuse it in the next few lessons. You can also start a separate app with the [Kofu starter](/ecosystem/kofujs/). That project supplies its own build and renders the opening page on the server. Here the first document gives us an empty place to mount the board.
 
+The HTML plugin uses a CSS selector parser to format build errors. The `npm pkg set` line tells npm to use the patched parser when it installs that plugin.
+
 ```bash
 cd ~/projects
 mkdir primer
@@ -116,7 +118,8 @@ cd primer
 git init -b main
 npm init -y
 npm install --save-exact mambascript@2.0.3 @codecomeup/kofu@2.0.3
-npm install --save-dev webpack@5 webpack-cli@7 webpack-dev-server@5 html-webpack-plugin@5
+npm pkg set overrides.css-select.css-what=8.1.0
+npm install --save-dev webpack@5 webpack-cli@7 webpack-dev-server@6.4.0 html-webpack-plugin@5
 mkdir src tools public
 printf 'node_modules/\n.build/\ndist/\n.env\n' > .gitignore
 ```
