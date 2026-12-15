@@ -64,7 +64,7 @@ build/
   test/                       the gates (below) and run.mamba, the `npm test` runner
 server.mamba                  Express 5: CSP, the sandboxed runner document, group redirects, clean URLs, 404
 scripts/screenshots.mamba     Playwright captures of one page per template at the three widths
-legacy/                       the 0.5.5 site, kept as it was
+legacy/                       the 0.5.5 source and assets, for historical reference
 ```
 
 Everything on a page comes from its registry source: a content file, a compiler document (`docs/reference.md`,
