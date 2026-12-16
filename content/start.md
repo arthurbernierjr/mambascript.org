@@ -121,7 +121,9 @@ forEvery order in orders
 
 ## Start a project
 
-In your practice folder, create a command-line project and run its greeting and test.
+**Using the playground?** Skip straight to [the shipping challenge](#the-next-five-minutes). You can finish it without creating a project.
+
+**In a terminal**, start in your practice folder. Create a command-line project and run its greeting and test.
 
 ```bash
 npx mamba init my-app
@@ -147,6 +149,13 @@ From the folder containing `hello.mamba`, run `npx mamba --strict -p hello.mamba
 
 ## The next five minutes
 
-Return to [Check all three orders in one run](#check-all-three-orders-in-one-run). Copy the `shipping` function and its loop into a fresh file or clear the playground first. This version takes numbers. The later blueprint example expects an `Order` with a method, so swapping numbers into that loop would fail.
+The shop is lowering the cutoff to $50. Will an order of exactly $50 qualify? Use the program that takes numbers. The blueprint loop calls `order.freeShipping()`, and a number has no such method.
 
-Set the cutoff to 50 and change the list to `[49, 50, 51]`. Predict the three answers, then check for `$5`, `free` and `free` in that order. Which part of the program would you change to offer free shipping only **above** 50? Check your prediction in the [playground](/examples/playground/), then read [Words instead of symbols](/docs/basics/words-instead-of-symbols/).
+- **Browser** — Clear the [playground](/examples/playground/).
+- **Terminal** — If you’re inside `my-app`, run `cd ..` to return to `mamba-practice`. Create an empty `shipping.mamba` there.
+
+Copy the whole `shipping` function **and its loop** from [Check all three orders in one run](#check-all-three-orders-in-one-run) into your empty editor. Use `total >= 50` and `[49, 50, 51]`. Predict each charge. Press **Run** in the playground or save the file and run `npx mamba shipping.mamba` in `mamba-practice`. Look for `$5`, `free`, `free`.
+
+Now change only `>=` to `>`. Which line will change? Run it again. You should see `$5`, `$5`, `free`. Only the $50 order changed. It meets “$50 or more” but falls short of “over $50”.
+
+Next, try [Words instead of symbols](/docs/basics/words-instead-of-symbols/).

@@ -10,21 +10,24 @@ Choose a file with a known caller and a repeatable test command. Keep the origin
 
 ```text
 Role: You maintain JavaScript and MambaScript in <project path>.
-Task: Port <source.js> to <target.mamba>. Run <test command> against the original first. Exercise the same callers and inputs against the port.
+Task: Run <test command> against <source.js> first. Keep that file intact. Port it to a separate <target.mamba> and repeat the command in isolation with the same callers and inputs.
 Tone: Explain each translation choice with a short example.
 Purpose: Callers should observe the same values, errors, property access and side effects.
-Output: Show the new file, a table of important translations, both test results and any unresolved differences. Include the output of `npx mamba --strict -p <target.mamba>`.
-Constraints: Preserve the original. JavaScript `===` maps to `is`. Test coercion before translating `==`. Use `forEvery item from items` for iterables. Check block scope, captured variables, getters, private fields and implicit returns where relevant. If a translation would change the public contract, flag it and leave the original in use.
+Output: Show the proposed file and a table of translation choices. Flag unsupported cases explicitly. Compare actual results side by side for both runs, including return values, exceptions and side effects. Include the output of `npx mamba --strict -p <target.mamba>`. Explain any skipped checks.
+Constraints: Map JavaScript `===` to `is`. Preserve any coercion the caller relies on. In JavaScript `'2' == 2` is true. In MambaScript `'2' is 2` is false.
+Use `forEvery item from items` for general iterables such as a Set. Check block scope, captured variables and implicit returns where relevant.
+Keep getter reads as properties. Requiring `obj.value()` breaks `obj.value`. Keep private fields inaccessible. Renaming one to `_value` still exposes it.
+Keep callers on the original until strict compilation and tests pass and behavior matches. Missing evidence, a failed check or an unresolved difference blocks the switch.
 ```
 
 ## Rubric
 
 | Check | Pass when |
 |---|---|
-| Same callers | The same tests exercise each version and compare visible outcomes. |
+| Same callers | Both runs show matching values, exceptions and side effects for the same callers and inputs. |
 | Edge cases | The comparison covers the risky constructs present in this file, such as mixed-type equality or a getter read. |
 | Interface | Existing property reads and calls still work. Private state stays private. |
-| Verification | The port compiles strictly. Any unresolved differences are identified before switching callers. |
+| Verification | Strict compilation and tests pass and behavior matches. Keep the original in use for any missing evidence, failed check or unresolved difference. |
 
 ## Related
 

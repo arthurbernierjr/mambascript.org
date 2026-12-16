@@ -216,9 +216,15 @@ renderMarkdownPage = (ctx, page, options = {}) ->
   }
 
 startItinerary = ->
-  stops = [['choose-where-to-run-it', 'Choose a playground or terminal'], ['a-first-program', 'Run your first program'], ['who-gets-free-shipping', 'Build your first blueprint'], ['start-a-project', 'Start your first app']]
+  # Keep the original progress key for readers who already checked off the blueprint.
+  stops = [
+    ['choose-where-to-run-it', 'Choose a playground or terminal']
+    ['a-first-program', 'Run your first program']
+    ['build-your-first-blueprint', 'Build your first blueprint', 'who-gets-free-shipping']
+    ['start-a-project', 'Start your first app (terminal only)']
+  ]
   rows = stops.map (s, i) ->
-    "<li><span class=\"stop-number\">0#{i + 1}</span><div><a href=\"##{s[0]}\">#{escapeHtml s[1]}</a><label><input type=\"checkbox\" data-start-step=\"#{s[0]}\"> I’ve done this</label></div></li>"
+    "<li><span class=\"stop-number\">0#{i + 1}</span><div><a href=\"##{s[0]}\">#{escapeHtml s[1]}</a><label><input type=\"checkbox\" data-start-step=\"#{s[2] ? s[0]}\"> I’ve done this</label></div></li>"
   "<section class=\"start-itinerary\" data-start-itinerary><h2 id=\"your-first-four-steps\">Your first four steps</h2><p>One small program, then something of your own. Your ticks stay on this browser.</p><noscript><p>Saving progress needs JavaScript; the links below still work.</p></noscript><ol>#{rows.join ''}</ol><div class=\"itinerary-foot\"><p data-start-status role=\"status\">0 of 4 complete</p><button type=\"button\" class=\"pill ghost\" data-start-reset>Clear progress</button></div></section>"
 
 renderPlainPage = (ctx, page) ->
