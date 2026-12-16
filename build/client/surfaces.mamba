@@ -77,3 +77,38 @@ initPacket = ->
 initItinerary()
 initChapters()
 initPacket()
+
+# The chapter prints predecessors from the goal back to the start.
+initBookRoute = ->
+  canvas = document.querySelector 'canvas[data-book-route]'
+  return unless canvas
+  ctx = canvas.getContext '2d'
+  return unless ctx
+  points = JSON.parse canvas.dataset.bookRoute
+  cell = canvas.width / 20
+  center = (n) -> (n + 0.5) * cell
+  ctx.fillStyle = '#11263c'
+  ctx.fillRect 0, 0, canvas.width, canvas.height
+  ctx.strokeStyle = '#30495e'
+  ctx.beginPath()
+  forEvery i in [1...20]
+    ctx.moveTo cell*i, 0
+    ctx.lineTo cell*i, canvas.height
+    ctx.moveTo 0, cell*i
+    ctx.lineTo canvas.width, cell*i
+  ctx.stroke()
+  ctx.beginPath()
+  forEvery [x, y] in points
+    ctx.lineTo center(x), center(y)
+  ctx.strokeStyle = '#74c9e3'
+  ctx.lineWidth = 3
+  ctx.stroke()
+  forEvery [x, y], i in points
+    last = i is points.length - 1
+    ctx.fillStyle = if i is 0 then '#ffce66' otherwise if last then '#62e6ab' otherwise '#d7f5ff'
+    ctx.beginPath()
+    ctx.arc center(x), center(y), (if last or i is 0 then 9 otherwise 5), 0, Math.PI * 2
+    ctx.fill()
+  return
+
+initBookRoute()

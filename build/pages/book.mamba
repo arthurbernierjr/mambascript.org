@@ -16,7 +16,7 @@ grab {compileBoth, describeError} from '../compiler'
 bookSource = (rel) ->
   sourceCard {
     attribution: "#{site.attributions.smooth} The MambaScript 2.0 port is the compiler repository's book/."
-    from: [{label: rel, href: "#{site.links.compiler}/blob/release/#{rel}"}, {label: 'Smooth CoffeeScript', href: 'https://autotelicum.github.io/Smooth-CoffeeScript/'}, {label: 'Eloquent JavaScript', href: 'https://eloquentjavascript.net/'}]
+    from: [{label: rel, href: "#{site.links.compiler}/blob/#{release.sourceCommit}/#{rel}"}, {label: 'Smooth CoffeeScript', href: 'https://autotelicum.github.io/Smooth-CoffeeScript/'}, {label: 'Eloquent JavaScript', href: 'https://eloquentjavascript.net/'}]
     license: 'CC BY 3.0 (adapted with attribution)'
     status: 'the chapter is a program; its prose travels in the comments'
   }
@@ -29,9 +29,28 @@ practiceSource = ->
     status: 'Web edition with a fresh practice folder and shared helpers'
   }
 
+release = require '../compiler-content/manifest.json'
+
+goals =
+  '00': 'Draw a pattern of circles on a canvas using an HTML template.'
+  '01': 'Add the numbers from 1 to 10 four ways and compare the results.'
+  '02': 'Build a staircase with loops and give hints for a guessed sum.'
+  '03': 'Read a failing property test and make a function remember a number.'
+  '04': 'Reconstruct the list of living cats from Aunt Emily’s emails.'
+  '05': 'Trigger a failure and check that the program releases a shared resource.'
+  '06': 'Turn a text file into HTML with headings, emphasis and footnotes.'
+  '07': 'Use A* to find a path over hills and trace it backwards on a grid.'
+  '08': 'Find out why a change to a base method lets an account exceed its limit.'
+  '09': 'Capture the parts of a date with a regular expression.'
+  '10': 'Design a module interface that keeps implementation details private.'
+  A1: 'Unpack values with patterns and destructuring.'
+  A2: 'Build a binary heap and pop the lowest scores first.'
+  A3: 'Compare the running times of several ways to add a list of numbers.'
+  A4: 'Use the safer web practice copier to make a fresh set of exercises. The original can overwrite your answers.'
+
 chapterDeck = (chapters) ->
   cards = chapters.map (p, i) ->
-    "<article class=\"chapter-leaf\" data-chapter=\"#{i}\"><span class=\"eyebrow bare\">CHAPTER #{escapeHtml p.chapter.num}</span><h3>#{escapeHtml p.title}</h3><p>A chapter you can read, run and change.</p><a class=\"pill primary\" href=\"#{p.url}\">Read this chapter #{icon 'arrow-right'}</a></article>"
+    "<article class=\"chapter-leaf\" data-chapter=\"#{i}\"><span class=\"eyebrow bare\">CHAPTER #{escapeHtml p.chapter.num}</span><h3>#{escapeHtml p.title}</h3><p>#{escapeHtml goals[p.chapter.num]}</p><a class=\"pill primary\" href=\"#{p.url}\">Read this chapter #{icon 'arrow-right'}</a></article>"
   "<section class=\"chapter-deck\" data-chapter-deck tabindex=\"0\" aria-label=\"Browse book chapters; use left and right arrow keys\"><h2 id=\"open-the-book\">Open the book</h2><div class=\"chapter-leaves\">#{cards.join ''}</div><div class=\"deck-controls\" hidden><button class=\"pill ghost\" type=\"button\" data-chapter-prev aria-label=\"Previous chapter\">#{icon 'arrow-left'}</button><span data-chapter-status role=\"status\"></span><button class=\"pill ghost\" type=\"button\" data-chapter-next aria-label=\"Next chapter\">#{icon 'arrow-right'}</button></div></section>"
 
 renderBookIndex = (ctx, page) ->
@@ -43,23 +62,69 @@ renderBookIndex = (ctx, page) ->
   renderMarkdownPage ctx, page, {
     file: sources.BOOK_README
     markdown: U.read(sources.BOOK_README)
-      .replace 'From the root of the compiler repository:', '''Use the [compiler release branch](https://github.com/arthurbernierjr/mambascript/tree/release) for the chapters and their shared prelude. If you already have that checkout, enter its root and start at `npm ci`.
+      .replace /The chapters are programs:[\s\S]*?along in the comments\./, 'Each chapter is a complete program. Individual panels may need earlier definitions, including answers to exercises. The prose travels in the comments.'
+      .replace /From the root of the compiler repository:[\s\S]*?(?=Without `SMOOTH_LIVE`)/, """
+You’ll need Git, Node.js and npm. The npm package leaves out `book/`.
+Get the [#{release.compilerVersion} compiler checkout](#{site.links.compiler}/tree/#{release.sourceCommit})
+with the chapters, prelude and data. Run these commands in a terminal, starting
+in a folder where you want a new copy.
 
-    git clone --branch release https://github.com/arthurbernierjr/mambascript.git
-    cd mambascript
-    npm ci
-    bin/mamba book/src/01-Introduction.mamba
+```sh
+git clone --branch release #{site.links.compiler}.git
+cd mambascript
+git checkout #{release.sourceCommit}
+npm ci
+```
 
-Look for four sums of 55. The loops and reductions all add the same ten numbers. Run each chapter as a whole file. Later examples can depend on a function inside an earlier solution. For a fresh practice copy, use the [web edition of Appendix A4](/book/a4-no-solutions/). The original copier can overwrite earlier work.
+Stay in the checkout root for the rest of the book. Leave `SMOOTH_LIVE`
+unset for scripted answers and runs that start no servers. Try Introduction first.
 
-Next, run Functions. A counterexample for a negative exponent is part of this lesson. Ask why multiplying twice in opposite directions gives different answers.'''
-      .replace /Every chapter prints[\s\S]*?(?=Without `SMOOTH_LIVE`)/, '''Use the default settings to follow the recorded output. A prompt takes its scripted answer even at a keyboard. To answer the arithmetic question yourself, try this command.
+```sh
+bin/mamba book/src/01-Introduction.mamba
+```
 
-    SMOOTH_LIVE=1 bin/mamba book/src/02-BasicCoffeeScript.mamba
+Look for four sums of 55. The loops and reductions all add the same ten numbers.
+For fresh exercises, use the [safer web practice copier in A4](/book/a4-no-solutions/).
+The original copier can overwrite earlier work.
 
-Leave live mode off for the historical WebSocket examples. Their protocol predates current browsers.
+Next, Functions deliberately asks QuickCheck to test a claim that fails.
+For a base of 2 and exponent −1, the loop multiplies once and returns 2.
+The reciprocal should be 0.5. This counterexample tells you where the
+function breaks, even with a working installation. The test with small
+nonnegative integers passes.
 
-'''
+```sh
+bin/mamba book/src/03-Functions.mamba
+```
+
+For live input, first download the [chapter 02 web edition](/book/02-basic-mambascript/)
+to `book/src/02-web.mamba`. Use a terminal with interactive standard input.
+Live mode enables real randomness and can start servers in other chapters.
+Keep it off for the historical WebSocket sketches.
+
+```sh
+SMOOTH_LIVE=1 bin/mamba book/src/02-web.mamba
+```
+
+""" + '\n\n'
+      .replace /`tdd\/book\/chapters\.spec\.mamba`[\s\S]*?(?=The chapters are also clean)/, '''
+Run the book tests from the root of an **untouched checkout**. If you’ve
+already downloaded or edited examples, keep your work in place. Repeat the
+[checkout and installation steps](#running-a-chapter) from a different empty
+folder and run the command below in that new checkout.
+
+`tdd/book/chapters.spec.mamba` runs every `.mamba` file directly in `book/src/`
+through both parsers with `TZ=UTC` and colors off. Each file needs a matching
+`book/expected/<chapter>.txt`. Extra files such as `02-web.mamba`,
+`03-web.mamba`, `06-web.mamba` and `04-guarded.mamba` have no matching
+snapshots, so the suite will fail if they’re present. Leave the recorded
+snapshots intact. Compare those experiments with the results on their web pages.
+
+```sh
+npx jest tdd/book
+```
+
+''' + '\n\n'
     keepTitle: yes
     eyebrow: 'BOOK · SMOOTH MAMBASCRIPT'
     chips: [chip("#{chapters.length} chapters"), chip('CC BY 3.0', 'yellow')]
@@ -74,59 +139,114 @@ Leave live mode off for the historical WebSocket examples. Their protocol predat
 # on the names learned here, so specify those names before the reveal.
 questions =
   1: "Predict (4 >= 6 or 'grass' isnt 'green') and not (12 * 2 is 144 and yes). Replace each comparison with a truth value. Which part makes the left side true?"
-  2: 'Start at 1. Use a while loop to double the result ten times. Which value represents two to the tenth power?'
+  2: 'Start at 1. Use a while loop to double the result ten times. Check that you get 1024.'
   3: 'Use a while loop to draw a staircase ten lines high. Start with one # and add one more on each line.'
-  4: 'Rewrite the last two programs with forEvery. Which endpoint gives exactly ten passes?'
-  5: 'Ask for the sum of 2 and 2. Give a different hint for 3 or 5 than for a more distant guess. The prompt returns text. What happens if you compare it to a number?'
+  4: 'Rewrite both while loops with forEvery. Check for 1024 and a staircase with ten lines.'
+  5: "Ask for 2 + 2. Confirm '4', give a hint for '3' or '5' and suggest a counting strategy for empty or distant guesses. The default answer is empty. Compare text with text because is never converts the string '4' to a number."
   6: 'Choose a number from 1 to 6. Simulate rolling a die until that number appears. Count the winning roll too.'
   7: 'Write absolute to return the distance of a number from zero. Try −144, 0 and 144. Which two inputs should give the same result?'
   8: 'Write intensify so positive and negative values move two units farther from zero. Leave zero alone.'
-  9: 'Write greaterThan so greaterThan 10 returns a function. Call that function with 9, 10 and 11. Only the last call should succeed.'
-  10: 'Make a set of cat names using object keys. Add White Fang, remove Spot and test whether Asoka belongs to it.'
+  9: "Write greaterThan so greaterThan 10 returns a function. Call it with 9, 10 and 11. Expect false, false and true."
+  10: "Use object keys to make a set containing Spot. Add White Fang and remove Spot. Testing for Asoka should give false."
   11: 'Write range so range 4 produces the five numbers from zero through four in order.'
-  12: 'Join three strings with spaces, then split them apart. Can you choose a third string that gives you four pieces back?'
-  13: 'Write startsWith to test a prefix. Try born at the start and in the middle of a sentence. Save the function for the next examples.'
-  14: 'Write catNames to return the names after the colon in a birth announcement. Split White Fang, Spot into two names and keep the helper for the living cats list.'
-  15: 'Write extractDate for a paragraph starting with born followed by a date in DD/MM/YYYY form. Which month number does the Date constructor expect for January?'
-  16: 'Write between to extract the text inside two delimiters. Try the text inside the parentheses of a birth announcement.'
-  17: 'Write formatDate to print the first day of 2000 as 01/01/2000. Pad the month and day separately.'
-  18: 'Write oldestCat to find the earliest birth among cats with no recorded death. What should happen if every cat has died?'
-  19: 'Extend range to take one or two arguments. Compare range 4 with range 2, 4. Include the last number in both results.'
-  20: 'Add the elements of a list with sum. Check that 1, 10 and 100 give 111. What should an empty list give?'
+  12: "Join ['a', 'b', 'c d'] with spaces, then split on spaces. Can you explain why the result is ['a', 'b', 'c', 'd']?"
+  13: "Write startsWith(string, pattern) to return a Boolean. Expect true for ('rotation', 'rot') and false for ('rotation', 'ion'). Keep it for String boundaries."
+  14: "Write catNames(paragraph) to return the names after the colon. For 'born 20/09/2004 (mother Yellow Bess): Doctor Hobbles the 2nd, Noog' expect ['Doctor Hobbles the 2nd', 'Noog']."
+  15: "Write extractDate(paragraph) to return a Date. For 'died 27-04-2006: Black Leclère' expect 2006-04-27 at midnight UTC when running with TZ=UTC. Date counts months from zero."
+  16: "Write between(string, start, end) to find the first end delimiter after the start. For ('bu ] boo [ bah ] gzz', '[ ', ' ]') expect 'bah'."
+  17: "Write formatDate(date) to print January 1, 2000 as 01/01/2000. Pad both day and month."
+  18: "Write oldestCat(data) to find the oldest living cat. Expect Bugeye for catData and undefined when no living cats remain."
+  19: "Extend range to accept one or two arguments. Expect [0, 1, 2, 3, 4] for range 4 and [2, 3, 4] for range 2, 4."
+  20: "Write sum(numbers). Both sum [1..10] and sum range 1, 10 should give 55. Check that an empty list gives 0."
   21: 'Use a running total to implement countZeroes. A second zero must increase the total again. Try a list with no zeroes too.'
   22: 'Write processParagraph. Strip the leading percent signs. Two signs mean an h2 heading and no signs mean a paragraph. Return the type and remaining text.'
-  23: 'Split the text A *small* cat into three fragments. Label the middle one emphasised. Then handle a note enclosed in braces. Keep splitParagraph for the next step.'
-  24: 'Use tag to build an image element with a src attribute and no children. Try a relative path to an ostrich picture.'
-  25: 'Write renderFragment. Return ordinary text as text, wrap emphasis in a tag and turn a numbered reference into a footnote link.'
+  23: "Keep map and reduce. Write splitParagraph(text) to return fragments with type and content. For 'A *small* cat' expect normal 'A ', emphasised 'small', then normal ' cat'. Preserve those spaces. Braces mark a note, so '{note}' gives footnote 'note'. Keep splitParagraph for processParagraph and the numbered references."
+  24: 'Write image(src). Use tag to return an img element with an empty list of children and a src attribute set to the supplied path. Keep image for “View rendered HTML”. Look for <img src="../img/ostrich.jpg"/> in the printed document.'
+  25: "Write renderFragment(fragment). For a 'normal' fragment, return fragment.content as plain text. For 'emphasised', return an em tag with that text as its only child. For 'reference', pass fragment.number to footnote and return the linked number it builds. Then write renderParagraph(paragraph). Use paragraph.type as the tag name and map renderFragment over paragraph.content to get the children in order. Keep both helpers for renderFile in “View recluse file”."
   26: 'Write makeRoads to accept a starting town followed by pairs of destinations and distances. How many roads should two pairs create?'
   27: 'Write _filter to keep only the elements that pass a test. Keep their original order and leave the source array alone.'
   28: 'Use possibleRoutes to write shortestRoute. Compare route lengths as you go. Which route wins if two have equal length?'
-  29: 'Write possibleDirections on the 20 by 20 map. Include diagonal steps. How many neighbors should a corner have?'
-  30: 'Estimate the distance between two points without hills. Each diagonal costs 141 and each straight step costs 100. How many diagonals can you use from (3, 3) to (9, 6)?'
-  31: 'Index the best route to a point by both coordinates. Implement makeReachedList, storeReached and findReached. Check two different points in the same column.'
+  29: "Use point and addPoints to write possibleDirections(from) on a 20×20 grid. Move one step, including diagonals, without staying put. Both coordinates must stay between 0 and 19. Expect three neighbors at (0, 0)."
+  30: "Write estimatedDistance(a, b) for a flat grid. A diagonal costs 141 and a straight step costs 100. From (3, 3) to (9, 6), three diagonals and three straight steps should cost 723."
+  31: "Implement makeReachedList(), storeReached(list, point, route) and findReached(list, point). Store different routes at (2, 3) and (2, 4). Check that each lookup returns its own route and an unseen point gives missing."
   32: 'Set birth to “born 15/11/2003 (mother Spot): White Fang”. Find the starting index of the DD/MM/YYYY pattern. Keep birth for the repetitions example.'
   33: 'Build a pattern for the sample email addresses. Which punctuation do the examples allow? Try a longer domain suffix to find a limit of the exercise.'
   34: 'Capture day, month and year separately in extractDate. Accept one or two digits for day and month. Try a string with no date.'
   35: 'Escape an ampersand, a double quote and both angle brackets in escapeHTML. What goes wrong if the replacement for ampersands runs last?'
 
-# The transcript belongs to a specific program. Put corrections and
-# experiments beside it so a reader can distinguish the two.
 readingNotes =
-  '02': 'In the rounding example, bind total = p+p+p+p+p+p. Test Math.abs(total - 2) < 1e-15. The printed chain can compare a Boolean to the upper bound and accept zero. Check both 0 and 1/3. The practice prompts use scripted input until you set SMOOTH_LIVE=1 for this chapter.'
-  '03': 'Read the failing power test as a clue. A descending range multiplies once for −1 instead of taking the reciprocal. Limit this version to nonnegative integer exponents. In makeAddFunction, return (number) -> number + amount directly to leave the earlier add binding alone.'
-  '04': 'Keep startsWith and catNames in scope. Later sections call them even if you left the answers closed. To compare dates with the transcript, run the chapter with TZ=UTC.'
-  '05': 'Try replacing the processing step with panic “Printer offline” using straight quotes. Call processThing inside attempt, catch the error with onFail and print currentThing afterward. Which version releases the shared slot?'
-  '06': 'Before the paragraph loops, define handleParagraph = (line) -> present line and put one two-line message in mailArchive. Both versions should print both lines. Test lessthan on equal numbers. Negating greater-than includes equality. Use (a, b) -> a < b for strict comparison.'
-  '07': 'Follow the printed route. The queue ranks each path by cost so far plus estimated distance left. Follow predecessor links backward to reconstruct the winner. The canvas is a historical sketch. Its early WebSocket protocol and browser logging call do not work in current browsers. Leave live mode off.'
+  '02': 'The web edition tests rounding at zero too and gives new feedback in exercise 5. The archived chapter has different feedback.'
+  '03': 'The web edition keeps the original two-argument add for the timer. It prints an extra 27 and tests two more inputs in exercise 9.'
+  '04': 'TZ=UTC makes local date constructors, offsets and timestamps match the transcript. The original intentionally fails a test before counting the cats.'
+  '06': 'Keep 06-Quote.html and 06-RecluseFile.text alongside the program. This web edition prints both lines of an email twice and checks equality in the comparisons.'
+  '07': 'Leave SMOOTH_LIVE unset. Compare the Show route output with the diagram on this page. The final server instructions belong to a historical sketch.'
   '09': 'Why did the filter catch grapes? It contains ape. Add word boundaries around the animal name and compare grapes with an isolated ape.'
+
+routeDiagram = (expected) ->
+  block = expected.split('--- Show route ---\n')[1].split('--- Multiple routes ---')[0]
+  points = block.trim().split('\n').map (line) ->
+    match = /^\{ x: (\d+), y: (\d+) \}$/.exec line
+    panic make Error 'Unexpected route point' unless match
+    [Number(match[1]), Number(match[2])]
+  label = ("(#{x}, #{y})" forEvery [x, y] in points).join ' → '
+  """
+  <figure class="book-route">
+    <canvas width="600" height="600" data-book-route="#{escapeHtml JSON.stringify(points)}" role="img" aria-label="Show route, goal to start. #{escapeHtml label}"></canvas>
+    <figcaption>Show route · #{points.length} points on a 20×20 grid. Follow the <code>from</code> links backwards from the gold goal (19, 19) through (11, 8) to the green start (0, 0). The chapter prints the points in that order.</figcaption>
+  </figure>
+  <p>Multiple routes below shows two separate legs through (11, 17). Each prints backwards from its own destination.</p>
+  """
+
+experiments =
+  '05':
+    marker: '--- Keyword regardless ---'
+    file: 'cleanup.mamba'
+    before: 'The chapter’s successful run prints “Processing the thing” and then null. What happens if the work fails?'
+    code: '''
+      currentThing = nothing
+      processThing = (thing) ->
+        currentThing = thing
+        attempt
+          panic 'Printer offline'
+        regardless
+          currentThing = nothing
+
+      attempt
+        processThing 'report'
+      onFail error
+        present 'Caught: ' + error.message
+      present currentThing
+      '''
+    after: 'Expect “Caught: Printer offline” and then <code>null</code>, the printed value of <code>nothing</code>. A panic skips ordinary cleanup after the failed step. Here <code>regardless</code> clears the slot before the caller catches the error.'
+  '08':
+    marker: "Object::hasOwnProperty.call(obj, 'foo')"
+    file: 'length.mamba'
+    before: 'The results are true, false, false. The object owns <code>foo</code> and enumeration includes it. It inherits the <code>__proto__</code> accessor, so ownership fails. The combined check is also false because it stops at that failed ownership test.'
+    code: '''
+      items = []
+      present Object::hasOwnProperty.call(items, 'length')
+      present Object::propertyIsEnumerable.call(items, 'length')
+      '''
+    after: 'This extra example prints <code>true</code> then <code>false</code>. The array owns <code>length</code>, but enumeration skips it. The inherited accessor failed the first test already.'
+
+experimentPanel = (example) ->
+  {file, code, before, after} = example
+  compileBoth code, {file, modules: 'cjs'}
+  html = waitForIt highlightToLines code, 'mamba'
+  panel = codePanel {lang: 'mamba', html, code, title: file}
+  "<p>#{before}</p><p>For a separate experiment, save this as <code>#{file}</code> in the checkout root and run <code>bin/mamba #{file}</code>.</p>#{panel}<p>#{after}</p>"
 
 renderChapterPage = (ctx, page) ->
   c = page.chapter
   chapter = readChapter c.name
   rel = "book/src/#{c.name}.mamba"
+  edition = chapter.download
+  program = if edition then "book/src/#{edition}" otherwise rel
+  command = (if c.num is '04' then 'TZ=UTC ' otherwise '') + "bin/mamba #{program}"
+  example = experiments[c.num]
   # The chapter compiles as one program, strictly, with both parsers.
   attempt
-    whole = compileBoth chapter.source, {file: rel, modules: 'cjs'}
+    whole = compileBoth chapter.source, {file: program, modules: 'cjs'}
   onFail e
     d = describeError e, chapter.source, rel
     panic make Error("#{rel}: the chapter does not compile (#{e.parser} parser)\n#{d.text}")
@@ -159,14 +279,35 @@ renderChapterPage = (ctx, page) ->
       parts.push "<details class=\"solution\" id=\"exercise-#{seg.exercise}\"><summary>#{icon 'chevron'}Show the solution to exercise #{seg.exercise}</summary>#{panel}</details>"
     otherwise
       parts.push panel
-  expected = if chapter.expected? then "<section class=\"expected\" id=\"what-it-prints\"><h2 id=\"what-this-chapter-prints\">What this chapter prints<a class=\"h-anchor\" href=\"#what-this-chapter-prints\" aria-label=\"Link to this section\">#</a></h2><p>Run it from the compiler repository: <code>mamba #{escapeHtml rel}</code>. The output is pinned by the book's test suite (<code>book/expected/#{escapeHtml c.name}.txt</code>).</p>#{codePanel {lang: 'text', html: (waitForIt highlightToLines chapter.expected, 'text'), code: chapter.expected, readonly: yes, title: "#{c.name}.txt"}}</section>" otherwise ''
+      if example? and seg.code.includes example.marker
+        parts.push waitForIt experimentPanel example
+        codeCount += 1
+      if c.num is '07' and seg.code.includes '--- Show route ---'
+        parts.push routeDiagram chapter.expected
+  transcript = "Run <code>#{escapeHtml command}</code> from the compiler checkout. The book tests compare the output with <code>book/expected/#{escapeHtml c.name}.txt</code>."
+  if edition
+    transcript = "Default output of the web edition, <code>#{escapeHtml command}</code>. The compiled JavaScript below uses the same download. The source credit links to the archived original."
   if c.num is 'A4'
-    expected = expected.replace /<p>Run it from the compiler repository:[\s\S]*?<\/p>/, '<p>With no directory argument, <code>bin/mamba practice.mamba</code> prints this reminder and writes no files. The source link below points to this web edition.</p>'
-  compiled = "<section class=\"compiled\" id=\"compiled\"><h2 id=\"the-compiled-javascript\">The compiled JavaScript<a class=\"h-anchor\" href=\"#the-compiled-javascript\" aria-label=\"Link to this section\">#</a></h2><p>The whole chapter, compiled with <code>mamba -c --bare --strict</code>; both parsers produce #{if whole.identical then 'this same' otherwise 'equivalent'} output.</p>#{codePanel {lang: 'javascript', html: jsHtml, code: whole.js, readonly: yes, title: "#{c.name}.js"}}</section>"
+    transcript = 'With no directory argument, <code>bin/mamba practice.mamba</code> prints this reminder and writes no files. The source link below points to this web edition.'
+  if c.num is '07'
+    transcript += ' The last lines describe the obsolete server. Leave live mode off.'
+  basename = if edition then edition.slice(0, -6) otherwise if c.num is 'A4' then 'practice' otherwise c.name
+  expected = ''
+  if chapter.expected?
+    output = codePanel {lang: 'text', html: (waitForIt highlightToLines chapter.expected, 'text'), code: chapter.expected, readonly: yes, title: "#{basename}.txt"}
+    expected = "<section class=\"expected\" id=\"what-it-prints\"><h2 id=\"what-this-chapter-prints\">What this chapter prints<a class=\"h-anchor\" href=\"#what-this-chapter-prints\" aria-label=\"Link to this section\">#</a></h2><p>#{transcript}</p>#{output}</section>"
+  compiled = "<section class=\"compiled\" id=\"compiled\"><h2 id=\"the-compiled-javascript\">The compiled JavaScript<a class=\"h-anchor\" href=\"#the-compiled-javascript\" aria-label=\"Link to this section\">#</a></h2><p>The whole chapter, compiled with <code>mamba -c --bare --strict</code>; both parsers produce #{if whole.identical then 'this same' otherwise 'equivalent'} output.</p>#{codePanel {lang: 'javascript', html: jsHtml, code: whole.js, readonly: yes, title: "#{basename}.js"}}</section>"
   headings.push {level: 2, text: 'What this chapter prints', id: 'what-this-chapter-prints'} if chapter.expected?
   headings.push {level: 2, text: 'The compiled JavaScript', id: 'the-compiled-javascript'}
   toggle = if exercises then "<div class=\"solutions-bar\"><span>#{U.plural exercises, 'exercise'} with a solution.</span><button type=\"button\" class=\"pill ghost small\" data-toggle-solutions aria-pressed=\"false\">Show all solutions</button></div>" otherwise ''
   intro = "<p class=\"book-intro\">#{escapeHtml site.attributions.smooth}</p>"
+  if c.num in ['02', '03', '04', '05', '06', '07', '08']
+    intro += "<p>Follow the <a href=\"/book/#running-a-chapter\">checkout and installation steps</a>. "
+    if edition
+      asset = "/assets/src/book/#{edition}"
+      U.write path.join(sources.PUBLIC, asset), chapter.source
+      intro += "Save the <a download=\"#{edition}\" href=\"#{asset}\">complete web edition with solutions</a> as <code>#{program}</code> beside the original chapter. "
+    intro += "From the checkout root, run <code>#{command}</code> with <code>SMOOTH_LIVE</code> unset. Run the entire file so earlier definitions and answers are available.</p>"
   html = renderDoc ctx, {
     page
     eyebrow: "BOOK · #{if /^A/.test(c.num) then 'APPENDIX' otherwise 'CHAPTER'} #{escapeHtml c.num}"

@@ -5,29 +5,29 @@
 #
 # **Protect your work.** The original 2.0.4 script can overwrite earlier
 # attempts and skip the prelude. This web edition refuses to reuse a folder.
-# In a checkout of the MambaScript repository with dependencies installed,
-# save the entire listing as `practice.mamba` at the repository root. Run
-# `bin/mamba practice.mamba book/src` from there.
+# Follow the [checkout and installation steps](/book/#running-a-chapter).
+# Save the listing as `practice.mamba` at the checkout root.
+# Run `bin/mamba practice.mamba` there to see the usage without creating files.
+# Then run `bin/mamba practice.mamba book/src` to copy the prelude, chapter
+# data and exercises. Each stop keeps the indentation of its opening marker.
 #
 # Look for `book/src-no-solutions`. Open chapter 02 and search for
 # “Replace this line”. Each stop keeps the chapter from continuing into
 # code that needs your answer. Replace one stop at a time, save the file
 # and try `bin/mamba book/src-no-solutions/02-BasicCoffeeScript.mamba`.
 # Keep your first attempt. If you want another set, move your practice
-# folder to a different name before you run the copier again.
+# folder to an unused name before you run the copier again.
 grab fs from 'node:fs'
 grab path from 'node:path'
 
-# stripSolutions keeps both exercise markers. Match the indentation of
-# the opening marker so a stop inside a function stays inside the function.
 stripSolutions = (source) ->
   lines = []
   solving = no
   forEvery line in source.split '\n'
-    start = /^(\s*)present ['"]--- Exercise \d+ ---['"]/.exec line
+    start = /^(\s*)present ['"]--- Exercise (\d+) ---['"]/.exec line
     if start
       lines.push line
-      lines.push start[1] + 'process.exit() # Replace this line with your solution'
+      lines.push start[1] + 'process.exit() # Replace this line with your solution to exercise ' + start[2]
       solving = yes
     otherwise
       solving = no if /^\s*present ['"]--- End of Exercise ---['"]/.test line
@@ -35,8 +35,6 @@ stripSolutions = (source) ->
   panic make Error 'An exercise has no end marker.' if solving
   lines.join '\n'
 
-# makePractice copies the helpers first. Chapter 02 needs them even
-# before it reaches the first exercise. Only a fresh directory is safe.
 makePractice = (folder) ->
   source = path.resolve folder
   target = path.join source, '..', 'src-no-solutions'

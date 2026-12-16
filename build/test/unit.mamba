@@ -13,7 +13,7 @@ grab {liveScript} from '../pages/learn'
 grab {sources, compilerFile} from '../sources.config'
 grab {parseFrontmatter} from '../parsers/frontmatter'
 grab {outline, section, shiftHeadings, tables} from '../parsers/sections'
-grab {parseChapter} from '../parsers/book'
+grab {parseChapter, readChapter} from '../parsers/book'
 grab {fenceLines, parseInfo, renderMarkdown} from '../parsers/markdown'
 grab {parseRegistry, groupRedirects} from '../registry'
 grab {compileBlock, describeError, explainFailure, WRAPPERS, compileBoth, allowKey, allowedReason} from '../compiler'
@@ -69,6 +69,39 @@ test 'book: prose from comments, code segments, exercise solutions marked, title
   assert.equal segments[0].text, 'Prose one.'
   assert.equal segments[3].exercise, 1
   assert.ok segments[3].code.includes('y = 2')
+
+test 'book: indented comments, nested functions and template selectors stay in their panels', ->
+  panel = (name, marker) ->
+    segment = readChapter(name).segments.find (s) -> s.code?.includes marker
+    assert.ok segment?, marker
+    segment.code
+  assert.match panel('04-DataStructures', 'the first e-mail'), /  # and so on \.\.\.\n\}/
+  cleanup = panel '05-ErrorHandling', '--- Keyword regardless ---'
+  assert.equal cleanup.match(/processThing = \(thing\)/g).length, 2
+  assert.equal cleanup.match(/# do complicated processing/g).length, 2
+  assert.ok cleanup.includes '  regardless\n    currentThing = nothing'
+  html = panel '06-FunctionalProgramming', 'renderHTML ='
+  forEvery item in ['renderAttributes =', 'render =', '# Text node', '# Empty tag', '# Tag with content', 'forEach element.content, render', "pieces.join ''"]
+    assert.ok html.includes(item), item
+  template = panel '07-Searching', 'webpage = kup.render'
+  assert.match template, /#background \{[\s\S]+#drawCanvas \{[\s\S]+canvas id: 'drawCanvas'/
+  copier = readChapter('A4-NoSolutions').segments.filter (s) -> s.kind is 'code'
+  assert.equal copier.length, 1
+  assert.match copier[0].code, /grab fs[\s\S]+stripSolutions =[\s\S]+makePractice =[\s\S]+if process.argv/
+
+test 'book: web editions update both the copyable sections and their output', ->
+  basics = readChapter '02-BasicCoffeeScript'
+  assert.match basics.source, /Math.abs\(total - 2\) < 1e-15/
+  assert.match basics.expected, /--- Rounding errors ---\ntrue\nfalse\ntrue\nfalse/
+  assert.match basics.expected, /Count two pairs/
+  functions = readChapter '03-Functions'
+  assert.match functions.source, /makeAddFunction = \(amount\) ->\n  \(number\) ->/
+  assert.match functions.expected, /--- Synthesized function ---\n9\n27/
+  assert.match functions.expected, /--- Exercise 9 ---\nfalse\nfalse\ntrue/
+  functional = readChapter '06-FunctionalProgramming'
+  assert.match functional.expected, /First line\nSecond line\nFirst line\nSecond line/
+  assert.equal functional.source.match(/present notGreaterThan 5, 5/g).length, 2
+  assert.doesNotMatch functional.source, /takeNormalAlternative|stopServer\(\)/
 
 test 'markdown: fence lines are file lines even after front matter; info strings parse', ->
   md = '---\ntitle: x\n---\n\n```mamba fragment\na = 1\n```\n\ntext\n\n```js\n1\n```\n'

@@ -1611,3 +1611,5 @@ button:disabled{opacity:.4;cursor:default}
 .window-steps.stake-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
 .window-steps.stake-steps label{text-align:center;padding:.25rem;line-height:1.25;font-size:clamp(.78rem,3cqi,1.1rem)}
 .stake-steps .window-frame{overflow-wrap:anywhere}
+
+.book-route canvas{display:block;max-width:100%;height:auto;margin-block:1rem;border-radius:8px}

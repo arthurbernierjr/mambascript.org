@@ -1,0 +1,188 @@
+# Apply the web edits before splitting panels or compiling the complete
+# download. Fail the build if an upstream passage changes unexpectedly.
+grab site from '../site.config'
+
+webEdition = (name, source, expected) ->
+  revise = (text, pattern, replacement, count) ->
+    unless text.match(pattern)?.length is count
+      panic make Error "Check the web edition of #{name} against #{pattern}"
+    text.replace pattern, replacement
+  edit = (pattern, replacement, count = 1) ->
+    source = revise source, pattern, replacement, count
+  record = (pattern, replacement) ->
+    expected = revise expected, pattern, replacement, 1
+
+  consider name
+    when '02-BasicCoffeeScript'
+      edit /^present 2-1e-15 .*$/gm, '''
+        closeToTwo = (p) ->
+          total = p+p+p+p+p+p
+          Math.abs(total - 2) < 1e-15
+        present closeToTwo p
+        present closeToTwo 0
+        '''
+      edit /^# Rounding errors accumulate/gm, '''
+        # Six copies of one third come close enough to 2 to pass this test.
+        # Zero fails. In the original chain the first comparison produced a Boolean.
+        # Comparing that with the upper bound converted it to 0 or 1, both below
+        # the bound. Even zero passed.
+        #
+        # Rounding errors accumulate
+        '''
+      edit /^# When nobody is at the keyboard .*$/gm, '''
+        # The prelude supplies scripted answers by default, even at a keyboard.
+        # To answer yourself, run `SMOOTH_LIVE=1 bin/mamba book/src/02-web.mamba`
+        # from the checkout root in a terminal with interactive standard input.
+        # Redirected input still selects the defaults.
+        '''
+      edit /^answer = waitForIt prompt 'You![\s\S]*?(?=^present '--- End of Exercise)/gm, '''
+        answer = waitForIt prompt 'What is 2 + 2?', ''
+        if answer is '4'
+          present 'Correct! Two pairs make four.'
+        otherwise if answer is '3' or answer is '5'
+          present 'Just one away. Try again.'
+        otherwise
+          present 'Count two pairs, one item at a time.'
+        ''' + '\n'
+      record /^--- Rounding errors ---\ntrue\nfalse\ntrue\n7$/gm, '--- Rounding errors ---\ntrue\nfalse\ntrue\nfalse\n7'
+      record /^--- Exercise 5 ---\n[\s\S]*?(?=^--- End of Exercise)/gm, '--- Exercise 5 ---\nWhat is 2 + 2? \n> \nCount two pairs, one item at a time.\n'
+    when '03-Functions'
+      edit /^# Small whole numbers only:[^\n]*\n# hold every integer.*$/gm, '''
+        # The first power property deliberately fails. Read `shrinkedArgs=2,-1,2,0.5`
+        # as base 2, exponent −1, computed 2 and expected 0.5. The descending
+        # range `[0...-1]` visits 0 once. Multiplying once gives 2, while a
+        # negative power needs the reciprocal, 1/2.
+        #
+        # The next property passes. Both generators choose integers from 0 through 11
+        # because `arbRange` excludes 12. This avoids negative exponents and also
+        # a separate problem with large results. Beyond 2^53 a Number cannot
+        # represent every integer exactly.
+        '''
+      edit /^# Synthesized function$/gm, '''
+        # Why does `child()` print `local`? The assignment `varWhich = 'local'`
+        # writes to the outer `varWhich`. Even after `parentFunction` returns,
+        # the outer value is now `local`.
+        #
+        # Synthesized function
+        '''
+      edit /^  add = \(number\) -> number \+ amount$/gm, '  (number) -> number + amount'
+      edit /^present addTwo\(1\) \+ addFive\(1\)$/gm, '''
+        present addTwo(1) + addFive(1)
+        present add 9, 18
+
+        # Each returned function remembers its own `amount`. The calls on 1
+        # give 3 and 6, totaling 9. Returning the function directly keeps the
+        # binary `add` intact, so the next call prints 27. Assigning the closure
+        # to the outer `add` as in the original would leave the million-call
+        # timer calling the adder of five. It would take 9, ignore 18 and return 14.
+        '''
+      edit /^present greaterThanTen 9$/gm, 'present greaterThanTen 9\npresent greaterThanTen 10\npresent greaterThanTen 11'
+      record /^--- Synthesized function ---\n9$/gm, '--- Synthesized function ---\n9\n27'
+      record /^--- Exercise 9 ---\nfalse$/gm, '--- Exercise 9 ---\nfalse\nfalse\ntrue'
+    when '06-FunctionalProgramming'
+      edit /^mailArchive = \[\]$/gm, "handleParagraph = (line) -> present line\nmailArchive = ['First line\\nSecond line']"
+      edit /^# Paragraph with forEach$/gm, '''
+        # Paragraph with forEach
+        #
+        # Keep the collecting `forEach` above. Each loop should print First line
+        # and Second line in order, once per loop. Later `map` uses the results
+        # that `forEach` collects.
+        '''
+      edit /^lessthan = negate morethan\npresent lessthan 5, 7$/gm, '''
+        notGreaterThan = negate morethan
+        present notGreaterThan 5, 7
+        present notGreaterThan 5, 5
+        ''', 2
+      edit /^# Reduce function$/gm, '''
+        lessThan = (a, b) -> a < b
+        present lessThan 5, 7
+        present lessThan 5, 5
+
+        # Both versions of `notGreaterThan` include equality. Each prints true
+        # twice. Strict `lessThan` prints true for 5 and 7, then false for 5 and 5.
+        #
+        # Reduce function
+        '''
+      edit /^takeNormalAlternative = ->[\s\S]*?(?=^present '--- End of Exercise)/gm, ''
+      edit /^# Type .*stopServer.*$/gm, '# In live mode, press Ctrl+C in the running terminal when done.', 3
+      record /^--- Paragraph with forEach ---$/gm, '--- Paragraph with forEach ---\nFirst line\nSecond line\nFirst line\nSecond line'
+      record /^--- Variable function arguments ---\n5\ntrue\ntrue$/gm, '--- Variable function arguments ---\n5\ntrue\ntrue\ntrue\ntrue\ntrue\nfalse'
+    when '04-DataStructures'
+      edit /^# String boundaries$/gm, '''
+        # Keep your `startsWith` from exercise 13 or copy its solution before
+        # continuing. The second definition replaces the first.
+        #
+        # String boundaries
+        '''
+      edit /^# Add .*string exists.*\n# to .*startsWith.*$/gm, '''
+        # The third property fails deliberately. With `nothing` or `missing`,
+        # slicing the string or reading the pattern’s length can throw an error.
+        # Try a repair in a separate copy. From the checkout root, run
+        # `cp book/src/04-DataStructures.mamba book/src/04-guarded.mamba`.
+        # At the top of the second `startsWith` body in that copy, insert
+        # `return unless string exists` and then `return unless pattern exists`
+        # on separate lines, indented like the slice and before it. These match
+        # the early returns in `startsWithRef`. Run
+        # `TZ=UTC bin/mamba book/src/04-guarded.mamba`. Now all three tests pass.
+        '''
+      edit /^# Find living cats$/gm, '''
+        # Keep `startsWith` and `catNames` from exercises 13 and 14, along with
+        # the opening import of `retrieveMails` from `./04-emails`. Run through
+        # Set functions and Cat functions to see “There are 19 cats.”
+        #
+        # Find living cats
+        '''
+      return {source, expected}
+    when '07-Searching'
+      edit /^# Path finder$/gm, '''
+        # Path finder
+        #
+        # Carry forward `possibleDirections`, `estimatedDistance` and the three
+        # reached-list functions from exercises 29–31. Keep `samePoint`,
+        # `weightedDistance`, `BinaryHeap` and the collection helpers that
+        # `globalize _` makes available at the start of the chapter.
+        #
+        # `findRoute` takes the lowest score from the heap first. The score adds
+        # the weighted cost so far, including changes in elevation, to the flat
+        # estimate for the remaining distance. If a cheaper path to a known
+        # point turns up, it replaces the earlier route.
+        '''
+      edit /^# Route canvas$/gm, '''
+        # Historical route canvas
+        #
+        # Skip the live instructions in this archived sketch and its output.
+        # Its Draft 75/76 WebSocket protocol is obsolete, the browser logger
+        # calls an unbound `present` and the server exits after five seconds.
+        # Use the Show route diagram above with live mode off.
+        '''
+      return {source, expected}
+    when '08-ObjectOrientation'
+      edit /^# Fragile base blueprint$/gm, '''
+        # The first account starts at 50. Each debit calls the overridden
+        # `transfer`. Debits 1 through 9 total 45. The limit check rejects the
+        # last debit of 10 before it reaches the balance, leaving 5.
+        #
+        # Fragile base blueprint
+        '''
+      edit /^# Prototypes$/gm, '''
+        # This account also starts at 50. The new `batchTransfer` updates
+        # `balance` directly, bypassing the override and its limit. The sum
+        # of −1 through −10 is −55, so the balance becomes 50 − 55 = −5.
+        #
+        # Prototypes
+        '''
+      edit /^# This test is needed .*$/gm, '''
+        # Mordecai’s `hasOwnProperty` is a string that shadows the method.
+        # `Object::hasOwnProperty.call` safely borrows it from the prototype.
+        # Now predict the next three results for `obj`.
+        '''
+      edit /^# \.\.\. because this returns true \.\.\.\n/gm, ''
+      edit /^# \.\.\. this is required to get false\.\n/gm, ''
+      return {source, expected}
+    otherwise
+      return {source, expected}
+  download = name.slice(0, 2) + '-web.mamba'
+  source += "\n# Web edition of #{name}.mamba. #{site.attributions.smooth}\n# #{site.links.compiler}/tree/release/book\n"
+  {source, expected, download}
+
+share {webEdition}

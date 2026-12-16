@@ -5,6 +5,7 @@
 grab path from 'path'
 grab {sources} from './../sources.config'
 grab U from '../util'
+grab {webEdition} from './book-edition'
 
 EXERCISE_START = /^\s*present\s+['"]--- Exercise (\d+) ---['"]/
 EXERCISE_END = /^\s*present\s+['"]--- End of Exercise ---['"]/
@@ -67,13 +68,8 @@ readChapter = (name :: String) ->
     expected = "Expected a directory with solutions to strip\nUsage: bin/mamba practice.mamba book/src\n"
   if name is 'A3-Microbench'
     source = source.replace 'so that every run, in every language, sums the same numbers.', 'so each MambaScript run sums the same numbers. The historical Python 2 and C++ programs use different generators. Compare the loops, not the exact totals.'
-  # Repair two prose predictions in the historical text. Preserve the
-  # original executable lines and their recorded output for comparison.
-  if name is '08-ObjectOrientation'
-    source = source
-      .replace '# ... because this returns true ...', '# The next test returns false. This object inherits the __proto__ accessor.'
-      .replace '# ... this is required to get false.', '# The combined test also returns false. For a different case, try length on an array. The array owns length, but enumeration skips it.'
-  parsed = parseChapter source
-  {source, expected, parsed...}
+  edition = webEdition name, source, expected
+  parsed = parseChapter edition.source
+  {edition..., parsed...}
 
 share {parseChapter, readChapter, EXERCISE_START, EXERCISE_END}
