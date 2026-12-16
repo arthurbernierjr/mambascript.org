@@ -20,6 +20,8 @@ present _.map hits, (hit) -> [hit[1], Number hit[2]]
 
 You get `true`, `[ '7', '12' ]` and `[ [ 'A', 7 ], [ 'B', 12 ] ]`. Matched digits are strings until you convert them.
 
+**Running the examples.** The match examples use the standard library to turn captures into rows. Use a CommonJS project with MambaScript 2.0.4. In an [ES module project](/docs/hard-parts/modules-in-depth/), start each file that uses `_` with `grab _ from 'mambascript/stdlib.js'` so Node can resolve the filename.
+
 ## Syntax
 
 Write a pattern between slashes and put flags after the last slash. The slash in `total / count` means division. A [heregex](/docs/fancy/heregex/) uses triple slashes and lets you lay out a pattern with comments. Both forms use the JavaScript regex engine.

@@ -633,4 +633,4 @@ Now read **Before you believe a fast trade** in [Performance and Big O](/docs/ha
 
 Finish the scheduled problems before moving on. Close the practice project with the original window restored, the tests passing and your notebook saved. Nothing needs to stay running.
 
-Open the capstone repository from Unit 8. Have `docs/product-spec.md` and `docs/user-stories.md` handy. In [Grand Architecture](/learn/9-5-grand-architecture/) you’ll write `docs/system-design.md`. Reread the budget decisions in `COMPLEXITY.md` and `ALGORITHMS.md` first. This time the question will be how many requests arrive when everybody wants the same seat.
+Open the capstone repository from Unit 8. Have `docs/product-spec.md` and `docs/user-stories.md` handy. In [Grand Architecture](/learn/9-5-grand-architecture/) you’ll write `docs/system-design.md`. Reread the budget decisions in `COMPLEXITY.md` and `ALGORITHMS.md` first. Suppose a tutor marks Finch’s lesson Paid in two tabs. How many requests reach the server? How many payments should the ledger record?

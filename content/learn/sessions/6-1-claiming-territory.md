@@ -412,7 +412,7 @@ When only the safe template is staged, run `git commit -m "Document how to verif
 
 ### Try a second kind of startup check
 
-On your laptop, try **What travels with a build?** in [Kofu CLI and builds](https://kofu.codecomeup.com/docs/cli/). Use the separate fullstack greeting project. Leave the hall alone. Which lines prove you have files on disk? Which picture shows that a browser received a page?
+On your laptop, try **What travels with a build?** in [Kofu CLI and builds](https://kofu.codecomeup.com/docs/cli/). Use the Kofu starter from that guide. The Express greeting in `fullstack-lab` has a different build. Leave the hall alone. Which lines prove you have files on disk? Which picture shows that a browser received a page?
 
 ![](checkpoint:files)
 

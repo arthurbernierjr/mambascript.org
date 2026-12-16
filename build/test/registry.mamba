@@ -9,7 +9,7 @@ grab {sources} from '../sources.config'
 grab site from '../site.config'
 grab {parseRegistry} from '../registry'
 grab {loadLearn} from '../learn'
-grab {H2_ORDER} from '../pages/learn'
+grab {H2_ORDER, sessionHeadings} from '../pages/learn'
 grab {previews} from '../pages/examples'
 grab L from './lib'
 
@@ -121,7 +121,7 @@ forEvery p in reg.available
   # T-SESSION: the Super Coder template.
   if p.template is 'T-SESSION'
     got = L.h2sOf(main).slice 0, H2_ORDER.length
-    g.check JSON.stringify(got) is JSON.stringify(H2_ORDER), "#{p.id} H2 order is [#{got.join ' · '}], expected [#{H2_ORDER.join ' · '}]"
+    g.check JSON.stringify(got) is JSON.stringify(sessionHeadings p.session.id), "#{p.id} H2 order is [#{got.join ' · '}], expected [#{(sessionHeadings p.session.id).join ' · '}]"
     g.check /class="chapter-opener"/.test(html), "#{p.id} missing the chapter opener"
     g.check /class="tree path-tree"/.test(html), "#{p.id} sidebar is not the path tree"
     g.check /class="save-panel"/.test(html) and /src="\/save-point\.js/.test(html), "#{p.id} missing the save point panel"

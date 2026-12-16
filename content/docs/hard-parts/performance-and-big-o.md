@@ -14,6 +14,8 @@ Give the input a size, specify the operation and say how often you repeat it. Th
 
 > **If you already know JavaScript**, the same `Array`, `Map` and `Set` run the examples below. Inspect the generated loops and allocations when estimating what a MambaScript expression costs. For example, a range used directly as a loop bound can become a counter, while the same range assigned to a variable creates an array.
 
+**Running the examples.** The benchmark builds its input with `_.map` before the clock starts. Use a CommonJS project with MambaScript 2.0.4. In an [ES module project](/docs/hard-parts/modules-in-depth/), start each file that uses `_` with `grab _ from 'mambascript/stdlib.js'` so Node can resolve the filename.
+
 ## Syntax
 
 The middle column describes code you can inspect with `npx mamba --strict --cjs -c -p example.mamba`. The last column gives a useful first estimate for ordinary inputs.

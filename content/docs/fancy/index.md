@@ -13,9 +13,7 @@ language and all compile to ordinary JavaScript. They are here, apart from the B
 readable form exists for every one of them, and the [style guide](/docs/reference/style-guide/) says to
 prefer it unless the fancy form reads as one sentence.
 
-Each page includes a section called
-**Readable alternative**, which shows the plain form side by side with the fancy one and the exact comment
-the MambaScript agent skill writes above a fancy form so the next reader learns it instead of guessing:
+Look for **Readable alternative** on each page. Compare the two forms before choosing one. When a compact expression will be new to your reader, put a short explanation above it. Here is the comment format the MambaScript agent skill uses.
 
 ```mamba
 grid = [[1, 2], [3, 4]]

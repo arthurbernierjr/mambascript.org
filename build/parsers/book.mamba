@@ -23,7 +23,7 @@ parseChapter = (source :: String) ->
       segments.push current
     current
   forEvery line in lines
-    if /^\s*#(?!\{)/.test(line) and not /^\s*###/.test(line) and not exercise?
+    if /^#(?!\{)/.test(line) and not /^\s*###/.test(line) and not exercise?
       push('prose').lines.push line.replace /^\s*#\s?/, ''
       keepGoing
     if EXERCISE_START.test line
@@ -60,6 +60,19 @@ parseChapter = (source :: String) ->
 readChapter = (name :: String) ->
   source = U.read path.join(sources.BOOK_SRC, "#{name}.mamba")
   expected = U.readIf path.join(sources.BOOK_EXPECTED, "#{name}.txt")
+  # Read the web edition of the exercise copier. The published archive can
+  # overwrite an existing practice directory and omits its helper modules.
+  if name is 'A4-NoSolutions'
+    source = U.read path.join(sources.SITE, 'build/pages/practice.mamba')
+    expected = "Expected a directory with solutions to strip\nUsage: bin/mamba practice.mamba book/src\n"
+  if name is 'A3-Microbench'
+    source = source.replace 'so that every run, in every language, sums the same numbers.', 'so each MambaScript run sums the same numbers. The historical Python 2 and C++ programs use different generators. Compare the loops, not the exact totals.'
+  # Repair two prose predictions in the historical text. Preserve the
+  # original executable lines and their recorded output for comparison.
+  if name is '08-ObjectOrientation'
+    source = source
+      .replace '# ... because this returns true ...', '# The next test returns false. This object inherits the __proto__ accessor.'
+      .replace '# ... this is required to get false.', '# The combined test also returns false. For a different case, try length on an array. The array owns length, but enumeration skips it.'
   parsed = parseChapter source
   {source, expected, parsed...}
 

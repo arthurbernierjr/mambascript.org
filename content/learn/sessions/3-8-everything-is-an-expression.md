@@ -177,7 +177,7 @@ Prints `coffee: in stock`, `bagel: sold out`, `soup*: only 2 left` and `bagel`. 
 
 ### What it compiles to
 
-Save the menu example as `menu.mamba` and run `mamba -c -p menu.mamba` to inspect the output. Look for the `switch` that selects availability and the array named something like `accum$` that collects each description. In the first example, `safeParse` returns directly from the `try` or the `catch` block. Compare the generated code with the caller's result. See [Reading the compiled JavaScript](/docs/hard-parts/reading-the-compiled-javascript/) for more on the helpers.
+Save the menu example as `menu.mamba` and run `npx mamba -c -p menu.mamba` to inspect the output. Look for the `switch` that selects availability and the array named something like `accum$` that collects each description. In the first example, `safeParse` returns directly from the `try` or the `catch` block. Compare the generated code with the caller's result. See [Reading the compiled JavaScript](/docs/hard-parts/reading-the-compiled-javascript/) for more on the helpers.
 
 ### Check values and side effects separately
 
@@ -439,7 +439,7 @@ The checkpoint checks JSON syntax. Try `safe('{}')`. Parsing succeeds because an
 
 Create `reward-board.mamba`. Try three small changes before you build the board.
 
-1. Copy your gatekeeper tests from 3.7. Use an `if` expression to choose an explanation from a decision's `allowed` and `reason` fields. Replay the same cases and compare every explanation.
+1. Stay in `mamba-fundamentals`. Copy your gatekeeper function and its tests from 3.7 into a fresh file. Use an `if` expression to choose an explanation from a decision's `allowed` and `reason` fields. Replay the same cases and compare every explanation.
 2. Write `badge difficulty` using `consider`. Let `"easy"` earn `"bronze"`, `"hard"` earn `"gold"` and any other label earn `"unknown"`.
 3. Adapt `safe` to accept only lists. Use `panic "expected a list" unless Array.isArray quests` inside `attempt`. Return `{ok: yes, value: quests}` or `{ok: no, message: error.message}`. The caller can check `ok` before using the result.
 

@@ -466,14 +466,14 @@ Expect `true true false`, `true false`, then `true false`. The flag has a real v
 
 ## Your turn
 
-Create `gatekeeper.mamba` and try these checks without copying the checkpoint.
+Return to your practice repository with `cd ~/projects/mamba-fundamentals`. Leave the published game in its own folder. Create `gatekeeper.mamba` here and try these checks without copying the checkpoint.
 
 1. Write `canEnter alive, ticket, closed`. Compare the eight results with your handwritten table.
 2. Write `scoreLabel score`. Test `missing` and `nothing` for “not played”, `0` for “zero points”, `1` for “1 point” and `7` for “7 points”.
 3. Convert form text **before** calling `scoreLabel`. Accept `"0"`, reject `" "` and `"seven"`, and explain why `if Number(text)` cannot do that job.
 4. Save `enabled: no`. Test the presence of the key and the value you get with a default of `yes`.
 
-Run `mamba --strict gatekeeper.mamba`. If you installed MambaScript locally in the Arena folder, use `npx mamba --strict gatekeeper.mamba` there. Change one input, predict which output will change and rerun.
+Run `npx mamba --strict gatekeeper.mamba` in that practice folder. Change one input, predict which output will change and rerun.
 
 ## The quest
 

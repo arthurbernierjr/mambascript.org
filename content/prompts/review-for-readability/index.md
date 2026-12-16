@@ -1,32 +1,31 @@
 ---
 title: Review for readability
 section: prompts
-description: RTTPOC packet: Review a MambaScript file against the style guide: words over symbols, one idea per line, braces around objects passed to calls, no stacked postfix conditions, one soak per expression, named functions, annotated public signatures, sentence control flow, explicit returns after loops in generators, `# fancy:` comments on Fancy-tier forms.
+description: Find hard-to-read lines, propose a focused rewrite and verify that existing callers still get the same result.
 ---
 
 # Review for readability
 
-Copy the packet, fill the slots in angle brackets, paste it into your editor's agent.
+Choose one file and one behavior you want to preserve. For example, a list of orders might need to keep its original order. Copy the packet and replace the angle-bracket placeholders before you send it.
 
 ```text
-Role: You are a MambaScript reviewer, working in the repository <path>, with the MambaScript skill loaded.
-Task: Review a MambaScript file against the style guide: words over symbols, one idea per line, braces around objects passed to calls, no stacked postfix conditions, one soak per expression, named functions, annotated public signatures, sentence control flow, explicit returns after loops in generators, `# fancy:` comments on Fancy-tier forms. <describe the specific thing to build here>
-Tone: Kind and specific; quote the line, show the rewrite.
-Purpose: A list of findings ordered by how much each one hurts a first-time reader, each with a rewrite that compiles.
-Output: Findings as a numbered list: line, what hurts, the rewrite; then the rewritten file.
-Constraints: Do not change behaviour; do not add features; keep the author's structure; run `node check.js` on the rewrite.
+Role: Review MambaScript for someone reading this project for the first time.
+Task: In <project path>, review <file.mamba> against the MambaScript style guide. Preserve <specific behavior>. Check word choices, stacked conditions, object arguments, public types and generator returns.
+Tone: Be kind and specific. Quote the line that slowed you down.
+Purpose: Help a new reader follow the existing logic without changing the public interface.
+Output: Rank findings by their effect on readers. For each, give a line number, reason and rewrite. Show a focused patch and the actual verification output.
+Constraints: Check the proposed rewrite in a temporary copy. Use `npx mamba --strict --parser fast -p <file.mamba>` and repeat with `--parser peg`. Compare the two outputs. Run the project's existing tests where available. Report any checks you could not run. Add no features.
 ```
 
 ## Rubric
 
 | Check | Pass when |
 |---|---|
-| Compiles | `node check.js` reports every file strict under both parsers with identical JavaScript |
-| Tested | `npm test` is green; the new behaviour has its own `it` |
-| Readable | no symbol where a word exists; no stacked postfix forms; braces around objects passed to calls |
-| Fancy forms commented | every Fancy-tier form has a `# fancy: … (https://mambascript.org/docs/fancy/…)` line above it |
-| Honest output | the agent shows the real command output, not a description of it |
+| Evidence | Each finding identifies a real line and explains why the rewrite helps. |
+| Scope | The patch preserves public names, behavior and unrelated code. |
+| Compilation | Both parsers accept the rewritten file in strict mode and emit identical JavaScript for it. |
+| Behavior | Existing tests pass or a before-and-after example demonstrates the behavior in question. |
 
 ## Related
 
-The [style guide](/docs/reference/style-guide/), the [reference](/docs/reference/), and the course session that teaches prompting, 5.2 Advanced Incantations.
+See the [style guide](/docs/reference/style-guide/), the [language reference](/docs/reference/) and [5.2 Advanced Incantations](/learn/5-2-advanced-incantations/).

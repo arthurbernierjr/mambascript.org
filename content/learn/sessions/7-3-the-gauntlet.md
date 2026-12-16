@@ -554,6 +554,6 @@ In a separate fullstack greeting project, follow **Would the button work for Ser
 
 ## Before next session
 
-In `hall-api` on `add-tests`, start `TESTPLAN.md` with the headings **Unit**, **API** and **Browser**. Put the dojo in its own project. Under each heading name a checked claim and a gap. Here’s one to start with. If the client changed yesterday and nobody refreshed our snapshot, what would a green workflow mean today?
+Leave `hall-api` on `add-tests` with a clean working tree. Draft your plan in your notebook now. After the clean-tree check in 7.4, transfer it to `TESTPLAN.md` with the headings **Unit**, **API** and **Browser**. Put the dojo in its own project. Under each heading name a checked claim and a gap. Here’s one to start with. If the client changed yesterday and nobody refreshed our snapshot, what would a green workflow mean today?
 
 Finish with the listeners and temporary replica set stopped. Keep your private evidence where you can find it. In [Clearing the Training Dungeon](/learn/7-4-clearing-the-training-dungeon/) you’ll rank the gaps, try the whole suite in a clean clone and decide what belongs in the pull request.

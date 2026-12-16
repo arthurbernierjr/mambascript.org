@@ -1,21 +1,26 @@
 ---
 title: Prompts for AI editors
 section: prompts
-description: RTTPOC prompt packets (Role, Task, Tone, Purpose, Output, Constraints) for Claude Code, Cursor and other editors, each with its rubric.
+description: Choose a MambaScript prompt for your editor, fill in the project details and check the result against its rubric.
 ---
 
 # Prompts for AI editors
 
-Every packet follows RTTPOC, the structure the course teaches in Unit 5: **Role**, **Task**, **Tone**, **Purpose**, **Output**, **Constraints**. Paste a packet into Claude Code (with the MambaScript skill installed from `skills/mambascript` in the compiler repo), Cursor or any editor, fill the angle-bracket slots, and check the result against the rubric. The packets assume the style guide and the reference; the agent skill carries both.
+Choose a task below. Copy the packet into Claude Code, Cursor or another editor and replace each angle-bracket placeholder before sending it. For example, replace `<file.mamba>` with `src/greeter.mamba`. Use the rubric on the same page to check what comes back.
+
+The six lines follow **RTTPOC** from [5.2 Advanced Incantations](/learn/5-2-advanced-incantations/). **Role** and **Task** say who is helping and what to do. **Tone** and **Purpose** explain how to communicate and why the work matters. **Output** and **Constraints** specify what to return and which limits to respect.
+
+Give your editor the [style guide](/docs/reference/style-guide/) and [language reference](/docs/reference/). The compiler repository also includes a MambaScript skill in `skills/mambascript`. For existing projects, install dependencies first and check the scripts in `package.json`. The API and static starters provide `npm run check`. A project created with `mamba init` includes Jest and uses the compiler directly for strict checks.
 
 | Packet | Use it when |
 |---|---|
-| [Start a static site](./start-a-static-site/) | Build a site from the minimal MambaView starter with plain CSS and browser interactions. |
-| [Start an API](./start-an-api/) | Create an Express 5 API in MambaScript 2. |
-| [Start a full-stack app](./start-a-full-stack-app/) | Create a Kofu application with an interactive page, a server action and an end-to-end test. |
-| [Add a resource](./add-a-resource/) | Add a new REST resource (model, controller, router, seed data and supertest spec) to an existing `mamba-cookout`-shaped API, following the shape of the existing resources exactly. |
-| [Write the tests first](./write-the-tests-first/) | Given a feature description, write the jest spec in MambaScript first (`describe`/`it`, one behaviour per `it`, readable names), run it red, then write the smallest implementation that makes it green, then refactor to the style guide. |
-| [Port JavaScript to MambaScript](./port-javascript-to-mambascript/) | Translate a JavaScript file to MambaScript 2. |
-| [Explain the compiled output](./explain-the-compiled-output/) | Take a MambaScript program, compile it with `mamba -c -p --bare`, and explain the JavaScript line by line to someone who knows MambaScript but not JavaScript: the `var` hoisting, the `cache$`/`accum$` temporaries, the collected loops, `this$`, the helpers. |
-| [Review for readability](./review-for-readability/) | Review a MambaScript file against the style guide: words over symbols, one idea per line, braces around objects passed to calls, no stacked postfix conditions, one soak per expression, named functions, annotated public signatures, sentence control flow, explicit returns after loops in generators, `# fancy:` comments on Fancy-tier forms. |
-| [Why MambaScript](./why-mambascript/) | you want to see the same program in MambaScript and in the JavaScript it compiles to. |
+| [Start a static site](./start-a-static-site/) | Build a MambaView page and check it at three screen widths. |
+| [Start an API](./start-an-api/) | Build an Express 5 API and test it without an external database. |
+| [Start a full-stack app](./start-a-full-stack-app/) | Connect a Kofu page to a server action and test both outcomes in the browser. |
+| [Add a resource](./add-a-resource/) | Extend an existing Cookout-style API using a similar resource as a guide. |
+| [Write the tests first](./write-the-tests-first/) | Begin with a failing Jest assertion and implement one behavior. |
+| [Port JavaScript to MambaScript](./port-javascript-to-mambascript/) | Translate a file and compare what its callers observe. |
+| [Explain the compiled output](./explain-the-compiled-output/) | Trace a short program through its generated JavaScript. |
+| [Review for readability](./review-for-readability/) | Improve a file while preserving what it does. |
+
+For a worked example you can try yourself, open [Why MambaScript](./why-mambascript/). Predict who qualifies for free shipping, then inspect the JavaScript behind the rule.

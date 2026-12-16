@@ -2,7 +2,7 @@
 title: Design patterns
 section: docs
 tier: hard-parts
-description: Compare two ways to count unread letters, run nine MambaScript examples and look up the 23 classic object design patterns by the decision each one helps you make.
+description: Compare two ways to count unread letters, run ten MambaScript examples and look up the 23 classic object design patterns by the decision each one helps you make.
 sessions: [3.4, 4.3, 4.11, 5.2, 8.1, 8.4, 9.5]
 go-deeper: ["Refactoring.Guru: Design Patterns — https://refactoring.guru/design-patterns", "MDN: Inheritance and the prototype chain — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Inheritance_and_the_prototype_chain", "Book: 08 Object Orientation"]
 ---

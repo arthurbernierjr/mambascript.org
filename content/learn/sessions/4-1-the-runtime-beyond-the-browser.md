@@ -142,7 +142,7 @@ Try `curl -i --max-time 3 http://localhost:3000/health` before adding a health r
 
 ### Predict four outcomes
 
-The Run button below uses a small model of GET requests. It searches a list with `_.find`, which gives back the first matching item or `missing`. Only one item sends an answer. Predict the four lines before you run it. The model doesn’t open a network connection, so keep the two terminals for the real tests.
+The Run button below uses a small model of GET requests. It searches a list with `_.find`, which gives back the first matching item or `nothing`, just as it did in the quest log in 3.5. The `exists` check below handles both `nothing` and `missing`, so the 404 alone can’t tell you which one you got. Try printing `route is nothing` right after the search. Only one item sends an answer. Predict the four lines before you run it. The model doesn’t open a network connection, so keep the two terminals for the real tests.
 
 ```mamba run=checkpoint-4-1
 routes = [

@@ -10,6 +10,17 @@ go-deeper: ["MDN: HTML basics — https://developer.mozilla.org/en-US/docs/Learn
 
 In HTML, an opening `<ul>` and a closing `</ul>` enclose the items in a list. In MambaView you write `ul ->` and indent the items underneath. Each tag is a function call. The indentation tells you what goes inside what.
 
+## Set up the example
+
+Use a CommonJS project with MambaScript 2.0.4 installed. Check `package.json` first. If it says `"type": "module"`, replace the first import in the quest example with these two lines. The package exposes MambaView as a property of its default export.
+
+```mamba
+grab mamba from 'mambascript'
+{MambaView} = mamba
+```
+
+In that same ES module project, add `grab _ from 'mambascript/stdlib.js'` to examples that call the standard library. See [Modules in depth](/docs/hard-parts/modules-in-depth/) for the difference between the two loaders.
+
 ## Trace a quest log
 
 Start with the adventure log from [The Skeleton Frame](/learn/2-1-the-skeleton-frame/). Find the two `article` lines. Before you run the example, point to the last line inside the first article. Where would you put its closing tag?

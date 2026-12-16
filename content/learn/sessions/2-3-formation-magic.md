@@ -569,15 +569,6 @@ present "ok: broken"
 
 Stretch, in order. A row of skill badges that is itself a flex wrap. `position: sticky; top: 0` on the nav, so it stays put while the cards scroll; give it a background or the cards will show through. A hover on the cards that changes the border color, not the layout, so nothing jumps. Named areas for the page around the grid, so the hero, the grid, and the footer are cells. A "back to top" link in the footer pointing at the header's id.
 
-Ship it.
-
-```bash
-git add .
-git status
-git commit -m "Add the flex bar, the holy grail, and the formation drill"
-git push
-```
-
 ## The quest
 
 Before Session 2.4, on `html-css-foundations`:
@@ -587,6 +578,21 @@ Before Session 2.4, on `html-css-foundations`:
 - `formation.html`, the ten requirements, checked at 320, 768, and 1024.
 - `potion-shop.html`: the three cards in a `repeat(auto-fit, minmax(min(280px, 100%), 1fr))` grid instead of a stack, checked at 320. Set `display: grid` and the column rule on `.shelf`, the cards’ parent. Trade the old bottom margins for `gap` so you only pay for the space once. At 320 pixels, expect one column.
 - `about-me.html` responsive: a flex or a grid where a column used to be, and at least one `min-width` query. Confirm you can read the text and reach every link on a phone.
+
+Commit after checking all five pages. Review the list first. If you edited a separate stylesheet, add that file by name too. Check the staged diff before you commit.
+
+```bash
+git status --short
+git add layout-demo.html holy-grail.html formation.html potion-shop.html about-me.html
+git diff --staged
+```
+
+Once you’ve checked the changes, run the following.
+
+```bash
+git commit -m "Build the formation and adapt the shop and about page"
+git push
+```
 
 Play [Grid Garden](https://cssgridgarden.com/) through. The frogs were flex. The garden is grid, and the properties it drills are the ones in Fig 2. Then read the [transitions guide](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_transitions/Using_CSS_transitions) and the [BEM overview](https://css-tricks.com/bem-101/). Transitions are how a hover stops being a snap. BEM is how a stylesheet stays readable once more than one person, including you next month, has to find a rule. Both are the next session. Twenty-five minutes for the two readings.
 

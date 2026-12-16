@@ -124,17 +124,28 @@ PRACTICE-hydration
 
 REFERENCE-action
 
+In the fullstack starter, `app/routes.mamba` uses `greet` to load the first heading. It calls that function without a name. Leave `api/greeting.server.mamba` and the route unchanged. Create `api/name.server.mamba` for a second action that requires a name.
+
 ```mamba
 grab {serverFn, problem} from '@codecomeup/kofu/server'
-greet = serverFn (name, context) ->
+greetByName = serverFn (name, context) ->
   unless typeof name is 'string' and name.trim()
     panic problem 400, 'Enter a name.'
   "Hello, #{name.trim()}"
 
-share {greet}
+share {greetByName}
 ```
 
-Place the action in a top-level `api/greeting.server.mamba` module. A client handler can import the named action and use `waitForIt greet 'Ari'`. Expect `Hello, Ari`. A blank name should produce a public input error. For a write, use the server context to decide who can change the record. Keep private helpers unexported.
+In `app/Home.mamba`, make two edits.
+
+1. Replace `grab {greet} from '../api/greeting.server'` with `grab {greetByName} from '../api/name.server'`.
+2. In `ask`, replace `message = waitForIt greet 'again'` with `message = waitForIt greetByName 'Ari'`. Keep the indentation and the rest of the handler.
+
+Run `npm run dev` if you stopped the server. Wait for the build and refresh the page. The heading should still read **Hello from Kofu.** Click **Say hello** to see **Hello, Ari**.
+
+For the exercise below, change the name in `ask`, save, wait for the rebuild and refresh before each click. Open the browser’s Network panel and select the request whose path starts with `/_kofu/actions/`. For a blank name, the server returns status 400 with **Enter a name.** The starter catches the error and displays **Try again.** Restore the original import and call when you finish so you can repeat the [starter exercise](#cli-and-scaffolding).
+
+For a write, use the server context to decide who can change the record. Keep private helpers unexported.
 
 PRACTICE-action
 

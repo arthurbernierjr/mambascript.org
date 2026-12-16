@@ -209,7 +209,7 @@ Prints `212` and `0`.
 
 **`new.target` does not exist.** To tell a `make` call from a bare call inside a constructor function, test `this areYouA F`.
 
-**A bound method (`=>`) is copied onto every instance.** It lives on the instance, not the prototype, so `a.own isnt b.own` and `Object.hasOwn a, 'own'` is `yes`. That is the price of a method that survives being detached; keep the rest of the methods plain.
+**A bound method (`=>`) gives every instance its own wrapper.** Give `Dog` a method `own: => @`, then create `a` and `b` with `make Dog`. Try `Object.hasOwn a, 'own'` and `Object.hasOwn Dog.prototype, 'own'`. Both return `yes`. The prototype holds the implementation. Each wrapper calls it with the original instance as the receiver. That explains why `a.own isnt b.own` and why a detached call still reaches the right dog.
 
 **`Object.setPrototypeOf` on a live object is allowed but slow, and a cycle is refused.** Relinking `c` to `b` when `b` is already below `c` throws a `TypeError`. Decide the chain when the object is created, with `Object.create` or a blueprint.
 

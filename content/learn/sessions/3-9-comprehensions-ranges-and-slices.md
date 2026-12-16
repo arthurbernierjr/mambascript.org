@@ -235,6 +235,8 @@ Repeat the level experiment on a disposable roster using a record from your firs
 
 ### Put the preview on screen
 
+No enemies in your game? Keep the roster from this lesson as practice data in a separate preview panel. A Memory game can list card pairs by difficulty, a Quiz can list questions by level and Whack-a-Mole can list waves by speed. Give each record a `name` and a numeric `level`. Use a copy of the game so you can test the planner without changing your published rules.
+
 Bring the planner function into your arena's `app.mamba` and add a preview area to the page. Have your button handler ask for a plan once. Pass the result to a render function that pairs each label with the names from the batch at the same position. Use `_.pluck batch, 'name'` to get those names. Use `textContent` to display them. Keep the level test inside the planner so the button and your terminal tests use exactly the same rule.
 
 Rebuild the browser bundle as in [The Arena](/learn/3-6-the-arena/) and refresh the page. Preview twice, then change the minimum so nobody qualifies. Show a message such as “No rounds” where the old names used to be. Start the game and check that opening the preview left the original order and levels intact.

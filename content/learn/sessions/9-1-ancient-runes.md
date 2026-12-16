@@ -146,7 +146,7 @@ mkdir -p ~/projects/mambascript-practice/src ~/projects/mambascript-practice/tes
 cd ~/projects/mambascript-practice
 npm init -y
 npm pkg set type=commonjs
-npm install --save-dev mambascript@2
+npm install --save-dev --save-exact mambascript@2.0.4
 npm pkg set 'scripts.test=node --require mambascript/register --test tests/*.test.mamba'
 npm pkg set 'scripts.build=mamba --strict --cjs -c -o dist src/*.mamba'
 printf 'node_modules/\ndist/\n' >> .gitignore

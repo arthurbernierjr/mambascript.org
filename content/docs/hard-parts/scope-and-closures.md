@@ -14,6 +14,8 @@ The Ravens just earned forty gold. The Owls check their balance. Does their repo
 
 > **If you already know JavaScript** — Local assignments here compile to function-scoped `var` declarations. The compiler chooses the target of a plain `=` as it encounters the code. An inner writer can get its own local if the outer assignment appears later. Put shared state above its writers. Use `do (x) ->` for an immediate call with a fresh parameter.
 
+**Running the examples.** The callback examples use the standard library to collect results. Use a CommonJS project with MambaScript 2.0.4. In an [ES module project](/docs/hard-parts/modules-in-depth/), start each file that uses `_` with `grab _ from 'mambascript/stdlib.js'` so Node can resolve the filename.
+
 ## Syntax
 
 | Form | Meaning |

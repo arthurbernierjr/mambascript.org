@@ -1,32 +1,31 @@
 ---
 title: Start a full-stack app
 section: prompts
-description: RTTPOC packet: Create a Kofu application with an interactive page, a server action and an end-to-end test.
+description: Build a Kofu page, connect a server action and test what a visitor sees when it succeeds or fails.
 ---
 
 # Start a full-stack app
 
-Copy the packet, fill the slots in angle brackets, paste it into your editor's agent.
+Pick a fresh directory name. Describe one click that should succeed and one input the server should reject. Copy the packet and replace the angle-bracket placeholders before you send it.
 
 ```text
-Role: You are a MambaScript full-stack developer, working in the repository <path>, with the MambaScript skill loaded.
-Task: Create a Kofu application with an interactive page, a server action and an end-to-end test. <describe the specific thing to build here>
-Tone: Explain the request flow in plain language before making changes.
-Purpose: One repo that serves API and client, passes `npm test` on both sides, and builds with `npm run build`.
-Output: The file tree, each file in full, the build and test commands and their output.
-Constraints: Start in a new directory with `npx @codecomeup/create-kofu-app@2.0.3 my-app --template fullstack`. Install dependencies. Write MambaScript only. Keep database access on the server. Test the visible result after a click and a rejected action.
+Role: Build a Kofu application with me in <parent directory>.
+Task: Run `npx @codecomeup/create-kofu-app@2.0.4 <name> --template fullstack`. Enter the new directory, run `npm install`, set PORT in a local .env and use `npm run dev`. Implement <page, click and expected result> and handle <rejection case>.
+Tone: Explain the trip from the button to the server and back in plain language.
+Purpose: The page shows a useful result on success and lets the visitor recover from a rejected action.
+Output: Show the changed files, the setup steps, and the actual output of `npm run build` and `npm test`. Include instructions to repeat the browser test.
+Constraints: Write application code in MambaScript. Keep database access in server code. Export only intended actions from api/*.server.mamba. The starter has no test script. Add a browser test runner and a package.json test script that starts the app, checks both outcomes in the browser and stops the server.
 ```
 
 ## Rubric
 
 | Check | Pass when |
 |---|---|
-| Compiles | `npm run build` creates server and browser output |
-| Tested | `npm test` passes and includes checks of the new behavior |
-| Readable | no symbol where a word exists; no stacked postfix forms; braces around objects passed to calls |
-| Fancy forms commented | every Fancy-tier form has a `# fancy: … (https://mambascript.org/docs/fancy/…)` line above it |
-| Honest output | the agent shows the real command output, not a description of it |
+| Build | `npm run build` produces server and browser output. |
+| Action | A real click reaches the server and changes the visible page. |
+| Recovery | The browser test exercises a rejected action and checks the message and recovery path. |
+| Repeatability | A new checkout can run the documented setup and `npm test` without a server already running. |
 
 ## Related
 
-The [style guide](/docs/reference/style-guide/), the [reference](/docs/reference/), and the course session that teaches prompting, 5.2 Advanced Incantations.
+See the [style guide](/docs/reference/style-guide/), the [language reference](/docs/reference/) and [5.2 Advanced Incantations](/learn/5-2-advanced-incantations/).

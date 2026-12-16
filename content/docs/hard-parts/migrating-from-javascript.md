@@ -33,7 +33,7 @@ The construct-by-construct table, from the compiler's corpus-authoring guide (`t
 | `try {} catch (e) {} finally {}` | `attempt` / `onFail e` / `regardless` |
 | `switch (x) { case 1: case 2: …; default: }` | `consider x` / `  when 1, 2 then …` / `  otherwise …` (no fallthrough, no `break`) |
 | `if` / `else if` / `else` | `if` / `else if` / `otherwise` (or `else`); `unless`; postfix `x if c` |
-| `for (let i = 0; i < n; i++)` | `forEvery i in [0...n]`; descending `forEvery i in [n - 1..0] by -1` |
+| `for (let i = 0; i < n; i++)` | `forEvery i in [0...n] by 1` for an integer bound. For the reverse direction use `forEvery i in [n - 1..0] by -1` |
 | `for (const x of arr)` | `forEvery x in arr`; with index `forEvery x, i in arr` |
 | `for (const k in obj)` | `forEvery k, v of obj` (`forEvery own k of obj` for own keys) |
 | `for (const x of map)`, iterators, generators | `forEvery x from iterable`; `forEvery [k, v] from map` |
@@ -60,7 +60,7 @@ The translation of a whole file follows: drop the braces and semicolons, indent 
 
 ## Variables and scope
 
-JavaScript has three declaration keywords and two kinds of scope. MambaScript has none and one: a name is declared by its first assignment, belongs to the nearest enclosing function from top to bottom, and is hoisted as a `var`. The corpus pins the consequences (`tdd/ydkjs/scope-closures`, `tdd/course/javascript-closures-scope-hoisting`): there is no `let` or `const` in the output; there is no block scope, so a name assigned inside an `if` or a loop is readable after it; there is no temporal dead zone, so a variable read before its line is `missing` instead of a `ReferenceError`; `k = {}` after `k = 1` is allowed because nothing is `const`; a sloppy `x = 1` with no declaration would make a global in JavaScript, but MambaScript declares the name in the function; `let name = …` inside a function would make a new variable, but MambaScript has no declaration keyword, so assignment never shadows; there are no function declarations or named function expressions, so a function is callable only after the line that assigns it; and the `onFail` name is function scoped where a `catch (err)` name is block scoped.
+JavaScript has three declaration keywords and two kinds of scope. MambaScript has none and one: a name is declared by its first assignment, belongs to the nearest enclosing function from top to bottom, and is hoisted as a `var`. The corpus pins the consequences (`tdd/ydkjs/scope-closures`, `tdd/course/javascript-closures-scope-hoisting`): there is no `let` or `const` in the output; there is no block scope, so a name assigned inside an `if` or a loop is readable after it; there is no temporal dead zone, so a variable read before its line is `missing` instead of a `ReferenceError`; `k = {}` after `k = 1` is allowed because nothing is `const`; a sloppy `x = 1` with no declaration would make a global in JavaScript, but MambaScript declares the name in the function; `let name = …` inside a function would make a new variable, but a MambaScript assignment reuses an outer binding only if the compiler has already encountered it. Move the first outer assignment below the function and the inner name can become local. Try the example in [Scope and closures](/docs/hard-parts/scope-and-closures/); there are no function declarations or named function expressions, so a function is callable only after the line that assigns it; and the `onFail` name is function scoped where a `catch (err)` name is block scoped.
 
 ```js
 let total = 0;
@@ -392,7 +392,9 @@ Prints `true`, `dark`, `0 true` and `1`. The fix for the detached method is the 
 
 ## Where it breaks
 
-**JavaScript that compiles and means something else.** `x = await p` is a call to a function named `await`; `cond ? a : b` is the existential default `cond ? {a: b}`; `'k' in o` asks whether the *value* `'k'` is an element of `o`; `` `hello ${x}` `` is evaluated as JavaScript; `get x: -> 1` in a blueprint is a call to `get`; `#secret = 1` is a comment; `x => x * 2` calls `x` with a bound function argument. The full list, with what the compiler says for each, is on [Unsupported features](/docs/reference/unsupported/).
+**Waiting for a promise.** Both parsers reject `x = await p` at compile time. The default parser reports MS1124. Write `x = waitForIt p`.
+
+**JavaScript that compiles and means something else.** `cond ? a : b` is the existential default `cond ? {a: b}`; `'k' in o` asks whether the *value* `'k'` is an element of `o`; `` `hello ${x}` `` is evaluated as JavaScript; `get x: -> 1` in a blueprint is a call to `get`; `#secret = 1` is a comment; `x => x * 2` calls `x` with a bound function argument. The full list, with what the compiler says for each, is on [Unsupported features](/docs/reference/unsupported/).
 
 **The `===` habit.** `a === b` is rejected with "=== is JavaScript; MambaScript spells it is". `==` is accepted and compiles strict, but the [style guide](/docs/reference/style-guide/) asks for `is`.
 

@@ -577,7 +577,7 @@ share AiPanel
 
 In **`app/PaidArea.mamba`**, add `grab AiPanel from './AiPanel'` at the top and add `komponent` to the existing import from `@codecomeup/kofu/view`. Inside `section =>`, immediately after the status paragraph, add `komponent AiPanel if paid`.
 
-Copy `access.mamba` to **`panel.mamba`**. We’ll keep the same checkout, browser and final check as Sera. Make these three edits.
+Copy `access.mamba` to **`panel.mamba`**. We’ll keep the same checkout, browser and final check as Sera. Make four edits. The first three follow Bran’s request. The last checks what Sera can see.
 
 1. At the top add `grab {summaries} from './api/ai.mamba'` and `grab {fakeMessages} from './api/fake-messages.mamba'`.
 2. Inside `practice` replace `app = makeApi access` with `fake = fakeMessages()` followed by `app = makeApi access, summaries(fake, 'practice', 5000)` on its own line. We need room for several attempts.
@@ -610,7 +610,7 @@ waitForIt see 'done'
 present 'JSON · stream · incomplete · canceled · done'
 ```
 
-After signing in as Sera, just above `assert.deepEqual errors, []`, add `assert.equal (waitForIt field.count()), 0`. The test now checks that Sera has no text box. Which earlier test would still protect her account if this one broke?
+4. After signing in as Sera, just above `assert.deepEqual errors, []`, add `assert.equal (waitForIt field.count()), 0`. The test now checks that Sera has no text box. Which earlier test would still protect her account if this one broke?
 
 ```bash
 npm run build

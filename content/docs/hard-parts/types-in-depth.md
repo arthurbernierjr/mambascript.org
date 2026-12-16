@@ -12,6 +12,8 @@ Why can strict mode catch a misspelled field in an order summary and still let a
 
 > **Coming from TypeScript?** A `struct` plays a similar role to a structural interface. A nullable `T?` accepts both JavaScript `null` and `undefined`. See [MambaScript vs TypeScript](/docs/reference/vs-typescript/) for the differences.
 
+**Running the examples.** The total uses a standard library helper to combine amounts. Use a CommonJS project with MambaScript 2.0.4. In an [ES module project](/docs/hard-parts/modules-in-depth/), start each file that uses `_` with `grab _ from 'mambascript/stdlib.js'` so Node can resolve the filename.
+
 ## Syntax
 
 | Form | Meaning |

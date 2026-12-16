@@ -217,7 +217,7 @@ Prints `{ id: 'o-1', total: '$16.00', paid: true }` and `[ 'Bran' ]`. This is th
 | TypeScript | MambaScript | Notes |
 |---|---|---|
 | `string`, `boolean` | `String`, `Boolean` | |
-| `number` | `Int`, `Float` or `Number` | a chain: `Int` is narrowest, `Float` extends it, `Number` extends `Float`; `1.5` does not fit an `Int` slot |
+| `number` | `Int`, `Float` or `Number` | an `Int` fits a `Float` slot and a `Float` fits a `Number` slot. The reverse can fail. Try `count :: Int = 1.5` |
 | `bigint` | `BigInt` | separate from the chain; mixing it with `Int` is MS2007 |
 | `any`, `unknown` | `Any` (or no annotation) | `Any` fits everywhere; there is no `unknown` that must be narrowed first |
 | `void` | `()` | |

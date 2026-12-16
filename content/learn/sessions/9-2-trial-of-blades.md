@@ -508,7 +508,7 @@ Save your output in `COMPLEXITY.md` under “Measured on my machine.” Include 
 | Queue | `dequeue` | O(1) amortized, O(n) worst | O(n) during a copy | `src/queue.mamba` slices at half |
 | LinkedList | `append` | O(1) | O(1) for one node | `src/linked-list.mamba` assigns `@tail.next` |
 
-Keep the passing test summary and the two queue commits. Some Node versions count files in the suite summary. Check that the individual tests ran and that there are zero failures. Commit the challenges, list changes, tests and table, then push to your `mambascript-practice` repository.
+Keep the passing test summary and the two queue commits. Some Node versions count files in the suite summary. Check that the individual tests ran and that there are zero failures. Commit the challenges, list changes, tests and table. If you set up a remote in 9.1, push the commit there. Otherwise your local commit is enough.
 
 ### What did the printer do?
 

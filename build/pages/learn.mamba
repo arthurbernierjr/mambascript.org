@@ -29,6 +29,10 @@ lessonOverview = (id) ->
 
 H2_ORDER = ['The hook', 'The idea', 'The demonstration', 'Where it breaks', 'Your turn', 'The quest', 'Side quests', 'Before next session']
 
+# The last workshop closes the course. Both rendering and validation use its closing heading.
+sessionHeadings = (id) ->
+  if id is '12.6' then H2_ORDER.slice(0, -1).concat ['After the workshop'] otherwise H2_ORDER
+
 liveScript = (name :: String, code :: String) :: String ->
   # Bind the console before generated present/complain initializers run.
   header = "const { document, console, setTimeout, setInterval, clearTimeout, clearInterval } = globalThis.__mambaStage(#{JSON.stringify name});\n\n"
@@ -182,7 +186,7 @@ renderSessionPage = (ctx, page) ->
   panic make Error("session #{s.id}: frontmatter needs title, subtitle and hook") unless fm.title and fm.subtitle and fm.hook
   panic make Error("session #{s.id}: frontmatter title \"#{fm.title}\" differs from the session map's \"#{page.title}\"") if fm.title isnt page.title
   h2s = (h.text forEvery h in r.headings when h.level is 2)
-  panic make Error("session #{s.id}: H2 order is [#{h2s.join ' · '}], expected [#{H2_ORDER.join ' · '}]") unless JSON.stringify(h2s) is JSON.stringify(H2_ORDER)
+  panic make Error("session #{s.id}: H2 order is [#{h2s.join ' · '}], expected [#{(sessionHeadings s.id).join ' · '}]") unless JSON.stringify(h2s) is JSON.stringify(sessionHeadings s.id)
   forEvery name in Array.from stages.keys()
     panic make Error("session #{s.id}: stage \"#{name}\" has no live=#{name} block") unless (f forEvery f in liveFiles when f.name is name).length
   minWords = Number(fm.minWords ? 2400)
@@ -245,4 +249,4 @@ renderSessionPage = (ctx, page) ->
     session: s
   }
 
-share {renderLearnIndex, renderSessionPage, H2_ORDER, saveControls, liveScript}
+share {sessionHeadings, renderLearnIndex, renderSessionPage, H2_ORDER, saveControls, liveScript}

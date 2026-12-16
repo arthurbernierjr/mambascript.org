@@ -14,6 +14,8 @@ A **type** tells you what kind of value you have. **Coercion** is the conversion
 
 > **If you already know JavaScript** — `is` and `isnt` use strict equality and inequality. The alternative spellings `==` and `!=` are strict too. Watch for two differences when reading an expression. MambaScript chains comparisons mathematically, and `"#{value}"` uses string addition, which can ask an object for a different primitive than a JavaScript template literal would.
 
+**Running the examples.** The conversion examples use the standard library to transform a list of times. Use a CommonJS project with MambaScript 2.0.4. In an [ES module project](/docs/hard-parts/modules-in-depth/), start each file that uses `_` with `grab _ from 'mambascript/stdlib.js'` so Node can resolve the filename.
+
 ## Syntax
 
 | Question | Form | What it does |

@@ -74,7 +74,7 @@ comment that starts with `# differs from JavaScript:`, and those lines feed the 
 
 ## The Super Coder course, by Arthur Bernier Jr
 
-"I Respawned As A Super Coder In A World With AI": 66 sessions, 12 units, 22 weeks, written by the
+"I Respawned As A Super Coder In A World With AI": 80 sessions, 12 units, 27 suggested weeks, written by the
 author of the language and owned by him. The JavaScript edition will never be released; the MambaScript
 edition on this site is the only one. Every session's `run=` blocks compile with `--strict` and print
 `ok:`, and its 226-page library of algorithms, data structures, patterns, security and system design
@@ -83,7 +83,7 @@ and [Design patterns](/docs/hard-parts/design-patterns/) pages.
 
 ## The compiler repository
 
-<https://github.com/arthurbernierjr/mambascript>. Licence: MIT.
+<https://github.com/arthurbernierjr/mambascript>. The project uses MIT for new work and retains the original BSD notices.
 
 The source of truth for every docs page: `docs/reference.md` (every construct next to its JavaScript),
 the `README.md` keyword table, `docs/coverage.md` (the matrix that proves every feature has a test, a

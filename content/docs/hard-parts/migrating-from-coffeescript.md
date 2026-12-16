@@ -24,7 +24,7 @@ The renamed keywords. The CoffeeScript spelling in the left column still compile
 | `if` / `else` | `if` / `otherwise` | accepted |
 | `for x in xs`, `for k, v of o`, `for own k of o`, `for x from it` | `forEvery x in xs`, `forEvery k, v of o`, `forEvery own k of o`, `forEvery x from it` | accepted |
 | `break` / `continue` | `bail` / `keepGoing` | accepted |
-| `await` (CoffeeScript 2) | `waitForIt` (no `async` marker; `waitForAll` for `Promise.all`) | **not accepted**: `await` is a plain name |
+| `await` (CoffeeScript 2) | `waitForIt` (no `async` marker; `waitForAll` for `Promise.all`) | **not accepted**: `x = await p` is rejected |
 | `import` / `export` (CoffeeScript 2) | `grab` / `share` | **not accepted** (MS1124) |
 | `null` / `undefined` | `nothing` / `missing` | accepted |
 | `instanceof`, `delete` | `areYouA`, `thanos` | accepted |
@@ -235,11 +235,11 @@ present 2 ** 10
 ```
 Prints `3 -4`, `-1 2` and `1024`. Group a signed base explicitly when moving code from CoffeeScript. MambaScript reads `-2 ** 2` as `(-2) ** 2`, which gives `4`. Write `-(2 ** 2)` for `-4`. Parentheses make the order clear in both languages. Version 2.0.4 supports two BigInt operands. Versions 2.0.0 and 2.0.1 use `Math.pow`.
 
-**The reserved words.** `make = (x) -> …`, `share = …` or `{has}` in a pattern is MS1106 or MS1124. Rename, and run `mamba -c` over the tree: the parser names each one.
+**The reserved words.** `make = (x) -> …`, `share = …` or `has = 6` is MS1106 or MS1124. Rename, and run `mamba -c` over the tree: the parser names each one.
 
 **Property access after `super`.** `super.method()` is MS1117; see the `Animal::describe.call this` example.
 
-**Spreads and modules from CoffeeScript 2.** `{...a}` is MS1128 with the fix in the message; `import`/`export` are MS1124 with `grab`/`share` in the message; `await` is not a keyword, so `x = await p` compiles to a call of a function named `await` and fails at run time: replace it with `waitForIt`, and drop any `async` marker (a function with `waitForIt` in its body is async by itself).
+**Spreads and modules from CoffeeScript 2.** `{...a}` is MS1128 with the fix in the message; `import`/`export` are MS1124 with `grab`/`share` in the message; both parsers reject `x = await p` before execution. The default parser reports MS1124. Write `x = waitForIt p` and drop the `async` marker (a function with `waitForIt` in its body is async by itself).
 
 ## What is new, and what is not here
 

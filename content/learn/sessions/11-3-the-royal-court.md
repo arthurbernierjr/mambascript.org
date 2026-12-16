@@ -250,7 +250,7 @@ Make twelve slides. Write one claim in your notes for each slide with the eviden
 | Slide | What I’d show |
 | --- | --- |
 | 1 · Title | Tutor ledger. A proposed payment checklist for independent tutors. |
-| 2 · Problem | Fictional Tuesday. A blank beside Finch nearly leads to a second request. |
+| 2 · Problem | Fictional Tuesday, based on A2. A tutor nearly sends a payment reminder after the student has already paid. |
 | 3 · Solution | Plan to mark the lesson **Needs checking** until the tutor checks payment. |
 | 4 · Product | The two local pictures. Account access works. Lessons and Paid are still ahead. |
 | 5 · Market | Ten invented guilds. $12,000 annual capacity. Five possible buyers in one group give a $300 annual rate in month 12. |

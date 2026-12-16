@@ -229,7 +229,7 @@ git commit -m "Take spend out for the trial"
 
 Record `git rev-parse HEAD` in each. These are the **two starting hashes**. Stop the setup clock.
 
-For the two-sitting path, run `git switch -c trial-hand` in both now. Time and finish a hand implementation using just your rules and the existing callers. Use the review and test steps below, then commit that version on `trial-hand` in each repository. Stop the apps, confirm clean trees and run `git switch ai-feature-spend` in both. Verify the two starting hashes again. Keep the first solution out of the second attempt. If you already read the drafts, disclose that head start.
+For the two-sitting path, run `git switch -c trial-hand` in both now. Time and finish a hand implementation using just your rules and the existing callers. Skip the supplied draft and go straight to **Review, test and decide**. Run those checks, then commit that version on `trial-hand` in each repository. Stop the apps, confirm clean trees and run `git switch ai-feature-spend` in both. Verify the two starting hashes again. Keep the first solution out of the second attempt. If you already read the drafts, disclose that head start.
 
 ### Start the attempt
 
@@ -395,7 +395,7 @@ git commit -m "Rebuild and check spend"
 git status --short --branch
 ```
 
-Before merging **either** repository, confirm both are clean on `ai-feature-spend`. In each, check `git rev-parse main` still matches the original hash for that repository. Review `git diff main...HEAD` to see the net change, including the new API checker. If anything changed underneath you, stop and test the combined work separately. The two repositories have independent histories. Git can’t merge them as one operation.
+Pick the same winner in both repositories. If the hand attempt wins, switch both clean repositories back to `trial-hand` and use `trial-hand` in place of `ai-feature-spend` in the merge command below. Before merging **either** repository, confirm both are clean on the winning branch. In each, check `git rev-parse main` still matches the original hash for that repository. Review `git diff main...HEAD` to see the net change, including the new API checker. If anything changed underneath you, stop and test the combined work separately. The two repositories have independent histories. Git can’t merge them as one operation.
 
 Only after both reviews pass, run this in each repository.
 

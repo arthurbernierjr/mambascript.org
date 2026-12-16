@@ -10,6 +10,8 @@ go-deeper: ["YDKJS: ES6 & Beyond (1st ed.) ch1 ES? Now & Future (transpiling) â€
 
 A shop sends one free-shipping notice. Its report returns two. Before changing the filter, find the line that decides what to count. You can print the translation of any local file with `mamba -c -p file.mamba`. On this page, open the **JavaScript** tab of an example to follow the same trail.
 
+**Running the examples.** When you run the orders example, check which module loader resolves `_.reject`. Use a CommonJS project with MambaScript 2.0.4. In an [ES module project](/docs/hard-parts/modules-in-depth/), start each file that uses `_` with `grab _ from 'mambascript/stdlib.js'` so Node can resolve the filename.
+
 ## Syntax
 
 Use the commands below with the compiler on your path. For a local npm installation, prefix each command with `npx`. These examples use MambaScript 2.0.4.

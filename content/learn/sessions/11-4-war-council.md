@@ -369,7 +369,7 @@ GROW 3 · A change I can check
 
 Here’s part of my imaginary Village review. At 1:08 I said “Your work is saved.” The picture showed **Signed in as Bran**. I gave the product row a zero. At 2:37 I asked people to “give it a try.” Nobody could have told me when or what to try. I finished at 3:18.
 
-I’d keep the pause after the tutor nearly charged Finch twice. My three fixes would be to name the failed restart right on the sign-in picture, put the two-person return test on slide 4 and cut the half-minute history of the guild. What would you listen for at 1:08 on the second pass?
+I’d keep the pause after the tutor nearly sent a reminder for a paid lesson. My three fixes would be to name the failed restart right on the sign-in picture, put the two-person return test on slide 4 and cut the half-minute history of the guild. What would you listen for at 1:08 on the second pass?
 
 ### Interrupt yourself
 

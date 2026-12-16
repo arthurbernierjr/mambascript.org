@@ -52,7 +52,7 @@ An extra role can fall away while a valid name survives. An object in the email 
 
 ### Give the reviewer a place to look
 
-The [OWASP Top 10 for 2025](https://top10.owasp.org/2025/) gives us questions for a design review. A **threat model** records what could go wrong in *our* program, what we’ve done and the evidence we have. Start `docs/threat-model.md` beside `docs/system-design.md`. Under **Assets** list the accounts, password hashes, signing keys and the lesson records the tutor plans to keep.
+The [OWASP Top 10 for 2025](https://top10.owasp.org/2025/) gives us questions for a design review. A **threat model** records what could go wrong in *our* program, what we’ve done and the evidence we have. Sketch this on paper for now so the checkout stays clean. Under **Assets** list the accounts, password hashes, signing keys and the lesson records the tutor plans to keep.
 
 Start with three questions. Leave room for an observed result under each one.
 
@@ -119,6 +119,8 @@ git check-ignore .env api/.env local/package.tgz
 mkdir api app
 cp "$hall/accounts.mamba" api/
 ```
+
+Now that you’re on `barrier`, start `docs/threat-model.md` beside `docs/system-design.md` and copy in your **Assets** list.
 
 Check all three ignored paths came back. Only the account module crosses over. No hall database, client build, secret or test account comes with it. Save this as `package.json`. The app and API share **one** package and lockfile.
 

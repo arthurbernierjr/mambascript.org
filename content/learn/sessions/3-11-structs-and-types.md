@@ -241,7 +241,7 @@ For a victory announcement, use a filtered loop to print a line for each player 
 
 ### Rescue the last good save
 
-Work on a copy of your arena scoreboard. Give it an import function that accepts a JSON string. Here’s the team the judges will use for the first round.
+Work on a copy of your arena scoreboard. For a solo game, add a separate practice board beside it. Use the team below as fictional players and keep their imported scores separate from the real game. Give it an import function that accepts a JSON string. Here’s the team the judges will use for the first round.
 
 ```json
 [{"name":"Aria","score":0},{"name":"Bron","score":10},{"name":"Cy","score":7}]

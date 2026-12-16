@@ -12,7 +12,11 @@ Which spells can I afford? Who has the highest level? How many orders came from 
 
 Start with the **shape of the answer**. Use `_.filter` to keep a list of matches, `_.find` for the first match, `_.pluck` for one field from each record, `_.max` for a winner and `_.countBy` for a count per group. Pass the collection first.
 
-> **If you already know JavaScript** — This is MambaScript's port of Underscore with additions such as `_.cloneDeep`. In a compiled file, using `_` without defining it brings in `mambascript/stdlib`. The page runner supplies it. A browser bundle needs that dependency too. In the interactive REPL, use `stdlib` because `_` holds the last result there.
+> **If you already know JavaScript** — This is MambaScript's port of Underscore with additions such as `_.cloneDeep`. In a CommonJS file, using `_` without defining it brings in `mambascript/stdlib`. A browser bundle needs that dependency too. In the interactive REPL, use `stdlib` because `_` holds the last result there.
+
+Try one example at a time in the [playground](/examples/playground/) or save it as `spells.mamba` in a CommonJS project with MambaScript 2.0.4 installed. Run `npx mamba --strict spells.mamba`.
+
+**Using ES modules?** If your package declares `"type": "module"`, put `grab _ from 'mambascript/stdlib.js'` on the first line. Node needs the file extension here. [Modules in depth](/docs/hard-parts/modules-in-depth/) shows how to inspect that import.
 
 ## Syntax
 
@@ -251,13 +255,13 @@ The first line contains two copies of `shown`. `_.filter` keeps each match in it
 
 - [12.5 Coronation Day](/learn/12-5-coronation-day/) scores ten pieces of evidence.
 
-- 3.2 Spell Crafting: Functions, Scope, Closures, and Array Methods (/learn/3-2-spell-crafting/)
-- 3.3 The Proving Grounds: Destructuring, copying, counting, and three problems without a net (/learn/3-3-the-proving-grounds/)
+- [3.2 Spell Crafting](/learn/3-2-spell-crafting/) passes functions into array methods.
+- [3.3 The Proving Grounds](/learn/3-3-the-proving-grounds/) puts copying and counting to work.
 
 ## Go deeper
 
-- You Don't Know JS: ES6 & Beyond, chapter 6 "API Additions" (the built-in array methods) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch6.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
-- Underscore.js documentation (the API this library ports) — https://underscorejs.org/
-- Smooth MambaScript: 06 Functional programming (/book/06-functional-programming/)
-- Ecosystem: Standard library (/ecosystem/stdlib/); Basics: Arrays and slicing (/docs/basics/arrays-and-slicing/)
-- Reference: Standard library (/docs/reference/#standard-library)
+- [API Additions](https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/es6%20%26%20beyond/ch6.md) covers built-in array methods in *You Don't Know JS* by Kyle Simpson (CC BY-NC-ND 4.0).
+- [Underscore.js](https://underscorejs.org/) documents the original API.
+- [Functional programming](/book/06-functional-programming/) puts helpers together in a longer program.
+- Compare the [library overview](/ecosystem/stdlib/) with [arrays and slicing](/docs/basics/arrays-and-slicing/).
+- Look up a helper in the [standard library reference](/docs/reference/#standard-library).

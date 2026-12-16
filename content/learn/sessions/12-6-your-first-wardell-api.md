@@ -56,7 +56,7 @@ npm init -y
 npm install --save-exact mambascript@2.0.4 @codecomeup/wardell@2.0.4
 ```
 
-The first npm command writes a project description. The second adds two dependencies and records exactly which versions you installed. Keep `package.json` and `package-lock.json` together. Another developer can run `npm ci` in a copy of this directory to install the same dependency tree.
+This workshop starts a separate project. The two 2.0.4 packages below work together. Leave your earlier projects and their lockfiles alone. The first npm command writes a project description. The second adds two dependencies and records exactly which versions you installed. Keep `package.json` and `package-lock.json` together. Another developer can run `npm ci` in a copy of this directory to install the same dependency tree.
 
 ### Write the two routes
 
@@ -246,7 +246,7 @@ Sera wants to know how many lessons are waiting without downloading the whole li
 
 ![](diagram:session-12-6/fig3-evidence)
 
-Start with the test. Immediately after the first empty-list check, ask for the summary and expect zero. At the end of the successful path, just before the message prints, ask again and expect one. Run the test before adding the route. If you don’t get a failure, check whether you saved the right file.
+Start with the test. Immediately after the first empty-list check, ask for the summary and expect zero. Immediately after the successful POST, ask again and expect one. After both rejected requests, check once more. The count should still be one. Give each response a different variable name. Run the test before adding the route. If you don’t get a failure, check whether you saved the right file.
 
 Here’s a hint for the first assertion. Type it at the same indentation as the other statements inside `attempt`. Choose a different variable name when you write the second check.
 
@@ -275,7 +275,7 @@ Then open [Wardell’s HTTP testing guide](https://wardell.codecomeup.com/testin
 
 If you want data to survive a restart, study the [Notes API](https://wardell.codecomeup.com/notes.html). Follow a title from the route into the model. Check which store the app actually uses before you assume your data will still be there tomorrow.
 
-## Before next session
+## After the workshop
 
 Hand a classmate the address and the shape of a valid body while you sit together at the same computer. Ask them to add a lesson and prove that it stayed on the list. Give them a minute before you tell them which command to type. Watch where they hesitate. That’s the first sentence your API documentation needs.
 

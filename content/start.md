@@ -137,7 +137,7 @@ Look for `Hello, world!` and a passing test. The [command line guide](/docs/basi
 
 - **Build a project** with the [course](/learn/). Begin with [Welcome to the New World](/learn/1-1-welcome-to-the-new-world/) or jump to [Mana Basics](/learn/3-1-mana-basics/) if you’ve programmed before.
 - **Learn one feature** in the [docs](/docs/). Follow [values and types](/docs/basics/values-and-types/), [decisions](/docs/basics/if-unless-otherwise/), [functions](/docs/basics/functions-and-defaults/) and [loops](/docs/basics/forevery/) to revisit the shipping rule.
-- **Work through exercises** in [Smooth MambaScript](/book/). Start at the [Foreword](/book/00-foreword/). Each chapter includes a program and solutions you can reveal after trying the exercises.
+- **Work through exercises** in [Smooth MambaScript](/book/). Start at the [Foreword](/book/00-foreword/). Each chapter is a program. In chapters with exercises, try your answer before you reveal the solution.
 
 ## When something goes wrong
 
@@ -147,4 +147,6 @@ From the folder containing `hello.mamba`, run `npx mamba --strict -p hello.mamba
 
 ## The next five minutes
 
-Set the cutoff to 50 and change the list to `[49, 50, 51]`. Predict the three answers. Which part of the program would you change to offer free shipping only **above** 50? Check your prediction in the [playground](/examples/playground/), then read [Words instead of symbols](/docs/basics/words-instead-of-symbols/).
+Return to [Check all three orders in one run](#check-all-three-orders-in-one-run). Copy the `shipping` function and its loop into a fresh file or clear the playground first. This version takes numbers. The later blueprint example expects an `Order` with a method, so swapping numbers into that loop would fail.
+
+Set the cutoff to 50 and change the list to `[49, 50, 51]`. Predict the three answers, then check for `$5`, `free` and `free` in that order. Which part of the program would you change to offer free shipping only **above** 50? Check your prediction in the [playground](/examples/playground/), then read [Words instead of symbols](/docs/basics/words-instead-of-symbols/).

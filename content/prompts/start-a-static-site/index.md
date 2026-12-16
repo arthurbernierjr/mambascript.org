@@ -1,32 +1,31 @@
 ---
 title: Start a static site
 section: prompts
-description: RTTPOC packet for building a static site from the minimal MambaScript starter.
+description: Replace the MambaView starter page and verify its layout, browser interaction and built assets.
 ---
 
 # Start a static site
 
-Copy the packet, fill the slots in angle brackets, paste it into your editor's agent.
+Give a short design brief. List local references and assets if available, or write “none” in that slot. Copy the packet and replace the angle-bracket placeholders before you send it.
 
 ```text
-Role: You are a MambaScript developer, working in the repository <path>, with the MambaScript skill loaded.
-Task: Create a static site with `npx @codecomeup/create-mamba-app@2.0.3 --template static --yes <name>`. Build on its MambaView pages, shared layout, browser script, plain CSS and tests. Replace the starter screen with <describe your site here>.
-Tone: Calm, exact, no filler; name files and commands.
-Purpose: A site that builds with `npm run build`, runs with `npm start`, passes `node check.js` and `npm test`, and matches the brief visually at 390 / 834 / 1440.
-Output: A file tree, each file in full, the commands to run, and the parity test results.
-Constraints: Application source in MambaScript 2.0; keep the generated JavaScript build/test tooling; readable style guide (words over symbols, blueprints, forEvery, attempt/onFail); every Fancy-tier form carries its `# fancy:` comment; assets copied, never generated; no external network calls in the page.
+Role: Build a small MambaView site in <parent directory>.
+Task: Run `npx @codecomeup/create-mamba-app@2.0.4 --template static --yes <name>`. Enter the new directory. Replace the starter screen with <page content and interaction>. Use <local references and assets>.
+Tone: Name the files you change and explain what visitors will notice.
+Purpose: The built site works at 390, 834 and 1440 CSS pixels wide.
+Output: Show the changed files and actual results of `npm run build`, `npm run check`, `npm test` and `npm run smoke`. Start the site with `npm start` and capture a screenshot at each width. Note any differences from supplied references.
+Constraints: Use the shared layout, MambaScript browser code, plain CSS and local assets. Keep the generated tooling. Update starter assertions in tdd/site.spec.mamba and tools/smoke.js to check the new content, interaction and assets. Avoid external network calls from the page.
 ```
 
 ## Rubric
 
 | Check | Pass when |
 |---|---|
-| Compiles | `node check.js` reports every file strict under both parsers with identical JavaScript |
-| Tested | `npm test` is green; the new behaviour has its own `it` |
-| Readable | no symbol where a word exists; no stacked postfix forms; braces around objects passed to calls |
-| Fancy forms commented | every Fancy-tier form has a `# fancy: … (https://mambascript.org/docs/fancy/…)` line above it |
-| Honest output | the agent shows the real command output, not a description of it |
+| Build | The static output in `public/` contains the intended page and its assets. |
+| Behavior | The browser interaction has a passing test and works on the served site. |
+| Layout | Screenshots show readable content and usable controls without horizontal overflow at all three widths. |
+| Checks | The build, strict parser comparison, Jest suite and HTTP smoke test all pass. |
 
 ## Related
 
-The [style guide](/docs/reference/style-guide/), the [reference](/docs/reference/), and the course session that teaches prompting, 5.2 Advanced Incantations.
+See the [style guide](/docs/reference/style-guide/), the [language reference](/docs/reference/) and [5.2 Advanced Incantations](/learn/5-2-advanced-incantations/).

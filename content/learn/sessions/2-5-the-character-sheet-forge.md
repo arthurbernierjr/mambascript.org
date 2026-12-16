@@ -644,7 +644,7 @@ If the deployment stalls, open **Actions** and look at the latest Pages run. Che
 Keep your published page in `landing-page`. Make its twin in a sibling folder named `character-sheet-mamba`. Use Node.js 22.11 or newer. Check the [project templates guide](/docs/basics/project-templates/) before you start.
 
 ```bash
-cd ~/projects && npx @codecomeup/create-mamba-app@2.0.3 --template static --yes character-sheet-mamba
+cd ~/projects && npx @codecomeup/create-mamba-app@2.0.4 --template static --yes character-sheet-mamba
 cd character-sheet-mamba
 npm run check
 npm run build
@@ -669,7 +669,33 @@ In `pages/Index.mamba` keep the imports, `render` and `share`. Replace the start
 
 Use the same pattern for the skills, about, projects and contact sections. For example, `section '#projects.projects', ->` makes a section with both an id and a class. In `pages/Layout.mamba` put the skip link and navigation before the main content, change `main inner` to `main '#main', tabindex: '-1', inner` and put the footer after it. Keep the stylesheet link to `styles.css`. Copy your handwritten CSS into `public/styles.css` and the portrait into `public/images/`. Match the font links in the two heads.
 
-The starter tests in `tdd/site.spec.mamba` expect the original heading, two links inside `main` and a counter. Replace those expectations as you change the design. For example, check the new heading, two `.project-card__link` elements and a skip link pointing to an existing `#main`. If you removed the counter, replace its click test with the skip-link check. Run `npm run check`, `npm run build` and `npm test -- --runInBand` again. Use `npm start` to compare both pages at 320 and 768 pixels. Test the keyboard and motion settings on both. Stop the server when you finish.
+The starter tests still look for the original heading, links and counter. Try running them before changing the tests. Which failure tells you the old heading is gone?
+
+Here’s a replacement for `tdd/site.spec.mamba` once you’ve removed the counter. JSDOM gives each test a copy of the page it can inspect without opening a browser. Read each `expect` as a question. What does the first heading say? How many project links can a visitor use? Does the skip link have somewhere to land?
+
+```mamba
+grab {JSDOM} from 'jsdom'
+grab {render} from '../pages/Index'
+
+describe 'Rowan’s portfolio', ->
+  it 'opens with a name and offers two projects', ->
+    dom = make JSDOM render()
+    page = dom.window.document
+    expect(page.querySelector('h1').textContent).toBe 'Hi, I am Rowan'
+    expect(page.querySelectorAll('.project-card__link').length).toBe 2
+    dom.window.close()
+
+  it 'gives the skip link a destination', ->
+    dom = make JSDOM render()
+    page = dom.window.document
+    expect(page.querySelector('a[href="#main"]')).not.toBeNull()
+    expect(page.querySelector('main#main')).not.toBeNull()
+    dom.window.close()
+```
+
+Replace Rowan’s line with your exact heading, including punctuation. Keep the two project links or set the expected count to the number you planned. The last test needs both `a href: '#main', 'Skip to main'` before the navigation and the `main` you gave an ID. A passing test tells you both elements exist. Use Tab and Enter in a real browser to confirm the link moves you past the navigation.
+
+Start with `npm test -- --runInBand`. Expect two passing tests. Change just the expected heading to `Wrong name`, see which test fails and undo that change. Run `npm run check`, `npm run build` and `npm test -- --runInBand` again. Use `npm start` to compare both pages at 320 and 768 pixels. Test the keyboard and motion settings on both. Stop the server when you finish.
 
 Use fictional content while learning. Keep personal contact information, exact travel plans, private hostnames, and runtime credentials out of the published files and screenshots. The example domain is a placeholder, not a deployment configuration. GitHub Pages serves static files only: publish the built public assets using a deliberate Pages workflow if you choose that target; it will not start the generated Express server. Keep the handwritten page's simple branch deployment as your first completed artifact.
 

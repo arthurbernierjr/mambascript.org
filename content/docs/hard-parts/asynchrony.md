@@ -18,6 +18,8 @@ Three questions will get you through the examples. **Which call starts the work?
 
 > **If you already know JavaScript**, look for `await` where you wrote `waitForIt`. MambaScript infers `async` for an ordinary function that contains a wait. Try the compiler comparison below to see what a top-level wait does.
 
+**Running the examples.** The deadline example reads the first result with `_.first`. Use a CommonJS project with MambaScript 2.0.4. In an [ES module project](/docs/hard-parts/modules-in-depth/), start each file that uses `_` with `grab _ from 'mambascript/stdlib.js'` so Node can resolve the filename.
+
 ## Syntax
 
 | Form | What to watch |

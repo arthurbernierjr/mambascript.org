@@ -10,6 +10,8 @@ go-deeper: ["YDKJS: this & Object Prototypes (1st ed.) ch1–ch2 — https://git
 
 In `hero.introduce()`, `@name` reads the hero’s name. Save that same method in `introduce` and call `introduce()`, and the hero is gone from the call. The function still exists. The **receiver** is the value it gets as `@` when it runs. A quick way to diagnose a surprising result is to return `@` and compare it with the object you expected. That works even when reading `@name` would throw.
 
+**Running the examples.** The rally example uses the standard library to visit the team. Use a CommonJS project with MambaScript 2.0.4. In an [ES module project](/docs/hard-parts/modules-in-depth/), start each file that uses `_` with `grab _ from 'mambascript/stdlib.js'` so Node can resolve the filename.
+
 ## When to use @
 
 Use `@` when a method needs to read or change the object receiving the call. Use `->` for an ordinary method and check **how it is called**. Use `=>` for a callback that needs to keep the surrounding receiver. A callback that only uses a named variable such as `card` can use `->` and remember the variable through a [closure](/docs/hard-parts/scope-and-closures/).

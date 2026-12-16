@@ -55,7 +55,8 @@ weekBlocks = (P) :: String ->
   forEvery w in P.weeks
     if w.act.id isnt currentAct
       currentAct = w.act.id
-      weeksOf = (x.n forEvery x in P.weeks when x.act.id is w.act.id)
+      # A transition week may include the last session of one act and the first of another.
+      weeksOf = (x.n forEvery x in P.weeks when x.sessions.some (item) -> item.act.id is w.act.id)
       out.push "<p class=\"act-head\" style=\"--unit:var(--#{w.act.color})\"><span>Act #{w.act.id} · #{escapeHtml w.act.name} · Weeks #{weeksOf[0]}–#{weeksOf[weeksOf.length - 1]}</span></p>"
     unitTitle = (("Unit #{u.n} · #{escapeHtml u.title}") forEvery u in w.unitInfos).join ' → '
     out.push """

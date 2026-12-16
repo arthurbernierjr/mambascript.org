@@ -16,6 +16,8 @@ Give the lookup a precise promise. **Return** a letter if you find it. Return `n
 
 > **If you already know JavaScript**, read `attempt`, `onFail` and `regardless` as `try`, `catch` and `finally`. MambaScript also lets you assign the result of an `attempt`. Watch what happens when the thing you `panic` with is a string literal.
 
+**Running the examples.** The register check uses `_.isArray` to tell an empty list from a malformed reply. Use a CommonJS project with MambaScript 2.0.4. In an [ES module project](/docs/hard-parts/modules-in-depth/), start each file that uses `_` with `grab _ from 'mambascript/stdlib.js'` so Node can resolve the filename.
+
 ## Syntax
 
 | Form | Decision |

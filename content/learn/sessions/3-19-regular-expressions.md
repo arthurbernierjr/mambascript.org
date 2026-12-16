@@ -29,7 +29,7 @@ present raw
 
 You get `cast ember` and then `cast ember now`. The split worked perfectly. Destructuring asked for two values, so the third word disappeared from the fields the game used. The replay would be impossible to explain if you had saved only those two fields.
 
-Try `'cast   ember'` next. The first space ends the verb. The very next space ends an empty field, so your target is now the empty string. Two reasonable edits by a player have uncovered two different mistakes in the same line of code.
+Try typing `cast`, pressing Space three times and typing `ember`. The gaps in `cast···ember` stand for spaces. Don’t type the dots. The first space ends the verb. The very next space ends an empty field, so your target is now the empty string. Two reasonable edits by a player have uncovered two different mistakes in the same line of code.
 
 Today you’ll build a **parser**, a function that turns text into fields or explains why it couldn’t. You’ll also reproduce a second bug that makes identical commands pass and fail in turn. Both mistakes are easier to spot if you can show exactly what the game received and what it decided to keep.
 

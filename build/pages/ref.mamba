@@ -16,7 +16,28 @@ syntaxTables = -> require path.join(sources.COMPILER_LIB, 'syntax-tables.js')
 diagnostics = -> require path.join(sources.COMPILER_LIB, 'diagnostics.js')
 
 docFile = (name :: String) :: String -> compilerFile 'docs/' + name
-readDoc = (name :: String) :: String -> U.read docFile(name)
+# Keep the 2.0.4 npm documentation intact and correct its verified errata
+# before extracting sections, so the full reference and excerpts agree.
+readDoc = (name :: String) :: String ->
+  doc = U.read docFile(name)
+  if name is 'reference.md'
+    return doc
+      .replace 'reports the same position with a generic', 'may point to a different position with a generic'
+      .replace 'inserts `var _ = require', 'in a CommonJS project inserts `var _ = require'
+      .replace 'No global is created.', "No global is created.\n\n**ES modules.** In a project with `type` set to `module`, put `grab _ from 'mambascript/stdlib.js'` above the example. Node needs the extension that the automatic import in 2.0.4 omits. The filter below keeps 2 and 4."
+  if name is 'features.md'
+    return doc
+      .replace /`mamba file\.mamba`/g, '`npx mamba file.mamba`'
+      .replace /`mamba --strict /g, '`npx mamba --strict '
+      .replace 'method, methods themselves and inherited members.', 'method and methods defined directly on the blueprint. In 2.0.4 an inherited member alone can still produce MS2008. Define the method on the implementing blueprint, for example `area: -> super()` when the parent supplies `area`.'
+      .replace 'Fancy tier (chained comparisons)', 'Use `aint` only for a single inequality. Prefer `isnt` and spell out two tests with `and` when both must pass.\nFancy tier (chained comparisons)'
+      .replace '69. `toString`, `valueOf` and `Symbol.toPrimitive`', '69. `toString` and `valueOf`'
+      .replace 'in graph.get(path.at(-1)) when', 'in (graph.get(path.at(-1)) ? []) when'
+      .replace 'in graph.get(node) when', 'in (graph.get(node) ? []) when'
+      .replace 'Rest parameters and spread pass the arguments\nthrough untouched (`(args...) -> fn args...`), and decorators stack because each returns an\nordinary function.', 'Rest parameters collect the arguments. `fn.apply @, args` passes the receiver along too. A method that reads `@price` still sees the price on the object that called it. Stack decorators by wrapping the returned function again.'
+      .replace 'result = fn args...', 'result = fn.apply @, args'
+      .replace 'return fn args...', 'return fn.apply @, args'
+  doc
 # a compiler doc that may not be written yet renders a note instead of failing the build
 docOrNote = (name :: String) :: String ->
   if U.fileExists docFile(name) then readDoc name otherwise "# Coming\n\nThis page is generated from `docs/#{name}` in the compiler repository, which is being written.\n"
@@ -447,6 +468,9 @@ cliMarkdown = ->
 # observations legible while correcting the migration advice for 2.0.2.
 comparisonPage = (file) ->
   markdown = docOrNote(file)
+    .replace '`node --import mambascript/esm`', '`node --import mambascript/esm.js app.mamba`'
+    .replace '  shout: -> super\nrex =', 'rex ='
+    .replace 'A line starting with `.` after an unparenthesised trailing callback attaches\n  to the callback body; wrap the callback (`.map((x) -> x * 2)`).', 'In 2.0.0 and 2.0.1 a leading dot after a trailing callback could attach to its body. Since 2.0.2 the chain continues on the previous result at the same indentation. Try mapping 1, 2 and 3 to their doubles, then filtering for values greater than 2. Expect `[4, 6]`.'
     .replace /a splat after\s+`super`\s+does not compile/, '`super args...` forwards the values in `args`'
     .replace 'and a splat after `super`\ndoes not compile', 'and `super args...` forwards the values in `args`'
     .replace 'guards the value, not the call (an open bug)', 'guards only the value (MS2011 in 2.0.3)'
@@ -505,7 +529,11 @@ GENERATORS =
   'R-COVERAGE': (ctx) -> {markdown: coverageMarkdown(ctx), rel: 'docs/coverage.md', status: 'extended with Site and Course columns: documentation and lessons for each feature', wide: yes}
   'BENCH': (ctx) -> {markdown: readDoc('perf.md'), rel: 'docs/perf.md'}
   'BENCH-TS': (ctx) -> {markdown: benchTsMarkdown(), rel: 'docs/vs-typescript.md', status: 'the "Speed" section'}
-  'ECO-COMPILER': (ctx) -> {markdown: readme(), rel: 'README.md', wide: yes}
+  'ECO-COMPILER': (ctx) ->
+    markdown = readme()
+      .replace 'blueprint Entity inheritsFrom Base implements Point', 'blueprint Entity implements Point'
+      .replace 'Anything you do not annotate is `Any` and is never\ncomplained about.', 'The checker can infer types even without annotations. It uses `Any` where it has too little information. See [Types in depth](/docs/hard-parts/types-in-depth/) for an inferred object whose missing field triggers a diagnostic.'
+    {markdown, rel: 'README.md', wide: yes}
   'ECO-JEST': (ctx) -> {markdown: jestMarkdown(), rel: 'README.md', status: 'the "Using with Node and Jest" section plus jest.js'}
   'ECO-MAMBAVIEW': (ctx) -> {markdown: section(readDoc('reference.md'), 'MambaView').body, rel: 'docs/reference.md', status: 'the "MambaView" section'}
   'ECO-DECISION': (ctx) -> {markdown: section(readDoc('reference.md'), 'Decision').body, rel: 'docs/reference.md', status: 'the "Decision" section'}

@@ -28,7 +28,7 @@ A **model** is an object that holds one record and the behavior associated with 
 
 The Todo page starts with a collection of models. Each row receives a model as a prop. A draft title belongs to the row until the user saves it. Canceling can discard the draft without changing the shared record.
 
-Here is a smaller component that needs no database. Try [the live counter](https://kofu.codecomeup.com/examples/) now. The example below combines the count and the increment control in a single button. Once the [Kofu starter](/docs/reference/kofu-guide/#cli-and-scaffolding) is available, use its `basic` template. Replace the contents of `app/Home.mamba` with this code, keeping the name `Home` that the route imports.
+Here is a smaller component that needs no database. Try [the live counter](https://kofu.codecomeup.com/examples/#lab) now. The example below combines the count and the increment control in a single button. Create the [Kofu starter](/docs/reference/kofu-guide/#cli-and-scaffolding) with `--template basic` instead of `--template fullstack`. Finish the install and environment setup before editing the page. Replace the contents of `app/Home.mamba` with this code, keeping the name `Home` that the route imports.
 
 ```mamba
 grab {Komponent} from '@codecomeup/kofu/core'

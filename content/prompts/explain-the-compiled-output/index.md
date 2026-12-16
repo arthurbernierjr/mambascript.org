@@ -1,32 +1,31 @@
 ---
 title: Explain the compiled output
 section: prompts
-description: RTTPOC packet: Take a MambaScript program, compile it with `mamba -c -p --bare`, and explain the JavaScript line by line to someone who knows MambaScript but not JavaScript: the `var` hoisting, the `cache$`/`accum$` temporaries, the collected loops, `this$`, the helpers.
+description: Trace a MambaScript file through the compiler and predict how a small edit will change its JavaScript.
 ---
 
 # Explain the compiled output
 
-Copy the packet, fill the slots in angle brackets, paste it into your editor's agent.
+Choose a short file in a project with MambaScript installed. A loop with a filter is a good first example. Copy the packet and replace the angle-bracket placeholders before you send it.
 
 ```text
-Role: You are a MambaScript teacher, working in the repository <path>, with the MambaScript skill loaded.
-Task: Take a MambaScript program, compile it with `mamba -c -p --bare`, and explain the JavaScript line by line to someone who knows MambaScript but not JavaScript: the `var` hoisting, the `cache$`/`accum$` temporaries, the collected loops, `this$`, the helpers. <describe the specific thing to build here>
-Tone: Plain words, one idea per sentence, no jargon without a definition.
-Purpose: The reader can predict the JavaScript for a similar program.
-Output: The two programs side by side, then a numbered walk through the JavaScript.
-Constraints: Say what each generated name is for; never say "magic"; link each construct to its reference heading.
+Role: Teach me how MambaScript becomes JavaScript. I can read MambaScript and I am learning JavaScript.
+Task: In <project path>, run `npx mamba -c -p --bare <file.mamba>`. Pair each part of the source with the JavaScript it produced.
+Tone: Define each unfamiliar term when you first use it.
+Purpose: I want to predict what the compiler will emit for a similar program.
+Output: Show the command and actual output. Number the steps through the generated code. Explain declarations, temporary names, loops and helpers where they appear. Link the relevant reference entries.
+Constraints: Leave the project unchanged. If compilation fails, show the diagnostic and explain how to read it. Otherwise end with one small source edit, a prediction question and a separate answer.
 ```
 
 ## Rubric
 
 | Check | Pass when |
 |---|---|
-| Compiles | `node check.js` reports every file strict under both parsers with identical JavaScript |
-| Tested | `npm test` is green; the new behaviour has its own `it` |
-| Readable | no symbol where a word exists; no stacked postfix forms; braces around objects passed to calls |
-| Fancy forms commented | every Fancy-tier form has a `# fancy: … (https://mambascript.org/docs/fancy/…)` line above it |
-| Honest output | the agent shows the real command output, not a description of it |
+| Faithful output | The command names my file and the JavaScript matches the compiler output. |
+| Trace | I can point to the source expression behind each generated step. |
+| Names | Each generated temporary or helper has a stated purpose in this file. |
+| Prediction | The answer explains which part of the output would change and why. |
 
 ## Related
 
-The [style guide](/docs/reference/style-guide/), the [reference](/docs/reference/), and the course session that teaches prompting, 5.2 Advanced Incantations.
+See the [style guide](/docs/reference/style-guide/), the [language reference](/docs/reference/) and [5.2 Advanced Incantations](/learn/5-2-advanced-incantations/).

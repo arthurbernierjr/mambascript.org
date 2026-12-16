@@ -70,6 +70,8 @@ Why a replica set just to read a letter? Look ahead to your two packs. The hall 
 
 **Local run.** Work on a private laptop in Bash, with Node 24, MambaScript 2.0.3 and a supported local `mongod` executable as in [The Vault](/learn/4-5-the-vault/). The practice database has no login. Use a machine you control. No SSH, deployment, running database or client required. The server from [Opening the World Gate](/learn/6-4-opening-the-world-gate/) stays as you left it.
 
+If you kept your original implementation in 5.4, use `verify.mamba` wherever this session says `trial.mamba`. When you reach the stock check inside `spend`, your filter is called `filter` instead of `enough`. Both versions look for the same quantity condition.
+
 Open your **laptop** copy of `hall-api`. Check for `server.mamba`, `accounts.mamba`, `item.mamba`, `trial.mamba` and `unread.mamba`. You need the combined hall with the unread and spend routes. Save any outstanding work separately. Start from your clean, reviewed version.
 
 ```bash

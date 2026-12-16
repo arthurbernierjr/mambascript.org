@@ -133,7 +133,7 @@ Two more words, because they explain why a `span` will not take a width. **Block
 
 Three walkthroughs. Predict the result before you press **Run live**, then check the numbers. The scripts paint inside an isolated frame with its own starter styles. The CSS you type into your files is in the CSS blocks.
 
-**Walkthrough 1: dress the about page.** In `html-css-foundations`, open `about-me.html` from Session 2.1. Check that your name is an `h1` inside `header` and the links are a list inside `nav`. Give the placeholder links destinations like `href="#skills"` and put `id="skills"` on the matching section. Create `style.css` beside the page. Add the stylesheet link from above just after the viewport line. Read Fig 4 with your finger on the HTML. Which links will `nav a` reach? Which ones will it miss?
+**Walkthrough 1: dress the about page.** In `html-css-foundations`, open `about-me.html` from Session 2.1. Check that your name is an `h1` inside `header` and the links are a list inside `nav`. Follow the two links you made in 2.1. If either misses its section, match the destination to its ID. For example, `href="#skills"` needs a section with `id="skills"`. Create `style.css` beside the page. Add the stylesheet link from above just after the viewport line. Read Fig 4 with your finger on the HTML. Which links will `nav a` reach? Which ones will it miss?
 
 ![](diagram:session-2-2/fig4-selector-map)
 

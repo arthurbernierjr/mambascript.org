@@ -286,7 +286,7 @@ waitForIt ask sera, '/messages/bad/read', 400, {}
 present "Sera #{n} -> #{a} -> #{b} -> #{c} -> #{d}"
 ```
 
-Use the same four terminals as in 4.15. In the first, restart the [existing hall database](/learn/4-15-the-guild-hall/#start-a-separate-hall-database) with its own directory. Leave the initialized set alone and wait for the primary.
+Reopen the three terminals from 4.15 and add a fourth for the client. In the first, restart the [existing hall database](/learn/4-15-the-guild-hall/#start-a-separate-hall-database) with its own directory. Leave the initialized set alone and wait for the primary.
 
 ```bash
 mongod --bind_ip 127.0.0.1 --port 27018 --dbpath "$HOME/guildhall-data" --replSet hall --oplogSize 64

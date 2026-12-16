@@ -56,7 +56,7 @@
   "2.2-armor": [
     "A dark header sits above three light panels labeled About, Skills and Contact.",
     "Same story, different clothes",
-    "Find the three sections you wrote in HTML. If you have the words but none of these colors, check whether the stylesheet loaded before you rewrite a selector.",
+    "Find the two sections your navigation already reaches. The preview includes an extra section, so your page may be shorter. If you have the words but none of these colors, check whether the stylesheet loaded before you rewrite a selector.",
     "Browser preview"
   ],
   "2.2-boxes": [
@@ -1914,15 +1914,15 @@
     "Kofu · practice ledger"
   ],
   "12.4-polish-saved": [
-    "A dated Finch save receipt remains above Couldn’t load lessons and Retry.",
-    "The receipt stays visible",
-    "Read the first sentence before touching the button. Which half of the operation still needs work?",
+    "One $30 Finch lesson appears in both Needs checking and All lessons.",
+    "One save, two views",
+    "Match the date on the receipt to the two lists. Both show the same lesson.",
     "Kofu · practice ledger"
   ],
   "12.4-polish-read": [
-    "After Retry, one $30 Finch lesson appears in both Needs checking and All lessons.",
-    "One save, two views",
-    "Match the date on the receipt to the two lists. Both show the same lesson.",
+    "A dated Finch save receipt remains above Couldn’t load lessons and Retry.",
+    "The receipt stays visible",
+    "Read the first sentence before touching the button. Which half of the operation still needs work?",
     "Kofu · practice ledger"
   ],
   "12.4-summary-new": [

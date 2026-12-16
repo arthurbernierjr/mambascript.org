@@ -3,7 +3,7 @@ title: The Arena
 subtitle: Build and Deploy Your Browser Game
 hook: "Project day. Everything from Unit 3 becomes one playable, deployed game with a URL you can hand to anyone."
 read: 55
-artifact: "A browser game of your choice (Memory, Whack-a-Mole, Quiz, RPG Battle, or your own) in index.html + style.css + app.mamba (compiled to app.js), with a win, a lose, a restart, one real class, two event types, a README, and a live GitHub Pages URL"
+artifact: "A browser game of your choice (Memory, Whack-a-Mole, Quiz, RPG Battle, or your own) in index.html + style.css + app.mamba (bundled as app.bundle.js), with a win, a loss, a restart, one blueprint, two event types, a README, and a live GitHub Pages URL"
 docs:
   - /docs/basics/project-templates/
   - /docs/basics/blueprints/
@@ -577,12 +577,16 @@ Choose a game under **The quest** first. These commands use `memory-game` as an 
 
 ```bash
 mkdir memory-game && cd memory-game
-git init
+git init -b main
+git config --get user.name
+git config --get user.email
 npm init -y
 printf 'node_modules/\napp.js\n' >> .gitignore
 npm install mambascript@2
 npm install --save-dev esbuild
 ```
+
+Check the two Git answers before you commit. A name and email you set only in another repository won’t carry over. If either answer is blank or private, set the public name and GitHub no-reply address you want for this repository with `git config --local user.name` and `git config --local user.email`, each followed by its quoted value. Keep the output out of screenshots.
 
 Create `index.html`, `style.css` and `app.mamba` in this folder. Start `app.mamba` with a line you can recognise in the browser console.
 

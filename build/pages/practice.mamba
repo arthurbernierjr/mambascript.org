@@ -1,0 +1,64 @@
+# No Solutions
+# ============
+# Want a clean attempt without seeing the answer? On the web, leave the solution
+# closed. To edit a whole chapter locally, use the practice copier below.
+#
+# **Protect your work.** The original 2.0.4 script can overwrite earlier
+# attempts and skip the prelude. This web edition refuses to reuse a folder.
+# In a checkout of the MambaScript repository with dependencies installed,
+# save the entire listing as `practice.mamba` at the repository root. Run
+# `bin/mamba practice.mamba book/src` from there.
+#
+# Look for `book/src-no-solutions`. Open chapter 02 and search for
+# “Replace this line”. Each stop keeps the chapter from continuing into
+# code that needs your answer. Replace one stop at a time, save the file
+# and try `bin/mamba book/src-no-solutions/02-BasicCoffeeScript.mamba`.
+# Keep your first attempt. If you want another set, move your practice
+# folder to a different name before you run the copier again.
+grab fs from 'node:fs'
+grab path from 'node:path'
+
+# stripSolutions keeps both exercise markers. Match the indentation of
+# the opening marker so a stop inside a function stays inside the function.
+stripSolutions = (source) ->
+  lines = []
+  solving = no
+  forEvery line in source.split '\n'
+    start = /^(\s*)present ['"]--- Exercise \d+ ---['"]/.exec line
+    if start
+      lines.push line
+      lines.push start[1] + 'process.exit() # Replace this line with your solution'
+      solving = yes
+    otherwise
+      solving = no if /^\s*present ['"]--- End of Exercise ---['"]/.test line
+      lines.push line unless solving
+  panic make Error 'An exercise has no end marker.' if solving
+  lines.join '\n'
+
+# makePractice copies the helpers first. Chapter 02 needs them even
+# before it reaches the first exercise. Only a fresh directory is safe.
+makePractice = (folder) ->
+  source = path.resolve folder
+  target = path.join source, '..', 'src-no-solutions'
+  helpers = path.join source, 'prelude'
+  unless fs.existsSync helpers
+    panic make Error 'Use the book/src folder that contains prelude.'
+  if fs.existsSync target
+    panic make Error 'Keep your work. Move src-no-solutions to a new name before trying again.'
+  fs.mkdirSync target
+  fs.cpSync helpers, path.join(target, 'prelude'), recursive: yes
+  forEvery entry in fs.readdirSync(source, withFileTypes: yes) when entry.isFile()
+    fromFile = path.join source, entry.name
+    toFile = path.join target, entry.name
+    if entry.name.endsWith '.mamba'
+      answer = stripSolutions fs.readFileSync(fromFile, 'utf8')
+      fs.writeFileSync toFile, answer, flag: 'wx'
+    otherwise
+      fs.copyFileSync fromFile, toFile, fs.constants.COPYFILE_EXCL
+  present 'Created book/src-no-solutions'
+
+if process.argv[2]
+  makePractice process.argv[2]
+otherwise
+  present 'Expected a directory with solutions to strip'
+  present 'Usage: bin/mamba practice.mamba book/src'
