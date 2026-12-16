@@ -143,7 +143,9 @@ In `app/Home.mamba`, make two edits.
 
 Run `npm run dev` if you stopped the server. Wait for the build and refresh the page. The heading should still read **Hello from Kofu.** Click **Say hello** to see **Hello, Ari**.
 
-For the exercise below, change the name in `ask`, save, wait for the rebuild and refresh before each click. Open the browser’s Network panel and select the request whose path starts with `/_kofu/actions/`. For a blank name, the server returns status 400 with **Enter a name.** The starter catches the error and displays **Try again.** Restore the original import and call when you finish so you can repeat the [starter exercise](#cli-and-scaffolding).
+In `ask`, try `'  Ari  '`, then `''` and `'   '`. Save, wait for the rebuild and refresh before each click. The padded name gives **Hello, Ari**. For either blank input, select the POST whose path starts with `/_kofu/actions/` in the browser’s Network panel. Expect status 400 and **Enter a name.** The heading shows **Try again.** Check that **Say hello** is enabled again.
+
+Restore the original import and call when you finish so you can repeat the [starter exercise](#cli-and-scaffolding).
 
 For a write, use the server context to decide who can change the record. Keep private helpers unexported.
 

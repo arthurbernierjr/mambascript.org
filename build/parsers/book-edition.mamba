@@ -179,6 +179,13 @@ webEdition = (name, source, expected) ->
       edit /^# \.\.\. because this returns true \.\.\.\n/gm, ''
       edit /^# \.\.\. this is required to get false\.\n/gm, ''
       return {source, expected}
+    when '09-RegularExpressions'
+      edit /^present mailAddress\.test .*\npresent mailAddress\.test .*\npresent mailAddress\.test .*$/gm, '''
+        address = 'reader@example.net'
+        present mailAddress.test address
+        present mailAddress.test(address + 's')
+        present mailAddress.test 'book_club@example.com'
+        '''
     otherwise
       return {source, expected}
   download = name.slice(0, 2) + '-web.mamba'

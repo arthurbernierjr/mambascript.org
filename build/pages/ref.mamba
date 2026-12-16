@@ -22,15 +22,125 @@ readDoc = (name :: String) :: String ->
   doc = U.read docFile(name)
   if name is 'reference.md'
     return doc
-      .replace 'reports the same position with a generic', 'may point to a different position with a generic'
-      .replace 'inserts `var _ = require', 'in a CommonJS project inserts `var _ = require'
-      .replace 'No global is created.', "No global is created.\n\n**ES modules.** In a project with `type` set to `module`, put `grab _ from 'mambascript/stdlib.js'` above the example. Node needs the extension that the automatic import in 2.0.4 omits. The filter below keeps 2 and 4."
+      .replace /```mamba\nwalk = \(s\) ->[\s\S]*?```js[\s\S]*?```/, '''
+        ```mamba
+        walk = (s) ->
+          return [] if s is 0
+          (i forEvery i in [6..0] by s)
+        present walk 0
+        present walk -2
+        present walk 3
+        ```
+
+        Zero cannot advance the counter, so `walk` returns `[]` before entering
+        the range. The step −2 visits `[6, 4, 2, 0]`. The positive step 3 goes
+        the wrong way for these bounds and gives `[]`.
+        '''
+      .replace /Both parsers and the type checker use this format[\s\S]*?(?=```\napp.mamba:2:11)/, '''
+        A coded diagnostic starts with `file:line:column  Kind  headline`.
+        The code frame underlines the reported span. Read the explanation and
+        follow the `See` link to the code. A `Fix:` appears when the compiler
+        can suggest a repair. `npx mamba --json` writes an array to standard
+        error with fields such as `code`, `file`, `line`, `column`, `headline`,
+        `why` and `see`. Fields such as `endColumn` and `fix` can be absent.
+        Set `NODE_DISABLE_COLORS=1` for plain output.
+
+        Save just these two lines in `app.mamba` with a final newline.
+
+        ```text
+        total = 0
+        total = 1 +
+        ```
+
+        Run `npx mamba --strict app.mamba`. The default fast parser identifies
+        the missing operand at 2:11 and reports MS1107.
+        ''' + '\n\n'
+      .replace '> 2 | total = a +', '> 2 | total = 1 +'
+      .replace /Codes \(the headline is the message's first line;[\s\S]*?and the fix\):/, '''
+        With `npx mamba --strict --parser peg app.mamba`, the fallback parser
+        reaches the end of the input at 3:1 and reports MS1900. It can reach that
+        point without identifying the unfinished addition, so the headline can
+        be generic and the suggested fix absent. See
+        [Find the missing number](/docs/reference/errors/#find-the-missing-number).
+
+        **Codes.** The table lists headlines. A diagnostic can add an explanation
+        and a suggested repair when one is available.
+        '''
+      .replace "```mamba\ngrab express from 'express'\ngrab {join, resolve: abs} from 'path'", '''
+        The JavaScript tab shows CommonJS output for this example.
+
+        ```mamba commonjs
+        grab express from 'express'
+        grab {join, resolve: abs} from 'path'
+        '''
+      .replace "```js\nimport express from 'express';", "For comparison, here is the ES module output.\n\n```js\nimport express from 'express';"
+      .replace /In ES module output the program is bare,[\s\S]*?top-level `await`\./, '''
+        In ES module output the program is bare, imports come first and a
+        top-level `waitForIt` becomes a top-level `await`.
+        '''
+      .replace /Running: `node --import mambascript\/esm.js app.mamba`[\s\S]*?With jest,/, '''
+        **Loading the standard library.** CommonJS automatically loads a free
+        `_` with `require('mambascript/stdlib')`. In ES module mode 2.0.4
+        generates an extensionless import of `mambascript/stdlib` that native
+        Node cannot resolve. For the [filter example](#standard-library), put
+        `grab _ from 'mambascript/stdlib.js'` on the first line of `app.mamba`
+        in a package with `"type": "module"`. The section below gives the
+        commands to run the source or its emitted JavaScript.
+
+        With jest,
+        '''
+      .replace /`_` is Underscore ported to MambaScript[\s\S]*?(?=\| Group \| Functions \|)/, '''
+        `_` is Underscore ported to MambaScript (`src/underscore.mamba`).
+        In CommonJS, a free `_` automatically loads `require('mambascript/stdlib')`.
+        The binding is local. Keep that name free of unrelated assignments and
+        parameters. In the interactive REPL, `_` holds the last result and
+        `stdlib` is the library. The API exposes `MambaScript.stdlib` too.
+
+        Save this as `app.mamba` beside `package.json` in a Node 24 project
+        with MambaScript 2.0.4 installed locally. In CommonJS use the example
+        as written. The JavaScript tab shows the CommonJS output.
+
+        **ES modules.** If `package.json` says `"type": "module"`, add
+        `grab _ from 'mambascript/stdlib.js'` as the first line. Native Node
+        needs the extension that 2.0.4 omits in its automatic import of
+        `mambascript/stdlib`.
+
+        ```mamba commonjs
+        evens = _.filter [1, 2, 3, 4], (n) -> n % 2 is 0
+        present evens
+        ```
+
+        In either project run `npx mamba --strict app.mamba` in that directory.
+        Expect `[2, 4]`. In the ES module project you can also run the source
+        through Node’s loader with `node --import mambascript/esm.js app.mamba`.
+        To run the emitted ES module instead, use the following two commands
+        in the same project. Each route prints the same two numbers.
+
+        ```sh
+        npx mamba -c --esm app.mamba -o dist
+        node dist/app.js
+        ```
+        ''' + '\n\n'
   if name is 'features.md'
     return doc
       .replace /`mamba file\.mamba`/g, '`npx mamba file.mamba`'
       .replace /`mamba --strict /g, '`npx mamba --strict '
-      .replace 'method, methods themselves and inherited members.', 'method and methods defined directly on the blueprint. In 2.0.4 an inherited member alone can still produce MS2008. Define the method on the implementing blueprint, for example `area: -> super()` when the parent supplies `area`.'
-      .replace 'Fancy tier (chained comparisons)', 'Use `aint` only for a single inequality. Prefer `isnt` and spell out two tests with `and` when both must pass.\nFancy tier (chained comparisons)'
+      .replace 'method, methods themselves and inherited members.', '''
+        method and methods declared directly on the blueprint. In 2.0.4 an
+        inherited field or method alone can still produce MS2008. Declare the
+        required field in the implementing blueprint’s constructor, as MenuItem
+        does below. If a parent already supplies `area`, declare `area: -> super()`
+        on the implementing blueprint to forward the call.
+        '''
+      .replace '`isnt` (or `aint`)', '`isnt` (or `aint` for one inequality)'
+      .replace 'Fancy tier (chained comparisons); the plain form is `10 <= level and level < 20`.', '''
+
+        For one inequality `aint` and `isnt` agree. But `2 aint 3 aint 3` gives
+        true. The first comparison produces true, which is then compared to the
+        number 3. In contrast, `2 isnt 3 isnt 3` checks adjacent pairs and gives
+        false. Write `(2 isnt 3) and (3 isnt 3)` to make both tests explicit.
+        The range test below can also be written `10 <= level and level < 20`.
+        '''
       .replace '69. `toString`, `valueOf` and `Symbol.toPrimitive`', '69. `toString` and `valueOf`'
       .replace 'in graph.get(path.at(-1)) when', 'in (graph.get(path.at(-1)) ? []) when'
       .replace 'in graph.get(node) when', 'in (graph.get(node) ? []) when'
@@ -75,6 +185,9 @@ compilerDocPage = (ctx, page, markdown :: String, rel :: String, options = {}) -
     headingShift: options.headingShift ? naturalShift(markdown)
     chips: options.chips
     beforeBody: options.beforeBody
+    codeExtra: if page.id is 'R-VS-ICED'
+      (index, code, language) ->
+        if language is 'icedcoffeescript' then {label: 'IcedCoffeeScript'} otherwise {}
   }
 
 cell = (text) :: String -> String(text ? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')
@@ -477,6 +590,45 @@ comparisonPage = (file) ->
     .replace '`a?.b` repeats the chain instead of caching it, so a getter runs twice.', 'In 2.0.3, `user?.profile?.name` caches the intermediate value. A getter for `profile` runs once.'
     .replace 'compiles to a test, and evaluates the object chain twice', 'checks for an absent value'
     .replace 'the roadmap with the ES2020 target.', 'the roadmap with the ES2020 target.\n\n**Update for 2.0.3.** The output below is historical. The current compiler saves `user.profile` in a temporary variable, so a getter runs once.'
+  if file is 'vs-iced-coffeescript.md'
+    markdown = markdown
+      .replace /^```coffee$/gm, '```icedcoffeescript'
+      .replace /How this page was made \(2026-12-05\)[\s\S]*?entry says so\./, '''
+        On December 5, 2026, the original comparison’s author compiled its MambaScript
+        examples with both strict parsers on MambaScript 2.0.0 and Node 24, then ran
+        the examples with output. The Iced blocks illustrate the Iced README and
+        language notes and were left uncompiled. This web edition adds the aligned
+        map and filter chain in §4.5. The chaining behavior shown requires
+        MambaScript 2.0.2 or later and was verified on 2.0.4.
+        '''
+      .replace /Prints `working`, `result`\.[\s\S]*?(?=### 2\.8)/, '''
+        Despite its name, `finishAsync` runs synchronously. It prints `working`
+        and returns the ordinary string `result`. The caller `main` awaits that
+        value and then prints it. To await a callback API, first wrap the
+        callback in a promise or use a compatible `promisify` adapter.
+        ''' + '\n\n'
+      .replace '### 4.6 New since', '''
+        Try this standalone example. The aligned dots keep the chain going
+        on the mapped array. The result is `[4, 6]`.
+
+        ```mamba
+        result = [1, 2, 3]
+          .map (x) -> x * 2
+          .filter (x) -> x > 2
+        present result
+        ```
+
+        ### 4.6 New since
+        '''
+      .replace '### 4.8 Tooling', '''
+        ### 4.8 Tooling
+
+        Use Node 24 in a project with MambaScript 2.0.4 installed locally
+        and `"type": "module"` in `package.json`. Save the doubling and
+        filtering program from §4.5 as `app.mamba` beside `package.json`.
+        Run `node --import mambascript/esm.js app.mamba` there. Expect `[4, 6]`.
+        '''
+    return {markdown, rel: 'docs/' + file, corrected...}
   {markdown, rel: 'docs/' + file, status: 'Comparison with migration notes for 2.0.3', attribution: 'The compiler documentation supplies the comparison. The migration notes reflect MambaScript 2.0.3.'}
 
 # Readers can follow a regression through the original test notes without
@@ -494,8 +646,12 @@ testArchive = (file, update) ->
   markdown = raw.replace /^(#[^\n]+\n+)/, (heading) -> heading + introduction + '\n\n'
   {markdown, rel, status:'Historical test notes with a 2.0.3 update', attribution:'Adapted from the test suite documentation.'}
 
+corrected =
+  status: 'Web edition with corrections for MambaScript 2.0.4'
+  attribution: 'Adapted from the compiler documentation with updated examples and notes for 2.0.4.'
+
 GENERATORS =
-  'R-INDEX': (ctx) -> {markdown: readDoc('reference.md'), rel: 'docs/reference.md', wide: yes}
+  'R-INDEX': (ctx) -> {markdown: readDoc('reference.md'), rel: 'docs/reference.md', wide: yes, corrected...}
   'R-KEYWORDS': (ctx) -> {markdown: keywordsMarkdown(), rel: 'src/syntax-tables.mamba', status: 'generated from the built tables'}
   'R-OPERATORS': (ctx) -> {markdown: operatorsMarkdown(), rel: 'docs/reference.md', status: 'the "Operators" section plus the precedence tables'}
   'R-ERRORS': (ctx) -> {markdown: errorsMarkdown(), rel: 'lib/diagnostics.js', status: 'Verified examples and every code in the compiler catalogue', attribution: 'The compiler supplies the diagnostic catalogue. The examples show how to read its messages.'}
@@ -516,7 +672,7 @@ GENERATORS =
   'R-FEATURES': (ctx) ->
     marker = /^(compiled by MambaScript |\/\/ Generated by MambaScript )\d+\.\d+\.\d+$/gm
     markdown = docOrNote('features.md').replace marker, (line, prefix) -> prefix + ctx.version
-    {markdown, rel: 'docs/features.md', wide: yes}
+    {markdown, rel: 'docs/features.md', wide: yes, corrected...}
   'R-VS-CS': (ctx) -> comparisonPage 'vs-coffeescript.md'
   'R-VS-ICED': (ctx) -> comparisonPage 'vs-iced-coffeescript.md'
   'R-TESTS': (ctx) -> testArchive 'README.md', 'Start with Language conformance to see how a source example becomes an assertion. For a bug you can reproduce, check the current suite before relying on a historical skip.'
@@ -537,7 +693,7 @@ GENERATORS =
   'ECO-JEST': (ctx) -> {markdown: jestMarkdown(), rel: 'README.md', status: 'the "Using with Node and Jest" section plus jest.js'}
   'ECO-MAMBAVIEW': (ctx) -> {markdown: section(readDoc('reference.md'), 'MambaView').body, rel: 'docs/reference.md', status: 'the "MambaView" section'}
   'ECO-DECISION': (ctx) -> {markdown: section(readDoc('reference.md'), 'Decision').body, rel: 'docs/reference.md', status: 'the "Decision" section'}
-  'ECO-STDLIB': (ctx) -> {markdown: section(readDoc('reference.md'), 'Standard library').body, rel: 'docs/reference.md', status: 'the "Standard library" section'}
+  'ECO-STDLIB': (ctx) -> {markdown: section(readDoc('reference.md'), 'Standard library').body, rel: 'docs/reference.md', corrected...}
 
 benchmarkHighlights = (md) ->
   current = md.includes '| Local measurement | MambaScript | TypeScript |'

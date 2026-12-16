@@ -8,7 +8,7 @@ grab assert from 'assert'
 grab vm from 'vm'
 grab {JSDOM} from 'jsdom'
 grab {stageBox} from '../render/path'
-grab {benchmarkHighlights} from '../pages/ref'
+grab {benchmarkHighlights, GENERATORS} from '../pages/ref'
 grab {liveScript} from '../pages/learn'
 grab {sources, compilerFile} from '../sources.config'
 grab {parseFrontmatter} from '../parsers/frontmatter'
@@ -101,7 +101,39 @@ test 'book: web editions update both the copyable sections and their output', ->
   functional = readChapter '06-FunctionalProgramming'
   assert.match functional.expected, /First line\nSecond line\nFirst line\nSecond line/
   assert.equal functional.source.match(/present notGreaterThan 5, 5/g).length, 2
+  regex = readChapter '09-RegularExpressions'
+  assert.equal regex.download, '09-web.mamba'
+  assert.deepEqual regex.source.match(/[\w.-]+@[\w.-]+/g), ['reader@example.net', 'book_club@example.com']
+  assert.ok regex.source.includes "mailAddress.test(address + 's')"
   assert.doesNotMatch functional.source, /takeNormalAlternative|stopServer\(\)/
+
+test 'reference: both library views show the same runnable CommonJS example and module setup', ->
+  ref = GENERATORS['R-INDEX']({}).markdown
+  library = GENERATORS['ECO-STDLIB']({}).markdown
+  modules = section(ref, 'Modules').body
+  forEvery part in [library, modules]
+    assert.ok part.includes "grab _ from 'mambascript/stdlib.js'"
+    assert.ok part.includes '```mamba commonjs'
+  assert.ok library.includes 'present evens'
+  assert.ok ref.includes 'MS1107'
+  assert.ok ref.includes '3:1 and reports MS1900'
+  assert.doesNotMatch ref, /reports the same position/
+  assert.ok ref.includes 'return [] if s is 0'
+  assert.doesNotMatch ref, /walk = function \(s\)/
+
+test 'reference: corrected features retain graph defaults and decorator receivers', ->
+  features = GENERATORS['R-FEATURES']({version: '2.0.4'}).markdown
+  assert.equal features.match(/^### \d+\./gm).length, 100
+  assert.ok features.includes 'area: -> super()'
+  assert.ok features.includes '(2 isnt 3) and (3 isnt 3)'
+  assert.equal features.match(/graph\.get\(.+\) \? \[\]/g).length >= 4, yes
+  assert.equal features.match(/fn.apply @, args/g).length >= 2, yes
+  iced = GENERATORS['R-VS-ICED']({}).markdown
+  assert.ok iced.includes '.map (x) -> x * 2\n  .filter (x) -> x > 2'
+  assert.ok iced.includes 'node --import mambascript/esm.js app.mamba'
+  assert.equal iced.match(/^```icedcoffeescript$/gm).length, 9
+  assert.equal iced.match(/^```mamba$/gm).length, 19
+  assert.equal parseInfo('icedcoffeescript').isMamba, no
 
 test 'markdown: fence lines are file lines even after front matter; info strings parse', ->
   md = '---\ntitle: x\n---\n\n```mamba fragment\na = 1\n```\n\ntext\n\n```js\n1\n```\n'

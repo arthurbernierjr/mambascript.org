@@ -169,10 +169,10 @@ questions =
   29: "Use point and addPoints to write possibleDirections(from) on a 20×20 grid. Move one step, including diagonals, without staying put. Both coordinates must stay between 0 and 19. Expect three neighbors at (0, 0)."
   30: "Write estimatedDistance(a, b) for a flat grid. A diagonal costs 141 and a straight step costs 100. From (3, 3) to (9, 6), three diagonals and three straight steps should cost 723."
   31: "Implement makeReachedList(), storeReached(list, point, route) and findReached(list, point). Store different routes at (2, 3) and (2, 4). Check that each lookup returns its own route and an unseen point gives missing."
-  32: 'Set birth to “born 15/11/2003 (mother Spot): White Fang”. Find the starting index of the DD/MM/YYYY pattern. Keep birth for the repetitions example.'
-  33: 'Build a pattern for the sample email addresses. Which punctuation do the examples allow? Try a longer domain suffix to find a limit of the exercise.'
-  34: 'Capture day, month and year separately in extractDate. Accept one or two digits for day and month. Try a string with no date.'
-  35: 'Escape an ampersand, a double quote and both angle brackets in escapeHTML. What goes wrong if the replacement for ampersands runs last?'
+  32: "Keep birth = 'born 15/11/2003 (mother Spot): White Fang' for Repetitions. Write a pattern for DD/MM/YYYY, with two digits each for day and month and four for the year. Print the zero-based index where the date starts. Expect 5."
+  33: "Write a limited email search pattern. Start and finish at word boundaries. On each side of @ allow one or more word characters (letters A–Z or a–z, digits or underscore), dots or hyphens. Require a literal dot and two or three word characters at the end. This web edition uses fictional addresses. Test 'reader@example.net', then append 's' to that string and test again. Finally test 'book_club@example.com'. Expect true, false, true. The four-character suffix .nets exceeds the limit. This exercise only covers a small subset of addresses."
+  34: "Write extractDate(string). Capture one or two digits each for day and month and four for year, separated by slashes. Return a Date using year, month minus one and day. With TZ=UTC, 'born 5/2/2007 (mother Noog): Long-ear Johnson' gives 2007-02-05T00:00:00.000Z. Panic with an Error if no date matches. Try extractDate 'today' in a separate run, expect “No date found in 'today'.”, then remove the failing call to continue."
+  35: "Write escapeHTML(text). Replace every ampersand, double quote, less-than and greater-than sign with &amp;, &quot;, &lt; and &gt; respectively. Expect < \" & \" > to become &lt; &quot; &amp; &quot; &gt;. Why must an ordered series of replacements handle ampersands first?"
 
 readingNotes =
   '02': 'The web edition tests rounding at zero too and gives new feedback in exercise 5. The archived chapter has different feedback.'
@@ -180,7 +180,8 @@ readingNotes =
   '04': 'TZ=UTC makes local date constructors, offsets and timestamps match the transcript. The original intentionally fails a test before counting the cats.'
   '06': 'Keep 06-Quote.html and 06-RecluseFile.text alongside the program. This web edition prints both lines of an email twice and checks equality in the comparisons.'
   '07': 'Leave SMOOTH_LIVE unset. Compare the Show route output with the diagram on this page. The final server instructions belong to a historical sketch.'
-  '09': 'Why did the filter catch grapes? It contains ape. Add word boundaries around the animal name and compare grapes with an isolated ape.'
+  '09': 'Use UTC to match the date in exercise 34. For the A4 practice copy, run TZ=UTC bin/mamba book/src-no-solutions/09-RegularExpressions.mamba from the same root.'
+  A3: 'Park–Miller starts from seed 42. For one million values, expect a sum of 499847.5120344697 and a square root of the sum of squares of 577.17986218135. Leave SMOOTH_LIVE unset for the recorded output. Set SMOOTH_LIVE=1 to add elapsed seconds, which vary between runs.'
 
 routeDiagram = (expected) ->
   block = expected.split('--- Show route ---\n')[1].split('--- Multiple routes ---')[0]
@@ -228,6 +229,18 @@ experiments =
       present Object::propertyIsEnumerable.call(items, 'length')
       '''
     after: 'This extra example prints <code>true</code> then <code>false</code>. The array owns <code>length</code>, but enumeration skips it. The inherited accessor failed the first test already.'
+  '09':
+    marker: '--- Word filter ---'
+    file: 'words.mamba'
+    before: 'The chapter prints false twice. The pattern finds <code>ape</code> inside <code>grapes</code> and <code>monkey</code> inside <code>monkeybusiness</code>. Group the alternatives so both word boundaries apply to every choice.'
+    code: '''
+      pattern = /\\b(ape|monkey|simian|gorilla|evolution)\\b/i
+      isAcceptable = (text) -> not pattern.test text
+      present isAcceptable 'Mmmm, grapes.'
+      present isAcceptable 'No more of that monkeybusiness, now.'
+      present isAcceptable 'An ape.'
+      '''
+    after: 'Expect true, true, false. This version accepts grapes and monkeybusiness. It rejects the standalone word ape.'
 
 experimentPanel = (example) ->
   {file, code, before, after} = example
@@ -242,7 +255,7 @@ renderChapterPage = (ctx, page) ->
   rel = "book/src/#{c.name}.mamba"
   edition = chapter.download
   program = if edition then "book/src/#{edition}" otherwise rel
-  command = (if c.num is '04' then 'TZ=UTC ' otherwise '') + "bin/mamba #{program}"
+  command = (if c.num in ['04', '09'] then 'TZ=UTC ' otherwise '') + "bin/mamba #{program}"
   example = experiments[c.num]
   # The chapter compiles as one program, strictly, with both parsers.
   attempt
@@ -301,7 +314,7 @@ renderChapterPage = (ctx, page) ->
   headings.push {level: 2, text: 'The compiled JavaScript', id: 'the-compiled-javascript'}
   toggle = if exercises then "<div class=\"solutions-bar\"><span>#{U.plural exercises, 'exercise'} with a solution.</span><button type=\"button\" class=\"pill ghost small\" data-toggle-solutions aria-pressed=\"false\">Show all solutions</button></div>" otherwise ''
   intro = "<p class=\"book-intro\">#{escapeHtml site.attributions.smooth}</p>"
-  if c.num in ['02', '03', '04', '05', '06', '07', '08']
+  if c.num in ['02', '03', '04', '05', '06', '07', '08', '09', 'A3']
     intro += "<p>Follow the <a href=\"/book/#running-a-chapter\">checkout and installation steps</a>. "
     if edition
       asset = "/assets/src/book/#{edition}"

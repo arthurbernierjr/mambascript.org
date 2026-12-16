@@ -14,7 +14,9 @@ Give the input a size, specify the operation and say how often you repeat it. Th
 
 > **If you already know JavaScript**, the same `Array`, `Map` and `Set` run the examples below. Inspect the generated loops and allocations when estimating what a MambaScript expression costs. For example, a range used directly as a loop bound can become a counter, while the same range assigned to a variable creates an array.
 
-**Running the examples.** The benchmark builds its input with `_.map` before the clock starts. Use a CommonJS project with MambaScript 2.0.4. In an [ES module project](/docs/hard-parts/modules-in-depth/), start each file that uses `_` with `grab _ from 'mambascript/stdlib.js'` so Node can resolve the filename.
+**Running the examples.** Save one program at a time as `example.mamba` beside `package.json` in a CommonJS project with MambaScript 2.0.4 installed locally. Run `npx mamba --strict example.mamba` from that directory.
+
+In an [ES module project](/docs/hard-parts/modules-in-depth/) with `"type": "module"`, start the scan, pair, sort and guild files with `grab _ from 'mambascript/stdlib.js'`. Node needs the filename extension. Keep the calls to `_` as written. The benchmark builds its input with `_.map` before the clock starts.
 
 ## Syntax
 
@@ -42,7 +44,7 @@ The middle column describes code you can inspect with `npx mamba --strict --cjs 
 
 The IDs here run from zero through `n - 1`. The requests are multiples of four starting at zero. Exactly a quarter match at these sizes. Each miss makes a scan read the whole list. The index version builds a new set for each batch and reuses it within that batch.
 
-Predict the number of hits at 5,000. Then predict the change in work if **both** the list and the batch grow fivefold. Save this example as `example.mamba` in a project with MambaScript installed and run `npx mamba --strict example.mamba`. Each example below stands on its own.
+Predict the number of hits at 5,000. Then predict the change in work if **both** the list and the batch grow fivefold.
 
 ```mamba
 scan = (ids :: Int[], wanted :: Int[]) :: Int ->

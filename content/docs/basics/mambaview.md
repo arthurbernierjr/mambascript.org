@@ -12,7 +12,9 @@ In HTML, an opening `<ul>` and a closing `</ul>` enclose the items in a list. In
 
 ## Set up the example
 
-Use a CommonJS project with MambaScript 2.0.4 installed. Check `package.json` first. If it says `"type": "module"`, replace the first import in the quest example with these two lines. The package exposes MambaView as a property of its default export.
+Save the first quest program as `quests.mamba` beside `package.json` in a CommonJS project with MambaScript 2.0.4 installed locally. From that directory run `npx mamba --strict quests.mamba`. Use a fresh file for each later program and substitute its filename.
+
+If the nearest `package.json` says `"type": "module"`, Node cannot import `MambaView` as a named export from this package. Instead, read it from the default export. In each standalone program, including both quest listings and the receipt, replace `grab {MambaView} from 'mambascript'` with these two lines.
 
 ```mamba
 grab mamba from 'mambascript'
@@ -38,7 +40,7 @@ present MambaView.render ->
       p 'Coming soon'
 ```
 
-MambaView ships with MambaScript. Save the example as `quests.mamba` in a project with MambaScript installed and run `npx mamba --strict quests.mamba`. Try each later example in a fresh file unless the instructions ask you to add to it. The first line brings in MambaView. The function after `render` is the template. `render` returns HTML text and `present` prints it on one line. Here it is with space added so you can follow the nesting.
+The imports bring in MambaView. The function after `render` is the template. `render` returns HTML text and `present` prints it on one line. Here it is with space added so you can follow the nesting.
 
 ```html
 <section id="quests">
@@ -58,7 +60,7 @@ The second `article` lines up with the first, so the first closes after “In pr
 
 ## Put a changing value on the page
 
-Keep the same heading and change the list. Suppose two guild members ask for their own quests. Point to the parts of this program that run twice.
+Save the second program as `board.mamba`. In an ES module project, use the same two-line import as before. Run `npx mamba --strict board.mamba`. Suppose two guild members ask for their own quests. Point to the parts of this program that run twice.
 
 ```mamba
 grab {MambaView} from 'mambascript'
@@ -173,6 +175,8 @@ present paragraph {message: '<b>tea</b>', autoescape: yes}
 Prints `<p>&lt;b&gt;tea&lt;/b&gt;</p>`. The browser shows the angle brackets around the tag names.
 
 ### Print an order
+
+Save this as `receipt.mamba`. In an ES module project, put `grab _ from 'mambascript/stdlib.js'` first, followed by the two lines from [Set up the example](#set-up-the-example) in place of the named import. Run `npx mamba --strict receipt.mamba`.
 
 Predict the total for two teas at $2.50 and one slice of cake at $4.75. Try to find where the missing cake quantity becomes one.
 

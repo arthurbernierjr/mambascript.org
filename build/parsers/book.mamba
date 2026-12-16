@@ -67,7 +67,7 @@ readChapter = (name :: String) ->
     source = U.read path.join(sources.SITE, 'build/pages/practice.mamba')
     expected = "Expected a directory with solutions to strip\nUsage: bin/mamba practice.mamba book/src\n"
   if name is 'A3-Microbench'
-    source = source.replace 'so that every run, in every language, sums the same numbers.', 'so each MambaScript run sums the same numbers. The historical Python 2 and C++ programs use different generators. Compare the loops, not the exact totals.'
+    source = source.replace 'so that every run, in every language, sums the same numbers.', 'so each MambaScript run sums the same numbers. Compare the loops that fill the array, add the values and sum their squares. The historical Python 2 file `A3-Microtest.py` uses `random.random()`, Python 2 `print` statements and `time.clock()`. In `A3-Microrun.cpp` the clock seeds `rand()`. Those generators produce different sequences, so the totals can differ.'
   edition = webEdition name, source, expected
   parsed = parseChapter edition.source
   {edition..., parsed...}

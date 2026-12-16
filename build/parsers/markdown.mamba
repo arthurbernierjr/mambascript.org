@@ -145,7 +145,7 @@ renderMarkdown = (markdown :: String, opts = {}) ->
         compiled.push {index, line, fragment: info.fragment, wrapper: result.wrapper, identical: result.identical}
         tabs = [
           {label: 'MambaScript', html: __html, code, lang: 'mamba'}
-          {label: 'JavaScript', html: __jsHtml, code: result.js, lang: 'javascript'}
+          {label: (if info.meta is 'commonjs' then 'JavaScript (CommonJS)' otherwise 'JavaScript'), html: __jsHtml, code: result.js, lang: 'javascript'}
         ]
         note = if info.fragment and result.wrapper isnt 'as written' then "fragment, compiled #{result.wrapper}" otherwise nothing
         return C.codePanel({lang: 'mamba', tabs, code, note, extra...}) + after + '\n'
