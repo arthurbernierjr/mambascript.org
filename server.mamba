@@ -6,14 +6,7 @@ grab path from 'path'
 grab fs from 'fs'
 grab crypto from 'crypto'
 
-# sitePort reads the numeric directory above the checkout, including a
-# suffix such as "3000-demo". An explicit PORT wins, even zero in tests.
-sitePort = ->
-  folder = process.cwd().split(require('node:path').sep).at(-2) or ''
-  digits = folder.match /^([1-9][0-9]{3,4})(?:-|$)/
-  Number(process.env.PORT ? digits?[1] ? 31999)
-
-PORT = sitePort()
+PORT = 8002
 PUBLIC = path.join __dirname, (if process.argv[2] is 'language' then 'language-dist' otherwise 'public')
 RAW_SRC = path.join(PUBLIC, 'assets', 'src') + path.sep
 
@@ -114,6 +107,7 @@ app.use (err, req, res, next) ->
   res.sendFile path.join(PUBLIC, '404.html'), (e) -> res.end() if e
 
 unless module.parent
-  app.listen PORT, (process.env.HOST or '127.0.0.1'), -> present "mambascript.org running on http://localhost:#{PORT}"
+  server = app.listen PORT, (process.env.HOST or '127.0.0.1')
+  server.once 'listening', -> present "mambascript.org running on http://localhost:#{PORT}"
 
 share {app, PAGE_CSP, INLINE_BOOT}
