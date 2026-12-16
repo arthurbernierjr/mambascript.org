@@ -14,7 +14,7 @@ Task: Add <resource name, fields and access rules>. Follow <existing resource> f
 Tone: Show a focused diff and explain any departure from the existing pattern.
 Purpose: Users can list, read, create, update and delete records according to the stated rules.
 Output: Give the route table, changed files, sample data, tests and real command results. Show how to run the new spec alone.
-Constraints: Keep existing names, struct conventions and route ordering. Use fictional fixtures and test a rejected request with a second account. Run `npm test` and the project's existing compile check. In a generated API use `npm run check`. Leave unrelated files alone.
+Constraints: Keep existing names, struct conventions and route ordering. Use fictional fixtures. Use Supertest to check list, read, create, update and delete. Deny a second account an unauthorized write, then read again to confirm no change. Run `npm test` and the project's existing compile check. In a generated API use `npm run check`. Leave unrelated files alone.
 ```
 
 ## Rubric

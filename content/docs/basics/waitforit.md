@@ -215,7 +215,7 @@ blueprint OrderBook
     @orders = updated
     @
 
-  total: -> _.reduce @orders, addPrice, 0
+  total: -> @orders.reduce addPrice, 0
 
 folder = waitForIt mkdtemp join(tmpdir(), 'cafe-')
 attempt

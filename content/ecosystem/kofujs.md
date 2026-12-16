@@ -13,11 +13,40 @@ Kofu lets you describe a page in MambaScript. A **component** is a blueprint tha
 
 ## Choose a starting point
 
-- To follow a request from a click to the server and back, build the greeting below.
+- To follow a request from a click to the server and back, [build the greeting](#build-a-working-page).
 - To work entirely in the browser after the page loads, [build a quest board](/learn/4-10-the-illusionist-s-primer/). Delete the middle row and check which note stays beside the last title. This lesson uses webpack and mounts the board in an empty element.
 - To keep a list and tally in agreement, [share state between components](/learn/4-11-the-second-circle/). Predict what happens when a slow request finishes after its owner leaves the page.
 - To [connect a Todo app to an API](/learn/4-12-the-quest-slate/), sign in, save a task and reload to check that it survived. This board uses an Express API and MongoDB. Compare a confirmed write with a lost response before sending the same request twice.
 - To test what survives a change of order, [reverse a spellbook](/learn/4-13-the-second-contract/). A note follows its spell down the page. Refresh, and the spell comes back with a blank note. Can you explain why?
+
+## Build a working page
+
+Use Node.js 24 and a directory where `hello` doesn’t already exist. These examples use version 2.0.4 of the generator, Kofu and MambaScript. Check the installed packages with `npm ls @codecomeup/kofu mambascript` after setup.
+
+```bash
+npx @codecomeup/create-kofu-app@2.0.4 hello --template fullstack
+cd hello
+npm install
+```
+
+Create `.env` in `hello` with a single line such as `PORT=3000`. Choose another free local port if needed. The starter ignores this file in Git. Run `npm run dev` and open the exact address it prints. Keep the terminal open.
+
+1. Read **Hello from Kofu.** in the heading. In `app/routes.mamba`, find `loader: greet`. A **loader** gets the data for a route before the page appears. In `app/Home.mamba`, the initial state takes its message from `@props.data`.
+2. Choose **Say hello**. The button calls `ask`. Follow `waitForIt greet 'again'` to `api/greeting.server.mamba`. A **server action** is a function the browser can ask the server to run. Find the reply for `'again'`. Watch **Hello again.** appear in the heading.
+3. Change only `'Hello again.'` to `'More coffee?'` in that server file. Save, wait for the rebuild and refresh the page. Which greeting still appears when you open it? Which one changed when you clicked?
+
+If you see **Try again.**, inspect the request in the browser’s Network panel and check the server terminal. If the heading never reacts, confirm that scripts are enabled and the browser loaded `client.mamba`’s compiled code. Stop the server with Ctrl-C. Run `npm run build` to check that the app compiles. Before the next exercise, restore `'Hello again.'` in `api/greeting.server.mamba` and restart the server with `npm run dev`.
+
+## Where the code belongs
+
+| Import | Start here in the greeting project |
+|---|---|
+| `@codecomeup/kofu/core` | Find `Komponent` in `app/Home.mamba` and `hydrate` in `client.mamba`. |
+| `@codecomeup/kofu/view` | Follow `main`, `h1` and `button` inside the page’s `present` method. |
+| `@codecomeup/kofu/router` | Find the route for `/` and its loader in `app/routes.mamba`. |
+| `@codecomeup/kofu/server` | Find `serve` in `main.mamba` and `serverFn` in `api/greeting.server.mamba`. |
+
+The loader’s result can reach the browser. Return only the fields the page needs. Keep database credentials and session secrets on the server. Check the caller’s permissions inside each protected action, even if the button is hidden.
 
 ## Three questions to take to the server
 
@@ -63,7 +92,7 @@ Take the check that’s closest to the problem you can see.
 
 ## Can a screen tell you what to build?
 
-Take the tutor ledger through three small experiments. Each uses its own version of the fullstack greeting below. Save the original file so you can return to it between experiments.
+Take the tutor ledger through three small experiments. Each uses its own version of the [fullstack greeting](#build-a-working-page). Save the original file so you can return to it between experiments.
 
 - In [The Quest Board](/learn/8-2-the-quest-board/), one story earns 20 points. Find that score in [the document the server sent](https://kofu.codecomeup.com/docs/rendering/). Can you build the winning story first?
 - In [Guild Operations](/learn/8-3-guild-operations/), you have one point left. [Try to add two](https://kofu.codecomeup.com/docs/events/) and watch the message and the budget separately.
@@ -71,40 +100,11 @@ Take the tutor ledger through three small experiments. Each uses its own version
 
 ## Trace a decision one click at a time
 
-How much can you learn from a single button? In each of these exercises, predict what will stay on screen after the click. Use a fresh copy of the greeting below.
+How much can you learn from a single button? In each of these exercises, predict what will stay on screen after the click. Use a fresh copy of the [greeting](#build-a-working-page).
 
 - [Ancient Runes](/learn/9-1-ancient-runes/) checks a quest as it arrives. Try to [edit its status](https://kofu.codecomeup.com/docs/models/) twice. Which value will survive a failed edit?
 - [Trial of Blades](/learn/9-2-trial-of-blades/) keeps the print queue moving by remembering the first waiting job. [Build the print desk](https://kofu.codecomeup.com/docs/components/) with a copy instead. How much of the line do you copy per click?
 - [Trial of Wits](/learn/9-3-trial-of-wits/) asks how many days it takes to earn seven marks. [Advance the window](https://kofu.codecomeup.com/docs/events/) until it adds up to exactly seven. Can you shorten it again?
-
-## Build a working page
-
-Use Node.js 24 and a directory where `hello` doesn’t already exist. These examples use version 2.0.4 of the generator, Kofu and MambaScript. Check the installed packages with `npm ls @codecomeup/kofu mambascript` after setup.
-
-```bash
-npx @codecomeup/create-kofu-app@2.0.4 hello --template fullstack
-cd hello
-npm install
-```
-
-Create `.env` in `hello` with a single line such as `PORT=3000`. Choose another free local port if needed. The starter ignores this file in Git. Run `npm run dev` and open the exact address it prints. Keep the terminal open.
-
-1. Read **Hello from Kofu.** in the heading. In `app/routes.mamba`, find `loader: greet`. A **loader** gets the data for a route before the page appears. In `app/Home.mamba`, the initial state takes its message from `@props.data`.
-2. Choose **Say hello**. The button calls `ask`. Follow `waitForIt greet 'again'` to `api/greeting.server.mamba`. A **server action** is a function the browser can ask the server to run. Find the reply for `'again'`. Watch **Hello again.** appear in the heading.
-3. Change only `'Hello again.'` to `'More coffee?'` in that server file. Save, wait for the rebuild and refresh the page. Which greeting still appears when you open it? Which one changed when you clicked?
-
-If you see **Try again.**, inspect the request in the browser’s Network panel and check the server terminal. If the heading never reacts, confirm that scripts are enabled and the browser loaded `client.mamba`’s compiled code. Stop the server with Ctrl-C. Run `npm run build` to check that the app compiles.
-
-## Where the code belongs
-
-| Import | Start here in the greeting project |
-|---|---|
-| `@codecomeup/kofu/core` | Find `Komponent` in `app/Home.mamba` and `hydrate` in `client.mamba`. |
-| `@codecomeup/kofu/view` | Follow `main`, `h1` and `button` inside the page’s `present` method. |
-| `@codecomeup/kofu/router` | Find the route for `/` and its loader in `app/routes.mamba`. |
-| `@codecomeup/kofu/server` | Find `serve` in `main.mamba` and `serverFn` in `api/greeting.server.mamba`. |
-
-The loader’s result can reach the browser. Return only the fields the page needs. Keep database credentials and session secrets on the server. Check the caller’s permissions inside each protected action, even if the button is hidden.
 
 ## Where did my work go?
 

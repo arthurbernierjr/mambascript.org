@@ -2,7 +2,7 @@
 title: Fancy Stuff
 section: docs
 tier: fancy
-description: The powerful forms that are harder to read, each with its plain alternative and the comment the agent skill writes above it.
+description: Compare compact MambaScript expressions with readable alternatives and learn how to write a comment that explains a labeled loop.
 ---
 # Fancy Stuff
 
@@ -13,7 +13,7 @@ language and all compile to ordinary JavaScript. They are here, apart from the B
 readable form exists for every one of them, and the [style guide](/docs/reference/style-guide/) says to
 prefer it unless the fancy form reads as one sentence.
 
-Look for **Readable alternative** on each page. Compare the two forms before choosing one. When a compact expression will be new to your reader, put a short explanation above it. Here is the comment format the MambaScript agent skill uses.
+Compare each example with its **Readable alternative** before choosing a form. Some pages include a `# fancy:` comment. Use the comment in this search as a model when writing your own. It tells the next reader why the search stops as soon as it finds the target.
 
 ```mamba
 grid = [[1, 2], [3, 4]]
@@ -39,7 +39,7 @@ The first row has index 0. The value 3 sits in the next row, at column 0. You’
 | [Slices](/docs/fancy/slices/) | `list[1..3]`, open and negative ends, slices as copies, `splice` to change in place |
 | [Chained comparisons](/docs/fancy/chained-comparisons/) | `1 < x < 10`, mixed and negated chains, each operand evaluated once, and the `is` trap |
 | [do](/docs/fancy/do/) | call a function immediately: loop capture, private scope, the module pattern |
-| [yield expressions](/docs/fancy/yield-expressions/) | `yield` as an operand, inside `consider` and `attempt`, `yield from` as a value, bound generators |
+| [yield expressions](/docs/fancy/yield-expressions/) | send replies through `yield` and `yield from`, then read the final return value |
 | [Tagged templates](/docs/fancy/tagged-templates/) | `tag"text #{value}"`: the pieces, the raw pieces and the values |
 | [Computed keys](/docs/fancy/computed-keys/) | `{[expr]: value}` in literals and patterns |
 | [Labeled loops](/docs/fancy/labeled-loops/) | `name: forEvery …`, `bail name`, `keepGoing name`, and the object-versus-label reading |

@@ -102,9 +102,11 @@ npx mamba --strict main.mamba
 
 The two print commands show generated JavaScript. Look for `require` in the first translation and `import` in the second. The final command runs the ES module version. Did Ava’s total change? The explicit `.mamba` extensions let both loaders find the source files. To return the folder to CommonJS, run `npm pkg set type=commonjs`.
 
+[Where it breaks](#where-it-breaks) can help you debug the three ticket files. For extra practice, try the [optional exercises](#a-built-in-module-and-a-delayed-request).
+
 ### A built-in module and a delayed request
 
-Save **`paths.mamba`** in the same folder. This program builds two ticket filenames. It doesn’t create any files.
+Save **`paths.mamba`** in `ticket-desk`. This program builds two ticket filenames. It doesn’t create any files.
 
 ```mamba
 grab {posix: path} from 'node:path'
@@ -250,6 +252,8 @@ A module boundary can make a rule easier to test. This exercise still leaves out
 
 ### Find the callers before moving code
 
+**Course files.** The next two sections use the projects in sessions 5.3 through 6.2. If you have only `ticket-desk`, skip ahead to [Which name does the browser use?](#which-name-does-the-browser-use).
+
 In [5.3](/learn/5-3-summoned-familiars/), follow the character limit from the Kofu compose form to `sendMessage`. What would an import of `server.mamba` bring into the browser? If both projects need a common rule, its inputs could be a string and a limit. Keep server setup out of that calculation. The API still checks every incoming message even if the form already disabled its button.
 
 In [5.4](/learn/5-4-cheat-skill-trials/), look up every call to `spend`. The function takes an owner, an item and an amount. The HTTP handler `spendRoute` supplies those values and sends the resulting row. The transfer operation also calls `spend`, then credits another holding inside a transaction. If `spend` sent a response itself, what could the hall tell a caller when the credit failed?
@@ -297,7 +301,7 @@ hall.example /api/ping
 
 The module path starts beside `try-destination.mamba`. The leading slash in the URL path takes you to the root of each page’s origin. Try `'api/ping'` instead. Both paths become `/desk/api/ping`. Restore the slash, then try `'https://hall.example/api/ping'`. Now even Bran’s request goes to the bare name. No DNS answers or certificates changed during this experiment.
 
-In [6.3](/learn/6-3-the-teleportation-network/), DNS can lead both visitors to one address. Each visitor still checks the certificate against the hostname in the URL. In [6.4](/learn/6-4-opening-the-world-gate/), trace a different trip through the hall.
+**Course files.** In [6.3](/learn/6-3-the-teleportation-network/), DNS can lead both visitors to one address. Each visitor still checks the certificate against the hostname in the URL. In [6.4](/learn/6-4-opening-the-world-gate/), trace a different trip through the hall.
 
 1. In `hall-client`, webpack starts from `src/main.mamba`, follows the import of `App` and finds `Hall.mamba`. Find the bundle filename in `webpack.config.mamba`.
 2. The browser runs that bundle. Look for the base that `App` uses for login and passes to `Hall` as `apiBase`. What URL will `Hall.request` build for `'inbox'` when the base is empty?
@@ -307,7 +311,7 @@ Node loaded them when it started the API. A request for the inbox carries data b
 
 ### Does importing the app start the hall?
 
-In [Dungeon Trials](/learn/7-2-dungeon-trials/) you split the application from its startup file. Try this small check in the root of your **local** `hall-api` after the split. Use the same clean shell as the tests. Save it as `boundary.mamba`.
+**Course files required.** In [7.2 Dungeon Trials](/learn/7-2-dungeon-trials/) you split the application from its startup file. Try this small check in the root of your **local** `hall-api` after the split. Use the same clean shell as the tests. Save it as `boundary.mamba`.
 
 ```mamba
 grab assert from 'node:assert/strict'
@@ -328,13 +332,13 @@ In [Clearing the Training Dungeon](/learn/7-4-clearing-the-training-dungeon/), t
 
 ### Should checking a letter start the hall?
 
-Open `boundaries.mamba` from [The Runesmith’s Forge](/learn/9-6-the-runesmith-s-forge/). Follow its imports before running the checks. The parser needs only a draft. You should be able to import it in `check.mamba` with the server stopped.
+**Course files.** Open `boundaries.mamba` from [The Runesmith’s Forge](/learn/9-6-the-runesmith-s-forge/). Follow its imports before running the checks. The parser needs only a draft. You should be able to import it in `check.mamba` with the server stopped.
 
 If a database connection starts anyway, read each imported file from the top. A `grab` for one name can still run the whole module. Keep startup work in the server entry point. Let the app and the check file both import the parser directly.
 
 ### Why did my test read yesterday’s settings?
 
-A module can do work the moment you import it. Suppose the first line of your account module reads a setting. A test that changes the setting after importing that module may still be using the old value. Try this with a harmless workshop name in a new CommonJS practice folder.
+**Standalone CommonJS exercise.** A module can do work the moment you import it. Suppose the first line of your account module reads a setting. A test that changes the setting after importing that module may still be using the old value. Try this with a harmless workshop name in a new CommonJS practice folder.
 
 ```mamba
 # room.mamba
@@ -353,11 +357,11 @@ present current()
 
 Run `WORKSHOP_NAME=Library npx mamba --strict visit.mamba` in Bash. The first line says `Library`. The second says `Print room`. Which read happened before the assignment?
 
-Follow the imports in [Barrier Magic](/learn/10-1-barrier-magic/). Set up the test environment before the account module reads it. In [Sealed Gates](/learn/10-2-sealed-gates/) and [Binding the Great Spirits](/learn/10-3-binding-the-great-spirits/), keep the provider client on the server. Pass a stand-in to the function that builds the routes so you can check the request without sending it.
+**Course files.** Follow the imports in [Barrier Magic](/learn/10-1-barrier-magic/). Set up the test environment before the account module reads it. In [Sealed Gates](/learn/10-2-sealed-gates/) and [Binding the Great Spirits](/learn/10-3-binding-the-great-spirits/), keep the provider client on the server. Pass a stand-in to the function that builds the routes so you can check the request without sending it.
 
 ### Which settings belong to the launcher?
 
-You’re reviewing a readiness check. Just importing it should never open a practice database. In a CommonJS exercise folder, give the launcher a choice of two probes. A **probe** is a small function that asks whether a dependency can answer.
+**Standalone CommonJS exercise.** You’re reviewing a readiness check. Just importing it should never open a practice database. In a CommonJS exercise folder, give the launcher a choice of two probes. A **probe** is a small function that asks whether a dependency can answer.
 
 ```mamba
 # status.mamba
@@ -377,11 +381,13 @@ present statusFor disconnected
 
 Run `npx mamba --strict rehearse.mamba`. Expect `200`, then `503`. The launcher chooses the probe. The imported function decides what its answer means. Passing `online()` would hand over a Boolean where the next line needs a function.
 
-These probes return immediately. A database read may take time or fail. In [Warding the Kingdom](/learn/10-4-warding-the-kingdom/), find the code that starts the practice database, then the route that checks it. Which one should run again for each readiness request?
+These probes return immediately. A database read may take time or fail.
+
+**Course files.** In [Warding the Kingdom](/learn/10-4-warding-the-kingdom/), find the code that starts the practice database, then the route that checks it. Which one should run again for each readiness request?
 
 ### Can I import the check without running the demo?
 
-Imagine your release test imported a count comparison and immediately started a new practice server. You only wanted to ask a question. Keep the calculation in one file and put the decision to print, connect or exit in the program that calls it.
+**Standalone CommonJS exercise.** Imagine your release test imported a count comparison and immediately started a new practice server. You only wanted to ask a question. Keep the calculation in one file and put the decision to print, connect or exit in the program that calls it.
 
 In a CommonJS practice folder, save this as `compare.mamba`.
 

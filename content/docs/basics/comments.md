@@ -22,7 +22,7 @@ Use `#` for a note that ends with the line. Use `###` to open and close a longer
 | `code # text` | a trailing comment after code on the same line |
 | `###` … `###` | a block comment, usually on its own lines |
 | `"# not a comment"`, `/#tag/` | a `#` inside a string or a regular expression is just a character |
-| `# fancy: <slug>: <sentence> (https://mambascript.org/docs/fancy/<slug>)` | the comment the style guide asks for above a Fancy-tier form |
+| `# fancy: <slug>: <sentence> (https://mambascript.org/docs/fancy/<slug>/)` | the comment the style guide asks for above a Fancy-tier form |
 
 A comment-only line does not count for indentation: it may sit at any depth without opening or closing a block.
 
@@ -62,7 +62,7 @@ present tags.length
 Prints `# this is text, not a comment`, `#tag`, `2`. Inside quotes and slashes `#` is a character; trailing comments inside a list are fine.
 
 ```mamba
-# fancy: labeled loops: bail rows leaves both loops at once (https://mambascript.org/docs/fancy/labeled-loops)
+# fancy: labeled-loops: bail rows leaves both loops at once (https://mambascript.org/docs/fancy/labeled-loops/)
 grid = [[1, 2], [3, 4]]
 target = 3
 found = nothing
@@ -73,7 +73,7 @@ rows: forEvery row, r in grid
       bail rows
 present found
 ```
-Prints `[ 1, 0 ]`. When a program uses a Fancy-tier form, the comment above it names the form, says what it does in one sentence and links its page, so the next reader learns it instead of guessing.
+Prints `[ 1, 0 ]`. When a program uses a Fancy-tier form, the comment above it gives the page slug, says what it does in one sentence and links its page, so the next reader learns it instead of guessing.
 
 ```mamba
 # Order totals for the cafe. Prices are in dollars; quantities are whole numbers.
@@ -122,12 +122,14 @@ Prints `the if body above is only the present line`. An `if` with only a comment
 
 ## In the course
 
-- 3.1 Mana Basics: Variables, Data Types, Operators, and Control Flow (/learn/3-1-mana-basics/)
+- [3.1 Mana Basics](/learn/3-1-mana-basics/) — Variables, Data Types, Operators, and Control Flow
 
 ## Go deeper
 
 - You Don't Know JS: Get Started, chapter 2 "Surveying JS" — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/get-started/ch2.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: Lexical grammar, comments — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Lexical_grammar
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
-- Fancy Stuff: Embedded JavaScript (/docs/fancy/embedded-javascript/); Macros (/docs/fancy/macros/); Style guide (/docs/reference/style-guide/)
-- Reference: Comments, embedded JavaScript and macros (/docs/reference/#comments-embedded-javascript-and-macros)
+- Smooth MambaScript: [02 Basic MambaScript](/book/02-basic-mambascript/)
+- Fancy Stuff: [Embedded JavaScript](/docs/fancy/embedded-javascript/)
+- [Macros](/docs/fancy/macros/)
+- [Style guide](/docs/reference/style-guide/)
+- Reference: [Comments, embedded JavaScript and macros](/docs/reference/#comments-embedded-javascript-and-macros)

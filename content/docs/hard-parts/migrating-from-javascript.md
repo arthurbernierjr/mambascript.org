@@ -2,7 +2,7 @@
 title: Migrating from JavaScript
 section: docs
 tier: hard-parts
-description: The whole translation from JavaScript to MambaScript, construct by construct and topic by topic, with every place the two languages genuinely behave differently pinned by the test corpora and shown as a runnable before and after.
+description: Compare JavaScript snippets with their MambaScript translations and run MambaScript examples to see how scope, equality, defaults and method calls behave.
 sessions: [3.1, 3.2, 3.4, 9.6]
 go-deeper: ["YDKJS: Scope & Closures (2nd ed.) — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/scope-closures/README.md", "YDKJS: Types & Grammar (1st ed.) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/README.md", "MDN: JavaScript reference — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference", "Book: 01 Introduction"]
 ---
@@ -344,7 +344,7 @@ Prints `[ 3, 2, 1 ]`, `[ 2, 1 ]` and then `12` once the timers fire. See [Asynch
 
 ## Strings
 
-Interpolation is `#{}` inside double quotes and `"""` heredocs; single quotes are literal, always. A tagged template is the tag glued to the string with no space (`upper"…"`); with a space it is an ordinary call. Backticks are not strings at all: they hold embedded JavaScript, evaluated in place, which is also the only way to reach `eval` and `with`, neither of which is a MambaScript keyword.
+Interpolation is `#{}` inside double quotes and `"""` heredocs; single quotes are literal, always. A tagged template is the tag glued to the string with no space (`upper"…"`); with a space it is an ordinary call. Backticks embed JavaScript. You can call `eval` directly in MambaScript.
 
 ```js
 `hello ${name}`;

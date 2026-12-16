@@ -10,7 +10,7 @@ Choose a task below. Copy the packet into Claude Code, Cursor or another editor 
 
 The six lines follow **RTTPOC** from [5.2 Advanced Incantations](/learn/5-2-advanced-incantations/). **Role** and **Task** say who is helping and what to do. **Tone** and **Purpose** explain how to communicate and why the work matters. **Output** and **Constraints** specify what to return and which limits to respect.
 
-Give your editor the [style guide](/docs/reference/style-guide/) and [language reference](/docs/reference/). The compiler repository also includes a MambaScript skill in `skills/mambascript`. For existing projects, install dependencies first and check the scripts in `package.json`. The API and static starters provide `npm run check`. A project created with `mamba init` includes Jest and uses the compiler directly for strict checks.
+Give your editor the [style guide](/docs/reference/style-guide/) and [language reference](/docs/reference/). The compiler repository also includes a [MambaScript skill](https://github.com/arthurbernierjr/mambascript/blob/release/skills/mambascript/SKILL.md) in `skills/mambascript`. For existing projects, install dependencies first and check the scripts in `package.json`. The API and static starters provide `npm run check`. A project created with `mamba init` includes Jest and uses the compiler directly for strict checks.
 
 | Packet | Use it when |
 |---|---|

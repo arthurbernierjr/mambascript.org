@@ -34,7 +34,7 @@ present total
 present 'ok: cafe-receipt'
 ```
 
-The menu says `350`. The receipt still adds up to `1000`. Try replacing `{price: coffee.price}` with `coffee` in the [playground](/examples/playground/). Sharing the same object lets the price change travel backward into the receipt.
+The menu says `350`. The receipt still adds up to `1000`. Copy `cafe-receipt.mamba` above and replace the starter in the [playground](/examples/playground/). In the two-coffee line, replace `{price: coffee.price}` with `coffee`. Select **Run**. The menu still says `350`, but the receipt now totals `1100` cents. Why did yesterday’s receipt change?
 
 ## An order changes jobs
 

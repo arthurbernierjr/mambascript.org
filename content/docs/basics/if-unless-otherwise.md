@@ -171,7 +171,19 @@ Prints `a only`. The inner `otherwise` lines up with the inner `if`.
 
 **Use `unless` for a clear negative condition.** In `shippingFor`, an unpaid order goes straight to `"hold"`. For a choice between two short results, try `unless ready then "wait" otherwise "go"`. When a compound condition is hard to negate aloud, lead with the positive case.
 
-**Stacked postfix conditions apply inside out.** `tick() if ready unless paused` means "when not paused, then when ready, tick". It compiles, but it belongs in the [Fancy tier](/docs/fancy/postfix-forms/) with a comment; write `if ready and not paused` instead.
+**Stacked postfix conditions apply inside out.** In `tick() if ready unless paused`, the outer `unless` checks `paused` first. Expand these [postfix forms](/docs/fancy/postfix-forms/) in the same order.
+
+```mamba
+paused = no
+ready = yes
+tick = -> present 'tick'
+if not paused and ready
+  tick()
+```
+
+Run this example on its own. It prints `tick` once. Change `paused` to `yes` or `ready` to `no` and the program finishes quietly.
+
+When `paused` is true, the check stops there. Only an unpaused, ready program calls `tick()`.
 
 **The condition may be an assignment, which is useful and easy to misread.** `if match = text.match /\d+/` stores the match and tests it in one line; `if match is text.match …` would compare. Both compile, so read carefully:
 
@@ -184,13 +196,14 @@ Prints `found 42`.
 
 ## In the course
 
-- 3.1 Mana Basics: Variables, Data Types, Operators, and Control Flow (/learn/3-1-mana-basics/)
-- 3.8 Everything is an expression: `if`/`consider`/`attempt` as values, loops that collect, implicit return (/learn/3-8-everything-is-an-expression/)
+- [3.1 Mana Basics](/learn/3-1-mana-basics/) — Variables, Data Types, Operators, and Control Flow
+- [3.8 Everything is an expression](/learn/3-8-everything-is-an-expression/) — `if`/`consider`/`attempt` as values, loops that collect, implicit return
 
 ## Go deeper
 
 - You Don't Know JS: Get Started, chapter 2 "Surveying JS" — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/get-started/ch2.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: if...else — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/if...else
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
-- Fancy Stuff: Postfix forms (/docs/fancy/postfix-forms/); The Hard Parts: Everything is an expression (/docs/hard-parts/everything-is-an-expression/)
-- Reference: Conditionals (/docs/reference/#conditionals)
+- Smooth MambaScript: [02 Basic MambaScript](/book/02-basic-mambascript/)
+- Fancy Stuff: [Postfix forms](/docs/fancy/postfix-forms/)
+- The Hard Parts: [Everything is an expression](/docs/hard-parts/everything-is-an-expression/)
+- Reference: [Conditionals](/docs/reference/#conditionals)

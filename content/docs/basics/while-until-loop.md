@@ -29,6 +29,8 @@ go-deeper: ["YDKJS: Get Started ch2 — https://github.com/getify/You-Dont-Know-
 
 ## Examples
 
+Copy this example into the [playground](/examples/playground/). Before you select Run, find the line that lowers `hp`. How many times will it run?
+
 ```mamba
 hp = 10
 while hp > 0
@@ -94,7 +96,7 @@ Prints `served order 1, 28 left`, `served order 2, 13 left`, `order 3 costs 20, 
 
 ## Where it breaks
 
-**A loop can run forever if it never reaches an exit.** Before you press Run, point to the line that brings the test closer to stopping. A `while` stops when its test becomes false. An `until` stops when its test becomes true. If a retry can fail indefinitely, give it a limit.
+**A loop can run forever if it never reaches an exit.** Before you press Run in the playground, point to the line that brings the test closer to stopping. A `while` stops when its test becomes false. An `until` stops when its test becomes true. If a retry can fail indefinitely, give it a limit.
 
 ```mamba
 tries = 0
@@ -156,12 +158,14 @@ Prints `2`. The body always runs at least once.
 
 ## In the course
 
-- 3.1 Mana Basics: Variables, Data Types, Operators, and Control Flow (/learn/3-1-mana-basics/)
+- [3.1 Mana Basics](/learn/3-1-mana-basics/) — Variables, Data Types, Operators, and Control Flow
 
 ## Go deeper
 
 - You Don't Know JS: Get Started, chapter 2 "Surveying JS" — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/get-started/ch2.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: while — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/while
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
-- Fancy Stuff: Labeled loops (/docs/fancy/labeled-loops/); Postfix forms (/docs/fancy/postfix-forms/)
-- Reference: `until`, `loop` (/docs/reference/#until-while-loop-while-true); `keepGoing`, `bail` (/docs/reference/#keepgoing-continue-bail-break)
+- Smooth MambaScript: [02 Basic MambaScript](/book/02-basic-mambascript/)
+- Fancy Stuff: [Labeled loops](/docs/fancy/labeled-loops/)
+- [Postfix forms](/docs/fancy/postfix-forms/)
+- Reference: [`until`, `loop`](/docs/reference/#until-while-loop-while-true)
+- [`keepGoing`, `bail`](/docs/reference/#keepgoing-continue-bail-break)

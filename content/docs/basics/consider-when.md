@@ -21,7 +21,7 @@ When a program has to pick one of several roads by looking at one value, a ladde
 | `when a, b, c` + indented body | several values share a branch |
 | `otherwise` (or `else`) + body | runs when nothing matched |
 | `result = consider value` … | the `consider` is a value: each branch's last expression |
-| `consider` with no value + `when question` lines | the first `when` whose question is `yes` wins (see below) |
+| `consider` with no value + `when question` lines | The first truthy test wins, including a test such as `1`. |
 
 When you give `consider` a value, each `when` compares with `is`, so `when "1"` does not match the number `1`. A `consider` with no `otherwise` and no matching `when` does nothing (and is `missing` as a value).
 
@@ -142,7 +142,7 @@ forEvery n in [1, 2, 3]
 Prints `1`, `2`, `3`: the `bail` left the `consider` on `2`, and `present` ran anyway. To leave the loop from inside a `consider`, give the loop a label and bail to it; that is a [Fancy form](/docs/fancy/labeled-loops/):
 
 ```mamba
-# fancy: labeled loops: bail items leaves the loop from inside the consider (https://mambascript.org/docs/fancy/labeled-loops)
+# fancy: labeled-loops: bail items leaves the loop from inside the consider (https://mambascript.org/docs/fancy/labeled-loops/)
 items: forEvery n in [1, 2, 3]
   consider n
     when 2 then bail items
@@ -161,11 +161,13 @@ present label
 ```
 Prints `undefined`. Add an `otherwise` whenever the `consider` is a value.
 
-**A `consider` with no value tests each `when` as a question.** The first `yes` wins. It is the readable way to write an `if` ladder where every test is different, but it is easy to confuse with the value form, so the style guide puts it in the [Fancy tier](/docs/fancy/consider-without-subject/) with a comment:
+**A `consider` with no value tests each `when` as a question.** The first truthy test wins. With no subject, `when 1` runs because 1 is truthy. Under `consider "1"`, the number 1 doesn’t match the string. With only that case, `otherwise` runs.
+
+Use the [Fancy tier](/docs/fancy/consider-without-subject/) comment to explain why this example can ask a different question on each line.
 
 ```mamba
 hp = 20
-# fancy: consider without subject: the first when whose test is yes runs (https://mambascript.org/docs/fancy/consider-without-subject)
+# fancy: consider-without-subject: the first truthy test wins (https://mambascript.org/docs/fancy/consider-without-subject/)
 consider
   when hp > 50 then present "healthy"
   when hp > 0 then present "hurt"
@@ -190,13 +192,15 @@ Prints `gold finalist outside the final`. The function expects a whole-number pl
 
 ## In the course
 
-- 3.1 Mana Basics: Variables, Data Types, Operators, and Control Flow (/learn/3-1-mana-basics/)
-- 3.8 Everything is an expression: `if`/`consider`/`attempt` as values, loops that collect, implicit return (/learn/3-8-everything-is-an-expression/)
+- [3.1 Mana Basics](/learn/3-1-mana-basics/) — Variables, Data Types, Operators, and Control Flow
+- [3.8 Everything is an expression](/learn/3-8-everything-is-an-expression/) — `if`/`consider`/`attempt` as values, loops that collect, implicit return
 
 ## Go deeper
 
 - You Don't Know JS: Types & Grammar, chapter 5 "Grammar" (the switch statement) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch5.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: switch — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/switch
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
-- Fancy Stuff: consider without a subject (/docs/fancy/consider-without-subject/); when lists (/docs/fancy/when-lists/); Labeled loops (/docs/fancy/labeled-loops/)
-- Reference: `consider` → `switch` (/docs/reference/#consider-switch-when-case-otherwise-default)
+- Smooth MambaScript: [02 Basic MambaScript](/book/02-basic-mambascript/)
+- Fancy Stuff: [consider without a subject](/docs/fancy/consider-without-subject/)
+- [when lists](/docs/fancy/when-lists/)
+- [Labeled loops](/docs/fancy/labeled-loops/)
+- Reference: [`consider` → `switch`](/docs/reference/#consider-switch-when-case-otherwise-default)

@@ -26,7 +26,7 @@ These estimates assume ordinary arrays and bounded key and comparison costs. A h
 
 > **If you already know JavaScript**, you can use its `Array`, `Map` and `Set` directly. Use `blueprint` to package the rules of a queue, heap, trie or linked list. Pay particular attention to loops. The same loop that visits values as a statement can collect results when used as an expression.
 
-**Running the examples.** The queue test uses `_.isEqual` to compare the two sequences. Use a CommonJS project with MambaScript 2.0.4. In an [ES module project](/docs/hard-parts/modules-in-depth/), start each file that uses `_` with `grab _ from 'mambascript/stdlib.js'` so Node can resolve the filename.
+**Running the examples.** The queue test uses `_.isEqual` to compare the two sequences. Use a CommonJS project with MambaScript 2.0.4. In an [ES module project](/docs/hard-parts/modules-in-depth/), start each file that uses `_` with `grab _ from 'mambascript/stdlib.js'` so Node can resolve the filename. Save one example at a time as `example.mamba` in that project. Run `npx mamba --strict example.mamba` before replacing it with the next example.
 
 ## Syntax
 

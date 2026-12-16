@@ -253,7 +253,9 @@ keywordsMarkdown = ->
   #{mdTable ['Macro', 'Becomes'], [[code('__LINE__'), 'the line number'], [code('__FILENAME__'), 'the file name'], [code('__DATE__'), 'the compile date'], [code('__TIME__'), 'the compile time'], [code('__DATETIMEMS__'), 'the compile time in milliseconds'], [code('__MAMBA_VERSION__'), 'the compiler version']]}
   """
   readmeKeywords = section(readme(), 'Keywords', {optional: yes})
-  intro += "\n## In words\n\nFrom the compiler README.\n\n" + shiftHeadings(readmeKeywords.body, -1) if readmeKeywords?
+  if readmeKeywords?
+    body = readmeKeywords.body.replace 'see Errors below', '[Errors](/docs/reference/#errors)'
+    intro += "\n## In words\n\nFrom the compiler README.\n\n" + shiftHeadings(body, -1)
   intro
 
 operatorsMarkdown = ->
@@ -376,6 +378,9 @@ errorsMarkdown = ->
 
   ## Find the missing number
 
+  Follow the [local installation steps](/docs/reference/mambascript-guide/#before-you-type)
+  for MambaScript 2.0.4. Run each command from that project folder.
+
   Save two lines in `app.mamba`, ending the second with a newline. Leave the
   rest of the file empty. A third line containing an expression could finish
   the addition and give you a different result.
@@ -385,7 +390,7 @@ errorsMarkdown = ->
   total = 1 +
   ```
 
-  Run `mamba app.mamba` with the default parser. Look for the plus sign at
+  Run `npx mamba app.mamba` with the default parser. Look for the plus sign at
   line 2, column 11.
 
   ```text
@@ -402,7 +407,7 @@ errorsMarkdown = ->
     See https://mambascript.org/docs/reference/errors#ms1107
   ```
 
-  With `mamba --parser peg app.mamba`, the fallback parser reaches the end
+  With `npx mamba --parser peg app.mamba`, the fallback parser reaches the end
   of this file at line 3, column 1 and reports MS1900. It may point somewhere
   different and omit a suggested fix. Try the default parser for more detail.
 
@@ -413,10 +418,10 @@ errorsMarkdown = ->
 
   Replace the file with `score :: Number = "10"` and put `present score` on
   the next line. By default the checker warns about the string and the program
-  prints `10`. With `mamba --strict app.mamba`, MS2001 stops the program
+  prints `10`. With `npx mamba --strict app.mamba`, MS2001 stops the program
   before it prints a score. Use `score :: Number = 10` for arithmetic.
 
-  For editor output, run `mamba --strict --json app.mamba` on the broken file.
+  For editor output, run `npx mamba --strict --json app.mamba` on the broken file.
   Read the array on standard error. Each entry describes a diagnostic, with
   fields such as `code`, `file`, `line`, `column`, `headline`, `why` and `see`.
   Fields such as `endColumn` and `fix` can be absent. Set `NODE_DISABLE_COLORS=1`
@@ -531,10 +536,19 @@ coverageMarkdown = (ctx) ->
   """
   out.join('\n').replace /^# Coverage matrix\n/, "# Coverage matrix\n\n#{intro}\n"
 
+# Both README excerpts show the same package property written by mamba init.
+jestSetup = (source) ->
+  source
+    .replace 'Add this Jest configuration inside `package.json`:', 'This fragment shows the `jest` property in `package.json`.'
+    .replace '"jest": {', '"jest": {\n  "testEnvironment": "node",'
+    .replace '`mamba init` writes exactly this, plus a first spec.', 'Running `mamba init` also creates a first spec in `tdd/index.spec.mamba`.'
+
 jestMarkdown = ->
   s = section readme(), 'Using with Node and Jest'
   transform = U.readIf path.join(sources.COMPILER, 'jest.js')
-  "#{s.body}\n\n## The transform\n\n`mambascript/jest`, as shipped:\n\n```js\n#{transform ? ''}```\n"
+  setup = jestSetup s.body
+  practice = 'Follow [the Jest walkthrough](/ecosystem/bundlers/#jest) to create `tdd/board.spec.mamba`. From the project root, run `npm test -- --runInBand`. Change the expected open count to 2 to see the assertion fail, then restore 1 and rerun the test.'
+  "#{setup}\n\n#{practice}\n\n## The transform\n\n`mambascript/jest`, as shipped:\n\n```js\n#{transform ? ''}```\n"
 
 benchTsMarkdown = ->
   s = section readDoc('vs-typescript.md'), 'Speed'
@@ -568,9 +582,14 @@ cliMarkdown = ->
   | Command | What to expect |
   |---|---|
   | `npx mamba -c --esm bill.mamba -o dist` | Write an ES module. Use `--cjs` for CommonJS. |
-  | `npx mamba --strict --json -p bill.mamba` | Report diagnostics as an array on standard error. Type errors stop translation. |
+  | `npx mamba --strict --json -p bill.mamba` | For this clean bill, JavaScript goes to standard output. Standard error is empty. |
   | `npx mamba --parser peg -p bill.mamba` | Compare the fallback parser with the default fast parser. |
   | `npx mambascript --tokens -i bill.mamba` | Inspect the fast parser’s token stream. |
+
+  To see a diagnostic, replace the contents of `bill.mamba` with
+  `score :: Number = "10"` and repeat `npx mamba --strict --json -p bill.mamba`.
+  Look for MS2001 in the JSON array on standard error. No JavaScript goes to
+  standard output. Restore `present 2 + 3` before trying the other commands.
 
   ## Flag tables
 
@@ -590,6 +609,42 @@ comparisonPage = (file) ->
     .replace '`a?.b` repeats the chain instead of caching it, so a getter runs twice.', 'In 2.0.3, `user?.profile?.name` caches the intermediate value. A getter for `profile` runs once.'
     .replace 'compiles to a test, and evaluates the object chain twice', 'checks for an absent value'
     .replace 'the roadmap with the ES2020 target.', 'the roadmap with the ES2020 target.\n\n**Update for 2.0.3.** The output below is historical. The current compiler saves `user.profile` in a temporary variable, so a getter runs once.'
+  if file is 'vs-coffeescript.md'
+    # Preserve the line numbers of later intentional failures in codeblock-allow.txt.
+    markdown = markdown
+      .replace 'The examples compare CoffeeScript 2.7.1 and MambaScript 2.0.2 on Node 24.', 'The original comparison used CoffeeScript 2.7.1 and MambaScript 2.0.2 on Node 24. The migration notes cover 2.0.3. The generated JavaScript tabs here use MambaScript 2.0.4.'
+      .replace /\*\*CoffeeScript 2\*\*: `\.5` is a number[\s\S]*?a line more in each case\./, '''
+        **CoffeeScript 2** accepts `.5`, skips a position in `[a, , b] = arr` and
+        splices with `a[1..2] = [9]`. In MambaScript, the first two forms give
+        MS1125 and assigning to a slice gives MS1105. Compare the spellings.
+
+        ```coffee
+        x = .5
+        [first, , third] = list
+        list[1..2] = [9]
+        ```
+        ```mamba
+        x = 0.5
+        [first, _skip, third] = list
+        list.splice 1, 2, 9
+        ```
+
+        Run each loop separately. **CoffeeScript 2** uses `when` to filter the loop.
+        ```text
+        x = 8
+        while (x -= 1) > 0 when x isnt 5
+          console.log x
+        ```
+        **MambaScript** rejects `when` here (MS1119). Use `keepGoing` to skip the print.
+        ```mamba
+        x = 8
+        while (x -= 1) > 0
+          keepGoing if x is 5
+          present x
+        ```
+        Both print `7, 6, 4, 3, 2, 1` on separate lines. Each test lowers `x`, even when 5 is skipped. Both finish at 0.
+        '''
+      .replace 'This spelling also works in the candidate.', 'This spelling also works in MambaScript 2.0.2 and later.'
   if file is 'vs-iced-coffeescript.md'
     markdown = markdown
       .replace /^```coffee$/gm, '```icedcoffeescript'
@@ -637,6 +692,79 @@ testArchive = (file, update) ->
   rel = 'docs/tests/' + file
   raw = U.read path.join(sources.SITE, 'build', 'compiler-content', rel)
   raw = raw.replace /^- .*coffee-script#1274: .*$/m, '- Issue #1274 checked whether `[] = a()` preserves the call.'
+  # The archive is checksum-pinned. Apply corrections to the web copy only.
+  revise = (pattern, replacement) ->
+    unless raw.match(pattern)?.length is 1
+      panic make Error "Check the test archive correction in #{rel} against #{pattern}"
+    raw = raw.replace pattern, replacement
+  if file is 'corpora.md'
+    revise /^The expected files were produced[\s\S]*?(?=\n\n\*\*Discarded from the CoffeeScript original)/gm, '''
+      To compare Introduction with its committed output, run this in Bash from the compiler
+      checkout root. The comparison reads the expected file without changing it.
+
+      ```bash
+      unset SMOOTH_LIVE
+      TZ=UTC NODE_DISABLE_COLORS=1 node bin/mamba book/src/01-Introduction.mamba </dev/null | cmp - book/expected/01-Introduction.txt
+      echo $?
+      ```
+
+      If `cmp` stays silent and `echo $?` immediately prints `0`, the chapter’s standard output
+      matches the baseline byte for byte. To update a baseline after an intentional change,
+      follow the separate instructions in `book/README.md`.
+      '''
+    revise /Today that is \*\*one block\*\*/g, 'The review found one block'
+  if file is 'gates.md'
+    revise /These are the reason two entries exist[\s\S]*?by the parity harness\./g, 'The two per-file exceptions belonged to an older parity run. In 2.0.2 the gate has no per-file exemptions and checks original offsets on positioned nodes in accepted files.'
+    revise /^\*\*What parity compares, per file\*\*[\s\S]*?(?=\n\n\*\*The jest spec)/gm, '''
+      **What parity compares in 2.0.2.** For accepted files, `scripts/parity.js` compares
+      positioned nodes by class, line, column, original source offset and leaf data. It also
+      checks selected raw text, generated JavaScript, source maps and type-checker warnings.
+      Both parsers run from the same compiler directory. If both reject a file, they can
+      agree on rejection even when they report different positions.
+      '''
+    revise /column` \(the 15 files in `tdd\/parser\/errors`\)/g, 'column` (the 15 files in `tdd/parser/errors`). Only the fast parser must match each recorded line and column. PEG must reject each file'
+    revise /The 2\.0\.2 candidate has/g, 'The 2.0.2 gate has'
+    revise /^\*\*What parity proves:\*\*[\s\S]*?15 pinned fixtures\); offsets\./gm, '''
+      **What parity proves.** The compared results agree on the tested corpus, including
+      original offsets on positioned nodes in accepted files. **What it misses.** A shared
+      mistake can pass. The gate says nothing about files outside the corpus. For rejections,
+      only the fast parser’s positions in the 15 error fixtures are pinned.
+      '''
+    revise /The CI parity step does require[\s\S]*?\(exceptions list\)\./g, 'The exceptions for `type-missing` and `unknown-macro` were historical. The 2.0.2 parity gate has no per-file exemptions.'
+  if file is 'lang.md'
+    revise /`for x in xs` ending a\n  generator yields[\s\S]*?when unwanted\)\./g, '''
+      `Array.from` collects `[1, 1, 2, 2]` from `twice([1, 2])`. It stops when `done` becomes true,
+        so it doesn’t tell you the return value. Start a fresh iterator and call `next()` five
+        times without arguments. The fifth result has `done` set to `true` and `value` set to
+        `[undefined, undefined]`. The tail loop collected the last yield’s reply once per
+        iteration. A bare `return` after the loop prevents that collection.
+      '''
+    revise /Under the PEG each of these must still fail to compile; only the message is unchecked\./g, 'The `__NOPE__` macro case runs only on the fast parser. For the other rows, PEG must reject the program. Its message can differ.'
+  if file is 'legacy-language.md'
+    revise /No `bin\/coffee`, no `semver` \(zero runtime dependencies\), no literate mode\./g, 'The old harness and its worker fixtures were omitted from the port.'
+    revise /MambaScript has no literate\n  mode\./g, 'Those fixtures were omitted. The current `mambascript` command supports `-l` for literate input.'
+    revise /a rest parameter first, in the middle, last; the\n  generated function's .*\n  has length 3\)\./g, '''
+      the tests put a rest parameter first, in the middle and last.
+        For `(_, _1, splat..., _2)` the compiler keeps two fixed parameters before the splat
+        and one after it. The emitted signature is `function (_, _1, _2)`, so `length` is 3.
+      '''
+    revise /Of the 21 skips, four/g, 'These categories overlap. Skip `#1722` has two working assertions and a failing slice bound, so it appears in two groups.\n\nOf the 21 skips, four'
+    revise /the remaining eight are CoffeeScript-only/g, 'eight are CoffeeScript-only'
+  if file is 'legacy-types-and-repl.md'
+    revise /acceptance half of the catalogue\./g, 'acceptance half of the catalogue. The recorded run totals 282 with 12 skips. The inventory lists 281. The archive leaves that one-test difference unresolved.'
+    summary = 'The tables recommend restoring ten of twelve cases, eight from the first table and two from the second.'
+    revise /^So nine of the twelve[\s\S]*?(?=The PEG-only generics skip is)/gm, summary + ' The two remaining gaps concern constructor arity and the return type of a method ending in an assignment. The “nine” in `todos.md` and the commit message is a historical count. '
+    revise /^Nine of the twelve type-walker skips .*$/gm, summary + ' Two cases record gaps'
+  if file is 'README.md'
+    revise /^\*\*"Today"\.\*\* [\s\S]*?(?=\n\n\*\*Pending versus guarded)/gm, '''
+      **“Today”** means the review date on that page. The suite notes distinguish cases rerun by hand
+      from findings based on reading the source. For example, the
+      [Legacy types and REPL inventory](/docs/reference/tests/legacy-types-and-repl/) records that the
+      reviewer didn’t retry the REPL history write and clear cases.
+      '''
+  if file is 'classic.md'
+    revise /^  Running examples is left to .*\n  `tdd\/golden` .*$/gm, '  Parser parity compares the JavaScript generated by both parsers. The golden tests in\n  `tdd/golden` use their own files. Run an example separately to inspect its output.'
+    revise /^  The 2\.0 rule .*\n  stack .*\n  with a non-string value .*$/gm, "  MambaScript wraps string literals such as `panic 'foo'` and interpolated strings in an `Error`.\n  Set `msg = 'foo'` and `panic msg` throws that same string. Use `panic make Error msg` when\n  the caller needs an `Error`. Check the caught value before using `message` or `stack`."
   introduction = """
   > **Test archive · December 5, 2026.** Counts, skipped tests and proposed fixes below describe that revision. Run `npm test` in a compiler checkout for current results and `npm run coverage` for the reference matrix.
   >
@@ -686,13 +814,59 @@ GENERATORS =
   'BENCH': (ctx) -> {markdown: readDoc('perf.md'), rel: 'docs/perf.md'}
   'BENCH-TS': (ctx) -> {markdown: benchTsMarkdown(), rel: 'docs/vs-typescript.md', status: 'the "Speed" section'}
   'ECO-COMPILER': (ctx) ->
-    markdown = readme()
+    markdown = jestSetup(readme())
       .replace 'blueprint Entity inheritsFrom Base implements Point', 'blueprint Entity implements Point'
+      .replace 'attempt\n  config = JSON.parse text', '''
+        text = '{"port":3000}'
+        attempt
+          config = JSON.parse text
+        '''
+      .replace /Use `_` and it is there:[\s\S]*?It is Underscore, ported to/, '''
+        The explicit filename lets Node load this example in ES module projects too.
+
+        ```mamba
+        grab _ from 'mambascript/stdlib.js'
+        people = [{age: 30}, {age: 20}]
+        state = {active: yes}
+        evens = _.filter [1, 2, 3, 4], (n) -> n % 2 is 0
+        byAge = _.sortBy people, (p) -> p.age
+        copy = _.cloneDeep state
+        present evens
+        present byAge
+        present copy
+        ```
+
+        In CommonJS the compiler can load `mambascript/stdlib` for a free `_`.
+        It is Underscore, ported to
+        '''
       .replace 'Anything you do not annotate is `Any` and is never\ncomplained about.', 'The checker can infer types even without annotations. It uses `Any` where it has too little information. See [Types in depth](/docs/hard-parts/types-in-depth/) for an inferred object whose missing field triggers a diagnostic.'
-    {markdown, rel: 'README.md', wide: yes}
-  'ECO-JEST': (ctx) -> {markdown: jestMarkdown(), rel: 'README.md', status: 'the "Using with Node and Jest" section plus jest.js'}
-  'ECO-MAMBAVIEW': (ctx) -> {markdown: section(readDoc('reference.md'), 'MambaView').body, rel: 'docs/reference.md', status: 'the "MambaView" section'}
-  'ECO-DECISION': (ctx) -> {markdown: section(readDoc('reference.md'), 'Decision').body, rel: 'docs/reference.md', status: 'the "Decision" section'}
+      .replace 'MIT for original 2.0.2 contributions.', 'The MIT License applies to Arthur Bernier Jr’s original 2.0.2, 2.0.3 and 2.0.4 contributions. Existing code and third-party components retain their respective licenses.'
+    {markdown, rel: 'README.md', wide: yes, license: 'See the License section above', corrected...}
+  'ECO-JEST': (ctx) -> {markdown: jestMarkdown(), rel: 'README.md', corrected...}
+  'ECO-MAMBAVIEW': (ctx) ->
+    markdown = section(readDoc('reference.md'), 'MambaView').body
+      .replace 'MambaView.render ->', "grab {MambaView} from 'mambascript'\npage = MambaView.render ->"
+      .replace '# <!DOCTYPE html>', 'present page\n# <!DOCTYPE html>'
+    {markdown, rel: 'docs/reference.md', corrected...}
+  'ECO-DECISION': (ctx) ->
+    markdown = section(readDoc('reference.md'), 'Decision').body + '\n\n' + '''
+      Use a practice copy of [the fullstack starter](/ecosystem/create-mamba-app/#choose-your-starting-point).
+      Save the component above as `src/Counter.mamba`. Replace the contents of `src/App.mamba`
+      with the following so `App` returns the counter in place of the starter screen.
+
+      ```mamba
+      grab React from 'react'
+      grab Counter from './Counter.mamba'
+
+      App = -> React.createElement Counter
+      share App
+      ```
+
+      Keep the mount in `src/index.mamba`. React calls `Counter` and keeps its hook state
+      between renders. Run `npm run dev` from the project root and open the app.
+      The heading starts at `0`. Click **more** once to see `1`.
+      '''
+    {markdown, rel: 'docs/reference.md', corrected...}
   'ECO-STDLIB': (ctx) -> {markdown: section(readDoc('reference.md'), 'Standard library').body, rel: 'docs/reference.md', corrected...}
 
 benchmarkHighlights = (md) ->
@@ -739,6 +913,6 @@ renderGeneratedPage = (ctx, page) ->
   panic make Error("no generator for #{page.id}") unless make$?
   spec = make$ ctx
   lead = if page.id is 'R-INDEX' then visualIndex() otherwise ''
-  compilerDocPage ctx, page, spec.markdown, spec.rel, {attribution: spec.attribution, status: spec.status, wide: spec.wide, headingShift: spec.headingShift, beforeBody: (if page.id is 'BENCH' then benchmarkHighlights(spec.markdown) otherwise lead)}
+  compilerDocPage ctx, page, spec.markdown, spec.rel, {attribution: spec.attribution, license: spec.license, status: spec.status, wide: spec.wide, headingShift: spec.headingShift, beforeBody: (if page.id is 'BENCH' then benchmarkHighlights(spec.markdown) otherwise lead)}
 
 share {benchmarkHighlights, renderGeneratedPage, GENERATORS, keywordRows, coverageMarkdown, errorsMarkdown, quotesHeading}

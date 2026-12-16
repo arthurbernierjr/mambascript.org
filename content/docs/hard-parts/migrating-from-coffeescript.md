@@ -2,7 +2,7 @@
 title: Migrating from CoffeeScript
 section: docs
 tier: hard-parts
-description: What a CoffeeScript 1 or 2 program keeps when it becomes MambaScript, what it must change (the renamed keywords, the stricter lines, the forms that are gone), and what changed between MambaScript 0.5 and 2.0, each with a runnable before and after.
+description: Compare CoffeeScript 1 and 2 snippets with their MambaScript translations, run the MambaScript examples and check what changed between MambaScript 0.5 and 2.0.
 sessions: [3.1, 3.4, 9.6]
 go-deeper: ["coffeescript.org: Language reference — https://coffeescript.org/#language", "coffeescript.org: Breaking changes from CoffeeScript 1 — https://coffeescript.org/#breaking-changes", "MDN: Strict mode — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Strict_mode", "Book: 02 Basic MambaScript"]
 ---
@@ -39,7 +39,11 @@ The renamed keywords. The CoffeeScript spelling in the left column still compile
 | `while c when g` | `while c` with `keepGoing unless g` in the body | **not accepted** |
 | `console.log` | `present` (`complain` for `console.warn`) | accepted |
 
-Reserved in 2.0, so a variable, parameter or property-shorthand named with one of these must be renamed: `waitForIt`, `waitForAll`, `panic`, `attempt`, `onFail`, `regardless`, `otherwise`, `keepGoing`, `bail`, `consider`, `exists`, `orElse`, `aint`, `nothing`, `missing`, `has`, `grab`, `share`, `make`. `from` stays usable; it is only a keyword after `grab` and in a `from` loop.
+For compatibility with both parsers, rename variables and parameters that use any of these reserved words in 2.0 — `waitForIt`, `waitForAll`, `panic`, `attempt`, `onFail`, `regardless`, `otherwise`, `keepGoing`, `bail`, `consider`, `exists`, `orElse`, `aint`, `nothing`, `missing`, `has`, `grab`, `share`, `make`.
+
+Keep a property key by spelling out its binding. Both parsers compile the object literal `x = {has}`, which reads an existing `has` binding at runtime. Only the default parser accepts the pattern `{has} = obj`. Use `{has: hasSeats} = obj` to read that key into a portable local name.
+
+You can use `from` as a variable. It takes on a special meaning in `grab … from`, `share … from`, `forEvery … from` and `yield from`.
 
 ## Examples
 
@@ -235,7 +239,7 @@ present 2 ** 10
 ```
 Prints `3 -4`, `-1 2` and `1024`. Group a signed base explicitly when moving code from CoffeeScript. MambaScript reads `-2 ** 2` as `(-2) ** 2`, which gives `4`. Write `-(2 ** 2)` for `-4`. Parentheses make the order clear in both languages. Version 2.0.4 supports two BigInt operands. Versions 2.0.0 and 2.0.1 use `Math.pow`.
 
-**The reserved words.** `make = (x) -> …`, `share = …` or `has = 6` is MS1106 or MS1124. Rename, and run `mamba -c` over the tree: the parser names each one.
+**The reserved words.** The default parser accepts `{has} = obj`, but PEG rejects it. Try `has = 6` to see a reserved name fail with both parsers. Use a more specific name such as `hasSeats` for your variable.
 
 **Property access after `super`.** `super.method()` is MS1117; see the `Animal::describe.call this` example.
 

@@ -12,7 +12,7 @@ You’re building a quest board. Do you want to publish a list of titles, build 
 
 The examples use `@codecomeup/create-mamba-app@2.0.4` from npm. The generator installs MambaScript in your project. If this is your first time running a command in a terminal, follow [Start here](/docs/basics/start-here/) first.
 
-Already working through [The Courier](/learn/4-8-the-courier/)? Keep your existing `guild-door` project. Chapter 5 uses the separate `fullstack-lab` you started in [4.1](/learn/4-1-the-runtime-beyond-the-browser/). You can jump straight to [Full-stack structure](#full-stack-structure) to trace a request.
+The full-stack build has its own chapter numbers. Keep `guild-door` for the course. For chapter 5 in [4.8 The Courier](/learn/4-8-the-courier/), switch to the separate `fullstack-lab` you started in [4.1](/learn/4-1-the-runtime-beyond-the-browser/) to define the API. You can jump straight to [Full-stack structure](#full-stack-structure) to trace a request.
 
 ## Syntax
 
@@ -129,7 +129,9 @@ Look at the address bar and the request URL in your browser’s Network panel. D
 
 Trace `fetch '/api/hello'` in the first project. The browser fills in the page’s origin. Now imagine writing `fetch '/api/todos'` in the second. Which process would receive it? The slate’s `src/request.mamba` supplies the API origin. Its server allows the page’s origin through CORS and checks a bearer token on the todo routes.
 
-When you return to `fullstack-lab` for chapter 9, stop both slate processes first. Check the greeting and counter in the lab you built, then test your own routes. If you followed [chapter 6](/learn/4-10-the-illusionist-s-primer/), your Kofu screen should still reach the same greeting route.
+In chapter 6, [4.10 The Illusionist’s Primer](/learn/4-10-the-illusionist-s-primer/), connect the Kofu screen in `fullstack-lab` to the greeting route.
+
+For chapter 9, [4.12 The Quest Slate](/learn/4-12-the-quest-slate/), stop both slate processes before returning to `fullstack-lab`. Check the greeting and counter in the lab you built, then test your own routes.
 
 ### Trace the Guild Hall
 

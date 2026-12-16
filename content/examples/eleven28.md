@@ -28,7 +28,7 @@ forEvery distance in [0, 500, 1000, 500, 0]
 present 'ok: lookbook'
 ```
 
-The middle picture, frame 64, comes up twice. Try a distance of 1,200 in the [playground](/examples/playground/). The clamp keeps the answer at 127 even after you’ve scrolled beyond the stage.
+The middle picture, frame 64, comes up twice. Copy `lookbook.mamba` above and replace the starter in the [playground](/examples/playground/). Insert `1200` just after `1000` in the list of distances. Leave the travel argument at `1000` and select **Run**. Which two distances give frame 127? The clamp keeps the answer at 127 even after you’ve scrolled beyond the stage.
 
 ## Keep a few frames within reach
 

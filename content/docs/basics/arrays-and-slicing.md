@@ -111,7 +111,9 @@ Prints `306`, `95 true true`, `[ 95, 81, 72, 58 ]`, `[ 95, 81 ]`. `reduce` folds
 
 The apprentice has ten mana and wants the damage for one cast of each affordable spell. Predict the answer for a spell costing exactly ten.
 
-```mamba
+This example uses `_.pluck` from Underscore. In a CommonJS practice project, save it as `spells.mamba` and run `npx mamba --strict spells.mamba`.
+
+```mamba commonjs
 struct Spell
   name :: String
   manaCost :: Number
@@ -140,7 +142,9 @@ Prints `Spark`, `Frost`, `undefined`, `[ 6, 14 ] 20 0` and `[ 'Spark', 'Storm', 
 
 ### Rank orders without losing the timeline
 
-```mamba
+This example uses `_.filter`, `_.reduce`, `_.sortBy` and `_.pluck` from Underscore. In a CommonJS practice project, save it as `orders.mamba` and run `npx mamba --strict orders.mamba`.
+
+```mamba commonjs
 struct Order
   id :: Number
   customer :: String
@@ -242,14 +246,16 @@ Prints `[ 4, 6 ]`. See [Indentation](/docs/basics/indentation/) for how lines co
 
 ## In the course
 
-- 3.2 Spell Crafting: Functions, Scope, Closures, and Array Methods (/learn/3-2-spell-crafting/)
-- 3.3 The Proving Grounds: Destructuring, copying, counting, and three problems without a net (/learn/3-3-the-proving-grounds/)
-- 3.9 Comprehensions, ranges and slices: `(x forEvery x in xs when …)`, `[1..n]`, `by`, `list[1..3]` (/learn/3-9-comprehensions-ranges-and-slices/)
+- [3.2 Spell Crafting](/learn/3-2-spell-crafting/) — Functions, Scope, Closures, and Array Methods
+- [3.3 The Proving Grounds](/learn/3-3-the-proving-grounds/) — Destructuring, copying, counting, and three problems without a net
+- [3.9 Comprehensions, ranges and slices](/learn/3-9-comprehensions-ranges-and-slices/) — `(x forEvery x in xs when …)`, `[1..n]`, `by`, `list[1..3]`
 
 ## Go deeper
 
 - You Don't Know JS: Types & Grammar, chapter 2 "Values" (arrays) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch2.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: Array — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array; Array.prototype.slice — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/slice
-- Smooth MambaScript: 04 Data structures (/book/04-data-structures/)
-- Fancy Stuff: Slices (/docs/fancy/slices/); Comprehensions (/docs/fancy/comprehensions/); The Hard Parts: Data structures and algorithms (/docs/hard-parts/data-structures-and-algorithms/)
-- Reference: Strings, ranges and regular expressions (/docs/reference/#strings-ranges-and-regular-expressions)
+- Smooth MambaScript: [04 Data structures](/book/04-data-structures/)
+- Fancy Stuff: [Slices](/docs/fancy/slices/)
+- [Comprehensions](/docs/fancy/comprehensions/)
+- The Hard Parts: [Data structures and algorithms](/docs/hard-parts/data-structures-and-algorithms/)
+- Reference: [Strings, ranges and regular expressions](/docs/reference/#strings-ranges-and-regular-expressions)

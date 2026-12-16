@@ -176,13 +176,15 @@ The results are `true`, `true` and `false`. The left comparison excludes zero. T
 
 - [12.5 Coronation Day](/learn/12-5-coronation-day/) gives you five minutes to demonstrate a saved lesson.
 
-- 3.7 Words instead of symbols: `is`, `isnt`, `and`, `or`, `not`, `has`, `yes`/`no`, `nothing`/`missing`, `make`, `areYouA` (/learn/3-7-words-instead-of-symbols/)
-- 3.15 Types and coercion: `is` is strict, truthiness, `NaN`, why `==` also compares strictly (/learn/3-15-types-and-coercion/)
+- [3.7 Words instead of symbols](/learn/3-7-words-instead-of-symbols/) — `is`, `isnt`, `and`, `or`, `not`, `has`, `yes`/`no`, `nothing`/`missing`, `make`, `areYouA`
+- [3.15 Types and coercion](/learn/3-15-types-and-coercion/) — `is` is strict, truthiness, `NaN`, why `==` also compares strictly
 
 ## Go deeper
 
 - You Don't Know JS: Types & Grammar, chapter 4 "Coercion" (loose and strict equality) — https://github.com/getify/You-Dont-Know-JS/blob/1st-ed/types%20%26%20grammar/ch4.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: Strict equality — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Strict_equality; Nullish coalescing — https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Nullish_coalescing
-- Smooth MambaScript: 02 Basic MambaScript (/book/02-basic-mambascript/)
-- Fancy Stuff: Chained comparisons (/docs/fancy/chained-comparisons/); The Hard Parts: Types and coercion (/docs/hard-parts/types-and-coercion/)
-- Reference: Operators (/docs/reference/#operators); Existence (/docs/reference/#existence)
+- Smooth MambaScript: [02 Basic MambaScript](/book/02-basic-mambascript/)
+- Fancy Stuff: [Chained comparisons](/docs/fancy/chained-comparisons/)
+- The Hard Parts: [Types and coercion](/docs/hard-parts/types-and-coercion/)
+- Reference: [Operators](/docs/reference/#operators)
+- [Existence](/docs/reference/#existence)

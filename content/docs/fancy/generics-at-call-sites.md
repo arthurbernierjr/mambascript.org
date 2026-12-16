@@ -50,7 +50,19 @@ firstNumber = (list :: Int[]) :: Int -> list[0]
 m :: Int = firstNumber [7, 8]
 present [n, m]
 ```
-It prints `[ 7, 7 ]`.
+It prints `[ 7, 7 ]`. Both functions assume at least one item. `Int` describes the items in the list. Even with `first<Int>`, reading `list[0]` from an empty list gives `undefined`.
+
+If an empty list should count as zero, check the length before calling `first`. Try this in a fresh file.
+
+```mamba
+first<T> :: T[] -> T
+first = (list) -> list[0]
+items :: Int[] = []
+n :: Int = if items.length > 0 then first<Int> items otherwise 0
+present n
+```
+
+The empty list prints `0`. Change `items` to `[7, 8]` and you’ll see `7`.
 
 ## Examples
 

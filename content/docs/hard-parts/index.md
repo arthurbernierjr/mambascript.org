@@ -33,11 +33,11 @@ Use the course links on each page to find a lesson where you can practise the id
 | [Types in depth](/docs/hard-parts/types-in-depth/) | nullable, arrays, function types, generics, `struct` and `implements`, the strict-mode strategy |
 | [Design patterns](/docs/hard-parts/design-patterns/) | the course's 23 patterns in MambaScript |
 | [Data structures and algorithms](/docs/hard-parts/data-structures-and-algorithms/) | the course corpus: arrays to graphs, each with its Big O |
-| [Regular expressions](/docs/hard-parts/regular-expressions/) | `/re/g`, the flags, heregex with comments and interpolation |
+| [Regular expressions](/docs/hard-parts/regular-expressions/) | Read captures with `matchAll` and track the cursor with `g` and `y`. For comments and interpolation, see [Heregex](/docs/fancy/heregex/). |
 | [Everything is an expression](/docs/hard-parts/everything-is-an-expression/) | `if`, `consider`, `attempt` and loops as values; implicit return; when to write `return` |
 | [Reading the compiled JavaScript](/docs/hard-parts/reading-the-compiled-javascript/) | `mamba -c -p`, `var` hoisting, `cache$`, `accum$`, `this$`, the helpers |
 | [Testing with Jest](/docs/hard-parts/testing-with-jest/) | `mambascript/jest`, specs in MambaScript, both parsers, the strict mode |
-| [Performance and Big O](/docs/hard-parts/performance-and-big-o/) | measuring growth, the compiler's own numbers |
+| [Performance and Big O](/docs/hard-parts/performance-and-big-o/) | Design a benchmark, compare growth and spot costs in the generated JavaScript. |
 | [Migrating from JavaScript](/docs/hard-parts/migrating-from-javascript/) | the whole translation table and every `# differs from JavaScript` line from the test corpora |
 | [Migrating from CoffeeScript](/docs/hard-parts/migrating-from-coffeescript/) | what carried over, what did not, and why MambaScript is not a superset |
 | [Migrating from TypeScript](/docs/hard-parts/migrating-from-typescript/) | annotations that warn, structural types, what TypeScript does that MambaScript does not |

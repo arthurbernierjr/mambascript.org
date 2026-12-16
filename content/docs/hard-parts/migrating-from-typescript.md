@@ -227,7 +227,7 @@ Prints `{ id: 'o-1', total: '$16.00', paid: true }` and `[ 'Bran' ]`. This is th
 | `(a: A) => (b: B) => C` | `A -> B -> C` | |
 | `interface X { … }`, `type X = { … }` | `struct X` with `m :: T` lines, or inline `{m :: T}` | structural, like TypeScript's |
 | `interface X extends A, B` | `struct X implements A, B` | |
-| `class C implements X` | `blueprint C implements X` | the blueprint must *declare* the members (`name :: String`) |
+| `class C implements X` | `blueprint C implements X` | Supply the required members. A constructor parameter such as `@name :: String` can provide `name`. |
 | `class C<T>`, `interface S<T>` | `blueprint C<T>`, `struct S<T>` | instantiated at the use site: `Box<Int>`, `f<Int> x`, `make C<Int>` |
 | `A \| B`, `'a' \| 'b'`, enums | none | `Any` with a run-time `consider`; a struct with a discriminating field; an `Int` with `in [200, 404]` |
 | type guards, narrowing, `as`, `!` | none | the annotation at the boundary (`raw :: Player = JSON.parse json`) plus explicit checks |

@@ -128,7 +128,7 @@ Only Wednesday is confirmed unpaid. Tuesday needs checking. The strategy here ta
 
 Read the fictional sheets in [Field Work](/learn/8-4-field-work/). Tutor A leaves a blank until they check. Tutor B only writes a row **after** checking and leaves it blank when payment is outstanding. For this exercise, suppose they both write `Y` for paid. Could the list above read both sheets without asking whose sheet each one was?
 
-An **Adapter** translates one interface into another. Give each sheet its own reader. Both readers return the three values that the previous exercise understands. The code that selects days can keep asking exactly the same question. Predict the two answers for Tuesday before you run it.
+An **Adapter** translates one interface into another. Give each sheet its own reader. Each reader can report two of the three payment states. A `Y` means paid (`yes`) on either sheet. A blank on A means still to check (`nothing`). A blank on B means confirmed unpaid (`no`). The code that selects days can keep asking exactly the same question. Predict the two answers for Tuesday before you run it.
 
 ```mamba
 readA = (cell) ->

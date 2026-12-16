@@ -24,7 +24,7 @@ Constraints: Leave MONGO_URI unset for these checks. Keep the generated JWT setu
 | Routes | Every example matches the documented method, path, access rule and response. |
 | Validation | Tests show the result of both valid and invalid requests. |
 | Access | A denied write leaves the data unchanged. |
-| Verification | The parser comparison, three Jest runs and local HTTP smoke test all pass. |
+| Verification | The report shows passing output from `npm run check`, `npm test`, `npm run test:peg`, `npm run test:strict` and `npm run smoke`. |
 
 ## Related
 

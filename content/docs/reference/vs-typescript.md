@@ -75,7 +75,7 @@ We moved two checks into the MambaScript formatter so you could see them run. Fo
 | Branch | `if`, `unless`, `otherwise`, `consider` and `when` | `if`, `else`, `switch` and `case` |
 | Choose a value | `x = if ready then 1 otherwise 2` | `const x = ready ? 1 : 2` |
 | Walk a list or an iterable | `forEvery x in list` or `forEvery x from iterable` | `for (const x of iterable)` |
-| Walk object entries | `forEvery k, v of obj` | `for (const [k, v] of Object.entries(obj))` |
+| Walk object entries | `forEvery own k, v of obj`. Drop `own` and the loop also visits inherited enumerable properties. | `for (const [k, v] of Object.entries(obj))` |
 | End a loop or skip an iteration | `bail`, `keepGoing` | `break`, `continue` |
 | Filter and transform | `(x * 2 forEvery x in xs when x > 1)` | `xs.filter(x => x > 1).map(x => x * 2)` |
 | Take indices 1 through 3 | `list[1..3]` | `list.slice(1, 4)` |

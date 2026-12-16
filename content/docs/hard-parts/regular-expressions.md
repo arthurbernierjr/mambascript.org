@@ -10,6 +10,8 @@ go-deeper: ["MDN: Regular expressions guide — https://developer.mozilla.org/en
 
 A regular expression describes text to find. The method you call determines what you get back. Given `'A7 B12'`, you might need to know whether there’s a number, collect both numbers, or keep each number beside its letter. Start with the shape of the answer.
 
+**Running the examples.** The match examples use the standard library to turn captures into rows. Use a CommonJS project with MambaScript 2.0.4. In an [ES module project](/docs/hard-parts/modules-in-depth/), start each file that uses `_` with `grab _ from 'mambascript/stdlib.js'` so Node can resolve the filename.
+
 ```mamba
 row = 'A7 B12'
 present /\d/.test row
@@ -19,8 +21,6 @@ present _.map hits, (hit) -> [hit[1], Number hit[2]]
 ```
 
 You get `true`, `[ '7', '12' ]` and `[ [ 'A', 7 ], [ 'B', 12 ] ]`. Matched digits are strings until you convert them.
-
-**Running the examples.** The match examples use the standard library to turn captures into rows. Use a CommonJS project with MambaScript 2.0.4. In an [ES module project](/docs/hard-parts/modules-in-depth/), start each file that uses `_` with `grab _ from 'mambascript/stdlib.js'` so Node can resolve the filename.
 
 ## Syntax
 

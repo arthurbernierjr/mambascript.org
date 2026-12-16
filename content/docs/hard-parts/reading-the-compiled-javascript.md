@@ -168,6 +168,8 @@ Look near the bottom for function definitions and near the top for library bindi
 | `_` | An unbound use such as `_.reject` brings in `mambascript/stdlib` via `require` in CommonJS or `import` in ES modules. |
 | `present`, `complain` | Output bindings to `console.log` and `console.warn` when used as built-ins. |
 
+Save the complete “Count orders or count notices?” example as `orders.mamba`. Run `npx mamba -p --esm orders.mamba` to inspect the translation. Printing JavaScript stops before Node loads the imports. In 2.0.4 the implicit ES import names `mambascript/stdlib`. Node needs the extension here. In an ES module project, add `grab _ from 'mambascript/stdlib.js'` at the top of `orders.mamba`, then run `npx mamba --strict orders.mamba`.
+
 Some translations use JavaScript directly. In 2.0.4 a plain spread call like `show xs...` can become `show.apply(void 0, Array.from(xs))`. A trailing rest parameter can slice `arguments`. An inclusive `xs[1..2]` can print as `xs.slice(1, 3)` because the JavaScript end index is exclusive. The power operator `**` can stay in the output.
 
 ## Reading a whole file

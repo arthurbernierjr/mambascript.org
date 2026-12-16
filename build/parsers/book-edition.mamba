@@ -13,6 +13,23 @@ webEdition = (name, source, expected) ->
     expected = revise expected, pattern, replacement, 1
 
   consider name
+    when '01-Introduction'
+      edit /^# Summation using a reduce function$/gm, '''
+        # Summation using a reduce function
+        #
+        # Start with a running total of 0. The first call adds 1 to give 1.
+        # That result becomes `a` in the next call, so adding 2 gives 3.
+        # Keep going through 10 and you get 55.
+        '''
+      edit /^# Summation using reduce attached to Array$/gm, '''
+        # Summation using reduce attached to Array
+        #
+        # `Array::sum` names a method on `Array.prototype`, shared by arrays.
+        # `?=` installs the method only if its current value is `missing` or
+        # `nothing`. In `[1..10].sum()`, `@` is the array receiving the call.
+        # It calls the array’s `reduce` method with the same starting value, 0.
+        '''
+      return {source, expected}
     when '02-BasicCoffeeScript'
       edit /^present 2-1e-15 .*$/gm, '''
         closeToTwo = (p) ->
@@ -185,6 +202,69 @@ webEdition = (name, source, expected) ->
         present mailAddress.test address
         present mailAddress.test(address + 's')
         present mailAddress.test 'book_club@example.com'
+        '''
+    when '10-Modularity'
+      edit /^grab \{globalize\} from .*\n/gm, ''
+      edit /^# `global` is the object .*\n# process, .*$/gm, '''
+        # Node makes `process` and `console` available globally. Names you
+        # define at the top of a file, like `HTML` below, belong to that
+        # module. How could another file use one of those names?
+        '''
+      edit /^globalize HTML\npaper = .*\npresent link paper, .*$/gm, '''
+        present HTML.link 'https://example.org/', 'Example link'
+
+        # Keeping `link` on `HTML` lets another module use the name `link`
+        # for something else. To offer a helper to other files, export it
+        # with `share` and import it where you need it with `grab`.
+        #
+        # **Try it in two separate files.** Leave the chapter intact.
+        # Save this as `double.mamba` in the checkout root.
+        #
+        # ```mamba
+        # double = (n) -> n * 2
+        # share {double}
+        # ```
+        #
+        # Save the following as `main.mamba` beside it.
+        #
+        # ```mamba
+        # grab {double} from './double.mamba'
+        # present double 4
+        # ```
+        #
+        # Run `bin/mamba main.mamba` from the checkout root. Expect 8.
+        '''
+      edit /^    stepSize = 1$/gm, "$&\n  panic make RangeError 'Use a positive step' unless Number.isFinite(stepSize) and stepSize > 0"
+      edit /^# Object argument$/gm, '''
+        # Both ranges count up. A step of zero would leave the counter
+        # stuck, and a negative step would take it farther from the end.
+        #
+        # Object argument
+        #
+        # The next range copies the options before filling in defaults
+        # and advancing `start`. Try calling it twice with the same
+        # `{start: 0, stepSize: 4, length: 5}`. Both calls return
+        # `[0, 4, 8, 12, 16]` and the original `start` stays at 0.
+        '''
+      edit /^range = \(args\) ->\n  defaultTo args, .*$/gm, '''
+        range = (args) ->
+          args = Object.assign {}, args
+          defaultTo args, {start: 0, stepSize: 1}
+          panic make RangeError 'Use a positive step' unless Number.isFinite(args.stepSize) and args.stepSize > 0
+        '''
+      edit /^# `eval` runs JavaScript .*$/gm, '''
+        # `eval` runs JavaScript supplied as text. Only run the fixed,
+        # trusted literals shown here. Compiling input to JavaScript
+        # still lets it run as code.
+        '''
+      edit /^# \.\.\. and the compiler turns .*$/gm, '# The compiler turns MambaScript text into JavaScript text.'
+      record /^--- Pollution ---\n[\s\S]*?^\}$/gm, '''
+        --- Pollution ---
+        {
+          name: 'a',
+          properties: { href: 'https://example.org/' },
+          content: [ 'Example link' ]
+        }
         '''
     otherwise
       return {source, expected}

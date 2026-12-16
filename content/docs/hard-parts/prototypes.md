@@ -179,10 +179,9 @@ allEnumerableKeys = (record) ->
     keys.push key
   keys
 present allEnumerableKeys child
-present _.keys child
 present Object.keys child
 ```
-Prints `true`, `false`, `[ 'mine', 'inherited' ]`, `[ 'mine' ]`, `[ 'mine' ]`.
+Prints `true`, `false`, `[ 'mine', 'inherited' ]`, `[ 'mine' ]`. Only the full traversal visits the inherited key.
 
 **Replacing the whole prototype object breaks `constructor`.** `Thing.prototype = {describe: -> …}` throws away the object that carried `constructor`, so `(make Thing).constructor` is `Object`. Add methods with `::` one at a time, or restore `constructor` with `Object.defineProperty` (non-enumerable, as the original was).
 

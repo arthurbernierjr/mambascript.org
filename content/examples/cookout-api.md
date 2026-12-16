@@ -36,6 +36,6 @@ The first line reads `["Bakery","Florist"]`. The second reads `[]`. The preview 
 
 ## Give the other member a bakery
 
-In the [playground](/examples/playground/), give B a contact named Bakery. A should still see exactly two names and B should see one. Now rename B’s bakery. Only the second list should change.
+Copy `address-book.mamba` above. Open the [playground](/examples/playground/) and replace the starter with your copy. Add `{owner: 'B', name: 'Bakery'}` to `contacts` and select **Run**. A should see Bakery and Florist. B should see Bakery. Now rename B’s bakery. Only the second list should change.
 
 That last check earns its place in a [test suite](/docs/hard-parts/testing-with-jest/). With just one member in the fixtures, a handler that returns every contact can look perfectly correct. A second member gives the test something it should leave out.

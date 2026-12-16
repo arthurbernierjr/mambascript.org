@@ -96,7 +96,7 @@ three-tier docs that assume no JavaScript, and the course that carries the whole
 
 ## This site
 
-Written in MambaScript, built by the course's own static generator ported to the language, and checked by
-the same gates the course had: every page in the registry and no page outside it, every code block
-compiled strictly under both parsers, every `run=` block printing `ok:`, every link alive, every page
-responsive and accessible. The source is in the `mambascript.org` repository next to the compiler.
+The site uses the course’s static generator, ported to MambaScript. The build checks runnable
+MambaScript examples in strict mode with both parsers. We record deliberate failures separately
+in `build/codeblock-allow.txt` so you can study the errors. The source is in the
+`mambascript.org` repository next to the compiler.

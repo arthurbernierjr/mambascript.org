@@ -125,12 +125,14 @@ Prints `[object Object] 1,2` and `{"a":1}`. Pass records as separate arguments (
 
 ## In the course
 
-- 3.1 Mana Basics: Variables, Data Types, Operators, and Control Flow (/learn/3-1-mana-basics/)
+- [3.1 Mana Basics](/learn/3-1-mana-basics/) — Variables, Data Types, Operators, and Control Flow
 
 ## Go deeper
 
 - You Don't Know JS: Get Started, chapter 1 "What Is JavaScript?" — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/get-started/ch1.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: console.log — https://developer.mozilla.org/en-US/docs/Web/API/console/log_static
-- Smooth MambaScript: 01 Introduction (/book/01-introduction/)
-- Basics: Strings (/docs/basics/strings/); attempt and onFail (/docs/basics/attempt-onfail/); Command line (/docs/basics/command-line/)
-- Reference: Output (/docs/reference/#output)
+- Smooth MambaScript: [01 Introduction](/book/01-introduction/)
+- Basics: [Strings](/docs/basics/strings/)
+- [attempt and onFail](/docs/basics/attempt-onfail/)
+- [Command line](/docs/basics/command-line/)
+- Reference: [Output](/docs/reference/#output)

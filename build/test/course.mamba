@@ -14,6 +14,10 @@ man = L.manifest()
 g.check course.written.length is course.sessions.length, "#{course.written.length}/#{course.sessions.length} lessons have sources"
 g.check course.sessions.length is 80, 'the course contract requires 80 sessions'
 
+resources = fs.readFileSync path.join(sources.PUBLIC, 'resources/index.html'), 'utf8'
+schedule = "#{course.sessions.length} sessions, #{course.units.length} units, #{course.weeks.length} suggested weeks"
+g.check resources.includes(schedule), "Resources must report #{schedule}"
+
 kofuLessons = ['4.10', '4.11', '4.12', '4.13', '10.1', '10.2', '10.3', '12.2', '12.4']
 forEvery id in kofuLessons
   g.check course.byId[id]?, "Missing Kofu lesson #{id}"

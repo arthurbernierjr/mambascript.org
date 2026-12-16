@@ -116,7 +116,7 @@ You get `true 2`, `seat pass paid 2` and `Admit one`. The first child holds the 
 
 ### In an existing React application
 
-If the host already uses React, supply that library in place of the substitute. Save this as `Counter.mamba` and let the host render the exported component. The component uses the host’s state hook. Let the renderer call it so the hook has a component to associate with its state.
+If the host already uses React, supply that library in place of the substitute. Save this as `Counter.mamba` beside `App.jsx` in the app’s source folder.
 
 ```mamba fragment
 grab Decision from 'mambascript/decision.js'
@@ -134,7 +134,9 @@ Counter = ->
 share Counter
 ```
 
-The first render shows zero. Press **Add a point** twice in a mounted component and the heading should show two. The update function receives the previous count. The host manages the state between renders. Decision supplies the elements on each render.
+From that folder, run `npx mamba -c --esm Counter.mamba`. Add `import Counter from "./Counter.js"` at the top of `App.jsx`. Have `App`, which your React root already renders, return `<Counter />`. Let React call `Counter` so it can associate the state hook with that component.
+
+The heading starts at **0**. Click **Add a point** once to see **1** and again to see **2**. The update function receives the previous count. Decision supplies the elements on each render.
 
 ## Where it breaks
 

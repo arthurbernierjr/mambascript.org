@@ -56,7 +56,7 @@ present ava.hit(80).alive(), bo.alive()
 
 The lines print `Ava 70 40`, `true` and `false true`. Both players use the same `hit` function. The inner `Math.max` treats negative damage as zero. The outer one keeps health from dropping below zero. The last line of `hit` returns the receiver, so `ava.hit(80).alive()` checks Ava immediately after the second hit.
 
-Writing `@name` in the parameter list does the work of accepting `name` and assigning `@name = name`. The default of `100` applies if the second argument is omitted, `missing` or `nothing`. A value of `0` stays zero.
+Writing `@name` in the parameter list does the work of accepting `name` and assigning `@name = name`. Omit `hp` to start with 100 health. Pass `0` and the player starts with zero. At runtime, `missing` and `nothing` also trigger the default. With this `Number` annotation, strict checking rejects either value as an explicit argument.
 
 ### Keep a separate inventory for each player
 

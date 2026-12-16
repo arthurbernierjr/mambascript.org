@@ -2,7 +2,7 @@
 grab site from '../site.config'
 grab {shell, docTitle, navTarget} from './layout'
 grab {escapeHtml, icon, pill} from './components'
-grab {slugify} from '../util'
+grab {plural, slugify} from '../util'
 
 # The navigation sections as cards (search, 404, the home "where to go" band).
 sectionCards = (ctx) :: String ->
@@ -11,7 +11,7 @@ sectionCards = (ctx) :: String ->
     href = navTarget ctx, nav
     keepGoing unless href?
     pages = (p forEvery p in (ctx.reg.byNav[nav.id] ? []) when p.available)
-    cards.push "<article class=\"card track-card\"><span class=\"track-top\">#{icon nav.icon}<span class=\"chip\">#{pages.length} pages</span></span><h3><a href=\"#{href}\">#{escapeHtml nav.title}</a></h3><p>#{escapeHtml nav.blurb}</p></article>"
+    cards.push "<article class=\"card track-card\"><span class=\"track-top\">#{icon nav.icon}<span class=\"chip\">#{plural pages.length, 'page'}</span></span><h3><a href=\"#{href}\">#{escapeHtml nav.title}</a></h3><p>#{escapeHtml nav.blurb}</p></article>"
   "<div class=\"tracks\">#{cards.join ''}</div>"
 
 # A list page: one card per group with the pages (written ones linked, the rest named).

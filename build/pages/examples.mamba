@@ -118,7 +118,7 @@ renderPlaygroundPage = (ctx, page) ->
       <pre class="pg-out code-out-body" id="pg-output" aria-live="polite"></pre>
     </div>
   </div>
-  <p>Try deleting a closing bracket. The compiler points to the problem and suggests a fix. Follow its link to the <a href="/docs/reference/errors/">error reference</a> for more context.</p>
+  <p>In the original names list, delete the <code>]</code> just after <code>'world'</code>. Compare the message with <a href="/docs/reference/errors/#ms1109">MS1109</a>. Restore <code>]</code> and run again.</p>
   <p class="muted">Run with <kbd class="kbd">⌘↵</kbd> or <kbd class="kbd">Ctrl+↵</kbd>. The compiler runs in your browser. The sandbox has no network or storage.</p>
   """
   headings = [{level: 2, text: 'Write, compile, run', id: 'write-compile-run'}]

@@ -150,7 +150,14 @@ present p.name, p.level
 
 This prints `Cy 1`.
 
-**Keep imports portable.** CommonJS accepts `grab {config: {port}} from "./settings"`, but ES module output rejects that nested pattern (MS3001). Use `grab {config} from "./settings"` followed by `{port} = config` for both [module formats](/docs/basics/modules/).
+**Keep imports portable.** If `settings.mamba` exports `config`, CommonJS accepts `grab {config: {port}} from "./settings.mamba"`. ES module output rejects that nested pattern (MS3001). For both [module formats](/docs/basics/modules/), import the object first and take it apart on the next line.
+
+```mamba
+grab {config} from "./settings.mamba"
+{port} = config
+```
+
+Keep `./settings.mamba` when running the source. The compiler preserves the path you write. To run the generated JavaScript directly with Node, change the import to `./settings.js` before compiling both files.
 
 ## In the course
 

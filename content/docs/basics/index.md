@@ -57,3 +57,5 @@ forEvery member, i in guild
   present "#{i + 1}. #{member}"
 ```
 You’ll see `1. Ada`, `2. Bo` and `3. Cy` on separate lines. The first index is zero. Remove `+ 1` and predict what number appears beside Ada. Then add `when member isnt 'Bo'` after `in guild`. Why does Cy keep the same number?
+
+**[Begin the first lesson · Start here](/docs/basics/start-here/)**

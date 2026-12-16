@@ -147,13 +147,11 @@ Prints `undefined` then `5`. Assign before you read; the [Variables](/docs/basic
 
 **Only double quotes interpolate.** `'hi #{name}'` with single quotes prints the text `hi #{name}` exactly as written; use `"hi #{name}"`. See [Strings](/docs/basics/strings/).
 
-## In the course
-
-- 3.1 Mana Basics: Variables, Data Types, Operators, and Control Flow (/learn/3-1-mana-basics/)
-
 ## Go deeper
 
 - You Don't Know JS: Get Started, chapter 1 "What Is JavaScript?" — https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/get-started/ch1.md (You Don't Know JS by Kyle Simpson, CC BY-NC-ND 4.0)
 - MDN: JavaScript — https://developer.mozilla.org/en-US/docs/Web/JavaScript
-- Smooth MambaScript: 01 Introduction (/book/01-introduction/)
-- Reference: Program structure (/docs/reference/#program-structure)
+- Smooth MambaScript: [01 Introduction](/book/01-introduction/)
+- Reference: [Program structure](/docs/reference/#program-structure)
+
+<span class="h-alias" id="in-the-course"></span>

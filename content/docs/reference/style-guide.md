@@ -14,7 +14,7 @@ Examples with two versions show alternatives. In a real program, keep just one.
 ## Words over symbols
 
 Write `is`, `isnt`, `and`, `or`, `not`, `has`, `areYouA`, `yes`, `no`, `nothing`, `missing`, `make`.
-Use `isnt` for strict inequality. You may also see `aint`, an equivalent alias. Both read as “is not”.
+For a single comparison, `aint` and `isnt` both mean “is not”. Use `isnt` in a chain. See the [operators table](/docs/reference/operators/#precedence).
 The familiar spellings `==` and `!=` also compare strictly. The parser rejects `===` and `!==` with a hint.
 
 ```mamba
