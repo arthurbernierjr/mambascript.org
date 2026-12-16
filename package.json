@@ -7,7 +7,7 @@
   "scripts": {
     "build": "mamba build/index.mamba",
     "build:strict": "mamba build/index.mamba --strict",
-    "start": "mamba server.mamba -- language",
+    "start": "NODE_ENV=production mamba server.mamba -- language",
     "test": "mamba build/test/run.mamba",
     "test:registry": "mamba build/test/registry.mamba",
     "test:course": "mamba build/test/course.mamba",
